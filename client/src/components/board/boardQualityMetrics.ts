@@ -19,9 +19,11 @@
 // The container sizes are the measured board-container sizes from the browser
 // geometry report (e2e/board-routing-geometry.spec.ts); the tile size is the
 // `tileSize={84}` LiveMatchScreen passes to Board. Not imported by the app.
+import { getOpenEnds } from '@racehorse/game-core';
 import type { BoardState } from '../../types';
 import { resolveBoardFitTargets } from './boardCameraFit';
 import { calculateBoardFitScale, computeBoardLayout, type BoardLayout, type BoardLayoutOptions } from './boardLayout';
+import type { BoardLayoutTile, LayoutZone } from './boardLayoutTypes';
 import { clearScaleForReserved, type ReservedRect } from './boardCameraReserve';
 import { cameraOf, createCameraSpring, isCameraSettled, stepCameraSpring, type CameraTarget } from './cameraSpring';
 import { advanceWorldOrigin, boundsCenter, type WorldOrigin } from './boardWorldFrame';
@@ -198,6 +200,133 @@ export function countBoardTiles(board: BoardState | null): number {
   );
 }
 
+// ─── collisions (Pass 0 of the board-collision programme) ─────
+
+/** Gap between two tiles that really are joined (boardLayout.ts TILE_GAP; a double's crossing gap is 0.2). */
+export const JOINED_TILE_GAP_UNITS = 0.15;
+/** Unrelated tiles closer than this (but not overlapping) read as joined. The widest real join is the 0.2 crossing gap. */
+export const LOOKS_JOINED_GAP_UNITS = 0.2;
+
+const COLLISION_EPS = 1e-6;
+
+interface Box {
+  l: number;
+  r: number;
+  t: number;
+  b: number;
+}
+
+/** Footprint in layout units; rotation 0 lies along x, doubles included (same rule as boardRouting.ts). */
+function tileBox(t: BoardLayoutTile): Box {
+  const horizontal = t.rotation === 0;
+  const halfW = horizontal ? 1 : 0.5;
+  const halfH = horizontal ? 0.5 : 1;
+  return { l: t.x - halfW, r: t.x + halfW, t: t.y - halfH, b: t.y + halfH };
+}
+
+function zoneBox(z: LayoutZone): Box {
+  return { l: z.x - z.width / 2, r: z.x + z.width / 2, t: z.y - z.height / 2, b: z.y + z.height / 2 };
+}
+
+/** Signed separation per axis (negative = the boxes overlap on that axis). */
+function separation(a: Box, b: Box): { sx: number; sy: number } {
+  return { sx: Math.max(a.l - b.r, b.l - a.r), sy: Math.max(a.t - b.b, b.t - a.b) };
+}
+
+function boxesOverlap(a: Box, b: Box): boolean {
+  const { sx, sy } = separation(a, b);
+  return sx < -COLLISION_EPS && sy < -COLLISION_EPS;
+}
+
+/** Distance between two non-overlapping boxes (0 = edges touching). */
+function boxGap(a: Box, b: Box): number {
+  const { sx, sy } = separation(a, b);
+  return Math.hypot(Math.max(sx, 0), Math.max(sy, 0));
+}
+
+interface ChainInfo {
+  /** `main`, or `branch-<hub>-<arm>`. */
+  chain: string;
+  /** Position along the chain (main line: left to right). */
+  index: number;
+  isDouble: boolean;
+  isArmRoot: boolean;
+}
+
+function chainInfo(layout: BoardLayout): Map<string, ChainInfo> {
+  const info = new Map<string, ChainInfo>();
+  const main = layout.tiles.filter((t) => t.key.startsWith('main-')).sort((a, b) => a.x - b.x);
+  main.forEach((t, index) => info.set(t.key, { chain: 'main', index, isDouble: t.tile.low === t.tile.high, isArmRoot: false }));
+  for (const t of layout.tiles) {
+    const m = /^branch-(\d+)-(\d+)-(\d+)-/.exec(t.key);
+    if (m) info.set(t.key, { chain: `branch-${m[1]}-${m[2]}`, index: Number(m[3]), isDouble: t.tile.low === t.tile.high, isArmRoot: m[3] === '0' });
+  }
+  return info;
+}
+
+/**
+ * Two tiles are related when the player would read them as one chain: neighbours along the same line or arm,
+ * or an arm's first tile sitting directly against a double (its hub; the layout does not name an arm's hub, so
+ * "directly against" is a gap no wider than a join). An overlap is never a join.
+ */
+function related(a: ChainInfo, b: ChainInfo, gap: number): boolean {
+  if (a.chain === b.chain) return Math.abs(a.index - b.index) <= 1;
+  return gap <= LOOKS_JOINED_GAP_UNITS + COLLISION_EPS && ((a.isArmRoot && b.isDouble) || (b.isArmRoot && a.isDouble));
+}
+
+export interface CollisionReport {
+  /** Tile pairs whose footprints overlap (`a|b`, sorted). Any is a defect. */
+  overlappingPairs: string[];
+  /** Open ends whose drop zone is buried under an existing tile (cannot be tapped or even seen). */
+  blockedOpenEnds: string[];
+  /** Overlapping pairs that are not one chain (the two-doubles collision), a subset of overlappingPairs. */
+  crossChainOverlaps: string[];
+  /** Unrelated, non-overlapping tile pairs closer than LOOKS_JOINED_GAP_UNITS: they read as joined. */
+  unrelatedTouchingPairs: string[];
+  /** Smallest gap between any two unrelated, non-overlapping tiles (Infinity when there are fewer than two chains). */
+  minUnrelatedGap: number;
+}
+
+/** Pure geometry over a finished layout, whose `zones` must include every open end (see collisionsOfBoard). */
+export function measureCollisions(layout: BoardLayout): CollisionReport {
+  const info = chainInfo(layout);
+  const boxes = layout.tiles.map((t) => ({ key: t.key, box: tileBox(t), info: info.get(t.key) }));
+  const overlappingPairs: string[] = [];
+  const crossChainOverlaps: string[] = [];
+  const unrelatedTouchingPairs: string[] = [];
+  let minUnrelatedGap = Infinity;
+  for (let i = 0; i < boxes.length; i += 1) {
+    for (let j = i + 1; j < boxes.length; j += 1) {
+      const a = boxes[i];
+      const b = boxes[j];
+      const pair = a.key < b.key ? `${a.key}|${b.key}` : `${b.key}|${a.key}`;
+      const overlaps = boxesOverlap(a.box, b.box);
+      const gap = overlaps ? 0 : boxGap(a.box, b.box);
+      const isRelated = !overlaps && !!a.info && !!b.info && related(a.info, b.info, gap);
+      const sameChain = !!a.info && !!b.info && a.info.chain === b.info.chain;
+      if (overlaps) {
+        overlappingPairs.push(pair);
+        if (!sameChain) crossChainOverlaps.push(pair);
+        continue;
+      }
+      if (isRelated) continue;
+      minUnrelatedGap = Math.min(minUnrelatedGap, gap);
+      if (gap <= LOOKS_JOINED_GAP_UNITS + COLLISION_EPS) unrelatedTouchingPairs.push(pair);
+    }
+  }
+  const blockedOpenEnds = layout.zones
+    .filter((z) => boxes.some((t) => boxesOverlap(zoneBox(z), t.box)))
+    .map((z) => z.position)
+    .sort();
+  return { overlappingPairs, blockedOpenEnds, crossChainOverlaps, unrelatedTouchingPairs, minUnrelatedGap };
+}
+
+/** Lays the board out with a drop zone for every open end (what a player with a tile to play sees) and measures it. */
+export function collisionsOfBoard(board: BoardState, options: BoardLayoutOptions): CollisionReport {
+  const positions = getOpenEnds(board as never).map((e) => e.position);
+  return measureCollisions(computeBoardLayout(board, positions, options));
+}
+
 export interface PlacementSample {
   tileCount: number;
   scale: number;
@@ -218,6 +347,12 @@ export interface PlacementSample {
   reflowedTiles: number;
   scaleStepPct: number;
   bends: number;
+  /** Overlapping tile pairs in the layout (defect when > 0). */
+  overlappingTiles: number;
+  /** Open ends whose drop zone sits under an existing tile. */
+  blockedOpenEnds: number;
+  /** Unrelated tile pairs spaced like joined ones. */
+  unrelatedTouching: number;
   /** Largest per-frame (60 fps) screen move of any already-placed tile while the spring camera travels. */
   peakFramePx: number;
   /** Time for the spring camera to settle after this placement. */
@@ -281,6 +416,7 @@ export function measureHand(
     if (prev && count <= prev.count) continue;
     const layout = computeBoardLayout(board, [], options);
     const fit = modelCameraFit(layout, count, profile);
+    const collisions = collisionsOfBoard(board, options);
     const origin: WorldOrigin = prev ? advanceWorldOrigin(prev.layout, prev.origin, layout) : boundsCenter(layout);
     const centre = boundsCenter(layout);
     const camera: CameraTarget = {
@@ -331,6 +467,9 @@ export function measureHand(
       reflowedTiles,
       scaleStepPct: prev ? (Math.abs(fit.scale - prev.scale) / prev.scale) * 100 : 0,
       bends: layout.bends.length,
+      overlappingTiles: collisions.overlappingPairs.length,
+      blockedOpenEnds: collisions.blockedOpenEnds.length,
+      unrelatedTouching: collisions.unrelatedTouchingPairs.length,
       peakFramePx: motion.peakFramePx,
       settleMs: motion.settleMs,
     });
@@ -377,6 +516,12 @@ export interface QualitySummary {
   abruptShare: number;
   settleP50Ms: number;
   settleP95Ms: number;
+  /** Share of placements whose layout has any overlapping tiles (a routing defect). */
+  overlapShare: number;
+  /** Share of placements with an open end buried under a tile. */
+  blockedEndShare: number;
+  /** Share of placements with unrelated tiles spaced like joined ones. */
+  unrelatedTouchShare: number;
 }
 
 export const READABILITY_CANDIDATES_PX = [12, 16, 18, 20, 24] as const;
@@ -421,5 +566,8 @@ export function summarize(samples: readonly PlacementSample[]): QualitySummary {
     abruptShare: share(samples.filter((s) => s.peakFramePx > ABRUPT_FRAME_PX).length),
     settleP50Ms: percentile(settles, 50),
     settleP95Ms: percentile(settles, 95),
+    overlapShare: share(samples.filter((s) => s.overlappingTiles > 0).length),
+    blockedEndShare: share(samples.filter((s) => s.blockedOpenEnds > 0).length),
+    unrelatedTouchShare: share(samples.filter((s) => s.unrelatedTouching > 0).length),
   };
 }
