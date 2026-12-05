@@ -1,6 +1,7 @@
 import * as Sentry from '@sentry/node';
 import type { Application } from 'express';
 import { getAuthenticatedUserId } from '../../platform/auth/supabaseAuth';
+import { childLogger } from '../../logger';
 import { PUZZLE_RUSH_CONFIG, isPuzzleRushStageKey } from '../../puzzleRush/config';
 import { puzzleRushCompleteBody, puzzleRushReportBody } from '../requestSchemas';
 import { validateBody } from '../validation';
@@ -39,6 +40,14 @@ import {
   listLegacyDailyPuzzleDayResultsForUser,
 } from '../stores/puzzleStatsStore';
 import { buildPuzzleStatsSummary } from '../../puzzleRush/puzzleStatsSummary';
+import {
+  RUSH_SCHEMA_UNAVAILABLE_CODE,
+  RUSH_SCHEMA_UNAVAILABLE_MESSAGE,
+  isRushSchemaMismatch,
+  rushSchemaMismatchCode,
+} from '../../puzzleRush/schemaMismatch';
+
+const log = childLogger('puzzle-rush');
 
 function prodSafeError(error: unknown, fallback: string): string {
   if (process.env.NODE_ENV === 'production') return fallback;
@@ -47,6 +56,23 @@ function prodSafeError(error: unknown, fallback: string): string {
 
 function capture500(error: unknown, context?: Record<string, unknown>): void {
   Sentry.captureException(error, context ? { extra: context } : undefined);
+}
+
+/**
+ * Run-lifecycle failure reply. A database that lacks this build's Rush schema (migration not applied, or the server
+ * pointed at a different project) is answered 503 with a stable code and logged loudly with its own Sentry tag, so it
+ * can be told apart from an ordinary transient 500. Everything else keeps the existing 500.
+ */
+function replyRushFailure(res: { status: (code: number) => { json: (body: unknown) => void } }, error: unknown, route: string, fallback: string): void {
+  if (isRushSchemaMismatch(error)) {
+    const signal = rushSchemaMismatchCode(error);
+    log.error({ route, signal }, 'database schema does not match this build (Puzzle Rush migration not applied, or wrong Supabase project)');
+    Sentry.captureException(error, { tags: { rush_schema_mismatch: 'true', rush_route: route }, extra: { route, signal } });
+    res.status(503).json({ error: RUSH_SCHEMA_UNAVAILABLE_MESSAGE, code: RUSH_SCHEMA_UNAVAILABLE_CODE });
+    return;
+  }
+  capture500(error, { route });
+  res.status(500).json({ error: prodSafeError(error, fallback) });
 }
 
 export function registerPuzzleRushRoutes(app: Application): void {
@@ -139,8 +165,7 @@ export function registerPuzzleRushRoutes(app: Application): void {
         },
       });
     } catch (error) {
-      capture500(error, { route: 'puzzle-rush/start' });
-      res.status(500).json({ error: prodSafeError(error, 'Failed to start Puzzle Rush run.') });
+      replyRushFailure(res, error, 'puzzle-rush/start', 'Failed to start Puzzle Rush run.');
     }
   });
 
@@ -205,8 +230,7 @@ export function registerPuzzleRushRoutes(app: Application): void {
         res.status(409).json({ error: 'Puzzle Rush report conflicts with this run.' });
         return;
       }
-      capture500(error, { route: 'puzzle-rush/report' });
-      res.status(500).json({ error: prodSafeError(error, 'Failed to record Puzzle Rush report.') });
+      replyRushFailure(res, error, 'puzzle-rush/report', 'Failed to record Puzzle Rush report.');
     }
   });
 
@@ -297,8 +321,7 @@ export function registerPuzzleRushRoutes(app: Application): void {
         invalidatedReason: finalized.invalidatedReason,
       });
     } catch (error) {
-      capture500(error, { route: 'puzzle-rush/complete' });
-      res.status(500).json({ error: prodSafeError(error, 'Failed to complete Puzzle Rush run.') });
+      replyRushFailure(res, error, 'puzzle-rush/complete', 'Failed to complete Puzzle Rush run.');
     }
   });
 
