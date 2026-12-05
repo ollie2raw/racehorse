@@ -47,13 +47,17 @@ export const RUSH_LEADERBOARD_RUN_LIMIT = PUZZLE_RUSH_CONFIG.leaderboard.scanLim
 export async function listPuzzlePoolCandidates(perTierLimit?: number): Promise<PuzzlePoolEntry[]> {
   const take = Math.max(1, Math.round(perTierLimit ?? PUZZLE_RUSH_CONFIG.run.puzzlesPerRun * 3));
   const tiers: PuzzleRushTier[] = ['quick_line', 'tactical_setup', 'master_chain'];
+  // A failed query must FAIL the call. Swallowing it into `[]` made a permissions, connectivity or schema problem
+  // indistinguishable from a genuinely empty pool, and the route answered it with the empty-pool 409. An empty result
+  // (zero rows, or a body-less response) is still just `[]`.
   const perTier = await Promise.all(
-    tiers.map((tier) =>
-      supabaseFetch<PuzzlePoolRow[]>(
+    tiers.map(async (tier) => {
+      const rows = await supabaseFetch<PuzzlePoolRow[] | null | undefined>(
         `/rest/v1/puzzle_pool?select=${POOL_SELECT}&enabled=eq.true&tier=eq.${tier}` +
           `&order=play_count.asc,difficulty_score.asc,id.asc&limit=${take}`,
-      ).catch(() => [] as PuzzlePoolRow[]),
-    ),
+      );
+      return Array.isArray(rows) ? rows : [];
+    }),
   );
   // Shuffle *within* each tier's fetched slice.
   //

@@ -165,14 +165,27 @@ describe('pool candidate query', () => {
     expect(paths.some((path) => path.includes('tier=eq.master_chain'))).toBe(true);
   });
 
-  it('keeps a failing tier query from taking down the whole run start', async () => {
-    mocks.supabaseFetch
-      .mockResolvedValueOnce([{ id: 'q1', tier: 'quick_line', best_possible_score: 10, difficulty_score: 40, starting_board: {}, starting_hand: [{ low: 1, high: 1 }], enabled: true }])
-      .mockRejectedValueOnce(new Error('timeout'))
-      .mockResolvedValueOnce([]);
+  it('returns an empty list, not an error, when the pool genuinely has no rows', async () => {
+    mocks.supabaseFetch.mockResolvedValue([]);
+    await expect(listPuzzlePoolCandidates()).resolves.toEqual([]);
+  });
 
-    const entries = await listPuzzlePoolCandidates();
-    expect(entries.map((entry) => entry.id)).toEqual(['q1']);
+  it('treats a body-less response as an empty tier rather than failing', async () => {
+    mocks.supabaseFetch.mockResolvedValue(undefined);
+    await expect(listPuzzlePoolCandidates()).resolves.toEqual([]);
+  });
+
+  it('propagates a failed tier query instead of passing it off as an empty pool', async () => {
+    mocks.supabaseFetch
+      .mockResolvedValueOnce([])
+      .mockRejectedValueOnce(new Error('Supabase request failed: 401 {"message":"permission denied for table puzzle_pool"}'))
+      .mockResolvedValueOnce([]);
+    await expect(listPuzzlePoolCandidates()).rejects.toThrow(/permission denied/);
+  });
+
+  it('propagates a connectivity failure on every tier', async () => {
+    for (let tier = 0; tier < 3; tier += 1) mocks.supabaseFetch.mockRejectedValueOnce(new Error('fetch failed'));
+    await expect(listPuzzlePoolCandidates()).rejects.toThrow(/fetch failed/);
   });
 });
 
