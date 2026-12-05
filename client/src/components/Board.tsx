@@ -26,6 +26,7 @@ import { useBoardWorldFrame } from './board/useBoardWorldFrame';
 import { useBoardContainerHeight } from './board/useBoardContainerHeight';
 import { resolveMinCameraScale } from './board/boardRouting';
 import { useBoardPointerControls } from './board/useBoardPointerControls';
+import { useBoardTouchGestures } from './board/useBoardTouchGestures';
 import { useShortBoardViewport } from './board/useShortBoardViewport';
 
 // ─── Board Component ─────────────────────────────────────────
@@ -223,6 +224,18 @@ function BoardComponent(
     fitCameraToContainerRef,
   });
 
+  // Two-finger pinch-zoom / pan for touch screens (a peek: the camera eases back to the full-board fit shortly after the fingers lift).
+  useBoardTouchGestures({
+    enabled: !staticView,
+    containerRef,
+    camera,
+    setCamera,
+    minCameraScale,
+    manualCameraRef,
+    markManualCamera,
+    fitCameraToContainerRef,
+  });
+
   useImperativeHandle(
     ref,
     () => ({
@@ -251,7 +264,8 @@ function BoardComponent(
       style={{
         cursor: staticView ? 'default' : isDragging ? 'grabbing' : 'grab',
         pointerEvents: staticView ? 'none' : undefined,
-        touchAction: staticView ? 'none' : undefined,
+        // Live board: one finger keeps its native behaviour (scrolling a page that holds a board); two fingers are ours (useBoardTouchGestures).
+        touchAction: staticView ? 'none' : 'pan-x pan-y',
       }}
     >
       <div
