@@ -143,6 +143,51 @@ export const FIXTURES = {
   },
 } as const;
 
+/** Place exactly this tile (a, b) at `position` through the real engine; throws if it is not legal. */
+function place(board: BoardState, a: number, b: number, position: PlacementPosition): BoardState {
+  const tile = mk(a, b);
+  if (!canPlaceTileAt(board, tile, position)) throw new Error(`fixture: illegal ${tileKey(tile)} at ${position}`);
+  return simulatePlacement(board, tile, position);
+}
+
+const hubIdOf = (board: BoardState, hubValue: number): number => {
+  const hub = board.hubDoubles.find((h) => h.hubValue === hubValue);
+  if (!hub || typeof hub.hubId !== 'number') throw new Error(`fixture: no hub ${hubValue}`);
+  return hub.hubId;
+};
+
+/**
+ * The desktop Play vs Fritz board where two different doubles' chains meet (2026-11-30). Hand-built, no match id.
+ *
+ *   main line:  5|3 · 5-5 · 5|2 · 2-2 · 2|1          (the two hub columns are 3.3 layout units apart)
+ *   5-5 rises:  5|4 · 4-4 · 4|1 (crossed), then 4-4 spreads sideways: right arm 4|0 (and, when `rightArm` is 2, 0|5 after it)
+ *   2-2 rises:  2|6 · 6-6 · 6|0                       (6-6 sits at the same height as 4-4)
+ *
+ * Laid out for desktop, 4|0 (x 0.55) spans -0.45..1.55 and 6-6 (x 1.65, lying across its column) spans 0.65..2.65 at the
+ * same height, so 4|0 runs under 6-6: overlapping tiles, with 4-4's right open end (the next tile would land at x 2.7)
+ * buried in the column. `rightArm: 2` adds 0|5 after 4|0, a second tile on the same collision course.
+ */
+export function crossChainCollisionBoard(rightArm: 1 | 2 = 2): BoardState {
+  let board = simulatePlacement(null, mk(5, 5), 'left');
+  board = place(board, 5, 2, 'right');
+  board = place(board, 2, 2, 'right');
+  board = place(board, 2, 1, 'right');
+  board = place(board, 5, 3, 'left');
+  const h5 = hubIdOf(board, 5);
+  const h2 = hubIdOf(board, 2);
+  board = place(board, 5, 4, armPosition(h5, 0));
+  board = place(board, 4, 4, armPosition(h5, 0));
+  board = place(board, 4, 1, armPosition(h5, 0)); // crosses 4-4, which opens its two sideways arms
+  board = place(board, 2, 6, armPosition(h2, 0));
+  board = place(board, 6, 6, armPosition(h2, 0));
+  board = place(board, 6, 0, armPosition(h2, 0));
+  const h4 = hubIdOf(board, 4);
+  // arm 1 of a horizontal-armed hub runs right (the layout test asserts which side below)
+  board = place(board, 4, 0, armPosition(h4, 1));
+  if (rightArm === 2) board = place(board, 0, 5, armPosition(h4, 1));
+  return board;
+}
+
 export type FixtureName = keyof typeof FIXTURES;
 
 // ─── Seeded random legal play (property tests) ───────────────────────────
