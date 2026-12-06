@@ -41,6 +41,7 @@ import TournamentGameOverOverlay from '../tournament/TournamentGameOverOverlay';
 import { tournamentPlayerDisplay } from '../tournament/displayNames';
 import { shouldShowTournamentGameOverOverlay } from '../tournament/tournamentPostgamePolicy';
 import { tileEquals } from '../game/tileUtils';
+import { resolvePostGameRematch } from './postGameRematchPolicy';
 import { useRenderProfiler } from '../debug/renderProfiler';
 import { buildPlayableTileKeys, getHandTileLegality } from '../utils/handTileLegality';
 import type { GameState, Move, Tile } from '../types';
@@ -156,14 +157,15 @@ const HandView = React.memo(function HandView({
 
 // ─── Game Over Overlays ──────────────────────────────────────
 
-interface GameOverOverlayProps {
+export interface GameOverOverlayProps {
   state: GameState;
   myId: string;
-  onPrimary: () => void;
-  primaryLabel: string;
-  onExit: () => void;
-  secondaryLabel: string;
-  waitingText?: string;
+  canUseRematch: boolean;
+  rematchRequested: boolean;
+  rematchWaitingText?: string;
+  onRematch: () => void;
+  /** Existing post-game exit: leaves the room and goes home. */
+  onPostGame: () => void;
   players: RoomPlayer[];
   ratingSummary?: {
     pending: boolean;
@@ -174,19 +176,26 @@ interface GameOverOverlayProps {
   onExtraAction?: () => void;
 }
 
-function GameOverOverlay({
+export function GameOverOverlay({
   state,
   myId,
-  onPrimary,
-  primaryLabel,
-  onExit,
-  secondaryLabel,
-  waitingText,
+  canUseRematch,
+  rematchRequested,
+  rematchWaitingText,
+  onRematch,
+  onPostGame,
   players,
   ratingSummary = null,
   extraActionLabel,
   onExtraAction,
 }: GameOverOverlayProps) {
+  const postGameRematch = resolvePostGameRematch({
+    canUseRematch,
+    rematchRequested,
+    rematchWaitingText,
+    players,
+    myId,
+  });
   const winner = state.winnerId;
   const getName = (pid: string, idx: number) => {
     const p = players.find((pl) => pl.id === pid);
@@ -234,13 +243,13 @@ function GameOverOverlay({
         winner: row.pid === winner,
         showCrown: row.pid === winner,
       }))}
-      primaryLabel={primaryLabel}
-      onPrimary={onPrimary}
-      secondaryLabel={secondaryLabel}
-      onSecondary={onExit}
+      primaryLabel={postGameRematch.primaryLabel}
+      onPrimary={postGameRematch.useRematch ? onRematch : onPostGame}
+      secondaryLabel={postGameRematch.secondaryLabel}
+      onSecondary={onPostGame}
       extraActionLabel={extraActionLabel}
       onExtraAction={onExtraAction}
-      onClose={onExit}
+      onClose={onPostGame}
     >
       {ratingSummary && (
         <div className="rh-go-rating">
@@ -254,7 +263,7 @@ function GameOverOverlay({
           </strong>
         </div>
       )}
-      {waitingText && <p className="rh-go-waiting">{waitingText}</p>}
+      {postGameRematch.waitingText && <p className="rh-go-waiting">{postGameRematch.waitingText}</p>}
     </GameOverModal>
   );
 }
@@ -661,11 +670,11 @@ export function LiveMatchScreen({
               <GameOverOverlay
                 state={state}
                 myId={you}
-                onPrimary={canUseRematch ? onRematch : onPostGame}
-                primaryLabel={canUseRematch ? (rematchRequested ? 'Rematch Requested' : 'Rematch') : 'New Game'}
-                onExit={onPostGame}
-                secondaryLabel={canUseRematch ? 'Home' : 'Back'}
-                waitingText={canUseRematch ? rematchWaitingText : undefined}
+                canUseRematch={canUseRematch}
+                rematchRequested={rematchRequested}
+                rematchWaitingText={rematchWaitingText}
+                onRematch={onRematch}
+                onPostGame={onPostGame}
                 players={players}
                 ratingSummary={multiplayerRatingSummary}
                 extraActionLabel={canAnalyzeGame ? 'Analyze Game' : undefined}
