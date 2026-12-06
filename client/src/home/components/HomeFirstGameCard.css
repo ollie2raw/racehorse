@@ -1,0 +1,54 @@
+/* Phone layout is the base; desktop layers on with the app-wide `desk` query (see tailwind.config.js). */
+.rh-first-game {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  margin: 12px 16px 0;
+  padding: 14px 16px;
+}
+
+.rh-first-game__copy {
+  min-width: 0;
+}
+
+.rh-first-game__kicker {
+  margin: 0 0 2px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--tier-rookie);
+}
+
+.rh-first-game__text {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.rh-first-game__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+@media (min-width: 769px) and (min-height: 600px) {
+  .rh-first-game {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 16px 56px 0;
+    padding: 14px 18px;
+  }
+
+  .rh-first-game__actions {
+    flex-shrink: 0;
+    justify-content: flex-start;
+  }
+}

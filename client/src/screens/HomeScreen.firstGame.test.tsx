@@ -1,0 +1,121 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FIRST_GAME_CARD_KEY } from '../home/firstGameCardPolicy';
+import type { AppRoutesTournamentProps } from '../appRouteTypes';
+
+let model: unknown;
+
+vi.mock('../home/useHomeCommandCenter', () => ({ useHomeCommandCenter: () => model }));
+vi.mock('../components', () => ({ GlobalNav: () => null }));
+vi.mock('../legal/LegalFooter', () => ({ LegalFooter: () => null }));
+
+import RacehorseHomeScreen from './HomeScreen';
+
+const src = <T,>(data: T | null) => ({ data, status: 'ready', stale: false, error: null, fetchedAt: 0 });
+
+function homeModel(over: Record<string, unknown> = {}) {
+  return {
+    identity: { kind: 'guest', userId: null, displayName: null },
+    daily: {
+      summary: src({ dateKey: null, week: [], weeklyCompletedCount: 0, currentStreakCount: 0, todayComplete: false }),
+      fritz: src({ state: 'unstarted' }),
+      puzzle: src({ state: 'unstarted' }),
+    },
+    journey: src({ hasAnyProgress: false }),
+    stats: src({ rankedGamesPlayed: 0 }),
+    sourceStatus: { dailySummary: 'ready', dailyFritz: 'ready', dailyPuzzle: 'ready' },
+    ...over,
+  };
+}
+
+function mount(props: { onStartGuidedGame?: () => void; setAppMode?: (m: never) => void } = {}) {
+  const setAppMode = props.setAppMode ?? vi.fn();
+  render(
+    <RacehorseHomeScreen
+      setAppMode={setAppMode as never}
+      tournament={{} as AppRoutesTournamentProps['tournament']}
+      onStartGuidedGame={props.onStartGuidedGame}
+    />,
+  );
+  return { setAppMode };
+}
+
+const card = () => screen.queryByRole('region', { name: 'New to Racehorse' });
+
+beforeEach(() => {
+  model = homeModel();
+});
+afterEach(() => {
+  cleanup();
+  window.localStorage.clear();
+});
+
+describe('Home first-game card', () => {
+  it('offers a guided first game to a brand-new player', () => {
+    mount({ onStartGuidedGame: vi.fn() });
+    expect(card()).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Play a guided game' })).toBeTruthy();
+  });
+
+  it('starts the guided game and is gone for good afterwards', () => {
+    const onStartGuidedGame = vi.fn();
+    mount({ onStartGuidedGame });
+    fireEvent.click(screen.getByRole('button', { name: 'Play a guided game' }));
+    expect(onStartGuidedGame).toHaveBeenCalledTimes(1);
+    expect(card()).toBeNull();
+    expect(window.localStorage.getItem(FIRST_GAME_CARD_KEY)).toBe('1');
+
+    cleanup();
+    mount({ onStartGuidedGame });
+    expect(card()).toBeNull();
+  });
+
+  it('"Not now" dismisses it permanently without starting anything', () => {
+    const onStartGuidedGame = vi.fn();
+    mount({ onStartGuidedGame });
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+    expect(onStartGuidedGame).not.toHaveBeenCalled();
+    expect(card()).toBeNull();
+
+    cleanup();
+    mount({ onStartGuidedGame });
+    expect(card()).toBeNull();
+  });
+
+  it('is retired when the player picks their own way in from a daily card, and still navigates', () => {
+    const { setAppMode } = mount({ onStartGuidedGame: vi.fn() });
+    fireEvent.click(within(screen.getByRole('region', { name: 'Daily Fritz' })).getByRole('button'));
+    expect(setAppMode).toHaveBeenCalledWith('dailyFritz');
+    expect(card()).toBeNull();
+    expect(window.localStorage.getItem(FIRST_GAME_CARD_KEY)).toBe('1');
+  });
+
+  it('does not retire when the player only opens Learn', () => {
+    const { setAppMode } = mount({ onStartGuidedGame: vi.fn() });
+    fireEvent.click(screen.getByRole('button', { name: /Learn/ }));
+    expect(setAppMode).toHaveBeenCalledWith('learn');
+    expect(card()).not.toBeNull();
+  });
+
+  it.each([
+    ['has played Daily Fritz', { daily: { ...homeModel().daily, fritz: src({ state: 'completed' }) } }],
+    ['has Journey progress', { journey: src({ hasAnyProgress: true }) }],
+    ['has ranked games', { stats: src({ rankedGamesPlayed: 12 }) }],
+  ])('never shows for an experienced player who %s', (_label, over) => {
+    model = homeModel(over);
+    mount({ onStartGuidedGame: vi.fn() });
+    expect(card()).toBeNull();
+  });
+
+  it('does not flash in while Home data is still loading', () => {
+    model = homeModel({ sourceStatus: { dailySummary: 'loading', dailyFritz: 'ready', dailyPuzzle: 'ready' } });
+    mount({ onStartGuidedGame: vi.fn() });
+    expect(card()).toBeNull();
+  });
+
+  it('is not offered where no guided start is wired', () => {
+    mount();
+    expect(card()).toBeNull();
+  });
+});

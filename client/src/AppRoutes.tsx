@@ -62,7 +62,7 @@ function AppRoutesContent({
   }, [appMode, setAppMode]);
 
   if (appMode === 'home' || (appMode === 'live' && !spectatorModeEnabled)) {
-    return <HomeRoute shell={shell} navigation={navigation} auth={auth} tournament={tournamentProps} />;
+    return <HomeRoute shell={shell} navigation={navigation} auth={auth} tournament={tournamentProps} learn={learn} botMatch={botMatch} />;
   }
 
   if (appMode === 'settings') {

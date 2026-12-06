@@ -1,9 +1,9 @@
 {
-  "total": 3562686,
+  "total": 3564574,
   "chunks": {
     "ActivityFeedLobbyBridge": 34153,
     "analyzer": 106395,
-    "AppRoutes": 62895,
+    "AppRoutes": 63157,
     "bot-engine": 227922,
     "bot-guided": 113248,
     "bot-hand-lifecycle": 53516,
@@ -18,7 +18,7 @@
     "GuidedMatchRecorderScreen": 36116,
     "GuidedMatchSourceEditor": 11234,
     "HistoricalGameReviewPortal": 25252,
-    "HomeScreen": 41507,
+    "HomeScreen": 43133,
     "index": 593837,
     "LearnHome": 15051,
     "LearnHowToPlayRacehorse": 36075,
