@@ -1,0 +1,44 @@
+import type { HomeCommandCenterModel } from './homeTypes';
+
+/** Set once a player has acted on, or waved away, the first-game card. Never cleared. */
+export const FIRST_GAME_CARD_KEY = 'rh_first_game_card_done_v1';
+
+export function hasFinishedWithFirstGameCard(): boolean {
+  try {
+    return window.localStorage.getItem(FIRST_GAME_CARD_KEY) === '1';
+  } catch {
+    // Storage blocked (private window, etc.): treat as done so a returning player is never nagged.
+    return true;
+  }
+}
+
+export function markFirstGameCardDone(): void {
+  try {
+    window.localStorage.setItem(FIRST_GAME_CARD_KEY, '1');
+  } catch {
+    /* nothing to remember it with; the card just shows again next visit */
+  }
+}
+
+type Signals = Pick<HomeCommandCenterModel, 'daily' | 'journey' | 'stats' | 'sourceStatus'>;
+
+/**
+ * True only for someone who looks brand new: nothing played in any daily mode, no streak, no
+ * Journey progress, no ranked games. Held back until every Home source has settled so an existing
+ * player never sees the card flash in while their data loads. Pure, so it can be tested directly.
+ */
+export function isNewPlayer(model: Signals): boolean {
+  if (Object.values(model.sourceStatus).some((status) => status === 'loading')) return false;
+  const fritz = model.daily.fritz.data?.state ?? 'unstarted';
+  const puzzle = model.daily.puzzle.data?.state ?? 'unstarted';
+  if (fritz !== 'unstarted' || puzzle !== 'unstarted') return false;
+  const summary = model.daily.summary.data;
+  if ((summary?.currentStreakCount ?? 0) > 0 || (summary?.weeklyCompletedCount ?? 0) > 0) return false;
+  if (model.journey.data?.hasAnyProgress) return false;
+  if ((model.stats.data?.rankedGamesPlayed ?? 0) > 0) return false;
+  return true;
+}
+
+export function shouldShowFirstGameCard(model: Signals, finished: boolean): boolean {
+  return !finished && isNewPlayer(model);
+}

@@ -48,15 +48,42 @@ export function HomeRoute({
   navigation,
   auth,
   tournament: tournamentProps,
+  learn,
+  botMatch,
 }: {
   shell: AppRoutesShellProps;
   navigation: AppRoutesNavigationProps;
   auth: AppRoutesAuthProps;
   tournament: AppRoutesTournamentProps;
+  learn: AppRoutesLearnProps;
+  botMatch: AppRoutesBotMatchProps;
 }) {
   const { withAuthModals } = shell;
   const { setAppMode } = navigation;
   const { handleOpenAuthModal, handleSignOut } = auth;
+  const { setIsGuidedMode, setIsGuidedV2Mode } = learn;
+  const { setBotFritzTier, setBotDealSize } = botMatch;
+  // Same start as Learn's Guided Match card. If the bundled lesson can't start, fall back to the Learn hub,
+  // which shows the reason, instead of leaving the tap with no effect.
+  const startGuidedGame = async () => {
+    let start: { route: 'v1' | 'v2' | null };
+    try {
+      const { resolveGuidedMatchStart } = await import('../learn/lessonV2');
+      start = resolveGuidedMatchStart();
+    } catch {
+      // A failed chunk load must not leave the tap with no effect either.
+      start = { route: null };
+    }
+    if (!start.route) {
+      setAppMode('learn');
+      return;
+    }
+    setIsGuidedMode(start.route === 'v1');
+    setIsGuidedV2Mode(start.route === 'v2');
+    setBotFritzTier('standard');
+    setBotDealSize(7);
+    setAppMode('bot');
+  };
   return withAuthModals(
     <ErrorBoundary context="home">
       <Suspense fallback={<ScreenLoader label="Loading Home…" />}>
@@ -65,6 +92,7 @@ export function HomeRoute({
           onOpenAuth={handleOpenAuthModal}
           onSignOut={handleSignOut}
           tournament={tournamentProps.tournament}
+          onStartGuidedGame={startGuidedGame}
         />
       </Suspense>
     </ErrorBoundary>,

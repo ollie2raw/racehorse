@@ -1,10 +1,16 @@
 import { useHomeCommandCenter } from '../home/useHomeCommandCenter';
 import type { AppRoutesTournamentProps } from '../appRouteTypes';
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { GlobalNav } from '../components';
 import { Button } from '../components/primitives';
 import { getHomeDailyCardState, getHomeDailyResultCopy } from '../home/homeDailyCardPresentation';
 import { HomeStreakStrip } from '../home/components/HomeStreakStrip';
+import { HomeFirstGameCard } from '../home/components/HomeFirstGameCard';
+import {
+  hasFinishedWithFirstGameCard,
+  markFirstGameCardDone,
+  shouldShowFirstGameCard,
+} from '../home/firstGameCardPolicy';
 import './RacehorseHomeArt.css';
 import { isSpectatorModeEnabled } from '../config/spectatorModeFeature.ts';
 import { isTournamentsEnabled } from '../config/tournamentsFeature.ts';
@@ -163,13 +169,26 @@ export default function RacehorseHomeScreen({
   onOpenAuth,
   onSignOut,
   tournament,
+  onStartGuidedGame,
 }: {
   setAppMode?: (mode: AppMode) => void;
   onOpenAuth?: () => void;
   onSignOut?: () => void;
   tournament: AppRoutesTournamentProps['tournament'];
+  /** Starts the coached Guided Match directly. Without it the first-game card is not offered. */
+  onStartGuidedGame?: () => void;
 }) {
   const navigate = (mode: AppMode) => setAppMode?.(mode);
+  const [firstGameDone, setFirstGameDone] = useState(hasFinishedWithFirstGameCard);
+  const finishFirstGameCard = () => {
+    markFirstGameCardDone();
+    setFirstGameDone(true);
+  };
+  // Entering a game from the mode row means they have found their own way in. (The daily cards do the same inline.)
+  const enterGame = (mode: AppMode) => {
+    if (mode !== 'learn' && mode !== 'feed') finishFirstGameCard();
+    navigate(mode);
+  };
   const homeModel = useHomeCommandCenter(tournament);
   const fritz = homeModel.daily.fritz.data;
   const puzzle = homeModel.daily.puzzle.data;
@@ -239,6 +258,16 @@ export default function RacehorseHomeScreen({
             <p className="home-subtitle mt-2 px-4 text-[15px] font-normal text-[#727083] opacity-90 desk:mt-3 desk:px-0 desk:text-[20px]">Two ways to test your strategy. One daily tradition.</p>
           </div>
 
+          {onStartGuidedGame && shouldShowFirstGameCard(homeModel, firstGameDone) && (
+            <HomeFirstGameCard
+              onStart={() => {
+                finishFirstGameCard();
+                onStartGuidedGame();
+              }}
+              onDismiss={finishFirstGameCard}
+            />
+          )}
+
           <div className="home-daily-grid mt-4 grid grid-cols-1 gap-4 px-4 desk:mt-6 desk:grid-cols-2 desk:gap-5 desk:px-14">
             <section className={`daily-fritz-card-container relative overflow-hidden rounded-[20px] rounded-tl-[5px] px-5 py-5 desk:px-7 desk:py-8${fritzCompleted ? ' daily-card--completed' : ''}`} aria-label={fritzCompleted ? 'Daily Fritz completed results' : 'Daily Fritz'}>
               <div className="home-card-art home-card-art--fritz" aria-hidden="true" />
@@ -264,7 +293,10 @@ export default function RacehorseHomeScreen({
                   </div>}
                   <Button
                     variant="tier-elite"
-                    onClick={() => navigate('dailyFritz')}
+                    onClick={() => {
+                      finishFirstGameCard();
+                      navigate('dailyFritz');
+                    }}
                     className="home-card-action mt-7"
                     style={{ justifyContent: 'space-between' }}
                   >
@@ -298,7 +330,10 @@ export default function RacehorseHomeScreen({
                   </div>}
                   <Button
                     variant="tier-standard"
-                    onClick={() => navigate('puzzleRush')}
+                    onClick={() => {
+                      finishFirstGameCard();
+                      navigate('puzzleRush');
+                    }}
                     className="home-card-action mt-7"
                     style={{ justifyContent: 'space-between' }}
                   >
@@ -320,7 +355,7 @@ export default function RacehorseHomeScreen({
               {tabs.map((tab) => (
                 <button
                   key={tab.label}
-                  onClick={() => navigate(tab.mode)}
+                  onClick={() => enterGame(tab.mode)}
                   className="group relative flex h-[76px] flex-1 items-center justify-center gap-[13px] border-r border-white/[0.05] last:border-r-0 cursor-pointer transition-all hover:bg-white/[0.025] active:bg-white/[0.04]"
                   type="button"
                   aria-label={tab.comingSoon ? `${tab.label}, soon` : undefined}
