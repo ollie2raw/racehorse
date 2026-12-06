@@ -1,5 +1,5 @@
 {
-  "total": 3559732,
+  "total": 3562686,
   "chunks": {
     "ActivityFeedLobbyBridge": 34153,
     "analyzer": 106395,
@@ -12,7 +12,7 @@
     "DailyFritzLeaderboardRoute": 20296,
     "DailyFritzScreen": 54298,
     "FriendsScreenLobbyBridge": 20712,
-    "game-reviewer": 142726,
+    "game-reviewer": 145680,
     "GameOverModal": 29642,
     "GhostSetupScreen": 14990,
     "GuidedMatchRecorderScreen": 36116,
