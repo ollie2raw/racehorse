@@ -9,6 +9,7 @@ import { BotPostGameCard } from '../../BotPostGameCard.tsx';
 import { BotPivotalReviewPortal } from '../../BotPivotalReviewPortal.tsx';
 import { BotReviewSummaryPortal } from '../../BotReviewSummaryPortal.tsx';
 import { BotGameOverModal } from '../../BotGameOverModal.tsx';
+import { useSeriesTally } from '../../../match/useSeriesTally.ts';
 
 type BotMatchModalLayerProps = {
   modals: ModalOverlayViewModel;
@@ -17,6 +18,12 @@ type BotMatchModalLayerProps = {
 
 export function BotMatchModalLayer({ modals, match }: BotMatchModalLayerProps) {
   const { opponentLabel, winningScore, navigation } = modals;
+  // Rematch resets the match in place (this layer stays mounted); leaving the match unmounts it and ends the series.
+  const series = useSeriesTally({
+    finished: match.gameOver,
+    winner: match.winnerId === 'you' ? 'you' : match.winnerId ? 'opponent' : null,
+    opponentKey: 'fritz',
+  });
   return (
     <>
       <ScoreTrackOverlay
@@ -112,6 +119,7 @@ export function BotMatchModalLayer({ modals, match }: BotMatchModalLayerProps) {
         onReviewGame={modals.openReviewGameFromPrompt}
         onRetryReview={modals.retryReview}
         onSaveGuestGame={navigation.onSaveGuestGame ?? undefined}
+        series={series}
       />
       <BotGameOverModal
         showPostGameOverlays={modals.showPostGameOverlays}

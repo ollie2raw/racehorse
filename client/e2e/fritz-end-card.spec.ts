@@ -115,5 +115,36 @@ for (const viewport of VIEWPORTS) {
       await expect(card.getByRole('button', { name: 'Rematch', exact: true })).toHaveClass(/dfd__btn--primary/);
       await expectReachableAndTall(page, ['Rematch', 'Change setup', 'Home']);
     });
+
+    test('a running series is shown, frames the rematch, and costs no reachability', async ({ page }) => {
+      await open(page, 'view=ready&rating=1&series=2-1');
+      const card = page.getByRole('dialog', { name: 'Play vs Fritz result' });
+      const strip = card.getByRole('status', { name: 'Series against Fritz: you 2, Fritz 1' });
+      await expect(strip).toBeVisible();
+      // The sentence is shown wherever there is room; on a phone held sideways only the record is (see series-result-fit.spec.ts).
+      const sideways = page.viewportSize()!.height < 500;
+      const hint = strip.getByText('You lead 2–1. Rematch to extend it.');
+      if (sideways) {
+        // Visually hidden, not removed (screen readers still get it): a 1px clipped box that takes no room.
+        const hintBox = await hint.boundingBox();
+        expect(hintBox!.height, 'the sentence takes no room on a phone held sideways').toBeLessThanOrEqual(1.5);
+      } else {
+        await expect(hint).toBeVisible();
+      }
+      const box = await strip.boundingBox();
+      expect(box, 'the series strip has a box').not.toBeNull();
+      expect(box!.x, 'strip starts inside the viewport').toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width, 'strip does not overflow right').toBeLessThanOrEqual(page.viewportSize()!.width + 0.5);
+      await expectReachableAndTall(page, ['Review game', 'Rematch', 'Change setup', 'Home']);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow).toBeLessThanOrEqual(0);
+    });
+
+    test('a defeat that puts Fritz ahead is framed around winning it back, with Rematch still reachable', async ({ page }) => {
+      await open(page, 'view=plain&lost=1&series=0-1');
+      const card = page.getByRole('dialog', { name: 'Play vs Fritz result' });
+      await expect(card.getByRole('status', { name: 'Series against Fritz: you 0, Fritz 1' })).toBeVisible();
+      await expectReachableAndTall(page, ['Rematch', 'Change setup', 'Home']);
+    });
   });
 }

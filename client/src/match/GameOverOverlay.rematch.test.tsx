@@ -81,3 +81,30 @@ describe('multiplayer game-over modal when the opponent leaves', () => {
     expect(screen.getByRole('button', { name: 'Rematch' })).toBeTruthy();
   });
 });
+
+describe('multiplayer game-over modal: the series against this opponent', () => {
+  const series = { wins: 2, losses: 1, games: 3 };
+
+  it('shows the record and frames the rematch while the opponent is still in the room', () => {
+    overlay({ series, opponentName: 'them' });
+    expect(screen.getByRole('status', { name: 'Series against them: you 2, them 1' })).toBeTruthy();
+    expect(screen.getByText('You lead 2–1. Rematch to extend it.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Rematch' })).toBeTruthy();
+  });
+
+  it('is hidden once the opponent has left, since there is no next game to frame', () => {
+    overlay({ series, opponentName: 'them', players: [me] });
+    expect(screen.queryByText('Series')).toBeNull();
+    expect(screen.getByText('Your opponent has left the room.')).toBeTruthy();
+  });
+
+  it('is hidden where rematch was never offered', () => {
+    overlay({ series, opponentName: 'them', canUseRematch: false });
+    expect(screen.queryByText('Series')).toBeNull();
+  });
+
+  it('is absent when no series is passed', () => {
+    overlay();
+    expect(screen.queryByText('Series')).toBeNull();
+  });
+});

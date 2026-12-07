@@ -1,0 +1,91 @@
+/* The running record on a result. A record, so square corners and a hairline; matte, no gradient. */
+.rh-series {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 16px;
+  row-gap: 6px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-record);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.rh-series--you {
+  border-color: color-mix(in srgb, var(--tier-rookie) 35%, transparent);
+}
+
+.rh-series--opponent {
+  border-color: color-mix(in srgb, var(--tier-elite) 30%, transparent);
+}
+
+.rh-series__label {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.rh-series__score {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 12px;
+  min-width: 0;
+}
+
+.rh-series__dash {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.35);
+}
+
+/* A long opponent name must not push the score off the card. */
+.rh-series .rh-stat {
+  min-width: 0;
+  max-width: 9em;
+}
+
+.rh-series .rh-stat__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rh-series__hint {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/*
+ * A phone held sideways has no height to spare: the result cards are fitted to it (native-landscape.css) and clip anything
+ * taller. Keep the record (the score, which the accessible name repeats) and drop the sentence, so the strip is one short
+ * row and cannot widen or overflow the card. The sentence stays in the DOM for screen readers.
+ */
+@media (--short-landscape) {
+  .rh-series {
+    margin-top: 6px;
+    padding: 5px 12px;
+  }
+
+  .rh-series__hint {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

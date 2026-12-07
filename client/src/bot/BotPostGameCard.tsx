@@ -3,6 +3,7 @@ import { PlayVsFritzResultOverlay } from './PlayVsFritzResultOverlay';
 import { buildPostGameReviewView } from './postGameReviewView';
 import { formatRatingDelta } from '../modules/ghost/ghostMatchHelpers.ts';
 
+import type { SeriesTally } from '../match/seriesTally';
 import type { GhostCompletionResult } from '../ghost/api';
 import type { GameAnalysis } from '../analyzer/moveAnalyzer';
 import type { AppMode } from '../appRouteTypes';
@@ -40,6 +41,8 @@ export interface BotPostGameCardProps {
   onRetryReview?: () => void;
   /** Present for a guest: offers to keep this game by creating an account. */
   onSaveGuestGame?: () => void;
+  /** Running record against this opponent across rematches. Not shown for a Journey trial. */
+  series?: SeriesTally;
 }
 
 export const BotPostGameCard: React.FC<BotPostGameCardProps> = ({
@@ -69,6 +72,7 @@ export const BotPostGameCard: React.FC<BotPostGameCardProps> = ({
   onReviewGame,
   onRetryReview,
   onSaveGuestGame,
+  series,
 }) => {
   if (!showPlayVsFritzResultOverlay) return null;
 
@@ -126,6 +130,7 @@ export const BotPostGameCard: React.FC<BotPostGameCardProps> = ({
           : undefined
       }
       review={review}
+      series={isJourneyTrial ? undefined : series}
       onReviewGame={onReviewGame}
       onRetryReview={onRetryReview}
       savePrompt={

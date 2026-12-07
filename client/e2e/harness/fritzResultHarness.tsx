@@ -1,7 +1,8 @@
 /**
  * E2E-only harness. Vite serves it from e2e/harness; it is not part of the app build. It mounts the real Play vs Fritz
  * result card with fixture review states so it can be measured at phone and desktop sizes without playing a match.
- * Views: ?view=preparing|queued|running|stalled|ready|unavailable|plain  (&rating=1 adds a confirmed rating line, &lost=1 a defeat).
+ * Views: ?view=preparing|queued|running|stalled|ready|unavailable|plain  (&rating=1 adds a confirmed rating line, &lost=1 a defeat,
+ * &series=2-1 the running record against Fritz: wins-losses).
  */
 import '../../src/styles/tokens.css';
 import '../../src/styles/rh-mobile-chrome.css';
@@ -43,6 +44,10 @@ import type { PostGameReviewView } from '../../src/bot/postGameReviewView';
 const q = new URLSearchParams(location.search);
 const view = q.get('view') ?? 'ready';
 const lost = q.get('lost') === '1';
+const [seriesWins, seriesLosses] = (q.get('series') ?? '').split('-').map(Number);
+const series = Number.isFinite(seriesWins) && Number.isFinite(seriesLosses)
+  ? { wins: seriesWins, losses: seriesLosses, games: seriesWins + seriesLosses }
+  : undefined;
 
 const base: PostGameReviewView = {
   status: 'ready',
@@ -97,6 +102,7 @@ createRoot(document.getElementById('root')!).render(
       botScore={lost ? 66 : 23}
       ratingSlot={q.get('rating') === '1' ? 'Rating +12 · 2256' : undefined}
       review={REVIEWS[view] ?? null}
+      series={series}
       onReviewGame={noop}
       onRetryReview={noop}
       onRematch={noop}

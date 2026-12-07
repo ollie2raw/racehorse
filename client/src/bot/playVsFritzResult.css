@@ -122,11 +122,12 @@
   .pvr-body > .pvr-review,
   .pvr-body > .pvr-rating,
   .pvr-body > .dfd__note,
-  .pvr-body > .dfd__link { grid-column: 1; }
+  .pvr-body > .dfd__link,
+  .pvr-body > .rh-series { grid-column: 1; }
 
   .pvr-body > .dfd__actions {
     grid-column: 2;
-    grid-row: 1 / span 5;
+    grid-row: 1 / span 6;
     align-self: center;
     margin-top: 0;
   }

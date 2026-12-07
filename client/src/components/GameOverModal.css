@@ -47,3 +47,109 @@
 .dfd__split .guided-match-final-debrief {
   height: 100%;
 }
+
+/*
+ * Multiplayer result on a phone held sideways in a browser. The overlay is a fixed, non-scrolling grid that centres its card, so
+ * a card taller than the screen is cut off at BOTH ends (headline above, Rematch and Home below) with nothing to scroll. The card is
+ * ~600px tall and a phone is 320-430px, so single-column spacing cannot fix it: use two columns, as the app shell and the Play vs
+ * Fritz card do. Left: headline, stats, standings. Right: Close, then the actions beside the stats, then the rating, series and any
+ * waiting text beside the standings. Everything stays visible.
+ *
+ * The installed app (`.rh-native`) has its own fitted layout in native-landscape.css, so this is for everything else. If a screen is
+ * shorter still, the card scrolls inside itself rather than clipping.
+ */
+@media (--short-landscape) {
+  html:not(.rh-native) .df-result-overlay[aria-label='Game over'] {
+    padding: 8px 12px;
+  }
+
+  html:not(.rh-native) .df-result-overlay[aria-label='Game over'] .dfd {
+    width: min(100%, 720px);
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+  }
+
+  html:not(.rh-native) .df-result-overlay[aria-label='Game over'] .dfd__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-auto-rows: min-content;
+    align-content: start;
+    column-gap: 20px;
+    padding: 8px 18px 8px;
+  }
+
+  html:not(.rh-native) .df-result-overlay[aria-label='Game over'] .dfd__body > header {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  html:not(.rh-native) .df-result-overlay[aria-label='Game over'] .dfd__headline {
+    margin-top: 4px;
+    font-size: 28px;
+  }
+
+  html:not(.rh-native) .df-result-overlay[aria-label='Game over'] .dfd__sub {
+    margin-top: 4px;
+  }
+
+  /* Close leaves its absolute corner and takes the top of the right column, above the actions. */
+  html:not(.rh-native) .df-result-overlay[aria-label='Game over'] .dfd__close {
+    position: static;
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    align-self: start;
+  }
+
+  html:not(.rh-native) .df-result-overlay[aria-label='Game over'] .dfd__stats {
+    grid-column: 1;
+    grid-row: 2;
+    margin-top: 8px;
+  }
+
+  html:not(.rh-native) .df-result-overlay[aria-label='Game over'] .dfd__stat {
+    padding: 5px 12px 6px;
+  }
+
+  html:not(.rh-native) .df-result-overlay[aria-label='Game over'] .dfd__standings {
+    grid-column: 1;
+    grid-row: 3;
+    margin-top: 6px;
+  }
+
+  html:not(.rh-native) .df-result-overlay[aria-label='Game over'] .dfd__standing {
+    padding-block: 6px;
+  }
+
+  html:not(.rh-native) .df-result-overlay[aria-label='Game over'] .dfd__actions {
+    grid-column: 2;
+    grid-row: 2;
+    margin-top: 8px;
+  }
+
+  html:not(.rh-native) .df-result-overlay[aria-label='Game over'] .dfd__meta {
+    grid-column: 2;
+    grid-row: 3;
+    margin-top: 4px;
+    padding-top: 5px;
+  }
+
+  /* The rating label and value share a line instead of stacking, which saves the height of a row. */
+  html:not(.rh-native) .df-result-overlay[aria-label='Game over'] .dfd__meta .rh-go-rating {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 0;
+    line-height: 1.15;
+  }
+
+  html:not(.rh-native) .df-result-overlay[aria-label='Game over'] .dfd__meta .rh-go-rating > strong {
+    line-height: 1.15;
+  }
+
+  html:not(.rh-native) .df-result-overlay[aria-label='Game over'] .dfd__meta .rh-go-waiting {
+    margin-top: 4px;
+    line-height: 1.25;
+  }
+}
