@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { GameOverlayPortal } from '../components/GameOverlayPortal';
+import { SeriesStrip } from '../components/SeriesStrip';
+import type { SeriesTally } from '../match/seriesTally';
 import type { PostGameReviewView } from './postGameReviewView';
 import '../styles/dossierRecord.css';
 import './playVsFritzResult.css';
@@ -27,6 +29,8 @@ export type PlayVsFritzResultOverlayProps = {
   onRetryReview?: () => void;
   /** Shown to a guest: this game is saved to the guest session, and an account keeps it. */
   savePrompt?: { text: string; actionLabel: string; onAction: () => void };
+  /** The running record against this opponent across rematches; nothing is shown until a game has been played. */
+  series?: SeriesTally;
 };
 
 function ReviewPanel({ review, onRetryReview }: { review: PostGameReviewView; onRetryReview?: () => void }) {
@@ -83,6 +87,7 @@ export function PlayVsFritzResultOverlay({
   onReviewGame,
   onRetryReview,
   savePrompt,
+  series,
 }: PlayVsFritzResultOverlayProps) {
   return (
     <GameOverlayPortal>
@@ -111,6 +116,8 @@ export function PlayVsFritzResultOverlay({
                 </button>
               </>
             ) : null}
+
+            {series ? <SeriesStrip tally={series} opponentLabel={opponentLabel} /> : null}
 
             <div className="dfd__actions">
               {customActions ? (

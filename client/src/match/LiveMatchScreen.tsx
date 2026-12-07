@@ -42,6 +42,9 @@ import { tournamentPlayerDisplay } from '../tournament/displayNames';
 import { shouldShowTournamentGameOverOverlay } from '../tournament/tournamentPostgamePolicy';
 import { tileEquals } from '../game/tileUtils';
 import { resolvePostGameRematch } from './postGameRematchPolicy';
+import { useSeriesTally } from './useSeriesTally';
+import { SeriesStrip } from '../components/SeriesStrip';
+import type { SeriesTally } from './seriesTally';
 import { useRenderProfiler } from '../debug/renderProfiler';
 import { buildPlayableTileKeys, getHandTileLegality } from '../utils/handTileLegality';
 import type { GameState, Move, Tile } from '../types';
@@ -163,6 +166,10 @@ export interface GameOverOverlayProps {
   canUseRematch: boolean;
   rematchRequested: boolean;
   rematchWaitingText?: string;
+  /** Running record against this opponent across rematches in this room. */
+  series?: SeriesTally;
+  /** Used to name the opponent in the series line. */
+  opponentName?: string;
   onRematch: () => void;
   /** Existing post-game exit: leaves the room and goes home. */
   onPostGame: () => void;
@@ -182,6 +189,8 @@ export function GameOverOverlay({
   canUseRematch,
   rematchRequested,
   rematchWaitingText,
+  series,
+  opponentName,
   onRematch,
   onPostGame,
   players,
@@ -262,6 +271,9 @@ export function GameOverOverlay({
                 : 'Updated'}
           </strong>
         </div>
+      )}
+      {series && postGameRematch.useRematch && (
+        <SeriesStrip tally={series} opponentLabel={opponentName || 'Opponent'} />
       )}
       {postGameRematch.waitingText && <p className="rh-go-waiting">{postGameRematch.waitingText}</p>}
     </GameOverModal>
@@ -418,6 +430,13 @@ export function LiveMatchScreen({
   const preGameDrawState = preGameDraw?.preGameDraw;
   const onPregameTileTap = preGameDraw?.onPregameTileTap;
   const showGameOverOverlay = Boolean(state?.gameOver);
+  // The room stays mounted across rematches, so this holds the record against the current opponent; a new opponent restarts it.
+  const series = useSeriesTally({
+    finished: Boolean(state?.gameOver),
+    known: Boolean(state),
+    winner: state?.winnerId ? (state.winnerId === you ? 'you' : 'opponent') : null,
+    opponentKey: opponentId || opponentName || 'opponent',
+  });
 
   // Mid-match move-history scrubber (multiplayer only; tournament / spectator
   // pass historyScrubberEnabled=false). View-only: parks the rendered board on
@@ -673,6 +692,8 @@ export function LiveMatchScreen({
                 canUseRematch={canUseRematch}
                 rematchRequested={rematchRequested}
                 rematchWaitingText={rematchWaitingText}
+                series={series}
+                opponentName={opponentName}
                 onRematch={onRematch}
                 onPostGame={onPostGame}
                 players={players}
