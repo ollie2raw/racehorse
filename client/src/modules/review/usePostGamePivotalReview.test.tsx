@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /* eslint-disable max-lines -- one suite per hook; durable-completion cases belong beside the gate tests they extend. */
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReviewEvaluationV1 } from '@racehorse/game-core/review';
 import { createBotMatch, type BotMatchState } from '../match/runtime/botEngine.ts';
 import type { MoveEntry } from '../../game/moveLogger.ts';
@@ -123,6 +123,24 @@ function reviewSnapshotForDecision(decisionId: string): ReviewPositionSnapshotV2
 }
 
 let warnSpy: ReturnType<typeof vi.spyOn>;
+
+// The hook resolves its heavy dependencies with dynamic import()s
+// (review-engine, moveAnalyzer, applyCalibratedHandAccuracies). The first
+// import() of each module pays a cold vite-node transform, which under
+// full-suite CPU contention can exceed waitFor's 1s default and made the
+// "dynamic import has not resolved yet" test flaky. Warm the module cache once,
+// with a generous hook timeout, so the in-test waits depend only on event-loop
+// turns and never on transform speed. This changes no assertion: the
+// synchronous "pending until the import resolves" checks are unaffected:
+// they run in the same stack as rerender(), before any microtask can settle an
+// import, so they hold whether the modules are warm or cold.
+beforeAll(async () => {
+  await Promise.all([
+    import('@racehorse/review-engine'),
+    import('../../analyzer/moveAnalyzer.ts'),
+    import('./applyCalibratedHandAccuracies.ts'),
+  ]);
+}, 120_000);
 
 beforeEach(() => {
   analyzeMoveLogDeferred.mockReset();
@@ -580,8 +598,10 @@ describe('usePostGamePivotalReview — accuracyModel wiring (C4 UI follow-up)', 
 
     // Flip the batch to done. The hook's effect will synchronously call
     // setAccuracyModelPending(true) (a no-op, already true) and kick off
-    // `import('../../analyzer/gameAccuracyModel.ts').then(...)` -- a real
-    // dynamic import, which resolves on a LATER microtask than this
+    // `Promise.all([import('@racehorse/review-engine'),
+    // import('../../analyzer/moveAnalyzer.ts'),
+    // import('./applyCalibratedHandAccuracies.ts')]).then(...)` -- real
+    // dynamic imports, which resolve on a LATER microtask than this
     // synchronous render. `rerender()` itself is synchronous (not
     // awaited), so nothing has had a chance to reach that microtask yet
     // when the assertions below run.
