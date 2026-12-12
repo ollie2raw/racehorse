@@ -13,7 +13,7 @@ import {
   isPositionalCoachingProseEnabled,
   isPostGameReviewAudience,
 } from '../training/pivotalReview/postGameReviewPolicy';
-const GameReviewer = React.lazy(() => import('../analyzer/GameReviewer'));
+const GameReviewer = retryableLazy(() => import('../analyzer/GameReviewer'));
 import type { BoardHandle } from '../components';
 import type { GameAnalysis } from '../analyzer/moveAnalyzer';
 import type { ReviewCoachingFacts } from '../analyzer/reviewCoachingFacts';
@@ -69,6 +69,7 @@ import { DEFAULT_REVIEW_COVERAGE_THRESHOLD, COMPLETION_REVIEW_DISPATCH_BUDGET } 
 import { createReviewCoachingFactsStore } from '../modules/review/reviewCoachingFactsStore';
 import { usePostGameReviewAccess } from '../training/pivotalReview/usePostGameReviewAccess';
 import { persistMultiplayerReview } from '../modules/review/multiplayerReviewPersistence';
+import { retryableLazy } from '../routes/retryableLazy';
 
 function MultiplayerGameShellComponent({
   socket,

@@ -897,7 +897,7 @@ type DailyFritzStreakRow = {
 
 export async function getDailyFritzStreak(userId: string, todayRunDate: string): Promise<number> {
   if (isDailyFritzMemoryStoreEnabled()) return 0;
-  // A streak is a run of consecutive days ending today, so only the most recent
+  // A streak is a run of consecutive days ending today (or yesterday while today is unfinished), so only the most recent
   // rows can ever contribute — the first gap terminates the count. 365 rows were
   // fetched per /today request to compute one integer.
   const rows = await supabaseFetch<DailyFritzStreakRow[]>(
@@ -919,9 +919,15 @@ export async function getDailyFritzStreak(userId: string, todayRunDate: string):
         .filter((value): value is string => typeof value === 'string' && value.length > 0),
     ),
   ).sort((a, b) => b.localeCompare(a));
-  if (!dates.includes(todayRunDate)) return 0;
-  let streak = 0;
+  // Today's set is still open until it is completed, so an unfinished today must
+  // not zero a streak that is still alive: anchor on yesterday in that case (the
+  // same rule the Home streak strip uses). A missed yesterday still resets to 0.
   let cursor = new Date(`${todayRunDate}T00:00:00-08:00`);
+  if (!dates.includes(todayRunDate)) {
+    cursor = new Date(cursor.getTime() - 86400000);
+    if (!dates.includes(getPacificDateKey(cursor))) return 0;
+  }
+  let streak = 0;
   while (true) {
     const key = getPacificDateKey(cursor);
     if (!dates.includes(key)) break;

@@ -650,3 +650,18 @@
 .mm-found-foot__val--stake {
   color: var(--accent-blue);
 }
+
+.mm-found-join-failed {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.mm-found-join-failed__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}

@@ -6,6 +6,10 @@ import './dailyFritzModalDossier.css';
 export type DailyFritzFinalResultOverlayProps = {
   overlay: DailyFritzSetOverlayViewModel;
   shareDone: boolean;
+  /** The copy was refused or unavailable; say so instead of staying silent. */
+  shareFailed?: boolean;
+  /** The native share sheet completed (nothing was copied): label says Shared, not Copied. */
+  shareShared?: boolean;
   onShare: () => void;
 };
 
@@ -20,6 +24,8 @@ export type DailyFritzFinalResultOverlayProps = {
 export function DailyFritzFinalResultOverlay({
   overlay,
   shareDone,
+  shareFailed = false,
+  shareShared = false,
   onShare,
 }: DailyFritzFinalResultOverlayProps) {
   const rows = buildDossierGameRows(overlay.games);
@@ -27,7 +33,7 @@ export function DailyFritzFinalResultOverlay({
   const marginTone = overlay.marginTone === 'win' ? 'is-win' : overlay.marginTone === 'loss' ? 'is-loss' : '';
   const shareButton = (
     <button type="button" className={`dfd__btn${overlay.savePrompt ? '' : ' dfd__btn--primary'}`} onClick={onShare}>
-      {shareDone ? 'Copied' : 'Share Result'}
+      {shareShared ? 'Shared' : shareDone ? 'Copied' : shareFailed ? 'Couldn’t copy' : 'Share Result'}
     </button>
   );
 

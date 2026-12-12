@@ -177,3 +177,21 @@ describe('DailyFritzFinalResultOverlay — action buttons', () => {
     expect(queryByRole('button', { name: 'Return Home' })).toBeNull();
   });
 });
+
+describe('DailyFritzFinalResultOverlay — share label', () => {
+  const label = (props: { shareDone: boolean; shareFailed?: boolean; shareShared?: boolean }) => {
+    const { getByRole, unmount } = render(
+      <DailyFritzFinalResultOverlay overlay={overlay} onShare={() => {}} {...props} />,
+    );
+    const text = getByRole('button', { name: /share|copied|couldn/i }).textContent;
+    unmount();
+    return text;
+  };
+
+  it('says Shared for a native share, Copied for a real copy, and Couldn’t copy on failure', () => {
+    expect(label({ shareDone: false, shareShared: true })).toBe('Shared');
+    expect(label({ shareDone: true })).toBe('Copied');
+    expect(label({ shareDone: false, shareFailed: true })).toBe('Couldn’t copy');
+    expect(label({ shareDone: false })).toBe('Share Result');
+  });
+});

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useShareFeedback } from '../../lib/shareOrCopy.ts';
 import { buildShareText } from './dailyFritzUiContracts.ts';
 import {
   createBotMatchWithStarter,
@@ -73,7 +74,7 @@ export function useDailyFritzRuntime({
 
   const { isGuidedMode, isAuthoringMode } = guidedBoot;
 
-  const [shareCopied, setShareCopied] = useState(false);
+  const { status: shareStatus, share: shareText, reset: resetShare } = useShareFeedback();
   const dailyFritzShareText = useMemo(
     () => (dailyFritzSetOverlay ? buildShareText(dailyFritzSetOverlay) : ''),
     [dailyFritzSetOverlay],
@@ -81,33 +82,13 @@ export function useDailyFritzRuntime({
 
   const handleShareResult = useCallback(() => {
     if (!dailyFritzShareText) return;
-    const markShared = (): void => {
-      setShareCopied(true);
-      window.setTimeout(() => setShareCopied(false), 2000);
-    };
-    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-      void navigator
-        .share({
-          title: 'Daily Fritz',
-          text: dailyFritzShareText,
-        })
-        .then(() => {
-          markShared();
-        })
-        .catch(() => {
-          /* user dismissed native share */
-        });
-      return;
-    }
-    void navigator.clipboard.writeText(dailyFritzShareText).then(() => {
-      markShared();
-    });
-  }, [dailyFritzShareText]);
+    void shareText({ title: 'Daily Fritz', text: dailyFritzShareText });
+  }, [dailyFritzShareText, shareText]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- clears the copied-to-clipboard flag when the share text changes
-    setShareCopied(false);
-  }, [dailyFritzShareText]);
+    resetShare();
+  }, [dailyFritzShareText, resetShare]);
 
   const [persistedHandResult, setPersistedHandResult] = useState(
     resumablePersistedDailyFritzMatch?.handResult ?? null,
@@ -235,7 +216,9 @@ export function useDailyFritzRuntime({
   }, []);
 
   return {
-    shareCopied,
+    shareCopied: shareStatus === 'copied',
+    shareShared: shareStatus === 'shared',
+    shareFailed: shareStatus === 'failed',
     handleShareResult,
     persistedHandResult,
     setPersistedHandResult,

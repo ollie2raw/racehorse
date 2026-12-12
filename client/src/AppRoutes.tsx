@@ -170,7 +170,7 @@ function AppRoutesContent({
   }
 
   if (appMode === 'puzzleRush') {
-    return <PuzzleRushRoute shell={shell} navigation={navigation} />;
+    return <PuzzleRushRoute shell={shell} navigation={navigation} auth={auth} />;
   }
 
   if (appMode === 'journey' && JOURNEY_MODE_VISIBLE) {

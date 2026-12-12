@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { GameState, Tile } from '../types';
 import { wrapSocketHandler } from './socketGuards';
+import { describeJoinError } from './joinErrorCopy';
 import {
   getSocketEpisodeProjectionGate,
   getSocketEpisodeSequence,
@@ -91,7 +92,7 @@ export function useRoomSocketSync(inputParams: UseRoomSocketSyncParams) {
     };
 
     const onFriendInviteError = wrapSocketHandler('friend:invite:error', () => {
-      scope.ui.showToast('Invite failed: room not found', 2000);
+      scope.ui.showToast(describeJoinError('room_not_found', { source: 'send' }), 4500);
     });
 
     const onRoomUpdate = wrapSocketHandler(

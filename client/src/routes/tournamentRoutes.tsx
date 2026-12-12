@@ -1,4 +1,4 @@
-import React, { Suspense } from 'react';
+import { Suspense } from 'react';
 import { ScreenLoader } from '../ui/ScreenLoader';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { tournamentErrorCopy } from '../tournament/tournamentErrorCopy';
@@ -11,11 +11,12 @@ import type {
   AppRoutesTournamentProps,
 } from '../appRouteTypes';
 import { publicPlayerName } from '../identity/publicPlayerName';
+import { retryableLazy } from './retryableLazy';
 
-const TournamentHubScreen = React.lazy(() => import('../tournament/TournamentHubScreen'));
-const TournamentBracketScreen = React.lazy(() => import('../tournament/TournamentBracketScreen'));
-const TournamentResultScreen = React.lazy(() => import('../tournament/TournamentResultScreen'));
-const TournamentHistoryRoute = React.lazy(() => import('../tournament/TournamentHistoryRoute'));
+const TournamentHubScreen = retryableLazy(() => import('../tournament/TournamentHubScreen'));
+const TournamentBracketScreen = retryableLazy(() => import('../tournament/TournamentBracketScreen'));
+const TournamentResultScreen = retryableLazy(() => import('../tournament/TournamentResultScreen'));
+const TournamentHistoryRoute = retryableLazy(() => import('../tournament/TournamentHistoryRoute'));
 
 const EMPTY_IDS: ReadonlySet<string> = new Set();
 const IDLE_FRITZ_LAUNCH = { phase: 'idle' as const, tournamentId: null, startedAtMono: 0, error: null };

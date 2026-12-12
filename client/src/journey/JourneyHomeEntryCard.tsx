@@ -35,13 +35,26 @@ export function JourneyHomeEntryCard({ onNavigate }: JourneyHomeEntryCardProps) 
     }));
   }, [summary]);
 
-  const chapterLabel = summary.allChaptersComplete
-    ? 'All six chapters cleared'
-    : summary.activeChapter.title;
+  // `allChaptersComplete` means every *playable* chapter is cleared. While later chapters are
+  // still held back that is not the campaign, so the copy names what was actually cleared.
+  const clearedAvailable = summary.allChaptersComplete;
+  const campaignDone = clearedAvailable && !summary.moreChaptersComing;
+  const clearedLabel = summary.playableChapterCount === 1
+    ? `Chapter ${summary.activeChapter.chapterNumber} cleared`
+    : `All ${summary.playableChapterCount} available chapters cleared`;
 
-  const chapterCaption = summary.allChaptersComplete
+  const chapterLabel = campaignDone
+    ? `All ${summary.totalChapterCount} chapters cleared`
+    : clearedAvailable
+      ? clearedLabel
+      : summary.activeChapter.title;
+
+  const chapterCaption = campaignDone
     ? 'Campaign complete'
-    : `Chapter ${summary.activeChapter.chapterNumber}`;
+    : clearedAvailable
+      ? 'More chapters coming'
+      : `Chapter ${summary.activeChapter.chapterNumber}`;
+  const progressLabel = summary.moreChaptersComing ? 'Available Chapters' : 'Campaign Progress';
 
   return (
     <section
@@ -93,7 +106,7 @@ export function JourneyHomeEntryCard({ onNavigate }: JourneyHomeEntryCardProps) 
 
       <div className="home-journey-entry__actions ml-7 flex min-w-[280px] items-center gap-6 border-l border-white/10 pl-8">
         <div className="min-w-0 flex-1">
-          <p className="home-journey-entry__progress-label">Campaign Progress</p>
+          <p className="home-journey-entry__progress-label">{progressLabel}</p>
           <p className="home-journey-entry__progress-value">
             <span className="home-journey-entry__progress-pct">{overallPct}%</span>
             <span className="home-journey-entry__progress-suffix"> cleared</span>

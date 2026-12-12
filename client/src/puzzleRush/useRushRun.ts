@@ -1,5 +1,10 @@
-import { useCallback, useRef, useState } from 'react';
-import { completePuzzleRush, reportPuzzleRushPuzzle } from './api';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { reportPuzzleRushPuzzle } from './api';
+import {
+  AUTO_COMPLETE_RETRY_DELAYS_MS,
+  savePendingCompletion,
+  submitPendingCompletion,
+} from './completionDurability';
 import type {
   PuzzleRushCompleteResponse,
   PuzzleRushPuzzle,
@@ -19,15 +24,20 @@ export type RushRunPhase = 'playing' | 'completing' | 'complete';
  */
 export function useRushRun(params: {
   start: PuzzleRushStartResponse;
+  /** Owner of the persisted completion record. */
+  userId?: string | null;
   onAdvance?: (next: PuzzleRushPuzzle | null) => void;
 }) {
-  const { start, onAdvance } = params;
+  const { start, onAdvance, userId } = params;
 
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<RushPuzzleResult[]>([]);
   const [phase, setPhase] = useState<RushRunPhase>('playing');
   const [completion, setCompletion] = useState<PuzzleRushCompleteResponse | null>(null);
   const [completeError, setCompleteError] = useState<string | null>(null);
+  const [retrying, setRetrying] = useState(false);
+  const [completeDefinitive, setCompleteDefinitive] = useState(false);
+  const [retriesExhausted, setRetriesExhausted] = useState(false);
   const [reportFailures, setReportFailures] = useState(0);
   const [tally, setTally] = useState(0);
 
@@ -36,6 +46,11 @@ export function useRushRun(params: {
   const tallyRef = useRef(0);
   const resultsRef = useRef<RushPuzzleResult[]>([]);
   const finishingRef = useRef(false);
+  const submittingRef = useRef(false);
+  const confirmedRef = useRef(false);
+  const autoAttemptRef = useRef(0);
+  const autoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const submitCompletionRef = useRef<() => Promise<void>>(async () => {});
 
   const puzzles = start.puzzles;
   const current: PuzzleRushPuzzle | null = puzzles[index] ?? null;
@@ -77,26 +92,95 @@ export function useRushRun(params: {
     [onAdvance, puzzles, start.run.id],
   );
 
+  /**
+   * One /complete attempt via the durable module (completionDurability.ts):
+   * the finished run is persisted before the first request, concurrent
+   * callers share one request, and storage is cleared only on a confirmed or
+   * terminal outcome. See that file for the status classification. The score
+   * sent is frozen at first persist.
+   */
+  const submitCompletion = useCallback(async () => {
+    if (submittingRef.current || confirmedRef.current) return;
+    submittingRef.current = true;
+    // The previous error stays on screen while a retry is in flight so the
+    // Retry control (and its "Saving…" state) never unmounts; it is cleared
+    // only once the server confirms.
+    try {
+      const record = savePendingCompletion({
+        userId,
+        runId: start.run.id,
+        clientReportedScore: tallyRef.current,
+      });
+      const outcome = await submitPendingCompletion(record);
+      if (outcome.kind === 'confirmed') {
+        confirmedRef.current = true;
+        clearAutoTimer();
+        setCompletion(outcome.response);
+        setCompleteError(null);
+        setCompleteDefinitive(false);
+      } else {
+        const terminal = outcome.kind === 'terminal';
+        setCompleteDefinitive(terminal);
+        setCompleteError(outcome.message);
+        if (terminal) clearAutoTimer();
+        else scheduleAutoRetry();
+      }
+    } finally {
+      submittingRef.current = false;
+      setRetrying(false);
+      setPhase('complete');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- timer helpers read refs only
+  }, [start.run.id, userId]);
+
+  function clearAutoTimer(): void {
+    if (autoTimerRef.current !== null) {
+      clearTimeout(autoTimerRef.current);
+      autoTimerRef.current = null;
+    }
+  }
+
+  /** Bounded automatic backoff; after it is spent only a manual retry (or the hub) resends. */
+  function scheduleAutoRetry(): void {
+    clearAutoTimer();
+    const delay = AUTO_COMPLETE_RETRY_DELAYS_MS[autoAttemptRef.current];
+    if (delay === undefined) {
+      setRetriesExhausted(true);
+      return;
+    }
+    autoAttemptRef.current += 1;
+    autoTimerRef.current = setTimeout(() => {
+      autoTimerRef.current = null;
+      if (confirmedRef.current || submittingRef.current) return;
+      setRetrying(true);
+      void submitCompletionRef.current();
+    }, delay);
+  }
+
+  useEffect(() => {
+    submitCompletionRef.current = submitCompletion;
+  }, [submitCompletion]);
+
+  useEffect(() => () => clearAutoTimer(), []);
+
   /** End the run and settle up against the server's replay. Idempotent. */
   const finishRun = useCallback(async () => {
     if (finishingRef.current) return;
     finishingRef.current = true;
     setPhase('completing');
-    setCompleteError(null);
-    try {
-      const response = await completePuzzleRush({
-        runId: start.run.id,
-        clientReportedScore: tallyRef.current,
-      });
-      setCompletion(response);
-    } catch (error) {
-      setCompleteError(
-        error instanceof Error ? error.message : 'Could not finish this run. Try again.',
-      );
-    } finally {
-      setPhase('complete');
-    }
-  }, [start.run.id]);
+    await submitCompletion();
+  }, [submitCompletion]);
+
+  /**
+   * Re-send a failed completion now. Unlimited: the finished run stays stored
+   * until the server confirms or terminally rejects it.
+   */
+  const retryComplete = useCallback(async () => {
+    if (!finishingRef.current || submittingRef.current || confirmedRef.current) return;
+    clearAutoTimer();
+    setRetrying(true);
+    await submitCompletion();
+  }, [submitCompletion]);
 
   const completedOrdinals = results.map((result) => result.ordinal);
   const outOfPuzzles = index >= puzzles.length;
@@ -113,8 +197,12 @@ export function useRushRun(params: {
     phase,
     completion,
     completeError,
+    retrying,
+    completeDefinitive,
+    retriesExhausted,
     reportFailures,
     reportResult,
     finishRun,
+    retryComplete,
   };
 }

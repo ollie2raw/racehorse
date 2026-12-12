@@ -254,6 +254,8 @@ export type ModalOverlayViewModel = {
   retryHandAdvance: () => void;
   dailyFritzSetOverlay: DailyFritzSetOverlayViewModel | null;
   shareCopied: boolean;
+  shareFailed: boolean;
+  shareShared: boolean;
   handleShareResult: () => void;
   showPostGameOverlays: boolean;
   pivotalReviewOpen: boolean;

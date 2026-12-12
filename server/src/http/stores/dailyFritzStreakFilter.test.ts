@@ -81,6 +81,53 @@ describe('getDailyFritzStreak applies the streak filter (DF-G2)', () => {
     expect(await getDailyFritzStreak('user-1', TODAY)).toBe(1);
   });
 
+  const done = (run_date: string) => ({ run_date, status: 'completed', verification_status: 'verified', unverified_hands: null });
+
+  it('keeps the streak alive while today is not yet completed (anchors on yesterday)', async () => {
+    vi.mocked(supabaseFetch).mockResolvedValue([done(YESTERDAY), done(TWO_DAYS_AGO), done('2026-08-30')]);
+    expect(await getDailyFritzStreak('user-1', TODAY)).toBe(3);
+  });
+
+  it('includes today when today is completed on top of prior days', async () => {
+    vi.mocked(supabaseFetch).mockResolvedValue([done(TODAY), done(YESTERDAY), done(TWO_DAYS_AGO)]);
+    expect(await getDailyFritzStreak('user-1', TODAY)).toBe(3);
+  });
+
+  it('resets to 0 when yesterday and today are both missed', async () => {
+    vi.mocked(supabaseFetch).mockResolvedValue([done(TWO_DAYS_AGO), done('2026-08-30')]);
+    expect(await getDailyFritzStreak('user-1', TODAY)).toBe(0);
+  });
+
+  it('counts today alone as 1 after a gap', async () => {
+    vi.mocked(supabaseFetch).mockResolvedValue([done(TODAY), done(TWO_DAYS_AGO)]);
+    expect(await getDailyFritzStreak('user-1', TODAY)).toBe(1);
+  });
+
+  it('is 0 with no history', async () => {
+    vi.mocked(supabaseFetch).mockResolvedValue([]);
+    expect(await getDailyFritzStreak('user-1', TODAY)).toBe(0);
+  });
+
+  it('does not anchor on an ineligible (rejected) yesterday while today is incomplete', async () => {
+    vi.mocked(supabaseFetch).mockResolvedValue([
+      { run_date: YESTERDAY, status: 'completed', verification_status: 'rejected', unverified_hands: null },
+      done(TWO_DAYS_AGO),
+    ]);
+    expect(await getDailyFritzStreak('user-1', TODAY)).toBe(0);
+  });
+
+  it('walks Pacific calendar days across a month boundary and the fall DST change', async () => {
+    vi.mocked(supabaseFetch).mockResolvedValue([done('2026-11-02'), done('2026-11-01'), done('2026-10-31')]);
+    expect(await getDailyFritzStreak('user-1', '2026-11-02')).toBe(3);
+    vi.mocked(supabaseFetch).mockResolvedValue([done('2026-11-01'), done('2026-10-31'), done('2026-10-30')]);
+    expect(await getDailyFritzStreak('user-1', '2026-11-02')).toBe(3);
+  });
+
+  it('walks across the spring DST change', async () => {
+    vi.mocked(supabaseFetch).mockResolvedValue([done('2026-03-09'), done('2026-03-08'), done('2026-03-07')]);
+    expect(await getDailyFritzStreak('user-1', '2026-03-10')).toBe(3);
+  });
+
   it('reads only the two result fields the filter needs, never the whole result column (E3)', async () => {
     vi.mocked(supabaseFetch).mockResolvedValue([]);
     await getDailyFritzStreak('user-1', TODAY);

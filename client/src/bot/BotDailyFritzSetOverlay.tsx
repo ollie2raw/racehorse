@@ -7,6 +7,8 @@ import '../dailyFritz/dailyFritzModalDossier.css';
 export interface BotDailyFritzSetOverlayProps {
   overlay: DailyFritzSetOverlayViewModel | null;
   shareCopied: boolean;
+  shareFailed?: boolean;
+  shareShared?: boolean;
   onShare: () => void;
   showPostGameOverlays: boolean;
 }
@@ -19,6 +21,8 @@ export interface BotDailyFritzSetOverlayProps {
 export const BotDailyFritzSetOverlay: React.FC<BotDailyFritzSetOverlayProps> = ({
   overlay,
   shareCopied,
+  shareFailed,
+  shareShared,
   onShare,
   showPostGameOverlays,
 }) => {
@@ -30,6 +34,8 @@ export const BotDailyFritzSetOverlay: React.FC<BotDailyFritzSetOverlayProps> = (
         <DailyFritzFinalResultOverlay
           overlay={overlay}
           shareDone={shareCopied}
+          shareFailed={shareFailed}
+          shareShared={shareShared}
           onShare={onShare}
         />
       </GameOverlayPortal>

@@ -280,6 +280,8 @@ export function assembleBotMatchViewModel(args: CreateBotMatchViewModelArgs): Bo
       retryHandAdvance: turns.retryHandAdvance,
       dailyFritzSetOverlay,
       shareCopied: dailyFritz.shareCopied,
+      shareFailed: dailyFritz.shareFailed,
+      shareShared: dailyFritz.shareShared,
       handleShareResult: dailyFritz.handleShareResult,
       showPostGameOverlays,
       pivotalReviewOpen: review.pivotalReviewOpen,

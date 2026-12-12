@@ -34,6 +34,8 @@ export type FriendInvitePayload = {
   roomCode: string;
   inviteUrl: string;
   matchSummary: string;
+  /** Epoch ms when the invite stops being valid; set locally on arrival. */
+  expiresAt?: number;
 };
 
 export type FriendInviteDeclinedPayload = {
@@ -96,4 +98,60 @@ export function isChallengeButtonDisabled(
   if (options?.unreachable) return true;
   if (options?.reachabilityKnown === false) return true;
   return state === 'creating' || state === 'pending' || state === 'accepted';
+}
+
+type SendFailureCode = Extract<SendFriendChallengeResult, { ok: false }>['error'];
+
+/**
+ * Player-facing message for a challenge that could not be sent. Shared by the
+ * friends list toast path and the private lobby picker so both say the same
+ * thing, and each message names the next step.
+ */
+export function friendChallengeErrorMessage(error: SendFailureCode, username?: string): string {
+  const name = username ? `@${username}` : 'This friend';
+  return (
+    {
+      offline: `${name} is offline. Challenge them when they are back online.`,
+      in_game: `${name} is in a match. Try again when they have finished.`,
+      unreachable:
+        'Couldn’t send challenge — friend is not reachable right now. Try again in a moment, or share your invite link.',
+      not_connected: 'Connecting to server… Try the challenge again in a moment.',
+      room_failed: 'Could not create a private lobby. Try again in a moment.',
+      already_pending: 'Finish your current challenge first, or wait for it to expire.',
+    } as Partial<Record<SendFailureCode, string>>
+  )[error] ?? 'Unable to challenge this player.';
+}
+
+export const FRIEND_CHALLENGE_GENERIC_FAILURE =
+  'Couldn’t send challenge. Try again, or share your invite link.';
+
+let inviteAcceptsInFlight = 0;
+
+/** True while an Accept press is waiting on the server; the expiry timer must not close the card then. */
+export function isInviteAcceptInFlight(): boolean {
+  return inviteAcceptsInFlight > 0;
+}
+
+/**
+ * Marks one Accept as pending and returns its release. Counted rather than boolean so a
+ * second (remounted) instance finishing cannot clear the flag under a first still waiting,
+ * and the release is idempotent so a double release cannot steal another accept's slot.
+ */
+export function beginInviteAcceptInFlight(): () => void {
+  inviteAcceptsInFlight += 1;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    inviteAcceptsInFlight = Math.max(0, inviteAcceptsInFlight - 1);
+  };
+}
+
+/** Force-clears the guard (test isolation). */
+export function clearInviteAcceptInFlight(): void {
+  inviteAcceptsInFlight = 0;
+}
+
+export function friendInviteExpiredMessage(fromUsername: string): string {
+  return `The challenge from @${fromUsername} has expired. Ask them to send a new one.`;
 }

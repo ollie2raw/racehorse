@@ -114,11 +114,6 @@
     "hex": 10,
     "gradient": 7
   },
-  "src/home/components/HomeNextMoveBar.css": {
-    "important": 0,
-    "hex": 14,
-    "gradient": 0
-  },
   "src/home/components/HomeStreakStrip.css": {
     "important": 0,
     "hex": 15,

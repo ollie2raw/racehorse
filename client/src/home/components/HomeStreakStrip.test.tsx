@@ -1,8 +1,15 @@
 // @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HomeStreakStrip } from './HomeStreakStrip';
 import type { HomeSourceState, DailySummaryBaseModel } from '../homeTypes';
+
+// The strip reads who is signed in (a signed-out visitor has no streak to show).
+let authUser: { id: string } | null = { id: 'user-a' };
+vi.mock('../../auth/useAuth', () => ({
+  useAuth: () => ({ user: authUser, profile: authUser ? { username: 'a' } : null, loading: false }),
+}));
+beforeEach(() => { authUser = { id: 'user-a' }; });
 
 const mockSummary: HomeSourceState<DailySummaryBaseModel> = {
   status: 'ready',
@@ -57,5 +64,39 @@ describe('HomeStreakStrip', () => {
     render(<HomeStreakStrip summary={{ ...mockSummary, data: { ...mockSummary.data!, week: [], currentStreakCount: 0, todayComplete: false } }} />);
     expect(screen.getByText('Start your streak')).toBeInTheDocument();
     expect(screen.getAllByText(/^(MON|TUE|WED|THU|FRI|SAT|SUN)$/)).toHaveLength(7);
+  });
+  describe('when the daily summary could not be loaded', () => {
+    const failed: HomeSourceState<DailySummaryBaseModel> = {
+      data: null,
+      status: 'error',
+      stale: false,
+      error: 'Request failed (500)',
+      fetchedAt: null,
+    };
+
+    it('does not tell the player to start a streak or claim a zero week', () => {
+      render(<HomeStreakStrip summary={failed} />);
+      expect(screen.queryByText(/start your streak/i)).toBeNull();
+      expect(screen.queryByText('/ 7 Days')).toBeNull();
+      expect(screen.queryByText('Play Fritz or Puzzle today.')).toBeNull();
+    });
+
+    it('says plainly that the streak is unavailable', () => {
+      const { container } = render(<HomeStreakStrip summary={failed} />);
+      expect(container.textContent ?? '').toMatch(/unavailable|couldn.?t (load|be loaded)|can.?t (load|be loaded)|try again/i);
+    });
+
+    it('does not tell a signed-out visitor to start a streak or show a zeroed week', () => {
+      authUser = null;
+      const { container } = render(<HomeStreakStrip summary={{ ...mockSummary, data: { ...mockSummary.data!, week: [], currentStreakCount: 0, weeklyCompletedCount: 0, todayComplete: false } }} />);
+      expect(screen.queryByText(/start your streak/i)).toBeNull();
+      expect(screen.queryByText('/ 7 Days')).toBeNull();
+      expect(container.textContent ?? '').toMatch(/sign in/i);
+    });
+
+    it('still renders the real streak when the summary loaded', () => {
+      render(<HomeStreakStrip summary={mockSummary} />);
+      expect(screen.getByText('14 Day Streak')).toBeInTheDocument();
+    });
   });
 });

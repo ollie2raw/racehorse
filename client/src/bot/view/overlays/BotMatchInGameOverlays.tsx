@@ -1,11 +1,12 @@
 import './flyingTilePace.css';
 import { flyTileCssMs } from '../../../modules/bot-turn/botTurnGuards.ts';
-import { lazy, Suspense, type CSSProperties } from 'react';
+import { Suspense, type CSSProperties } from 'react';
 
-const GameReviewer = lazy(() => import('../../../analyzer/GameReviewer.tsx'));
+const GameReviewer = retryableLazy(() => import('../../../analyzer/GameReviewer.tsx'));
 import LeaveGameModal from '../../../components/LeaveGameModal.tsx';
 import { GameOverlayPortal } from '../../../components/GameOverlayPortal.tsx';
 import type { InGameOverlayViewModel } from '../../view-model/botMatchViewModelTypes.ts';
+import { retryableLazy } from '../../../routes/retryableLazy';
 
 type BotMatchInGameOverlaysProps = InGameOverlayViewModel;
 

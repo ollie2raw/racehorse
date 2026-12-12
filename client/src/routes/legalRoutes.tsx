@@ -1,4 +1,4 @@
-import React, { Suspense } from 'react';
+import { Suspense } from 'react';
 import { ScreenLoader } from '../ui/ScreenLoader';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import type {
@@ -7,8 +7,9 @@ import type {
   AppRoutesAuthProps,
 } from '../appRouteTypes';
 import type { LegalMode } from '../legal/legalModes';
+import { retryableLazy } from './retryableLazy';
 
-const LegalScreen = React.lazy(() => import('../legal/LegalScreen'));
+const LegalScreen = retryableLazy(() => import('../legal/LegalScreen'));
 
 /** /privacy, /terms, /support — public, signed-out safe, no domain state. */
 export function LegalRoute({

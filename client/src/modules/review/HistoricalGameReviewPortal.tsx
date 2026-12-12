@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useRef } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import {
   fetchRecentGameReviews,
   loadHistoricalGameReview,
@@ -18,11 +18,12 @@ import {
 } from './gamesArchiveModel';
 import { AccuracyTrend } from './AccuracyTrend';
 import { fetchDailyFritzGames, fetchRecentGames, type SavedGameSummary } from './savedGames';
+import { retryableLazy } from '../../routes/retryableLazy';
 import './HistoricalGameReviewPortal.css';
 
-const GameReviewer = lazy(() => import('../../analyzer/GameReviewer'));
+const GameReviewer = retryableLazy(() => import('../../analyzer/GameReviewer'));
 // Replaying a saved game and running the review hook is only needed when a game is opened for analysis.
-const SavedGameReview = lazy(() => import('./SavedGameReview'));
+const SavedGameReview = retryableLazy(() => import('./SavedGameReview'));
 
 type HistoricalGameReviewPortalProps = {
   /**

@@ -6,12 +6,9 @@ import {
   loadDailySummary,
   loadJourney,
   loadRanking,
-  loadSocialActivity,
-  loadSocialPresence,
-  loadSocialRivals,
   loadTournament,
 } from './homeDataLoaders';
-import { selectHomePrimaryAction } from './homePrimaryAction';
+import { deriveDailyPuzzleFromSummary } from './homeNormalization';
 import { calculateHomeMomentum } from './homeMomentum';
 import { calculateWelcomeBack } from './homeWelcomeBack';
 import { calculateHomePersonalization } from './homePersonalization';
@@ -56,7 +53,9 @@ function sourceStatus(model: HomeCommandCenterModel): Record<HomeSourceKey, Home
 function createInitialModel(identity: HomeIdentity, tournament: TournamentHookState): HomeCommandCenterModel {
   const guest = identity.kind === 'guest';
   const dailyStatus = 'loading';
-  const socialStatus = guest ? 'unavailable' : 'loading';
+  // Home renders no friends/feed/rivals, so they are never fetched here (they load on the
+  // screens that show them). 'unavailable', not 'loading', so settle-gates can open.
+  const socialStatus = 'unavailable';
   const rankingStatus = guest ? 'unavailable' : 'loading';
   const tournamentStatus = tournament.error ? 'error' : tournament.isLoading && !tournament.hasLoaded ? 'loading' : 'ready';
   const journeyStatus = 'loading';
@@ -65,8 +64,9 @@ function createInitialModel(identity: HomeIdentity, tournament: TournamentHookSt
     daily: {
       summary: emptySource(dailyStatus),
       fritz: emptySource(guest ? 'unavailable' : dailyStatus),
-      // Daily Puzzle Ladder retired (Puzzle Rush is the Daily Puzzle). Never fetched.
-      puzzle: emptySource('unavailable'),
+      // Daily Puzzle Ladder retired (Puzzle Rush is the Daily Puzzle). No request of its own:
+      // today's Rush state is derived from the daily summary, and only for signed-in players.
+      puzzle: emptySource(guest ? 'unavailable' : dailyStatus),
     },
     social: {
       presence: emptySource(socialStatus),
@@ -78,7 +78,6 @@ function createInitialModel(identity: HomeIdentity, tournament: TournamentHookSt
     stats: emptySource(rankingStatus),
     runtime: { data: { activeMatch: null, source: 'app-runtime-not-exposed' }, status: 'unavailable', stale: false, error: null, fetchedAt: null },
     continueItems: [],
-    primaryAction: null,
     momentum: null,
     welcomeBack: null,
     activityTimeline: null,
@@ -186,35 +185,32 @@ export function useHomeCommandCenter(tournament: TournamentHookState): HomeComma
         return updated;
       });
     };
-    const commitSocial = <T extends 'presence' | 'activity' | 'rivals'>(key: T, data: HomeCommandCenterModel['social'][T]['data']) => {
-      if (cancelled || controller.signal.aborted) return;
-      setModel((current) => {
-        const updated = { ...current, social: { ...current.social, [key]: { data, status: 'ready' as const, stale: false, error: null, fetchedAt: Date.now() } } } as HomeCommandCenterModel;
-        updated.sourceStatus = sourceStatus(updated);
-        return updated;
-      });
-    };
-    const failSocial = (key: 'presence' | 'activity' | 'rivals', error: unknown) => {
-      if (cancelled || controller.signal.aborted) return;
-      setModel((current) => {
-        const previous = current.social[key];
-        const updated = { ...current, social: { ...current.social, [key]: { ...previous, status: 'error' as const, stale: Boolean(previous.data), error: errorMessage(error) } } } as HomeCommandCenterModel;
-        updated.sourceStatus = sourceStatus(updated);
-        return updated;
-      });
+
+    // Puzzle Rush completion rides on the summary response (no extra request). Signed-out
+    // players keep the `unavailable` puzzle source created above.
+    const commitPuzzleFromSummary = (summary: Parameters<typeof deriveDailyPuzzleFromSummary>[0]) => {
+      if (!identity.userId) return;
+      const puzzle = deriveDailyPuzzleFromSummary(summary);
+      if (puzzle) commitDaily('puzzle', puzzle);
+      else failDaily('puzzle', new Error('Daily Puzzle status unavailable'));
     };
 
     // These calls have no data dependency and are intentionally started together.
     void Promise.allSettled([
-      loadDailySummary().then((data) => commitDaily('summary', data)).catch((error) => failDaily('summary', error)),
+      loadDailySummary()
+        .then((data) => {
+          commitDaily('summary', data);
+          commitPuzzleFromSummary(data);
+        })
+        .catch((error) => {
+          failDaily('summary', error);
+          if (identity.userId) failDaily('puzzle', error);
+        }),
       ...(identity.userId
         ? [loadDailyFritz(true).then((data) => commitDaily('fritz', data)).catch((error) => failDaily('fritz', error))]
         : []),
       ...(identity.userId
         ? [
-            loadSocialPresence().then((data) => commitSocial('presence', data)).catch((error) => failSocial('presence', error)),
-            loadSocialActivity().then((data) => commitSocial('activity', data)).catch((error) => failSocial('activity', error)),
-            loadSocialRivals().then((data) => commitSocial('rivals', data)).catch((error) => failSocial('rivals', error)),
             loadRanking(identity.userId).then((data) => commit('stats', data)).catch((error) => fail('stats', error)),
           ]
         : []),
@@ -326,16 +322,11 @@ export function useHomeCommandCenter(tournament: TournamentHookState): HomeComma
       return {
         ...modelWithTimeline,
         personalization,
-        primaryAction: selectHomePrimaryAction({
-          model: modelWithTimeline,
-          timeline: activityTimeline,
-          authStatus: authLoading ? 'loading' : 'ready',
-        }),
         momentum: calculateHomeMomentum(modelWithTimeline, generatedAt),
         welcomeBack: calculateWelcomeBack({ model: modelWithTimeline, lastVisitAt: null }, generatedAt),
       };
     },
-    [authLoading, result],
+    [result],
   );
 }
 

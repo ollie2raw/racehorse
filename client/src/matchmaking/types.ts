@@ -12,6 +12,10 @@ export type MatchFoundPayload = {
   };
   yourRating: number;
   countdownMs: number;
+  /** Client-only: the room join never succeeded; the overlay offers Try again / Back to queue. */
+  joinFailed?: boolean;
+  /** Client-only: plain-language line shown under the failed-join title (e.g. you are offline). */
+  joinNote?: string;
 };
 
 export type QueueStatusEvent = {

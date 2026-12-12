@@ -162,4 +162,12 @@ export interface PuzzleRushLeaderboardResponse {
   /** All-time personal bests, one row per player. */
   leaderboard: PuzzleRushLeaderboardEntry[];
   personalBest: PuzzleRushRun | null;
+  /**
+   * All-time board only (never `daily`): the caller's rank on it and how many
+   * ranked players it has. `null` when signed out / unranked, or when the server
+   * ranked in memory (no total). `leaderboard` is one page, so the caller can be
+   * ranked yet absent from its rows.
+   */
+  selfRank?: number | null;
+  totalPlayers?: number | null;
 }

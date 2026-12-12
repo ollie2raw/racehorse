@@ -1,5 +1,5 @@
 {
-  "total": 3569460,
+  "total": 3601784,
   "chunks": {
     "ActivityFeedLobbyBridge": 34153,
     "analyzer": 106395,
@@ -18,7 +18,7 @@
     "GuidedMatchSourceEditor": 11234,
     "HistoricalGameReviewPortal": 25252,
     "HomeScreen": 43133,
-    "index": 593837,
+    "index": 604648,
     "LearnHome": 15051,
     "LearnHowToPlayRacehorse": 36075,
     "LegalScreen": 23212,
@@ -34,7 +34,9 @@
     "privateMatchLobby": 10135,
     "PrivateMatchLobbyScreen": 32386,
     "PublicProfileScreenLobbyBridge": 30912,
-    "PuzzleRushScreen": 46020,
+    "PuzzleRushActiveRun": 19033,
+    "PuzzleRushLeaderboardScreen": 14872,
+    "PuzzleRushScreen": 27477,
     "RacehorseJourneyScreen": 293074,
     "RatingHistoryPage": 12575,
     "reviewWorker": 38850,

@@ -1,4 +1,4 @@
-import React, { Suspense } from 'react';
+import { Suspense } from 'react';
 import { ScreenLoader } from '../ui/ScreenLoader';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import type {
@@ -9,21 +9,22 @@ import type {
 } from '../appRouteTypes';
 import { isSpectatorModeEnabled } from '../config/spectatorModeFeature';
 import { isGuestUser } from '../auth/guestSession';
+import { retryableLazy } from './retryableLazy';
 
-const RatingHistoryPage = React.lazy(() => import('../ranking/RatingHistoryPage'));
-const GamesPage = React.lazy(() => import('../games/GamesPage'));
-const StatsScreen = React.lazy(() => import('../stats/StatsScreen'));
-const SettingsScreen = React.lazy(() => import('../screens/SettingsScreen'));
-const FriendsScreenLobbyBridge = React.lazy(() => import('../multiplayer/FriendsScreenLobbyBridge'));
-const ActivityFeedLobbyBridge = React.lazy(() => import('../multiplayer/ActivityFeedLobbyBridge'));
-const LeaderboardScreen = React.lazy(() => import('../social/LeaderboardScreen'));
-const PublicProfileScreenLobbyBridge = React.lazy(
+const RatingHistoryPage = retryableLazy(() => import('../ranking/RatingHistoryPage'));
+const GamesPage = retryableLazy(() => import('../games/GamesPage'));
+const StatsScreen = retryableLazy(() => import('../stats/StatsScreen'));
+const SettingsScreen = retryableLazy(() => import('../screens/SettingsScreen'));
+const FriendsScreenLobbyBridge = retryableLazy(() => import('../multiplayer/FriendsScreenLobbyBridge'));
+const ActivityFeedLobbyBridge = retryableLazy(() => import('../multiplayer/ActivityFeedLobbyBridge'));
+const LeaderboardScreen = retryableLazy(() => import('../social/LeaderboardScreen'));
+const PublicProfileScreenLobbyBridge = retryableLazy(
   () => import('../multiplayer/PublicProfileScreenLobbyBridge'),
 );
 
 export const spectatorModeEnabled = isSpectatorModeEnabled();
 export const LiveNowScreen = spectatorModeEnabled
-  ? React.lazy(() => import('../live/LiveNowScreen'))
+  ? retryableLazy(() => import('../live/LiveNowScreen'))
   : null;
 
 export function LiveNowRoute({

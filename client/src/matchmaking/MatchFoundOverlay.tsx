@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { GameOverlayPortal } from '../components/GameOverlayPortal';
+import { Button } from '../components/primitives/Button';
 import type { MatchFoundPayload } from './types';
 import { fetchRankingProfile, fetchUserStatsByUserId } from '../stats/statsApi';
 import { hidesComingSoonSurfaces } from '../config/nativeAppSurface';
@@ -8,6 +9,10 @@ import './matchFoundOverlay.css';
 type Props = {
   payload: MatchFoundPayload;
   onComplete: () => void;
+  /** Shown when the room join failed (payload.joinFailed): retry the join. */
+  onRetryJoin?: () => void;
+  /** Shown when the room join failed: leave the overlay and return to the queue. */
+  onBackToQueue?: () => void;
   /** Signed-in display name for the local player (optional fallback: "You"). */
   yourUsername?: string | null;
   yourUserId?: string | null;
@@ -81,6 +86,8 @@ function recordLabel(s: SeatStats | null): string {
 export function MatchFoundOverlay({
   payload,
   onComplete,
+  onRetryJoin,
+  onBackToQueue,
   yourUsername,
   yourUserId,
   queueElapsedMs = 0,
@@ -98,14 +105,17 @@ export function MatchFoundOverlay({
   const [youStats, setYouStats] = useState<SeatStats | null>(null);
   const [oppStats, setOppStats] = useState<SeatStats | null>(null);
 
+  const joinFailed = payload.joinFailed === true;
+
   useEffect(() => {
+    if (joinFailed) return;
     if (secondsLeft <= 0) {
       onComplete();
       return;
     }
     const t = window.setTimeout(() => setSecondsLeft((s) => s - 1), 1000);
     return () => window.clearTimeout(t);
-  }, [secondsLeft, onComplete]);
+  }, [secondsLeft, onComplete, joinFailed]);
 
   useEffect(() => {
     if (yourUserId) {
@@ -215,21 +225,34 @@ export function MatchFoundOverlay({
 
           <section className="mm-found-center" aria-live="assertive">
             <p className="mm-found-center__vs">VS</p>
-            <div className="mm-found-ring-wrap">
-              <svg className="mm-found-ring" viewBox="0 0 120 120" aria-hidden>
-                <circle className="mm-found-ring__track" cx="60" cy="60" r={RING_R} />
-                <circle
-                  className="mm-found-ring__prog"
-                  cx="60"
-                  cy="60"
-                  r={RING_R}
-                  style={{ strokeDasharray: RING_C, strokeDashoffset: dashOffset }}
-                />
-              </svg>
-              <span className="mm-found-ring__num">{secondsLeft}</span>
-            </div>
-            <h2 className="mm-found-center__title">Get ready.</h2>
-            <p className="mm-found-center__sub">First move in {secondsLeft}s</p>
+            {joinFailed ? (
+              <div className="mm-found-join-failed" role="alert">
+                <h2 className="mm-found-center__title">Couldn&rsquo;t join your match</h2>
+                <p className="mm-found-center__sub">{payload.joinNote ?? 'Check your connection and try again.'}</p>
+                <div className="mm-found-join-failed__actions">
+                  {onRetryJoin ? <Button variant="primary" onClick={onRetryJoin}>Try again</Button> : null}
+                  <Button variant="outline" onClick={onBackToQueue ?? onComplete}>Back to queue</Button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="mm-found-ring-wrap">
+                  <svg className="mm-found-ring" viewBox="0 0 120 120" aria-hidden>
+                    <circle className="mm-found-ring__track" cx="60" cy="60" r={RING_R} />
+                    <circle
+                      className="mm-found-ring__prog"
+                      cx="60"
+                      cy="60"
+                      r={RING_R}
+                      style={{ strokeDasharray: RING_C, strokeDashoffset: dashOffset }}
+                    />
+                  </svg>
+                  <span className="mm-found-ring__num">{secondsLeft}</span>
+                </div>
+                <h2 className="mm-found-center__title">Get ready.</h2>
+                <p className="mm-found-center__sub">First move in {secondsLeft}s</p>
+              </>
+            )}
           </section>
 
           <section className="mm-found-seat mm-found-seat--opp" aria-label="Opponent">

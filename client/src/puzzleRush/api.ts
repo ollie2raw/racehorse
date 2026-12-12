@@ -11,6 +11,26 @@ import type {
   PuzzleRushStartResponse,
 } from './types';
 
+/** A failed Puzzle Rush request, carrying the HTTP status when the server answered. */
+export class PuzzleRushRequestError extends Error {
+  readonly status?: number;
+  constructor(message: string, status?: number) {
+    super(message);
+    this.name = 'PuzzleRushRequestError';
+    this.status = status;
+  }
+}
+
+/**
+ * Statuses that can never succeed on resend: the request itself is wrong, the
+ * run does not exist, or it is in a state the server will not move. 401, 429,
+ * 5xx and network/timeout failures are transient and stay retryable.
+ */
+export function isDefinitiveRushFailure(error: unknown): boolean {
+  const status = error instanceof PuzzleRushRequestError ? error.status : undefined;
+  return status === 400 || status === 404 || status === 409;
+}
+
 async function postJson<T>(path: string, body: unknown): Promise<T> {
   const result = await apiPost<T>(path, body ?? {});
   if (result.error) {
@@ -20,7 +40,7 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
         `Puzzle Rush backend returned HTML for ${path}. Check production API routing / VITE_SERVER_URL.`,
       );
     }
-    throw new Error(message);
+    throw new PuzzleRushRequestError(message, result.status);
   }
   return result.data as T;
 }

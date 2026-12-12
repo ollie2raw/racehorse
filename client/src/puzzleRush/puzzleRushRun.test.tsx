@@ -510,7 +510,9 @@ describe('results', () => {
       />,
     );
     const flag = document.querySelector('[data-ui="rush-invalidated"]');
-    expect(flag?.textContent).toContain('does not count');
+    expect(flag?.textContent).toContain("couldn't be verified");
+    expect(flag?.textContent).toContain("doesn't count");
+    expect(flag?.textContent).not.toContain('client_score_mismatch');
     expect(document.querySelector('[data-ui="rush-final-score"]')?.textContent).toContain('120');
   });
 

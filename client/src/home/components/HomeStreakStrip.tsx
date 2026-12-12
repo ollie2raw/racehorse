@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react';
+import { useAuth } from '../../auth/useAuth';
 import type { HomeSourceState, DailySummaryBaseModel } from '../homeTypes';
 import './HomeStreakStrip.css';
 
@@ -8,7 +9,9 @@ export type HomeStreakStripProps = {
 };
 
 export function HomeStreakStrip({ summary, loading = false }: HomeStreakStripProps) {
-  const isLoading = loading || !summary || summary.status === 'loading';
+  const { user, loading: authLoading } = useAuth();
+  const signedOut = !user;
+  const isLoading = loading || authLoading || !summary || summary.status === 'loading';
 
   if (isLoading) {
     return (
@@ -44,6 +47,35 @@ export function HomeStreakStrip({ summary, loading = false }: HomeStreakStripPro
   }
 
   const data = summary.data;
+
+  // Never show a fabricated "0 / 7 Days" or an empty week where we hold no real data: a
+  // player with a long streak must not read a failed request as a reset.
+  const dataUnusable =
+    data === null || data.historyUnavailable === true || summary.status === 'unavailable';
+  if (signedOut || dataUnusable) {
+    const title = signedOut ? 'Sign in to track your streak' : 'Streak unavailable right now';
+    const sub = signedOut
+      ? 'Your daily streak and weekly goal are saved to your account.'
+      : 'We could not load your daily progress. It will show here when we can.';
+    return (
+      <section
+        className="streak-strip streak-strip--note"
+        aria-label="Daily streak status"
+        data-streak-state={signedOut ? 'signed-out' : 'unavailable'}
+      >
+        <div className="streak-identity">
+          <div className="streak-flame-wrap">
+            <img src="/daystreak.webp" alt="" className="streak-flame-icon" />
+          </div>
+          <div>
+            <div className="streak-label">{title}</div>
+            <div className="streak-sub">{sub}</div>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   const currentStreak = data?.currentStreakCount ?? 0;
   const todayComplete = data?.todayComplete ?? false;
   const weeklyCompletedCount = data?.weeklyCompletedCount ?? 0;

@@ -25,7 +25,6 @@ function model(overrides: Partial<HomeCommandCenterModel> = {}): HomeCommandCent
     stats: source({ rating: 800, peakRating: 800, globalRank: null, rankedGamesPlayed: 0, currentWinStreak: 0, provisional: true }),
     runtime: source({ activeMatch: null, source: 'app-runtime-not-exposed' }, 'unavailable'),
     continueItems: [],
-    primaryAction: null,
     momentum: null,
     welcomeBack: null,
     activityTimeline: null,

@@ -60,6 +60,8 @@ export function BotMatchModalLayer({ modals, match }: BotMatchModalLayerProps) {
       <BotDailyFritzSetOverlay
         overlay={modals.dailyFritzSetOverlay}
         shareCopied={modals.shareCopied}
+        shareFailed={modals.shareFailed}
+        shareShared={modals.shareShared}
         onShare={modals.handleShareResult}
         showPostGameOverlays={modals.showPostGameOverlays}
       />

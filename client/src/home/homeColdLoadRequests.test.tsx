@@ -1,17 +1,11 @@
 // @vitest-environment jsdom
 /**
- * Guards the request budget for a cold home load.
+ * Guards the request budget for a cold home load: five requests, one per endpoint, none social
+ * (friends, feed and rivals feed nothing Home renders). Also guards the old coupling where
+ * tournament refreshes re-ran the whole fan-out.
  *
- * The home screen fans out to eight loaders. Historically its effect also
- * depended on tournament state owned by useTournament, so every tournament
- * refresh re-ran the whole fan-out — and useTournament's own `refresh` listed
- * state it set, so it fetched twice per mount. Together that turned a 9-request
- * load into 16.
- *
- * This renders the two real hooks wired the way App.tsx wires them
- * (`tournament: ReturnType<typeof useTournament>` is passed straight through)
- * and counts what reaches the network boundary. If either coupling comes back,
- * an endpoint count goes to 2 and this fails with the offending endpoint named.
+ * Renders the two real hooks wired as App.tsx wires them and counts what reaches fetch. A
+ * regression makes an endpoint count 2 (or adds a social one) and the failure names it.
  */
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
@@ -49,9 +43,6 @@ const EXPECTED_ENDPOINTS = [
   '/api/daily-fritz/today',
   '/api/home/daily-summary',
   '/api/ranking/profile/:id',
-  '/api/social/feed',
-  '/api/social/friends/with-presence',
-  '/api/social/rivals',
   '/api/tournaments/my',
   '/api/tournaments/upcoming',
 ] as const;
@@ -151,7 +142,7 @@ afterEach(() => {
 });
 
 describe('cold home load request budget', () => {
-  it('issues exactly one request per endpoint and eight in total', async () => {
+  it('issues exactly one request per endpoint and five in total, none of them social', async () => {
     const { unmount } = renderHook(() => {
       // Tournaments switched on: the budget includes its two endpoints.
       const tournament = useTournament({ userId: TEST_USER.id, enabled: true });
@@ -169,23 +160,24 @@ describe('cold home load request budget', () => {
     expect(countByEndpoint()).toEqual(
       Object.fromEntries(EXPECTED_ENDPOINTS.map((e) => [e, 1])),
     );
-    expect(calls.length).toBe(8);
+    expect(calls.length).toBe(5);
+    expect(calls.filter((call) => call.startsWith('/api/social'))).toEqual([]);
 
     unmount();
   });
 
-  it('makes no tournament requests while live tournaments are switched off', async () => {
+  it('makes no tournament or social requests while live tournaments are switched off', async () => {
     const { unmount } = renderHook(() => {
       const tournament = useTournament({ userId: TEST_USER.id, enabled: false });
       useHomeCommandCenter(tournament as unknown as Parameters<typeof useHomeCommandCenter>[0]);
       return null;
     });
-    // Social loaders may be served from the module cache the previous test
-    // warmed, so count only what this test is about: no tournament endpoint.
+    // Count only what this test is about: no tournament endpoint.
     await waitForRequestsToSettle();
     await new Promise((resolve) => { setTimeout(resolve, 500); });
     expect(calls.length).toBeGreaterThan(0);
     expect(calls.filter((call) => call.includes('/api/tournaments'))).toEqual([]);
+    expect(calls.filter((call) => call.startsWith('/api/social'))).toEqual([]);
     unmount();
   });
 });

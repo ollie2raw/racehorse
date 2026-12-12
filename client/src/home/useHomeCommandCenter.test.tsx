@@ -68,13 +68,11 @@ describe('useHomeCommandCenter', () => {
 
   it('keeps source failures isolated and preserves successful sources', async () => {
     loadDailySummary.mockRejectedValueOnce(new Error('daily unavailable'));
-    loadSocialPresence.mockResolvedValueOnce([{ id: 'f1', userId: 'friend-a', username: 'Maya', status: 'online', currentMode: null }]);
 
     const { result } = renderHook(() => useHomeCommandCenter(tournament));
     await waitFor(() => expect(result.current.sourceStatus.dailySummary).toBe('error'));
 
-    expect(result.current.sourceStatus.socialPresence).toBe('ready');
-    expect(result.current.social.presence.data).toHaveLength(1);
+    expect(result.current.sourceStatus.dailyFritz).toBe('ready');
     expect(result.current.sourceStatus.tournament).toBe('ready');
   });
 
@@ -83,32 +81,48 @@ describe('useHomeCommandCenter', () => {
     for (const [name, loader] of [
       ['summary', loadDailySummary],
       ['fritz', loadDailyFritz],
-      ['presence', loadSocialPresence],
-      ['activity', loadSocialActivity],
-      ['rivals', loadSocialRivals],
       ['ranking', loadRanking],
       ['journey', loadJourney],
       ['tournament', loadTournament],
     ] as const) {
       loader.mockImplementationOnce(() => {
         calls.push(name);
-        return Promise.resolve(loader === loadDailySummary ? { dateKey: null, week: [], weeklyCompletedCount: null, currentStreakCount: null, todayComplete: null } : loader === loadDailyFritz ? { state: 'unstarted', outcome: null, rank: null, currentGame: null, streak: null, runDate: null } : loader === loadSocialPresence ? [] : loader === loadSocialActivity ? [] : loader === loadSocialRivals ? [] : loader === loadRanking ? { rating: null, peakRating: null, globalRank: null, rankedGamesPlayed: null, currentWinStreak: null, provisional: null } : loader === loadJourney ? { activeChapterId: null, activeChapterTitle: null, completedNodes: 0, totalNodes: 0, totalCompleted: 0, hasAnyProgress: false, lastVisitedNodeId: null } : { upcomingCount: 0, registeredTournamentIds: [], activeTournamentId: null, phase: null, recoveryMatch: null });
+        return Promise.resolve(loader === loadDailySummary ? { dateKey: null, week: [], weeklyCompletedCount: null, currentStreakCount: null, todayComplete: null } : loader === loadDailyFritz ? { state: 'unstarted', outcome: null, rank: null, currentGame: null, streak: null, runDate: null } : loader === loadRanking ? { rating: null, peakRating: null, globalRank: null, rankedGamesPlayed: null, currentWinStreak: null, provisional: null } : loader === loadJourney ? { activeChapterId: null, activeChapterTitle: null, completedNodes: 0, totalNodes: 0, totalCompleted: 0, hasAnyProgress: false, lastVisitedNodeId: null } : { upcomingCount: 0, registeredTournamentIds: [], activeTournamentId: null, phase: null, recoveryMatch: null });
       });
     }
 
     renderHook(() => useHomeCommandCenter(tournament));
-    await waitFor(() => expect(calls).toHaveLength(8));
-    expect(new Set(calls)).toEqual(new Set(['summary', 'fritz', 'presence', 'activity', 'rivals', 'ranking', 'journey', 'tournament']));
+    await waitFor(() => expect(calls).toHaveLength(5));
+    expect(new Set(calls)).toEqual(new Set(['summary', 'fritz', 'ranking', 'journey', 'tournament']));
+    // The social loaders are not instrumented above; the real guard is that they never run.
+    expect(loadSocialPresence).not.toHaveBeenCalled();
+    expect(loadSocialActivity).not.toHaveBeenCalled();
+    expect(loadSocialRivals).not.toHaveBeenCalled();
+  });
+
+  it('never fetches the social sources Home does not render', async () => {
+    const { result } = renderHook(() => useHomeCommandCenter(tournament));
+    await waitFor(() => expect(result.current.sourceStatus.ranking).toBe('ready'));
+    await waitFor(() => expect(result.current.sourceStatus.dailyFritz).toBe('ready'));
+
+    expect(loadSocialPresence).not.toHaveBeenCalled();
+    expect(loadSocialActivity).not.toHaveBeenCalled();
+    expect(loadSocialRivals).not.toHaveBeenCalled();
+    // Not loading forever: the model reports them as unavailable so Home's
+    // "every source settled" gates (first-game card, streak strip) can open.
+    expect(result.current.sourceStatus.socialPresence).toBe('unavailable');
+    expect(result.current.sourceStatus.socialActivity).toBe('unavailable');
+    expect(result.current.sourceStatus.socialRivals).toBe('unavailable');
   });
 
   it('clears personalized data on logout and builds a new model on login', async () => {
     const { result, rerender } = renderHook(() => useHomeCommandCenter(tournament));
-    await waitFor(() => expect(result.current.social.presence.data).toHaveLength(1));
+    await waitFor(() => expect(result.current.daily.fritz.data).not.toBeNull());
 
     authUser = null;
     rerender();
     expect(result.current.identity).toMatchObject({ kind: 'guest', userId: null });
-    expect(result.current.social.presence.data).toBeNull();
+    expect(result.current.daily.fritz.data).toBeNull();
     expect(result.current.stats.data).toBeNull();
 
     authUser = { id: 'user-b', email: 'b@example.com' };
@@ -127,5 +141,59 @@ describe('useHomeCommandCenter', () => {
     resolveOldSummary({ dateKey: 'old-user-date', week: [], weeklyCompletedCount: 7, currentStreakCount: 7, todayComplete: true });
     await waitFor(() => expect(result.current.identity.kind).toBe('guest'));
     expect(result.current.daily.summary.data?.dateKey).not.toBe('old-user-date');
+  });
+  describe('Daily Puzzle (Puzzle Rush) status on Home', () => {
+    const day = (dateKey: string, label: string, over: Record<string, unknown> = {}) => ({
+      dateKey, label, fritzCompleted: false, puzzleCompleted: false, complete: false, isToday: false, isFuture: false, ...over,
+    });
+    const weekWith = (todayOver: Record<string, unknown>, yesterdayOver: Record<string, unknown> = {}) => [
+      day('2026-07-09', 'WED', yesterdayOver),
+      day('2026-07-10', 'THU', { isToday: true, ...todayOver }),
+      day('2026-07-11', 'FRI', { isFuture: true }),
+    ];
+    const summaryWith = (week: unknown[], over: Record<string, unknown> = {}) => ({
+      dateKey: '2026-07-10', week, weeklyCompletedCount: 1, currentStreakCount: 1, todayComplete: false, ...over,
+    });
+
+    it('reports today as completed once a Rush run is finished today', async () => {
+      loadDailySummary.mockResolvedValue(summaryWith(weekWith({ puzzleCompleted: true })));
+      const { result } = renderHook(() => useHomeCommandCenter(tournament));
+      await waitFor(() => expect(result.current.daily.puzzle.data?.state).toBe('completed'));
+      expect(result.current.daily.puzzle.status).toBe('ready');
+    });
+
+    it('does not report completed when only an earlier day has a finished Rush run', async () => {
+      loadDailySummary.mockResolvedValue(summaryWith(weekWith({}, { puzzleCompleted: true })));
+      const { result } = renderHook(() => useHomeCommandCenter(tournament));
+      await waitFor(() => expect(result.current.sourceStatus.dailySummary).toBe('ready'));
+      expect(result.current.daily.puzzle.data?.state).not.toBe('completed');
+    });
+
+    it('does not report completed when a finished Daily Fritz is the only thing done today', async () => {
+      loadDailySummary.mockResolvedValue(summaryWith(weekWith({ fritzCompleted: true }), { }));
+      const { result } = renderHook(() => useHomeCommandCenter(tournament));
+      await waitFor(() => expect(result.current.sourceStatus.dailySummary).toBe('ready'));
+      expect(result.current.daily.puzzle.data?.state).not.toBe('completed');
+    });
+
+    it('says the status is unavailable, not "not played", when the summary failed', async () => {
+      loadDailySummary.mockRejectedValue(new Error('daily unavailable'));
+      const { result } = renderHook(() => useHomeCommandCenter(tournament));
+      await waitFor(() => expect(result.current.sourceStatus.dailySummary).toBe('error'));
+      expect(['error', 'unavailable']).toContain(result.current.daily.puzzle.status);
+      expect(result.current.daily.puzzle.data?.state ?? null).not.toBe('completed');
+      expect(result.current.daily.puzzle.data?.state ?? null).not.toBe('unstarted');
+    });
+  });
+
+  it('does not derive or expose a next-move primary action (no Home surface renders it)', async () => {
+    const { result } = renderHook(() => useHomeCommandCenter(tournament));
+    await waitFor(() => expect(result.current.daily.fritz.data).not.toBeNull());
+    expect(result.current).not.toHaveProperty('primaryAction');
+  });
+
+  it('does not import the retired next-move selector', () => {
+    const hookSources = import.meta.glob('./useHomeCommandCenter.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+    expect(Object.values(hookSources).join('\n')).not.toMatch(/selectHomePrimaryAction|homePrimaryAction/);
   });
 });

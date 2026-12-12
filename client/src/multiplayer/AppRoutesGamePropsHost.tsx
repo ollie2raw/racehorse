@@ -1,4 +1,4 @@
-import React, { Suspense, useSyncExternalStore } from 'react';
+import { Suspense, useSyncExternalStore } from 'react';
 import { ScreenLoader } from '../ui/ScreenLoader';
 import { FriendInvitePopupOverlay } from '../AppOverlays';
 import { useAppRoutesInput } from '../useAppRoutesInput';
@@ -10,8 +10,9 @@ import {
   getGameSnapshot,
   subscribeGameSnapshot,
 } from './multiplayerGameSnapshot';
+import { retryableLazy } from '../routes/retryableLazy';
 
-const AppRoutes = React.lazy(() => import('../AppRoutes'));
+const AppRoutes = retryableLazy(() => import('../AppRoutes'));
 
 export type AppRoutesGamePropsHostSource = Omit<
   UseAppRoutesPropsSource,

@@ -1,13 +1,14 @@
-import React, { Suspense } from 'react';
+import { Suspense } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { FriendInvitePopupBridge } from './multiplayer/FriendInvitePopupBridge';
 import type { FriendInviteState } from './multiplayer/runtime/friendInviteRuntime';
 import type { LegalMode } from './legal/legalModes';
+import { retryableLazy } from './routes/retryableLazy';
 
-const AuthModal = React.lazy(() => import('./auth/AuthModal'));
-const UsernameModal = React.lazy(() => import('./auth/UsernameModal'));
-const ChangePasswordModal = React.lazy(() => import('./auth/ChangePasswordModal'));
-const RecoveryConfirmModal = React.lazy(() => import('./auth/RecoveryConfirmModal'));
+const AuthModal = retryableLazy(() => import('./auth/AuthModal'));
+const UsernameModal = retryableLazy(() => import('./auth/UsernameModal'));
+const ChangePasswordModal = retryableLazy(() => import('./auth/ChangePasswordModal'));
+const RecoveryConfirmModal = retryableLazy(() => import('./auth/RecoveryConfirmModal'));
 
 export type AuthModalsLayerProps = {
   authModalOpen: boolean;

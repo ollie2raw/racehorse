@@ -1,6 +1,6 @@
 import { supabaseFetch } from '../../supabaseUtils';
 import type { PuzzleDayResult } from '../../puzzleRush/puzzleStatsSummary';
-import { isMissingRelationError } from './homeCompletionDates';
+import { isMissingRelationError, scanCompletedRushRunsByDay } from './homeCompletionDates';
 
 /**
  * Day-level puzzle results for the `/stats` and profile "Daily Puzzle" blocks.
@@ -33,10 +33,9 @@ function toDayResults(
 /** Completed Puzzle Rush runs (`rush_runs`), current era. */
 export async function listPuzzleRushDayResultsForUser(userId: string): Promise<PuzzleDayResult[]> {
   try {
-    const rows = await supabaseFetch<Array<Record<string, unknown>>>(
-      `/rest/v1/rush_runs?select=run_date,total_score&user_id=eq.${encodeURIComponent(userId)}` +
-        `&status=eq.completed&run_date=not.is.null&order=run_date.desc&limit=${SCAN_LIMIT}`,
-      { method: 'GET' },
+    const rows = await scanCompletedRushRunsByDay<{ run_date: string | null; total_score: number | null }>(
+      userId,
+      'run_date,total_score',
     );
     return toDayResults(rows, 'run_date', 'total_score');
   } catch (error) {
