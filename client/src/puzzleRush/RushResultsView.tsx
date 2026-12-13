@@ -1,3 +1,4 @@
+import { getLocalDateKey } from '../dailyPuzzle/date';
 import { track } from '../lib/analytics';
 import { useCallback, useMemo } from 'react';
 import { Button } from '../components/primitives';
@@ -193,7 +194,8 @@ export function RushResultsView({
           {(completion?.invalidatedReason ?? completion?.run.invalidatedReason) === 'run_duration_exceeded'
             ? "This run took too long to reach the server, so it doesn't count."
             : "This run couldn't be verified, so it doesn't count."}
-          {completion?.run.isOfficial === true
+          {completion?.run.isOfficial === true &&
+          completion.run.runDate === getLocalDateKey()
             ? " Your next run today is practice and won't appear on Today's leaderboard."
             : null}
         </p>

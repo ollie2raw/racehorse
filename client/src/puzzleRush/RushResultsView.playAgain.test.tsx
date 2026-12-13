@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RushResultsView } from './RushResultsView';
 import type { PuzzleRushCompleteResponse } from './types';
 
@@ -65,8 +65,21 @@ describe('Play again while the completion is unconfirmed', () => {
 });
 
 describe('Invalidated official run', () => {
-  const withOfficial = (isOfficial: boolean | undefined) =>
-    ({ ...invalid, run: { ...(invalid.run as object), isOfficial } }) as unknown as PuzzleRushCompleteResponse;
+  // 2026-09-28 12:00 PT
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-09-28T19:00:00Z')); });
+  afterEach(() => vi.useRealTimers());
+  const withOfficial = (isOfficial: boolean | undefined, ...rest: [runDate?: string]) =>
+    ({ ...invalid, run: { ...(invalid.run as object), isOfficial, runDate: rest.length ? rest[0] : '2026-09-28' } }) as unknown as PuzzleRushCompleteResponse;
+
+  it('no sentence when the run is dated yesterday (invalidated after midnight PT) or has no date', () => {
+    const a = view({ completion: withOfficial(true, '2026-09-27') });
+    expect(screen.getByRole('alert').textContent).not.toMatch(/practice/);
+    a.unmount();
+    view({ completion: withOfficial(true, undefined) });
+    expect(screen.getByRole('alert').textContent).not.toMatch(/practice/);
+    expect(screen.getByRole('alert').textContent).toContain("doesn't count");
+  });
+
   const sentence = /Your next run today is practice and won't appear on Today's leaderboard\./;
 
   it('adds the practice sentence after the reason line only for an official run', () => {
