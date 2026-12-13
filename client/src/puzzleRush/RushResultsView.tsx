@@ -60,6 +60,10 @@ export function RushResultsView({
   // so they are not the same measure and normally differ — that is not worth
   // alarming about. Only a client that claimed *more* than the server verified
   // is notable.
+  // The run is finished but the server has not confirmed or rejected it. Starting
+  // another run now would make /start replay this same open run, which is likely
+  // to be graded run_duration_exceeded, so Play again waits for a definite outcome.
+  const savePending = Boolean(completeError) && !completeDefinitive && !completion;
   const overclaimed = serverScore !== null && clientTally > serverScore;
   const completedOrdinals = results.map((result) => result.ordinal);
 
@@ -232,11 +236,23 @@ export function RushResultsView({
         </ul>
       </div>
 
+      {savePending ? (
+        <p className="pr-results__note" data-ui="rush-play-again-hint">
+          Play again is available once this run is saved.
+        </p>
+      ) : null}
+
       <footer className="pr-results__actions">
         {/* Two ways out, not three. "Home" duplicated "Back to hub" — the hub
             it lands on carries its own "Back to home" — so the run-complete
             screen offers the two moves that belong to a finished run. */}
-        <Button variant="tier-standard" size="lg" onClick={onPlayAgain}>
+        <Button
+          variant="tier-standard"
+          size="lg"
+          onClick={onPlayAgain}
+          disabled={savePending}
+          data-ui="rush-play-again"
+        >
           Play again
         </Button>
         <Button variant="outline" size="lg" onClick={onBack}>
