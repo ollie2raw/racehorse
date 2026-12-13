@@ -43,6 +43,7 @@ import type {
   JourneyNodeWithStatus,
 } from './journeyTypes';
 import { buildJourneyTrailLayout } from './journeyTrailLayout';
+import { loadRivalRecord, type RivalRecord } from './journeyRivalRecord';
 import './racehorseJourney.css';
 import './racehorseJourneyTrail.css';
 
@@ -52,6 +53,44 @@ interface RacehorseJourneyScreenProps {
   onStartBotTrial?: (challenge: JourneyActiveChallenge) => void;
   onOpenAuth?: () => void;
   onSignOut?: () => void;
+}
+
+function RivalRecordBlock({ rival, record, completed }: { rival: string; record: RivalRecord; completed: boolean }) {
+  const { wins, losses, recent } = record;
+  const hint =
+    wins > losses
+      ? `You lead ${wins}–${losses}. Beat ${rival} to extend it.`
+      : losses > wins
+        ? `${rival} leads ${losses}–${wins}. Win to level it.`
+        : `All square at ${wins}–${losses}. Next win breaks the tie.`;
+  const empty = wins + losses === 0;
+  return (
+    <div className="rh-jt-mission__record">
+      <p className="rh-jt-mission__record-label">Your record vs {rival}</p>
+      {empty ? (
+        <p className="rh-jt-mission__record-hint">
+          {completed ? 'Beaten. No match record on this device.' : `First meeting. ${rival} hasn't played you yet.`}
+        </p>
+      ) : (
+        <>
+          <div className="rh-jt-mission__record-row">
+            <span className="rh-jt-mission__record-score">{wins}–{losses}</span>
+            <span className="rh-jt-mission__record-note">on this device</span>
+            <span
+              className="rh-jt-mission__record-chips"
+              role="group"
+              aria-label={`Last results, newest first: ${recent.map((r) => (r === 'W' ? 'won' : 'lost')).join(', ')}`}
+            >
+              {recent.map((r, i) => (
+                <span key={i} className={`rh-jt-mission__record-chip rh-jt-mission__record-chip--${r === 'W' ? 'win' : 'loss'}`}>{r}</span>
+              ))}
+            </span>
+          </div>
+          <p className="rh-jt-mission__record-hint">{hint}</p>
+        </>
+      )}
+    </div>
+  );
 }
 
 function nodeTypeLabel(type: JourneyNodeType): string {
@@ -284,6 +323,9 @@ export default function RacehorseJourneyScreen({
   );
 
   const [sheetOpen, setSheetOpen] = useState(false);
+  // Read once per sheet open (re-read on reopen, so a match just played shows); non-rival nodes have no record.
+  const sheetRival = sheetOpen ? selectedNode?.rivalName ?? null : null;
+  const rivalRecord = useMemo(() => (sheetRival ? loadRivalRecord(sheetRival) : null), [sheetRival]);
   const trailLayout = useMemo(
     () => buildJourneyTrailLayout(nodesWithStatus.length),
     [nodesWithStatus.length],
@@ -387,7 +429,7 @@ export default function RacehorseJourneyScreen({
     if (selectedNode.status === 'locked') return 'Locked';
     if (contentUnavailable) return 'In development';
     if (selectedNode.status === 'completed') return selectedPremiumHost ? 'Replay Lesson' : 'Completed ✓';
-    return 'Play';
+    return rivalRecord?.lastResult === 'L' ? 'Try again' : 'Play';
   })();
 
   const detailCtaDisabled =
@@ -760,6 +802,9 @@ export default function RacehorseJourneyScreen({
               </p>
               <p className="rh-jt-mission__subtitle">{selectedNode.subtitle}</p>
               <p className="rh-jt-mission__win">{getJourneyWinConditionLabel(selectedNode)}</p>
+              {rivalRecord && selectedNode.rivalName ? (
+                <RivalRecordBlock rival={selectedNode.rivalName} record={rivalRecord} completed={selectedNode.status === 'completed'} />
+              ) : null}
               <div className="rh-jt-mission__divider" />
               <div className="rh-jt-mission__reward">
                 <span>Reward</span>
