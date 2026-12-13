@@ -43,6 +43,33 @@ export function homeRushScanIsSufficient(daysDesc: string[]): boolean {
 }
 
 /**
+ * Union-aware stop rule. `daysDesc` are the Rush days scanned so far (newest
+ * first; everything older than the last one is unseen); `otherDays` are
+ * streak-counted days from every other source (fully known). Paging may stop
+ * once the home strip is covered (oldest scanned <= today-6) and the streak run
+ * from its anchor (today, else yesterday) has ended at a day that lies strictly
+ * inside the scanned range (a gap in the union that older Rush rows cannot
+ * fill), or there is no anchor at all (streak 0). A run that reaches the oldest
+ * scanned day may continue into unscanned Rush rows, so paging continues.
+ */
+export function homeUnionScanIsSufficient(
+  daysDesc: string[],
+  otherDays: ReadonlySet<string>,
+  today: string,
+): boolean {
+  if (daysDesc.length === 0) return false;
+  const oldest = daysDesc[daysDesc.length - 1];
+  if (oldest > shiftDayKey(today, -6)) return false;
+  const known = new Set<string>([...daysDesc, ...otherDays]);
+  const yesterday = shiftDayKey(today, -1);
+  const anchor = known.has(today) ? today : known.has(yesterday) ? yesterday : null;
+  if (!anchor) return true;
+  let cursor = anchor;
+  while (known.has(cursor)) cursor = shiftDayKey(cursor, -1);
+  return cursor > oldest;
+}
+
+/**
  * Completed `rush_runs` rows for a user, newest day first, read by *day* rather
  * than by row count. A player can finish many runs a day, so a fixed row limit
  * (this used to be 90) is exhausted by a few days of replays and silently
@@ -55,7 +82,7 @@ export function homeRushScanIsSufficient(daysDesc: string[]): boolean {
 export async function scanCompletedRushRunsByDay<T extends { run_date: string | null }>(
   userId: string,
   select: string,
-  isDone: (daysDesc: string[]) => boolean = () => false,
+  isDone: (daysDesc: string[]) => boolean | Promise<boolean> = () => false,
 ): Promise<T[]> {
   const out: T[] = [];
   const days: string[] = [];
@@ -74,7 +101,7 @@ export async function scanCompletedRushRunsByDay<T extends { run_date: string | 
       if (days[days.length - 1] !== date) days.push(date);
     }
     if (rows.length < RUSH_SCAN_PAGE_SIZE || days.length === 0) break;
-    if (days.length >= RUSH_SCAN_MAX_DAYS || isDone(days)) break;
+    if (days.length >= RUSH_SCAN_MAX_DAYS || (await isDone(days))) break;
     offset += rows.length;
   }
   return out;
@@ -161,12 +188,32 @@ export async function listCompletedDailyPuzzleLadderDatesForUser(userId: string)
  * way the legacy source does, so a server running ahead of the migration
  * degrades to "no rush days yet" instead of failing the whole summary.
  */
-export async function listCompletedPuzzleRushDatesForUser(userId: string): Promise<string[]> {
+export async function listCompletedPuzzleRushDatesForUser(
+  userId: string,
+  opts: {
+    /**
+     * Streak-counted days from the other sources (eligible Fritz, ladder,
+     * legacy). Read lazily, only if a second page is needed, so the common
+     * single-page read never waits on them. Without it the stop rule is
+     * Rush-only (correct when Rush is the only source, e.g. the /today fallback).
+     */
+    extraDays?: () => Promise<Iterable<string>>;
+    today?: string;
+  } = {},
+): Promise<string[]> {
   try {
+    const { extraDays } = opts;
+    let other: Set<string> | null = null;
+    const isDone = extraDays
+      ? async (daysDesc: string[]) => {
+          other ??= new Set(await extraDays());
+          return homeUnionScanIsSufficient(daysDesc, other, opts.today ?? getPacificDateKey());
+        }
+      : homeRushScanIsSufficient;
     const rows = await scanCompletedRushRunsByDay<{ run_date: string | null }>(
       userId,
       'run_date',
-      homeRushScanIsSufficient,
+      isDone,
     );
     return Array.from(
       new Set(

@@ -29,7 +29,10 @@ export type StatsRouteDeps = {
   ) => Promise<{ played: string[]; streakEligible: string[] }>;
   listCompletedDailyPuzzleLadderDatesForUser: (userId: string) => Promise<string[]>;
   listCompletedLegacyDailyPuzzleDatesForUser: (userId: string) => Promise<string[]>;
-  listCompletedPuzzleRushDatesForUser: (userId: string) => Promise<string[]>;
+  listCompletedPuzzleRushDatesForUser: (
+    userId: string,
+    opts?: { extraDays?: () => Promise<Iterable<string>>; today?: string },
+  ) => Promise<string[]>;
   recordUserMatch: typeof RecordUserMatchFn;
 };
 
@@ -76,11 +79,24 @@ export function registerStatsRoutes(app: Application, deps: StatsRouteDeps): voi
         return;
       }
 
+      const fritzP = listDailyFritzHomeDatesForUser(authenticatedUserId, today);
+      const ladderP = listCompletedDailyPuzzleLadderDatesForUser(authenticatedUserId);
+      const legacyP = listCompletedLegacyDailyPuzzleDatesForUser(authenticatedUserId);
+      // Rush pages only as deep as the union of ALL streak sources needs, so a
+      // Fritz/ladder day bridging a Rush gap is never missed. The other sources
+      // load in parallel and are awaited only if Rush needs a second page.
+      const rushP = listCompletedPuzzleRushDatesForUser(authenticatedUserId, {
+        today,
+        extraDays: async () => {
+          const [f, l, g] = await Promise.all([fritzP, ladderP, legacyP]);
+          return [...f.streakEligible, ...l, ...g];
+        },
+      });
       const [fritzHome, ladderPuzzleDates, legacyPuzzleDates, rushDates] = await Promise.all([
-        listDailyFritzHomeDatesForUser(authenticatedUserId, today),
-        listCompletedDailyPuzzleLadderDatesForUser(authenticatedUserId),
-        listCompletedLegacyDailyPuzzleDatesForUser(authenticatedUserId),
-        listCompletedPuzzleRushDatesForUser(authenticatedUserId),
+        fritzP,
+        ladderP,
+        legacyP,
+        rushP,
       ]);
 
       // Three sources unioned: frozen ladder history, frozen pre-ladder

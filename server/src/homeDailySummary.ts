@@ -86,10 +86,11 @@ export function buildHomeDailySummary(
     const dateKey = shiftDateKey(weekStart, index);
     const entry = completionMap[dateKey] ?? { fritz: false, puzzle: false, complete: false };
     const isFuture = dateKey > todayDateKey;
-    // Past days keep "played" semantics. Today uses the streak-counted rule so the
-    // lit dot, weekly count and todayComplete agree with the streak number: a
-    // rejected/unverified Fritz run today leaves today open.
-    const complete = isFuture ? false : dateKey === todayDateKey ? entryCountsTowardStreak(entry) : entry.complete;
+    // `complete` = COUNTED toward the streak (puzzle, or a streak-eligible Fritz
+    // run) on every day, so a rejected/unverified Fritz day is never lit and
+    // never extends the streak. `fritzCompleted` / `puzzleCompleted` stay
+    // "played" (any completed run, eligible or not).
+    const complete = isFuture ? false : entryCountsTowardStreak(entry);
     return {
       dateKey,
       label,

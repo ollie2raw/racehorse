@@ -131,10 +131,29 @@ describe('todayComplete / today strip follow the streak-counted rule', () => {
     expect(s.currentStreakCount).toBe(0);
     expect(s.weeklyCompletedCount).toBe(0);
   });
-  it('a rejected PAST day still shows as played in the strip', async () => {
-    const s = await homeFor([fritz(d(4), 'rejected')], []);
+  it('a rejected PAST day: not lit (complete false), still played (fritzCompleted true), streak unchanged', async () => {
+    const s = await homeFor([fritz(d(5)), fritz(d(4), 'rejected'), fritz(d(3))], []);
+    const day = s.week.find((w) => w.dateKey === d(4))!;
+    expect(day.complete).toBe(false);
+    expect(day.fritzCompleted).toBe(true);
+    expect(s.currentStreakCount).toBe(1);
+    // D3 and D5 count; the rejected D4 does not.
+    expect(s.weeklyCompletedCount).toBe(2);
+  });
+  it('legacy_unverified PAST day is lit and counts', async () => {
+    vi.mocked(supabaseFetch).mockResolvedValue([
+      { run_date: d(4), status: 'completed', verification_status: 'legacy_unverified', unverified_hands: null },
+      fritz(d(5)),
+    ]);
+    const f = await listDailyFritzHomeDatesForUser('u', D5);
+    const s = buildHomeDailySummary(D5, createHomeDailyCompletionMap(f.played, [], f.streakEligible), NOW);
     expect(s.week.find((w) => w.dateKey === d(4))?.complete).toBe(true);
-    expect(s.currentStreakCount).toBe(0);
+    expect(s.currentStreakCount).toBe(2);
+  });
+  it('weeklyCompletedCount excludes unverified-hands days and counts puzzle days', async () => {
+    const s = await homeFor([fritz(d(2), 'unverified'), fritz(d(3), 'rejected')], [d(4)]);
+    expect(s.weeklyCompletedCount).toBe(1);
+    expect(s.week.find((w) => w.dateKey === d(2))?.fritzCompleted).toBe(true);
   });
   it('legacy_unverified today counts', async () => {
     vi.mocked(supabaseFetch).mockResolvedValue([
