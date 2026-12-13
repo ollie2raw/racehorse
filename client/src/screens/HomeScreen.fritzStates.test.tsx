@@ -85,13 +85,23 @@ describe('Home Daily Fritz card states', () => {
     expect(setAppMode).toHaveBeenCalledWith('dailyFritz');
   });
 
-  it('unavailable: Status unavailable + Retry, which refreshes and does not navigate; never "Play"', () => {
+  it.each([['401 sign-in expired'], ['409 invalidated'], ['500 server error']])('unavailable (%s): primary CTA opens the hub; Retry only refreshes; never "Play"', () => {
     const card = mount(src(null, 'error'));
     expect(card.getByText('Status unavailable')).toBeTruthy();
     expect(card.queryByRole('button', { name: /^Play/ })).toBeNull();
     fireEvent.click(card.getByRole('button', { name: /Retry/ }));
     expect(refreshDailyFritz).toHaveBeenCalledTimes(1);
     expect(setAppMode).not.toHaveBeenCalled();
+    fireEvent.click(card.getByRole('button', { name: /Open Daily Fritz/ }));
+    expect(setAppMode).toHaveBeenCalledWith('dailyFritz');
+    expect(refreshDailyFritz).toHaveBeenCalledTimes(1);
+  });
+
+  it('Retry is a separate 44px control', () => {
+    const card = mount(src(null, 'error'));
+    const retry = card.getByRole('button', { name: /Retry/ });
+    expect(retry.style.minHeight).toBe('44px');
+    expect(retry).not.toBe(card.getByRole('button', { name: /Open Daily Fritz/ }));
   });
 
   it('a failed refresh after a successful same-day load keeps the completed card', () => {

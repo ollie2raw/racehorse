@@ -220,7 +220,7 @@ export default function RacehorseHomeScreen({
         : fritzCard.kind === 'locked' ? 'locked'
           : 'none';
   const fritzCtaLabel = fritzCard.kind === 'signedOut' ? fritzCard.ctaLabel
-    : fritzCard.kind === 'unavailable' ? 'Retry'
+    : fritzCard.kind === 'unavailable' ? 'Open Daily Fritz'
       : fritzCard.kind === 'locked' ? 'View Daily Fritz'
         : fritzCompleted ? 'View Results'
           : fritzCard.kind === 'inProgress' ? 'Continue' : 'Play';
@@ -318,10 +318,6 @@ export default function RacehorseHomeScreen({
                   <Button
                     variant="tier-elite"
                     onClick={() => {
-                      if (fritzCard.kind === 'unavailable') {
-                        void homeModel.refreshDailyFritz?.();
-                        return;
-                      }
                       finishFirstGameCard();
                       navigate('dailyFritz');
                     }}
@@ -331,6 +327,17 @@ export default function RacehorseHomeScreen({
                     <span>{fritzCtaLabel}</span>
                     <span style={{ fontSize: 22, lineHeight: 1, color: 'var(--tier-elite)', opacity: 0.9 }}>›</span>
                   </Button>
+                  {fritzCard.kind === 'unavailable' && homeModel.refreshDailyFritz && (
+                    <Button
+                      variant="ghost"
+                      type="button"
+                      onClick={() => { void homeModel.refreshDailyFritz?.(); }}
+                      className="home-card-retry mt-2"
+                      style={{ minHeight: 44, justifyContent: 'center' }}
+                    >
+                      Retry
+                    </Button>
+                  )}
                 </div>
               </div>
             </section>

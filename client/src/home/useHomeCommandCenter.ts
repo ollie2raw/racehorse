@@ -221,33 +221,66 @@ export function useHomeCommandCenter(tournament: TournamentHookState): HomeComma
     identity.userId,
   ]);
 
-  // Daily Fritz alone, on demand (Retry) and at the Pacific day rollover. Previously loaded data is kept as
-  // `stale` while the request runs and when it fails, so the card can keep a same-day answer; the card itself
-  // discards data whose run date is not today.
-  const fritzRefreshInFlight = useRef<Promise<boolean> | null>(null);
-  const refreshDailyFritz = useCallback((): Promise<boolean> => {
-    if (!identity.userId) return Promise.resolve(true);
-    if (fritzRefreshInFlight.current) return fritzRefreshInFlight.current;
-    const userId = identity.userId;
-    const update = (patch: (previous: HomeCommandCenterModel['daily']['fritz']) => HomeCommandCenterModel['daily']['fritz']) => {
-      setModel((current) => (current.identity.userId === userId ? withDaily(current, 'fritz', patch(current.daily.fritz)) : current));
-    };
-    update((fritz) => ({ ...fritz, stale: Boolean(fritz.data), status: fritz.data ? fritz.status : 'loading', error: null }));
-    const run = loadDailyFritz(true).then(
+  // Daily sources, on demand (Retry) and at the Pacific day rollover. Previously loaded data is kept as `stale`
+  // while the request runs and when it fails, so a card can keep a same-day answer; the Fritz card itself
+  // discards data whose run date is not today. One in-flight request per source; they are independent.
+  const inFlight = useRef<{ fritz: Promise<boolean> | null; summary: Promise<boolean> | null }>({ fritz: null, summary: null });
+  const userId = identity.userId;
+  const updateDaily = useCallback(<K extends 'summary' | 'fritz' | 'puzzle'>(
+    key: K,
+    patch: (previous: HomeCommandCenterModel['daily'][K]) => HomeCommandCenterModel['daily'][K],
+  ) => {
+    setModel((current) => (current.identity.userId === userId ? withDaily(current, key, patch(current.daily[key] as never) as never) : current));
+  }, [userId]);
+  const startRefresh = useCallback((key: 'fritz' | 'summary', work: () => Promise<boolean>): Promise<boolean> => {
+    if (!userId) return Promise.resolve(true);
+    const existing = inFlight.current[key];
+    if (existing) return existing;
+    const run = work().finally(() => { inFlight.current[key] = null; });
+    inFlight.current[key] = run;
+    return run;
+  }, [userId]);
+  // A retry from 'error' is a refresh in flight: carried data goes back to 'ready'+stale (old-day data then reads as loading).
+  const beginRefresh = <T,>(previous: HomeSourceState<T>): HomeSourceState<T> => ({
+    ...previous,
+    stale: Boolean(previous.data),
+    status: previous.data ? (previous.status === 'error' ? 'ready' : previous.status) : 'loading',
+    error: null,
+  });
+  const refreshDailyFritz = useCallback((): Promise<boolean> => startRefresh('fritz', () => {
+    updateDaily('fritz', beginRefresh);
+    return loadDailyFritz(true).then(
+      (data) => { updateDaily('fritz', () => ({ data, status: 'ready', stale: false, error: null, fetchedAt: Date.now() })); return true; },
+      (error) => { updateDaily('fritz', (previous) => ({ ...previous, status: 'error', stale: Boolean(previous.data), error: errorMessage(error) })); return false; },
+    );
+  }), [startRefresh, updateDaily]);
+  // The summary also carries today's Puzzle Rush state, so one request refreshes both (as on first load).
+  const refreshDailySummary = useCallback((): Promise<boolean> => startRefresh('summary', () => {
+    updateDaily('summary', beginRefresh);
+    return loadDailySummary().then(
       (data) => {
-        update(() => ({ data, status: 'ready', stale: false, error: null, fetchedAt: Date.now() }));
+        updateDaily('summary', () => ({ data, status: 'ready', stale: false, error: null, fetchedAt: Date.now() }));
+        const puzzle = deriveDailyPuzzleFromSummary(data);
+        updateDaily('puzzle', (previous) => (puzzle
+          ? { data: puzzle, status: 'ready', stale: false, error: null, fetchedAt: Date.now() }
+          : { ...previous, status: 'error', stale: Boolean(previous.data), error: 'Daily Puzzle status unavailable' }));
         return true;
       },
       (error) => {
-        update((previous) => ({ ...previous, status: 'error', stale: Boolean(previous.data), error: errorMessage(error) }));
+        updateDaily('summary', (previous) => ({ ...previous, status: 'error', stale: Boolean(previous.data), error: errorMessage(error) }));
+        updateDaily('puzzle', (previous) => ({ ...previous, status: 'error', stale: Boolean(previous.data), error: errorMessage(error) }));
         return false;
       },
-    ).finally(() => { fritzRefreshInFlight.current = null; });
-    fritzRefreshInFlight.current = run;
-    return run;
-  }, [identity.userId]);
+    );
+  }), [startRefresh, updateDaily]);
 
-  usePacificDayRollover(() => refreshDailyFritz(), { enabled: !authLoading && Boolean(identity.userId) });
+  usePacificDayRollover(
+    async () => {
+      const results = await Promise.all([refreshDailyFritz(), refreshDailySummary()]);
+      return results.every(Boolean);
+    },
+    { enabled: !authLoading && Boolean(identity.userId) },
+  );
 
   // Synchronize tournament properties when they update, without triggering network refetches.
   useEffect(() => {

@@ -96,18 +96,46 @@ for (const viewport of VIEWPORTS) {
       await expectReachableWithoutOverflow(page);
     });
 
-    test('a server error is Status unavailable with Retry (no Play), and Retry recovers', async ({ page }) => {
-      // Not request-counted: React StrictMode's dev double effect fires the load twice.
-      let healthy = false;
-      await openHome(page, () => (healthy ? { status: 200, body: today() } : { status: 500, body: { ok: false, error: 'boom' } }));
-      const card = fritzCard(page);
-      await expect(card.getByText('Status unavailable')).toBeVisible({ timeout: 20_000 });
-      await expect(card.getByRole('button', { name: /^Play/ })).toHaveCount(0);
-      await expectReachableWithoutOverflow(page);
-      healthy = true;
-      await card.getByRole('button', { name: /Retry/ }).click();
-      await expect(card.getByText('Not played yet today')).toBeVisible({ timeout: 20_000 });
-      await expect(card.getByRole('button', { name: /Play/ })).toBeVisible();
+    // A 401 is handled app-wide by opening the sign-in dialog over Home (covered below); 409/500 leave the card to the player.
+for (const status of [409, 500]) {
+      test(`a ${status} on /today is Status unavailable; the primary CTA opens the hub and Retry only refreshes`, async ({ page }) => {
+        // Not request-counted: React StrictMode's dev double effect fires the load twice.
+        let healthy = false;
+        let todayCalls = 0;
+        await openHome(page, () => { todayCalls += 1; return healthy ? { status: 200, body: today() } : { status, body: { ok: false, error: 'nope' } }; });
+        const card = fritzCard(page);
+        await expect(card.getByText('Status unavailable')).toBeVisible({ timeout: 20_000 });
+        await expect(card.getByRole('button', { name: /^Play/ })).toHaveCount(0);
+        await expectReachableWithoutOverflow(page);
+        const retry = card.getByRole('button', { name: 'Retry' });
+        await retry.scrollIntoViewIfNeeded();
+        const box = await retry.boundingBox();
+        expect(box!.height).toBeGreaterThanOrEqual(44);
+        expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width + 1);
+
+        // Retry refreshes in place: no navigation.
+        healthy = true;
+        const before = page.url();
+        await retry.click();
+        await expect(card.getByText('Not played yet today')).toBeVisible({ timeout: 20_000 });
+        expect(page.url()).toBe(before);
+        expect(todayCalls).toBeGreaterThanOrEqual(2);
+      });
+
+      test(`a ${status} on /today: "Open Daily Fritz" still reaches the Fritz hub`, async ({ page }) => {
+        await openHome(page, () => ({ status, body: { ok: false, error: 'nope' } }));
+        const card = fritzCard(page);
+        await expect(card.getByText('Status unavailable')).toBeVisible({ timeout: 20_000 });
+        await card.getByRole('button', { name: /Open Daily Fritz/ }).click();
+        await expect(page.getByRole('heading', { name: "Today's Race" })).toHaveCount(0, { timeout: 20_000 });
+      });
+    }
+
+    test('a 401 on /today is Status unavailable and the app opens the sign-in dialog (no Play claim)', async ({ page }) => {
+      await openHome(page, () => ({ status: 401, body: { ok: false, error: 'Sign in to continue.' } }));
+      await expect(page.getByRole('dialog', { name: 'Sign in' })).toBeVisible({ timeout: 20_000 });
+      await expect(fritzCard(page).getByText('Status unavailable')).toBeVisible();
+      await expect(fritzCard(page).getByRole('button', { name: /^Play/ })).toHaveCount(0);
     });
   });
 }
