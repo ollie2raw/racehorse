@@ -15,7 +15,7 @@ function makeUi() {
     },
   };
 }
-// Mirrors the inline player:disconnected handler (flag + copy) for idempotency checks.
+// Sets up the state the inline player:disconnected handler leaves (flag + copy); that handler itself is not unit-tested.
 const disconnect = (h: ReturnType<typeof makeUi>) => {
   h.ui.setOpponentDisconnected(true);
   h.ui.setOpponentDisconnectMessage(opponentDisconnectCopy({ graceMs: 30_000 }));
@@ -23,13 +23,6 @@ const disconnect = (h: ReturnType<typeof makeUi>) => {
 const bannerVisible = (s: { disconnected: boolean; message: string }) => s.disconnected && !!s.message;
 
 describe('opponent disconnect event handlers', () => {
-  it('duplicate disconnected is idempotent', () => {
-    const h = makeUi();
-    disconnect(h);
-    const first = { ...h.state };
-    disconnect(h);
-    expect(h.state).toEqual(first);
-  });
   it('reconnected clears flag and message', () => {
     const h = makeUi();
     disconnect(h);
