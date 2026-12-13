@@ -39,6 +39,9 @@ export interface BotPostGameCardProps {
   exitJourneyTrial: (success: boolean) => void;
   onReviewGame: () => void;
   onRetryReview?: () => void;
+  /** The decision that cost the most, once the review is ready; "See it" opens the reviewer on it. */
+  costliestDecision?: { handNumber: number; moveInHand: number; moveNumber: number; points: number } | null;
+  onOpenReviewAtMove?: (moveNumber: number) => void;
   /** Present for a guest: offers to keep this game by creating an account. */
   onSaveGuestGame?: () => void;
   /** Running record against this opponent across rematches. Not shown for a Journey trial. */
@@ -71,6 +74,8 @@ export const BotPostGameCard: React.FC<BotPostGameCardProps> = ({
   exitJourneyTrial,
   onReviewGame,
   onRetryReview,
+  costliestDecision = null,
+  onOpenReviewAtMove,
   onSaveGuestGame,
   series,
 }) => {
@@ -89,6 +94,8 @@ export const BotPostGameCard: React.FC<BotPostGameCardProps> = ({
         decisionLedger,
         retryAvailable: Boolean(onRetryReview),
         retryState: reviewRetryState,
+        costliestDecision,
+        onOpenReviewAtMove,
       });
 
   // Only a rating change the server has confirmed is shown. A pending sync, a prediction or a missing update shows nothing:

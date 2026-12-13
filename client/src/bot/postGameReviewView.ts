@@ -36,9 +36,17 @@ export type PostGameReviewView = {
   /** 'Analyze again' once the server gave up, 'Try again' while it merely stalled. */
   retryLabel: 'Analyze again' | 'Try again';
   retrying: boolean;
+  /** Ready review only: the decision that cost the most, with the action that opens the reviewer on it. */
+  costliest: { label: string; onOpen: () => void } | null;
 };
 
-const NO_RETRY = { canRetry: false, retryLabel: 'Try again' as const, retrying: false };
+/** "Costliest decision: hand 2, move 5, about 12 points". Never more precise than a whole point. */
+export function costliestDecisionLabel(decision: { handNumber: number; moveInHand: number; points: number }): string {
+  const points = Math.round(decision.points);
+  return `Costliest decision: hand ${decision.handNumber}, move ${decision.moveInHand}, about ${points} ${points === 1 ? 'point' : 'points'}`;
+}
+
+const NO_RETRY = { canRetry: false, retryLabel: 'Try again' as const, retrying: false, costliest: null };
 
 export function buildPostGameReviewView(input: {
   eligible: boolean;
@@ -51,6 +59,8 @@ export function buildPostGameReviewView(input: {
   decisionLedger: PlayerDecisionLedgerSummary | null;
   retryAvailable: boolean;
   retryState: ReviewRetryUiState;
+  costliestDecision?: { handNumber: number; moveInHand: number; moveNumber: number; points: number } | null;
+  onOpenReviewAtMove?: (moveNumber: number) => void;
 }): PostGameReviewView | null {
   if (!input.eligible) return null;
 
@@ -89,9 +99,12 @@ export function buildPostGameReviewView(input: {
       canRetry: input.retryAvailable && !switchedOff,
       retryLabel: 'Analyze again',
       retrying: input.retryState === 'retrying',
+      costliest: null,
     };
   }
 
+  const costliest = input.costliestDecision ?? null;
+  const open = input.onOpenReviewAtMove;
   if (resolved.complete) {
     return {
       status: 'ready',
@@ -102,6 +115,7 @@ export function buildPostGameReviewView(input: {
       progress: null,
       note: null,
       ...NO_RETRY,
+      costliest: costliest && open ? { label: costliestDecisionLabel(costliest), onOpen: () => open(costliest.moveNumber) } : null,
     };
   }
 
@@ -119,6 +133,7 @@ export function buildPostGameReviewView(input: {
       canRetry: input.retryAvailable,
       retryLabel: 'Try again',
       retrying: input.retryState === 'retrying',
+      costliest: null,
     };
   }
 

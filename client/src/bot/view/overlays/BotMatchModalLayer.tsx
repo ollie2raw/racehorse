@@ -119,6 +119,8 @@ export function BotMatchModalLayer({ modals, match }: BotMatchModalLayerProps) {
         onHome={navigation.onNavigate ? navigation.goHome : undefined}
         exitJourneyTrial={navigation.exitJourneyTrial}
         onReviewGame={modals.openReviewGameFromPrompt}
+        costliestDecision={modals.costliestDecision}
+        onOpenReviewAtMove={modals.openReviewAtMove}
         onRetryReview={modals.retryReview}
         onSaveGuestGame={navigation.onSaveGuestGame ?? undefined}
         series={series}

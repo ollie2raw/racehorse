@@ -11,6 +11,7 @@ import type { ReviewSnapshotRecorder } from './ReviewSnapshotRecorder.ts';
 import type { ReviewBatchState } from './useReviewWorkerBatch.ts';
 import { logger } from '../../utils/logger.ts';
 import { LEGACY_ANALYSIS_DISCLOSURE } from '../../analyzer/moveAnalyzer.ts';
+import { selectPivotalTurnsFromAnalysis } from '../../training/pivotalReview/pivotalTurnSelector.ts';
 import { usePostGamePivotalReview, type UsePostGamePivotalReviewParams } from './usePostGamePivotalReview.ts';
 
 const analyzeMoveLogDeferred = vi.fn();
@@ -832,5 +833,65 @@ describe('usePostGamePivotalReview — browser path cannot finalize durable arti
 
     await waitFor(() => expect(result.current.accuracyModelPending).toBe(false));
     expect(postGameReviewWriteMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('usePostGamePivotalReview — costliest decision', () => {
+  const twoHands = {
+    accuracy: 42,
+    grade: 'B',
+    hands: [
+      { handNumber: 1, analyzedMoves: [{ moveNumber: 1 }, { moveNumber: 2 }] },
+      { handNumber: 2, analyzedMoves: [{ moveNumber: 3 }, { moveNumber: 4 }, { moveNumber: 5 }] },
+    ],
+    analyzedMoves: [],
+  } as never;
+  const doneBatch = (): ReviewBatchState & { cancel: () => void } => ({
+    resultsByDecisionId: new Map<string, ReviewEvaluationV1>(),
+    errorsByDecisionId: new Map(),
+    pendingDecisionIds: new Set(),
+    done: true,
+    cancel: vi.fn(),
+  });
+  const pick = (moveNumber: number, loss: number) => ({
+    candidates: [{ moveNumber, evaluation: { loss: { expectedPointDifferential: loss } } }],
+  }) as never;
+
+  it('locates the costliest decision by hand and by position within that hand, and opens the reviewer scoped to it', async () => {
+    analyzeMoveLogDeferred.mockResolvedValueOnce(twoHands);
+    vi.mocked(selectPivotalTurnsFromAnalysis).mockReturnValue(pick(4, 11.6));
+    useReviewWorkerBatchMock.mockReturnValue(doneBatch());
+    const { result } = render();
+    await waitFor(() => expect(result.current.costliestDecision).not.toBeNull());
+    expect(result.current.costliestDecision).toEqual({ moveNumber: 4, handNumber: 2, moveInHand: 2, points: 12 });
+
+    act(() => result.current.openReviewAtMove(4));
+    expect(result.current.analyzerOpen).toBe(true);
+    expect(result.current.reviewerScopeHandNumber).toBe(2);
+    expect(result.current.reviewerInitialMoveIndex).toBe(2);
+  });
+
+  it('shows nothing below the floor, when only forced or unscorable decisions exist, or before the batch is done', async () => {
+    analyzeMoveLogDeferred.mockResolvedValue(twoHands);
+    useReviewWorkerBatchMock.mockReturnValue(doneBatch());
+    vi.mocked(selectPivotalTurnsFromAnalysis).mockReturnValue(pick(4, 3));
+    const below = render();
+    await waitFor(() => expect(below.result.current.postGameAnalysisPending).toBe(false));
+    await waitFor(() => expect(selectPivotalTurnsFromAnalysis).toHaveBeenCalled());
+    expect(below.result.current.costliestDecision).toBeNull();
+
+    vi.mocked(selectPivotalTurnsFromAnalysis).mockClear();
+    vi.mocked(selectPivotalTurnsFromAnalysis).mockReturnValue({ candidates: [] } as never);
+    const none = render();
+    await waitFor(() => expect(selectPivotalTurnsFromAnalysis).toHaveBeenCalled());
+    expect(none.result.current.costliestDecision).toBeNull();
+
+    vi.mocked(selectPivotalTurnsFromAnalysis).mockClear();
+    vi.mocked(selectPivotalTurnsFromAnalysis).mockReturnValue(pick(4, 20));
+    useReviewWorkerBatchMock.mockReturnValue(NOT_DONE_BATCH);
+    const notReady = render();
+    await waitFor(() => expect(notReady.result.current.postGameAnalysisPending).toBe(false));
+    expect(selectPivotalTurnsFromAnalysis).not.toHaveBeenCalled();
+    expect(notReady.result.current.costliestDecision).toBeNull();
   });
 });

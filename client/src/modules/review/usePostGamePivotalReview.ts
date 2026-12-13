@@ -65,6 +65,12 @@ import { REVIEW_START_DELAY_MS, useReviewStartTrigger } from './useReviewStartTr
 import { sendReviewFunnelEvent, type ReviewFunnelEvent } from './reviewFunnelClient.ts';
 import { resolveGameServerUrl } from '../../lib/gameServerUrl.ts';
 
+/** The decision that cost the player the most, located for the reviewer. `moveInHand` is the 1-based position the reviewer shows. */
+export type CostliestDecision = { moveNumber: number; handNumber: number; moveInHand: number; points: number };
+
+/** Below this (about one scoring tile) a game has no decision worth singling out. */
+export const COSTLIEST_DECISION_MIN_POINTS = 5;
+
 /** State of the "Analyze again" button: nothing asked, asking, asked too soon, or the request failed. */
 export type ReviewRetryState = 'idle' | 'retrying' | 'cooldown' | 'error';
 
@@ -461,6 +467,47 @@ export function usePostGamePivotalReview({
     return () => { cancelled = true; };
   }, [postGameAnalysis, moveLog, winningScore, reviewWorkerBatch.done, reviewWorkerBatch.resultsByDecisionId, decisionIdByMoveNumber]);
 
+  // The single costliest scorable decision of the finished review, for the result card's "Costliest decision" line.
+  // Independent of the (off) pivotal wizard flag. The result is stored with the batch results it was computed from, so a
+  // new game or a new batch never shows the previous one's line, without a synchronous reset in the effect.
+  const [costliestComputed, setCostliestComputed] = useState<{
+    forResults: ReadonlyMap<string, unknown>;
+    value: CostliestDecision | null;
+  } | null>(null);
+  useEffect(() => {
+    if (!postGameAnalysis || !reviewWorkerBatch.done) return;
+    const results = reviewWorkerBatch.resultsByDecisionId;
+    let cancelled = false;
+    void import('../../training/pivotalReview/pivotalTurnSelector.ts').then(({ selectPivotalTurnsFromAnalysis }) => {
+      if (cancelled) return;
+      const top = selectPivotalTurnsFromAnalysis(postGameAnalysis, moveLog, {
+        count: 1,
+        winningScore,
+        evaluationsByDecisionId: results,
+        decisionIdByMoveNumber,
+      })?.candidates[0];
+      const points = top ? Math.round(top.evaluation.loss.expectedPointDifferential) : 0;
+      let value: CostliestDecision | null = null;
+      if (top && points >= COSTLIEST_DECISION_MIN_POINTS) {
+        for (const hand of postGameAnalysis.hands) {
+          const position = hand.analyzedMoves.findIndex((move) => move.moveNumber === top.moveNumber);
+          if (position >= 0) {
+            value = { moveNumber: top.moveNumber, handNumber: hand.handNumber, moveInHand: position + 1, points };
+            break;
+          }
+        }
+      }
+      setCostliestComputed({ forResults: results, value });
+    }).catch((error) => {
+      if (!cancelled) logger.warn('usePostGamePivotalReview', 'costliest decision selection failed', { error: String(error) });
+    });
+    return () => { cancelled = true; };
+  }, [postGameAnalysis, moveLog, winningScore, reviewWorkerBatch.done, reviewWorkerBatch.resultsByDecisionId, decisionIdByMoveNumber]);
+  const costliestDecision =
+    reviewWorkerBatch.done && costliestComputed?.forResults === reviewWorkerBatch.resultsByDecisionId
+      ? costliestComputed.value
+      : null;
+
   // C4 UI follow-up (phase-c-accuracy-model-spec.md section 6): the coverage
   // floor's real input, computed from reviewWorkerBatch's real per-decision
   // ReviewEvaluationV1 data -- the exact data source moveAnalyzer.ts's own
@@ -791,6 +838,24 @@ export function usePostGamePivotalReview({
     setAnalyzerOpen(true);
   }, [exposedPostGameAnalysis, requestReviewStart, sendFunnelOnce]);
 
+  /** Opens the reviewer on one decision: its hand, and its position within that hand. */
+  const openReviewAtMove = useCallback(
+    (moveNumber: number) => {
+      if (!exposedPostGameAnalysis) return;
+      const hand = exposedPostGameAnalysis.hands.find((entry) =>
+        entry.analyzedMoves.some((move) => move.moveNumber === moveNumber));
+      if (!hand) return;
+      requestReviewStart();
+      sendFunnelOnce('opened');
+      setPostGameReviewDismissed(true);
+      setReviewerScopeHandNumber(hand.handNumber);
+      setReviewerInitialMoveIndex(hand.analyzedMoves.findIndex((move) => move.moveNumber === moveNumber) + 1);
+      setCurrentAnalysis(exposedPostGameAnalysis);
+      setAnalyzerOpen(true);
+    },
+    [exposedPostGameAnalysis, requestReviewStart, sendFunnelOnce],
+  );
+
   const completePivotalTurnReview = useCallback(
     (reflections: PivotalTurnReflection[]) => {
       if (!pivotalSelection) return;
@@ -891,6 +956,8 @@ export function usePostGamePivotalReview({
     reopenPostGameReview,
     openHandScopedReview,
     openReviewGameFromPrompt,
+    openReviewAtMove,
+    costliestDecision,
     completePivotalTurnReview,
     savePivotalReviewSummary,
     closeAnalyzer,
