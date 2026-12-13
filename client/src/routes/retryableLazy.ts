@@ -19,8 +19,10 @@ export function resetFailedLazyImports(): void {
   resetters.forEach((reset) => reset());
 }
 
-// `any` mirrors React.lazy's own signature so inference matches at every call site.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// `any` mirrors React.lazy's own signature so inference matches at every call site. The directive names no
+// rule on purpose: the hooks-only lint config (.eslintrc.hooks.json) doesn't load the TypeScript plugin, and
+// a directive naming an unknown rule is an error there.
+// eslint-disable-next-line
 export function retryableLazy<T extends ComponentType<any>>(
   load: () => Promise<{ default: T }>,
 ): ComponentType<ComponentProps<T>> {
