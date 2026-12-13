@@ -31,7 +31,7 @@ function buildEmojiGrid(vm: DailyFritzSetOverlayViewModel): string {
 export function buildShareText(vm: DailyFritzSetOverlayViewModel): string {
   const runDate = vm.shareRunDate ?? '';
   const margin = vm.marginValue ?? '';
-  const streak = vm.shareStreak ? `${vm.shareStreak} day streak` : '';
+  const streak = vm.shareStreak ? `${vm.shareStreak} day Fritz streak` : '';
   const puzzleNumber = calculatePuzzleNumber(runDate);
 
   const emojiGrid = buildEmojiGrid(vm);

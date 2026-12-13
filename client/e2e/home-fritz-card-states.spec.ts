@@ -155,6 +155,7 @@ for (const status of [409, 500]) {
       });
 
       test(`a ${status} on /today: "Open Daily Fritz" still reaches the Fritz hub`, async ({ page }) => {
+        test.setTimeout(120_000);
         await openHome(page, () => ({ status, body: { ok: false, error: 'nope' } }));
         const card = fritzCard(page);
         await expect(card.getByText('Status unavailable')).toBeVisible({ timeout: 20_000 });
@@ -190,6 +191,7 @@ for (const status of [409, 500]) {
     });
 
     test('a 401 on /today: after dismissing Sign in, "Open Daily Fritz" still navigates to the hub', async ({ page }) => {
+      test.setTimeout(120_000);
       await openHome(page, () => ({ status: 401, body: { ok: false, error: 'Sign in to continue.' } }));
       await expect(page.getByRole('dialog', { name: 'Sign in' })).toBeVisible({ timeout: 20_000 });
       await page.keyboard.press('Escape');

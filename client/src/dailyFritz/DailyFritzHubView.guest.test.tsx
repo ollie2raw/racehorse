@@ -120,3 +120,35 @@ describe('Daily Fritz hub when guest play is available', () => {
     expect(screen.getByRole('button', { name: /Play Today's Set/ })).toBeTruthy();
   });
 });
+
+describe('Daily Fritz hub Fritz streak badge vs streak credit', () => {
+  const finished = (verification_status: DailyFritzTodayResponse['verification_status']): DailyFritzTodayResponse => ({
+    ...TODAY,
+    attempt_status: 'completed',
+    next_action: 'view_results',
+    verification_status,
+    streak: 6,
+  });
+
+  it.each([
+    ['verified', true],
+    ['pending_verification', true],
+    ['legacy_unverified', true],
+    [undefined, true],
+    ['rejected', false],
+  ] as const)('verification %s: badge shown = %s', (status, shown) => {
+    renderHub(true, { hub: buildDailyFritzHubViewModel(finished(status), null, 0, false, true) });
+    if (shown) {
+      expect(screen.getByText('Fritz streak')).toBeTruthy();
+      expect(screen.getByText('6 days')).toBeTruthy();
+    } else {
+      expect(screen.queryByText('Fritz streak')).toBeNull();
+      expect(screen.queryByText('6 days')).toBeNull();
+    }
+  });
+
+  it('before the set is finished the badge is shown', () => {
+    renderHub(true);
+    expect(screen.getByText('Fritz streak')).toBeTruthy();
+  });
+});

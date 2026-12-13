@@ -84,7 +84,7 @@ describe('Home Daily Fritz card states', () => {
     expect(card.getByText('Saved locally — not ranked')).toBeTruthy();
     expect(card.queryByText('Placement')).toBeNull();
     expect(card.queryByText('Fritz streak')).toBeNull();
-    expect(card.queryByText('Streak')).toBeNull();
+    expect(card.queryByText(/\bstreak\b/i)).toBeNull();
     expect(card.getByText('Win')).toBeTruthy();
     expect(card.getByRole('button', { name: /View Results/ })).toBeTruthy();
   });

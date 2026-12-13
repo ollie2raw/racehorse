@@ -65,7 +65,7 @@ describe('Home with a rejected Daily Fritz run today (cross-track)', () => {
     expect(card.getByText('Saved locally — not ranked')).toBeTruthy();
     expect(card.queryByText('Placement')).toBeNull();
     expect(card.queryByText('Fritz streak')).toBeNull();
-    expect(card.queryByText('Streak')).toBeNull();
+    expect(card.queryByText(/\bstreak\b/i)).toBeNull();
   });
 
   it("Daily Puzzles card and the strip show the server rule's combined 'Daily streak'", () => {
