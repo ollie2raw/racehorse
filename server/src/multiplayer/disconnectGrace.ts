@@ -9,7 +9,9 @@ import {
 } from '../rooms';
 import { canDraw, getLegalMoves } from '../game/engine';
 import { childLogger } from '../logger';
-import type { RoomPlayer } from './roomSession';
+import { getRoomRoster, type RoomPlayer } from './roomSession';
+import { isGuestSeatIdentity, verifyGuestReconnectCapability } from './guestReconnectCapability';
+import { isRatingCutoverQuiescedError } from '../ranking/ratingCutoverGate';
 import { evaluateRoomDurabilityOperation } from './roomDurabilityPolicy';
 import {
   flushScheduledLiveRoomPersistence,
@@ -17,11 +19,20 @@ import {
   isLiveRoomDurablyRecoverable,
 } from './roomLivePersistence';
 import { emitMpAuthorityFunnel } from './mpAuthorityTelemetry';
-import { roomKind } from './roomKind';
+import { isAnyTournamentRoom, roomKind } from './roomKind';
+import { withRoomGameplayLock } from './roomGameplayLock';
 
 const log = childLogger('disconnect-grace');
 
+/** Initial grace: after this the seat is auto-passed/drawn if on turn. */
 export const DISCONNECT_GRACE_MS = 30_000;
+/**
+ * Final grace (ordinary rooms only): armed after the initial grace expires, whether or not an auto-act happened.
+ * If the seat is still absent when it ends AND the opponent is present, the absent seat forfeits. Nominal total 150s.
+ */
+export const DISCONNECT_FINAL_GRACE_MS = 120_000;
+/** Re-check spacing when a final-phase forfeit is refused (null) while the match is still live (e.g. a winning act's flush failed and rolled back). */
+export const DISCONNECT_FINAL_RECHECK_MS = 5_000;
 /** Retry spacing after a durability-blocked or flush-failed auto-act. */
 export const DISCONNECT_DURABILITY_RETRY_MS = 10_000;
 /** Max durability retries after the initial grace expiry (6 × 10s = 60s). Then pause. */
@@ -35,11 +46,20 @@ export const DISCONNECT_STALL_RETRY_MESSAGE =
 export const DISCONNECT_STALL_PAUSED_MESSAGE =
   "We're having technical issues saving this match. The game is paused — hang tight.";
 
+type GracePhase = 'initial' | 'final';
+
 type GraceEntry = {
   timer: ReturnType<typeof setTimeout>;
   playerId: string;
   durabilityRetryCount: number;
+  /** Monotonic per scheduling. A timer callback is stale (and must no-op) unless it still owns the entry. */
+  token: number;
+  phase: GracePhase;
+  /** The match this window belongs to; a handler for another matchId (rematch reset) is stale and no-ops. */
+  matchId: string | null;
 };
+
+let graceTokenCounter = 0;
 
 const graceTimersByRoomSeat = new Map<string, GraceEntry>();
 
@@ -68,7 +88,7 @@ export function clearDisconnectGrace(roomCode: string): void {
   }
 }
 
-function clearDisconnectGraceForSeat(roomCode: string, playerSeatId: string): boolean {
+export function clearDisconnectGraceForSeat(roomCode: string, playerSeatId: string): boolean {
   const key = graceKey(roomCode, playerSeatId);
   const entry = graceTimersByRoomSeat.get(key);
   if (!entry) return false;
@@ -113,6 +133,8 @@ export function resetDisconnectGraceForTests(): void {
     cancelProcessTimeout(entry.timer);
   }
   graceTimersByRoomSeat.clear();
+  graceTokenCounter = 0;
+  attachInFlight.clear();
   resolveSeatSocket = () => null;
 }
 
@@ -130,6 +152,138 @@ function emitDisconnectStall(
   });
 }
 
+/** Test accessor: the phase of the armed entry for a seat, or null. */
+export function getDisconnectGracePhaseForSeat(roomCode: string, playerSeatId: string): GracePhase | null {
+  return graceTimersByRoomSeat.get(graceKey(roomCode, playerSeatId))?.phase ?? null;
+}
+
+/**
+ * Attach-in-flight markers. A rejoining player's seat stays "absent" (roster still holds the OLD socketId) through every await that
+ * precedes the roster migration: token/identity resolution in the join handler, hydration, durability and seat-refusal checks in
+ * roomSocketAttach. A marker, keyed by (room, socket.id), makes the seat that socket is claiming count as live meanwhile:
+ *  - identity not resolved yet (userId undefined): protects any absent seat, unless a guest reconnect token was supplied, in which
+ *    case only the seat that token verifies against;
+ *  - account identity: the seat whose roster userId matches;
+ *  - guest identity: only the seat the guest reconnect token verifies against (never "any guest seat").
+ * Markers auto-expire after ATTACH_MARKER_TTL_MS so a leaked marker can never block a forfeit forever.
+ */
+export const ATTACH_MARKER_TTL_MS = 15_000;
+
+type AttachMark = {
+  userId: string | null | undefined;
+  guestReconnectToken: string | null;
+  expiresAt: number;
+  refs: number;
+};
+const attachInFlight = new Map<string, Map<string, AttachMark>>();
+
+export type AttachInFlightHandle = {
+  /** Identity resolved (null = guest). */
+  identify(userId: string | null): void;
+  end(): void;
+};
+
+export function beginSeatAttachInFlight(
+  roomCode: string,
+  socketId: string,
+  opts: { userId?: string | null; guestReconnectToken?: string | null } = {},
+): AttachInFlightHandle {
+  const code = normalizeRoomCode(roomCode);
+  let marks = attachInFlight.get(code);
+  if (!marks) {
+    marks = new Map();
+    attachInFlight.set(code, marks);
+  }
+  let mark = marks.get(socketId);
+  if (!mark) {
+    mark = { userId: undefined, guestReconnectToken: null, expiresAt: 0, refs: 0 };
+    marks.set(socketId, mark);
+  }
+  mark.refs += 1;
+  mark.expiresAt = Date.now() + ATTACH_MARKER_TTL_MS;
+  if (opts.userId !== undefined) mark.userId = opts.userId;
+  if (opts.guestReconnectToken) mark.guestReconnectToken = opts.guestReconnectToken;
+  const owned = mark;
+  let ended = false;
+  return {
+    identify(userId) {
+      owned.userId = userId;
+    },
+    end() {
+      if (ended) return;
+      ended = true;
+      owned.refs -= 1;
+      if (owned.refs > 0) return;
+      const current = attachInFlight.get(code);
+      if (current?.get(socketId) === owned) current.delete(socketId);
+      if (current && current.size === 0) attachInFlight.delete(code);
+    },
+  };
+}
+
+function seatAttachInFlight(roomCode: string, playerSeatId: string): boolean {
+  const code = normalizeRoomCode(roomCode);
+  const marks = attachInFlight.get(code);
+  if (!marks || marks.size === 0) return false;
+  let seatUserId: string | null = null;
+  try {
+    seatUserId = getRoomRoster(roomCode).find((p) => p.id === playerSeatId)?.userId ?? null;
+  } catch {
+    return false;
+  }
+  const now = Date.now();
+  for (const [socketId, mark] of marks) {
+    if (mark.expiresAt < now) {
+      marks.delete(socketId);
+      continue;
+    }
+    if (mark.guestReconnectToken && verifyGuestReconnectCapability(mark.guestReconnectToken, code, playerSeatId, seatUserId ?? '')) {
+      return true;
+    }
+    if (mark.userId === undefined) {
+      if (!mark.guestReconnectToken) return true;
+    } else if (!isGuestSeatIdentity(mark.userId) && mark.userId === seatUserId) {
+      return true;
+    }
+  }
+  if (marks.size === 0) attachInFlight.delete(code);
+  return false;
+}
+
+/** Connected socket resolved for the seat (does NOT include attach-in-flight). */
+function seatHasConnectedSocket(io: Server, roomCode: string, playerSeatId: string): boolean {
+  const connectionId = resolveSeatSocket(roomCode, playerSeatId);
+  if (!connectionId) return false;
+  return Boolean(io.sockets.sockets.get(connectionId)?.connected);
+}
+
+function seatHasLiveSocket(io: Server, roomCode: string, playerSeatId: string): boolean {
+  return seatHasConnectedSocket(io, roomCode, playerSeatId) || seatAttachInFlight(roomCode, playerSeatId);
+}
+
+function isCurrentGrace(code: string, seatId: string, token: number): boolean {
+  return graceTimersByRoomSeat.get(graceKey(code, seatId))?.token === token;
+}
+
+/** Entry still owns the seat, belongs to the room's current match, and the room is not abandoned. */
+function graceWindowOpen(code: string, seatId: string, token: number): boolean {
+  const entry = graceTimersByRoomSeat.get(graceKey(code, seatId));
+  if (!entry || entry.token !== token) return false;
+  try {
+    const room = getRoom(code);
+    return !room.abandonedAt && (room.matchId ?? null) === entry.matchId;
+  } catch {
+    return false;
+  }
+}
+
+function releaseGraceIfCurrent(code: string, seatId: string, token: number): void {
+  if (isCurrentGrace(code, seatId, token)) graceTimersByRoomSeat.delete(graceKey(code, seatId));
+}
+
+/** Final-phase retry budgets kept apart so short re-checks (refused claim, attach pending) can never eat the error-backoff budget. */
+type FinalCounters = { errors: number; rechecks: number };
+
 function scheduleDisconnectGraceTimer(
   roomCode: string,
   playerSeatId: string,
@@ -137,16 +291,30 @@ function scheduleDisconnectGraceTimer(
   broadcast: (roomCode: string) => void,
   delayMs: number,
   durabilityRetryCount: number,
+  phase: GracePhase = 'initial',
+  finalCounters: FinalCounters = { errors: 0, rechecks: 0 },
 ): void {
   const code = normalizeRoomCode(roomCode);
   clearDisconnectGraceForSeat(code, playerSeatId);
+  const token = ++graceTokenCounter;
+  let matchId: string | null = null;
+  try {
+    matchId = getRoom(code).matchId ?? null;
+  } catch {
+    matchId = null;
+  }
   const timer = processTimeout('room-timer', () => {
-    return handleDisconnectGraceExpired(code, playerSeatId, io, broadcast, durabilityRetryCount);
+    return phase === 'final'
+      ? handleFinalGraceExpired(code, playerSeatId, io, broadcast, token, finalCounters)
+      : handleDisconnectGraceExpired(code, playerSeatId, io, broadcast, durabilityRetryCount, token);
   }, delayMs);
   graceTimersByRoomSeat.set(graceKey(code, playerSeatId), {
     timer,
     playerId: playerSeatId,
     durabilityRetryCount,
+    token,
+    phase,
+    matchId,
   });
 }
 
@@ -161,6 +329,8 @@ function handleDurabilityStall(
 ): void {
   const nextRetry = durabilityRetryCount + 1;
   if (nextRetry > DISCONNECT_DURABILITY_MAX_RETRIES) {
+    // Paused: release the seat's entry (no forfeit, no further timers).
+    clearDisconnectGraceForSeat(roomCode, disconnectedPlayerSeatId);
     emitMpAuthorityFunnel('private_disconnect_auto_act_paused', {
       roomCode,
       seatId: disconnectedPlayerSeatId,
@@ -257,19 +427,42 @@ export function onActivePlayerSocketDisconnect(
   scheduleDisconnectGraceTimer(roomCode, playerSeatId, io, broadcast, DISCONNECT_GRACE_MS, 0);
 }
 
-export function onPlayerSocketRejoined(roomCode: string, io: Server, playerSeatId: string): void {
+/**
+ * A seat's socket (re)attached. Cancels that seat's grace entry (any phase), resets its strikes, and announces
+ * `player:reconnected` if a timer was armed OR the seat had already been auto-acted for (strikes > 0).
+ * Idempotent. When `broadcast` is given, an ordinary room whose OPPONENT seat is absent with no armed entry (e.g. after both
+ * players were absent and the final phase no-opped) gets a fresh initial grace for the opponent: this is the only re-arm on attach.
+ */
+export function onPlayerSocketRejoined(
+  roomCode: string,
+  io: Server,
+  playerSeatId: string,
+  broadcast?: (roomCode: string) => void,
+): void {
   const hadGrace = clearDisconnectGraceForSeat(roomCode, playerSeatId);
+  let hadStrikes = false;
+  let room;
   try {
-    const room = getRoom(roomCode);
+    room = getRoom(roomCode);
     if (room.disconnectExpiries) {
+      hadStrikes = (room.disconnectExpiries[playerSeatId] ?? 0) > 0;
       room.disconnectExpiries[playerSeatId] = 0;
     }
   } catch {
     // room already gone — the grace clear above is the only thing that mattered
+    room = undefined;
   }
-  if (hadGrace) {
+  if (hadGrace || hadStrikes) {
     io.to(roomCode).emit('player:reconnected', { playerId: playerSeatId });
   }
+
+  if (!broadcast || !room || !room.state || room.state.gameOver || room.state.handOver) return;
+  if (room.abandonedAt || isAnyTournamentRoom(room) || room.players.length !== 2) return;
+  const opponentSeatId = room.players.find((seatId) => seatId !== playerSeatId);
+  if (!opponentSeatId) return;
+  if (hasActiveDisconnectGraceForSeat(roomCode, opponentSeatId)) return;
+  if (seatHasLiveSocket(io, normalizeRoomCode(roomCode), opponentSeatId)) return;
+  onActivePlayerSocketDisconnect(roomCode, opponentSeatId, io, broadcast);
 }
 
 async function handleDisconnectGraceExpired(
@@ -278,21 +471,33 @@ async function handleDisconnectGraceExpired(
   io: Server,
   broadcast: (roomCode: string) => void,
   durabilityRetryCount: number,
+  token: number,
 ): Promise<void> {
   const code = normalizeRoomCode(roomCode);
-  graceTimersByRoomSeat.delete(graceKey(code, disconnectedPlayerSeatId));
+  // The entry stays in the map for the whole handler so a rejoin/clear/reschedule invalidates `token`.
+  // `valid()` is re-checked after every await and before every side effect.
+  const valid = (): boolean =>
+    graceWindowOpen(code, disconnectedPlayerSeatId, token) &&
+    !seatHasLiveSocket(io, code, disconnectedPlayerSeatId);
+  if (!isCurrentGrace(code, disconnectedPlayerSeatId, token)) return;
   try {
     const room = getRoom(code);
-    if (!room.state || room.state.gameOver || room.state.handOver) return;
+    if (!room.state || room.state.gameOver || room.abandonedAt) {
+      releaseGraceIfCurrent(code, disconnectedPlayerSeatId, token);
+      return;
+    }
+    if (!valid()) {
+      releaseGraceIfCurrent(code, disconnectedPlayerSeatId, token);
+      return;
+    }
 
     const currentId = room.state.playerIds[room.state.currentPlayerIndex];
-    if (currentId !== disconnectedPlayerSeatId) return;
-
-    const connectionId = resolveSeatSocket(code, disconnectedPlayerSeatId);
-    const stillConnected = connectionId
-      ? io.sockets.sockets.get(connectionId)?.connected
-      : false;
-    if (stillConnected) return;
+    const onTurn = currentId === disconnectedPlayerSeatId && !room.state.handOver;
+    if (!onTurn) {
+      // Off turn (or between hands): nothing to auto-act, but the final phase must still be armed.
+      armFinalGrace(room, code, disconnectedPlayerSeatId, io, broadcast, token);
+      return;
+    }
 
     const durabilityDecision = evaluateRoomDurabilityOperation(room, 'gameplay_action');
     if (!durabilityDecision.allowed) {
@@ -315,6 +520,8 @@ async function handleDisconnectGraceExpired(
     const snapshot: RoomGameplaySnapshot | null = captureRoomGameplaySnapshot(room);
     if (!snapshot) return;
 
+    // act() takes the room gameplay lock itself, so it cannot be nested in one here; the reconnect check below
+    // (after act and after flush) is what keeps a mid-await rejoin from earning a strike or an event.
     if (canPass) {
       await act(code, disconnectedPlayerSeatId, { type: 'PASS' }, io, broadcast);
     } else if (canDrawNow) {
@@ -328,6 +535,7 @@ async function handleDisconnectGraceExpired(
         },
         'no legal auto-action for disconnected turn',
       );
+      armFinalGrace(room, code, disconnectedPlayerSeatId, io, broadcast, token);
       return;
     }
 
@@ -336,6 +544,7 @@ async function handleDisconnectGraceExpired(
     const committed = isLiveRoomDurablyRecoverable(room);
     if (!committed) {
       rollbackRoomGameplayCommit(room, snapshot);
+      if (!valid()) return;
       handleDurabilityStall(
         code,
         disconnectedPlayerSeatId,
@@ -352,43 +561,37 @@ async function handleDisconnectGraceExpired(
       return;
     }
 
-    if (!room.disconnectExpiries) {
-      room.disconnectExpiries = {};
-    }
-    const currentCount = (room.disconnectExpiries[disconnectedPlayerSeatId] || 0) + 1;
-    room.disconnectExpiries[disconnectedPlayerSeatId] = currentCount;
-
-    if (currentCount >= 2) {
-      const { getRoomRoster, getRoomPlayersWithFallback } = await import('./roomSession');
-      const { applyActiveMatchForfeit } = await import('./roomForfeit');
-
-      const rosterCached = getRoomRoster(code);
-      const roster =
-        rosterCached.length > 0 ? rosterCached : getRoomPlayersWithFallback(code, room.players);
-      const abandoningPlayer: RoomPlayer = roster.find((p) => p.id === disconnectedPlayerSeatId) ?? {
-        id: disconnectedPlayerSeatId,
-        socketId: '',
-        username: 'Opponent',
-        userId: null,
-      };
-
-      const mockSocket = {
-        id: abandoningPlayer.socketId || '',
-        data: {
-          userId: abandoningPlayer.userId,
-          username: abandoningPlayer.username,
-        },
-      } as unknown as Socket;
-
-      await applyActiveMatchForfeit(io, mockSocket, code, abandoningPlayer, 'disconnect_timeout');
-      broadcast(code);
+    // Reconnected (or superseded) while act/flush were in flight: the move is already committed, so it MUST still be broadcast
+    // (act() never broadcasts; this is what shows the opponent the pass/draw and lets a game-ending auto-act be finalized).
+    // It is not a strike, no timeout is announced and no final window is armed.
+    if (!valid()) {
+      if (!room.abandonedAt) {
+        try {
+          broadcast(code);
+        } catch (notifyError) {
+          log.error({ err: notifyError, roomCode: code, disconnectedPlayerSeatId }, 'post-auto-act broadcast failed');
+        }
+      }
       return;
     }
 
-    io.to(code).emit('player:reconnect_timeout', { playerId: disconnectedPlayerSeatId });
-    broadcast(code);
+    if (!room.disconnectExpiries) {
+      room.disconnectExpiries = {};
+    }
+    room.disconnectExpiries[disconnectedPlayerSeatId] =
+      (room.disconnectExpiries[disconnectedPlayerSeatId] || 0) + 1;
+
+    // The move is committed: arm the final phase first, and never let a notification failure re-enter the durability-stall path.
+    armFinalGrace(room, code, disconnectedPlayerSeatId, io, broadcast, token);
+    try {
+      io.to(code).emit('player:reconnect_timeout', { playerId: disconnectedPlayerSeatId });
+      broadcast(code);
+    } catch (notifyError) {
+      log.error({ err: notifyError, roomCode: code, disconnectedPlayerSeatId }, 'post-auto-act notify failed');
+    }
   } catch (error) {
     log.error({ err: error, roomCode: code, disconnectedPlayerSeatId }, 'grace expiry failed');
+    if (!valid()) return;
     try {
       handleDurabilityStall(
         code,
@@ -408,5 +611,188 @@ async function handleDisconnectGraceExpired(
         'disconnect stall emit failed after grace expiry error',
       );
     }
+  }
+}
+
+/**
+ * After the initial phase ends for an ordinary room, arm the final phase (replacing the initial entry). No-op (entry released)
+ * for tournament rooms, finished rooms, or when the token went stale / the seat is back.
+ */
+function armFinalGrace(
+  room: ReturnType<typeof getRoom>,
+  code: string,
+  seatId: string,
+  io: Server,
+  broadcast: (roomCode: string) => void,
+  token: number,
+): void {
+  if (!isCurrentGrace(code, seatId, token) || seatHasLiveSocket(io, code, seatId)) {
+    releaseGraceIfCurrent(code, seatId, token);
+    return;
+  }
+  if (isAnyTournamentRoom(room) || room.abandonedAt || room.state?.gameOver) {
+    releaseGraceIfCurrent(code, seatId, token);
+    return;
+  }
+  scheduleDisconnectGraceTimer(code, seatId, io, broadcast, DISCONNECT_FINAL_GRACE_MS, 0, 'final');
+}
+
+/** Escalating backoff for a final-phase forfeit that threw (e.g. rating cutover quiesced): 10s, 30s, then 60s, ~10 minutes total. */
+const FINAL_ERROR_BACKOFF_MS = [10_000, 30_000];
+const FINAL_ERROR_BACKOFF_STEADY_MS = 60_000;
+export const DISCONNECT_FINAL_ERROR_MAX_ATTEMPTS = 11;
+export function disconnectFinalErrorBackoffMs(attempt: number): number {
+  return FINAL_ERROR_BACKOFF_MS[attempt] ?? FINAL_ERROR_BACKOFF_STEADY_MS;
+}
+
+async function handleFinalGraceExpired(
+  roomCode: string,
+  absentSeatId: string,
+  io: Server,
+  broadcast: (roomCode: string) => void,
+  token: number,
+  counters: FinalCounters,
+): Promise<void> {
+  const code = normalizeRoomCode(roomCode);
+  if (!isCurrentGrace(code, absentSeatId, token)) return;
+  let refused = false;
+  let attachPending = false;
+  try {
+    await withRoomGameplayLock(code, async () => {
+      // Re-validate inside the lock: a rejoin/clear/duplicate invocation while we waited for it makes this a no-op.
+      if (!isCurrentGrace(code, absentSeatId, token)) return;
+      const room = getRoom(code);
+      const entry = graceTimersByRoomSeat.get(graceKey(code, absentSeatId));
+      // The entry is kept (not deleted) until the forfeit settles, so a rejoin during the apply invalidates the token the guard checks.
+      const giveUp = () => releaseGraceIfCurrent(code, absentSeatId, token);
+      if (entry && entry.matchId !== (room.matchId ?? null)) return giveUp();
+      if (isAnyTournamentRoom(room)) return giveUp();
+      if (room.abandonedAt || !room.state || room.state.gameOver) return giveUp();
+      if (room.players.length !== 2 || !room.players.includes(absentSeatId)) return giveUp();
+      if (seatHasConnectedSocket(io, code, absentSeatId)) return giveUp();
+      if (seatAttachInFlight(code, absentSeatId)) {
+        // Its new socket is attaching right now (roster not yet migrated): do not forfeit, look again shortly.
+        attachPending = true;
+        return;
+      }
+      const opponentSeatId = room.players.find((seatId) => seatId !== absentSeatId);
+      // Both players absent: nobody to award the win to, so no forfeit and no timers; the next attach re-arms (onPlayerSocketRejoined).
+      if (!opponentSeatId || !seatHasLiveSocket(io, code, opponentSeatId)) return giveUp();
+
+      const { getRoomPlayersWithFallback } = await import('./roomSession');
+      const { applyActiveMatchForfeit } = await import('./roomForfeit');
+
+      const rosterCached = getRoomRoster(code);
+      const roster =
+        rosterCached.length > 0 ? rosterCached : getRoomPlayersWithFallback(code, room.players);
+      const abandoningPlayer: RoomPlayer = roster.find((p) => p.id === absentSeatId) ?? {
+        id: absentSeatId,
+        socketId: '',
+        username: 'Opponent',
+        userId: null,
+      };
+      const mockSocket = {
+        id: abandoningPlayer.socketId || '',
+        data: {
+          userId: abandoningPlayer.userId,
+          username: abandoningPlayer.username,
+        },
+      } as unknown as Socket;
+
+      // Called synchronously by the forfeit just before it claims the terminal outcome / latches abandonedAt, i.e. AFTER its own
+      // awaits (rating-cutover fence): a reattach in that window cancels the forfeit (false => null, no claim, no latch).
+      const guard = (): boolean => {
+        if (!isCurrentGrace(code, absentSeatId, token)) return false;
+        const fresh = getRoom(code);
+        return (
+          !fresh.abandonedAt &&
+          !fresh.state?.gameOver &&
+          !seatHasLiveSocket(io, code, absentSeatId) &&
+          seatHasLiveSocket(io, code, opponentSeatId)
+        );
+      };
+
+      const outcome = await applyActiveMatchForfeit(io, mockSocket, code, abandoningPlayer, 'disconnect_timeout', guard);
+      releaseGraceIfCurrent(code, absentSeatId, token);
+      // null = another terminal path owns the match, the guard cancelled it, or this process was fenced out: stop (no strike).
+      if (outcome === null) refused = true;
+      // No broadcast here: the forfeit emits room:match_abandoned itself and nothing may follow it.
+    });
+    if (attachPending) {
+      if (isCurrentGrace(code, absentSeatId, token)) {
+        if (counters.rechecks < DISCONNECT_DURABILITY_MAX_RETRIES) {
+          scheduleDisconnectGraceTimer(
+            code, absentSeatId, io, broadcast, DISCONNECT_FINAL_RECHECK_MS, 0, 'final',
+            { errors: counters.errors, rechecks: counters.rechecks + 1 },
+          );
+        } else if (counters.errors < DISCONNECT_FINAL_ERROR_MAX_ATTEMPTS) {
+          // Re-checks exhausted while the marker is still held: fall through to the ordinary error backoff (the marker's TTL
+          // guarantees it eventually lapses), never drop the seat unforfeited.
+          scheduleDisconnectGraceTimer(
+            code, absentSeatId, io, broadcast, disconnectFinalErrorBackoffMs(counters.errors), 0, 'final',
+            { errors: counters.errors + 1, rechecks: counters.rechecks },
+          );
+        } else {
+          releaseGraceIfCurrent(code, absentSeatId, token);
+        }
+      }
+    }
+    if (refused) {
+      // One edge: a winning act is mid-flush (gameOver true in memory) and its flush later fails and rolls back, resuming the game.
+      // If the match is live again and the seat still absent (opponent present), keep guarding it with a short bounded re-check.
+      const room = getRoom(code);
+      const opponentSeatId = room.players.find((seatId) => seatId !== absentSeatId);
+      if (
+        !room.state?.gameOver &&
+        !room.abandonedAt &&
+        counters.rechecks < DISCONNECT_DURABILITY_MAX_RETRIES &&
+        !graceTimersByRoomSeat.has(graceKey(code, absentSeatId)) &&
+        !seatHasLiveSocket(io, code, absentSeatId) &&
+        opponentSeatId &&
+        seatHasLiveSocket(io, code, opponentSeatId)
+      ) {
+        scheduleDisconnectGraceTimer(
+          code, absentSeatId, io, broadcast, DISCONNECT_FINAL_RECHECK_MS, 0, 'final',
+          { errors: counters.errors, rechecks: counters.rechecks + 1 },
+        );
+      }
+    }
+  } catch (error) {
+    log.error({ err: error, roomCode: code, absentSeatId }, 'final grace forfeit failed');
+    // Transient failure (rating cutover quiesced, persistence): retry with escalating backoff unless the seat came back,
+    // the match ended, or something else re-armed the seat meanwhile.
+    const mine = isCurrentGrace(code, absentSeatId, token);
+    const unclaimed = !graceTimersByRoomSeat.has(graceKey(code, absentSeatId));
+    let matchLive = false;
+    try {
+      const room = getRoom(code);
+      matchLive = Boolean(room.state) && !room.state?.gameOver && !room.abandonedAt;
+    } catch {
+      matchLive = false;
+    }
+    if (!(mine || unclaimed) || !matchLive || seatHasLiveSocket(io, code, absentSeatId)) {
+      releaseGraceIfCurrent(code, absentSeatId, token);
+      return;
+    }
+    if (counters.errors >= DISCONNECT_FINAL_ERROR_MAX_ATTEMPTS) {
+      // Gave up: leave NO entry so the next attach (onPlayerSocketRejoined re-arms absent seats without an entry) starts a fresh window.
+      releaseGraceIfCurrent(code, absentSeatId, token);
+      emitMpAuthorityFunnel('private_disconnect_auto_act_paused', {
+        roomCode: code,
+        seatId: absentSeatId,
+        failureCode: 'room_persistence_failed',
+        extra: {
+          phase: 'final_forfeit_gave_up',
+          attempts: counters.errors,
+          quiesced: isRatingCutoverQuiescedError(error),
+          error: error instanceof Error ? error.message : String(error),
+        },
+      });
+      return;
+    }
+    scheduleDisconnectGraceTimer(
+      code, absentSeatId, io, broadcast, disconnectFinalErrorBackoffMs(counters.errors), 0, 'final',
+      { errors: counters.errors + 1, rechecks: counters.rechecks },
+    );
   }
 }

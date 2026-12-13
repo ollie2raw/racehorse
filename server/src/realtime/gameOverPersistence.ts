@@ -50,6 +50,7 @@ import {
 import type { Room } from '../rooms';
 import { markTerminalCompletionLogged } from '../multiplayer/terminalCompletionStore';
 import { isTournamentLikeRoom } from '../multiplayer/terminalCompletion';
+import { emitTerminalClaimRefused, getTerminalOutcomeClaim } from '../multiplayer/terminalOutcomeClaim';
 
 const log = childLogger('realtime:game-over');
 
@@ -606,6 +607,13 @@ export function createGameOverPersistScheduler(io: Server) {
     return () => trackProcessWork('game-over-persistence', async () => {
       let lastError: unknown = null;
       for (let attempt = 0; attempt < GAME_OVER_PERSIST_MAX_ATTEMPTS; attempt += 1) {
+        // Terminal arbitration backstop: a forfeit that owns this matchId owns its only ranked
+        // result. Never write a second one; leave matchLogged/status to the forfeit completion.
+        const held = getTerminalOutcomeClaim(room);
+        if (held?.kind === 'forfeit') {
+          emitTerminalClaimRefused(room, { kind: 'game_over', reason: 'normal' }, 'forfeit_owns_match_at_persist', held);
+          return 'succeeded' as const;
+        }
         const delayMs = GAME_OVER_PERSIST_RETRY_DELAYS_MS[attempt] ?? 0;
         if (delayMs > 0) {
           await sleep(delayMs);

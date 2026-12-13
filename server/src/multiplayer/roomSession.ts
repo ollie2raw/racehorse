@@ -36,6 +36,11 @@ import type { MatchStartDeps } from './matchStartReady';
 import { drawAudit } from './drawAudit';
 import { maskPregameDrawForRecipient } from './preGameDraw';
 import { isLegacyLeagueRoom, roomKind } from './roomKind';
+import {
+  claimTerminalOutcome,
+  emitTerminalClaimRefused,
+  getTerminalOutcomeClaim,
+} from './terminalOutcomeClaim';
 import { publishMultiplayerSpectatorSnapshotIfEnabled } from '../spectator/spectatorIntegration';
 import type {
   LegacyMatchmakingRoomShellHydrationResult,
@@ -822,22 +827,31 @@ export function broadcastStateUpdate(roomCode: string): void {
         const scoreB = room.state.players[bId]?.score ?? 0;
         const winnerSeatId = room.state.winnerId ?? (scoreA >= scoreB ? aId : bId);
 
-        room.gameOverPersistStatus = 'pending';
-        scheduleDeferredMatchPersist = deps.onGameOver({
-          room,
-          sourceMatchId: room.matchId,
-          cfg,
-          aId,
-          bId,
-          a,
-          b,
-          scoreA,
-          scoreB,
-          winnerSeatId,
-        });
-        if (!scheduleDeferredMatchPersist) {
-          room.matchLogged = true;
-          room.gameOverPersistStatus = 'succeeded';
+        // Terminal arbitration: take the single terminal claim synchronously, before the
+        // persist is scheduled. A forfeit that already owns this match means no ranked
+        // result may be written for the normal game over (one outcome per matchId).
+        const heldClaim = getTerminalOutcomeClaim(room);
+        if (heldClaim?.kind === 'forfeit') {
+          emitTerminalClaimRefused(room, { kind: 'game_over', reason: 'normal' }, 'forfeit_owns_match', heldClaim);
+        } else {
+          if (!heldClaim) claimTerminalOutcome(room, 'game_over', 'normal');
+          room.gameOverPersistStatus = 'pending';
+          scheduleDeferredMatchPersist = deps.onGameOver({
+            room,
+            sourceMatchId: room.matchId,
+            cfg,
+            aId,
+            bId,
+            a,
+            b,
+            scoreA,
+            scoreB,
+            winnerSeatId,
+          });
+          if (!scheduleDeferredMatchPersist) {
+            room.matchLogged = true;
+            room.gameOverPersistStatus = 'succeeded';
+          }
         }
       }
     }

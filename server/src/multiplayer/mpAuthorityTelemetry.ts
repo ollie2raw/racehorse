@@ -27,7 +27,9 @@ export type MpAuthorityFunnelEvent =
   | 'private_disconnect_auto_act_deferred'
   | 'private_disconnect_auto_act_paused'
   | 'private_game_over_persist_failed'
-  | 'private_game_over_persist_succeeded';
+  | 'private_game_over_persist_succeeded'
+  | 'private_terminal_claim_refused'
+  | 'private_forfeit_fenced_abort';
 
 export type MpAuthorityFailureCode =
   | 'missing_request_id'

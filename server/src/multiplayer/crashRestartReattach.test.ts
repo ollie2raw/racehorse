@@ -6,8 +6,16 @@ import * as rooms from '../rooms';
 import { createReservedRoom, joinRoom, resetRoomRuntimeForTests } from '../rooms';
 import { createHydratedRoomDurabilityState, captureRoomDurabilityFence } from './roomDurability';
 import * as livePersistence from './roomLivePersistence';
-import { initRoomSession, resetRoomSessionStoresForTests } from './roomSession';
-import { DISCONNECT_GRACE_MS, hasActiveDisconnectGraceForSeat, resetDisconnectGraceForTests } from './disconnectGrace';
+import { initRoomSession, resetRoomSessionStoresForTests, setRoomRoster } from './roomSession';
+import * as forfeitModule from './roomForfeit';
+import {
+  DISCONNECT_FINAL_GRACE_MS,
+  DISCONNECT_GRACE_MS,
+  getDisconnectGracePhaseForSeat,
+  hasActiveDisconnectGraceForSeat,
+  onActivePlayerSocketDisconnect,
+  resetDisconnectGraceForTests,
+} from './disconnectGrace';
 import { createRoomSocketAttach } from './roomSocketAttach';
 
 /**
@@ -63,6 +71,8 @@ function restartedRoom(roomCode: string, onTurnSeat: 'seat-a' | 'seat-b') {
 
 async function reconnectAs(roomCode: string, seatUserId: string, io: any) {
   const socket = makeSocket(`sock-${seatUserId}`);
+  // A socket that attached is live: the grace module asks io whether a seat's socket is connected.
+  io.sockets.sockets.set(socket.id, { id: socket.id, connected: true });
   const { attachSocketToTrackedRoom } = createRoomSocketAttach({
     io,
     socket,
@@ -131,7 +141,10 @@ describe('after a server restart, a rehydrated mid-hand room', () => {
     await vi.advanceTimersByTimeAsync(DISCONNECT_GRACE_MS);
 
     expect(actSpy).toHaveBeenCalledWith('CRASH4', 'seat-b', { type: 'PASS' }, io, expect.any(Function));
-    expect(hasActiveDisconnectGraceForSeat('CRASH4', 'seat-b')).toBe(false);
+    // Initial expiry auto-acted; the final window (not a forfeit yet) is now armed for the seat.
+    expect(hasActiveDisconnectGraceForSeat('CRASH4', 'seat-b')).toBe(true);
+    expect(getDisconnectGracePhaseForSeat('CRASH4', 'seat-b')).toBe('final');
+    expect(DISCONNECT_FINAL_GRACE_MS).toBeGreaterThan(DISCONNECT_GRACE_MS);
   });
 
   it('leaves a seat that is NOT on turn waiting without acting for it, as an ordinary disconnect does', async () => {
@@ -144,5 +157,50 @@ describe('after a server restart, a rehydrated mid-hand room', () => {
     await vi.advanceTimersByTimeAsync(DISCONNECT_GRACE_MS);
 
     expect(actSpy).not.toHaveBeenCalledWith('CRASH5', 'seat-b', expect.anything(), expect.anything(), expect.anything());
+  });
+
+  it('attaching the same seat twice never overlaps the absent seat window: one fresh initial entry, none for the attacher', async () => {
+    restartedRoom('CRASH6', 'seat-a'); // seat-b is off turn: its expiry only arms final (no real act, so no load-dependent timing)
+    await reconnectAs('CRASH6', USER_A, io);
+    expect(getDisconnectGracePhaseForSeat('CRASH6', 'seat-b')).toBe('initial');
+    await vi.advanceTimersByTimeAsync(DISCONNECT_GRACE_MS - 1000);
+    await reconnectAs('CRASH6', USER_A, io);
+    // The second attach did not restart seat-b's window (it is not a restore, and an armed seat is skipped): it still expires on its original schedule.
+    expect(getDisconnectGracePhaseForSeat('CRASH6', 'seat-b')).toBe('initial');
+    expect(hasActiveDisconnectGraceForSeat('CRASH6', 'seat-a')).toBe(false);
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(getDisconnectGracePhaseForSeat('CRASH6', 'seat-b')).toBe('final');
+  });
+
+  it('a seat mid-attach (hydration still awaiting, roster socket not yet migrated) is not forfeited at its final expiry', async () => {
+    const forfeitSpy = vi.spyOn(forfeitModule, 'applyActiveMatchForfeit').mockResolvedValue({ winnerUserId: null });
+    const room = createReservedRoom('CRASH7');
+    joinRoom('CRASH7', 'seat-a');
+    joinRoom('CRASH7', 'seat-b');
+    room.players = ['seat-a', 'seat-b'];
+    room.state = midHand('seat-b'); // seat-a off turn: expiry only arms final
+    room.disconnectExpiries = {};
+    room.durability = createHydratedRoomDurabilityState(room, captureRoomDurabilityFence(room));
+    setRoomRoster('CRASH7', [
+      { id: 'seat-a', socketId: 'old-sock-a', username: 'A', userId: USER_A },
+      { id: 'seat-b', socketId: `sock-${USER_B}`, username: 'B', userId: USER_B },
+    ]);
+    io.sockets.sockets.set(`sock-${USER_B}`, { id: `sock-${USER_B}`, connected: true });
+    onActivePlayerSocketDisconnect('CRASH7', 'seat-a', io, vi.fn());
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    vi.spyOn(livePersistence, 'ensureRoomHydrated').mockImplementation((async () => {
+      await gate;
+      return { kind: 'already_in_memory', room, restoredRoster: [], durabilityRecoverable: true };
+    }) as never);
+    await vi.advanceTimersByTimeAsync(DISCONNECT_GRACE_MS + DISCONNECT_FINAL_GRACE_MS - 1000);
+    const attach = reconnectAs('CRASH7', USER_A, io); // parked on the hydration await
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(forfeitSpy).not.toHaveBeenCalled();
+    release();
+    await attach;
+    await vi.advanceTimersByTimeAsync(DISCONNECT_FINAL_GRACE_MS);
+    expect(forfeitSpy).not.toHaveBeenCalled();
+    expect(hasActiveDisconnectGraceForSeat('CRASH7', 'seat-a')).toBe(false);
   });
 });

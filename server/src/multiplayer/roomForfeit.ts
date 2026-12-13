@@ -13,6 +13,7 @@ import {
 import type { RealtimeRatingResult } from '../ranking/periodService';
 import { completeRatedForfeit } from './ratedForfeitCompletion';
 import { persistLiveRoomSessionNow } from './roomLivePersistence';
+import { markRoomDurabilityPending } from './roomDurability';
 import { childLogger } from '../logger';
 import {
   GAME_OVER_PERSIST_MAX_ATTEMPTS,
@@ -22,6 +23,13 @@ import {
 import { emitMpAuthorityFunnel } from './mpAuthorityTelemetry';
 import { withRatingCompletion } from '../ranking/ratingCutoverGate';
 import { isAnyTournamentRoom } from './roomKind';
+import {
+  claimTerminalOutcome,
+  emitTerminalClaimRefused,
+  getTerminalOutcomeClaim,
+  releaseTerminalOutcomeClaim,
+  type TerminalOutcomeClaim,
+} from './terminalOutcomeClaim';
 
 const log = childLogger('room-forfeit');
 
@@ -30,6 +38,20 @@ export type ForfeitLeavingPlayer = {
   username: string;
   userId: string | null;
 };
+
+/**
+ * The write-ahead intent was refused by the room_live_sessions database fence (this process is a
+ * stale writer, or the stored row is already terminal / owes its completion). Mirrors
+ * FENCED_LIVE_SESSION_WRITE in roomLivePersistence.ts, whose failure text is what lands in
+ * `room.durability.lastError` for a fenced write.
+ */
+const LIVE_SESSION_FENCE_ERROR =
+  /room_live_session_(?:stale_writer|stale_write|stale_generation|retired_match|terminal_regression|owes_completion)(?![a-z_])/;
+
+function intentWriteWasFenced(room: Room): boolean {
+  const { status, lastError } = room.durability;
+  return status === 'failed' && typeof lastError === 'string' && LIVE_SESSION_FENCE_ERROR.test(lastError);
+}
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -74,6 +96,22 @@ function emitTournamentForfeitApplyFailed(
 /**
  * Marks a match as forfeited. No-op when already abandoned, game over, or a
  * tournament forfeit apply is already pending/failed.
+ *
+ * Terminal arbitration: the first synchronous guard+claim wins (see terminalOutcomeClaim.ts); a
+ * forfeit and the normal game over, or two forfeits, can never both finalize one matchId in this
+ * process. Callers need not hold the room gameplay lock for this: the claim is taken before any
+ * await, and act() refuses once `abandonedAt` is latched.
+ *
+ * Cross-instance (there is NO room lease; ops assumes one instance), what is and is not true:
+ *  - at-most-once RATING holds even if two instances both forfeit the same room: ranked_games is
+ *    unique on (player_id, source_match_id), insertRankedGameIdempotent ignores duplicates, and
+ *    commit_glicko_game_update locks FOR UPDATE and answers ranked_already_processed.
+ *  - the write-ahead intent below is fenced by the writer epoch, so a stale instance cannot
+ *    terminalize the room row; we abort before ranked rows and the client event in that case.
+ *  - NOT guaranteed: a single authoritative expiry across instances. Sockets are per instance, so
+ *    each instance runs its own timers and can emit its own room:match_abandoned to its own
+ *    sockets; only a lease or a shared claim row (a migration) would make that exactly-once.
+ *  - guest-vs-account (unrated) forfeits write no intent, so they are not fenced.
  * Does not remove the seat — leaveTrackedRoom does that after forfeit.
  *
  * Tournament (G2): `abandonedAt` is latched only after durable applyMatchResult.
@@ -89,7 +127,13 @@ export async function applyActiveMatchForfeit(
   const roster = getRoomRoster(room.code);
   const rated = room.players.length === 2 && room.players.every((seatId) =>
     accountId(roster.find((player) => player.id === seatId)?.userId ?? null));
-  if (!isAnyTournamentRoom(room) && rated && !room.abandonedAt && !room.state?.gameOver) {
+  if (
+    !isAnyTournamentRoom(room) &&
+    rated &&
+    !room.abandonedAt &&
+    !room.state?.gameOver &&
+    !getTerminalOutcomeClaim(room)
+  ) {
     // Forfeit is also a completion. Enter before latching abandon state or
     // inserting ranked rows, so drain cannot miss an active legacy writer.
     return withRatingCompletion('room_forfeit', () => applyActiveMatchForfeitOnce(...args));
@@ -103,32 +147,70 @@ async function applyActiveMatchForfeitOnce(
   roomCode: string,
   abandoningPlayer: ForfeitLeavingPlayer,
   forfeitReason: 'manual' | 'disconnect_timeout' | 'missed_turns' = 'manual',
+  /**
+   * Optional liveness re-check for 'disconnect_timeout' callers (ignored for other reasons and
+   * tournaments). Called synchronously, no await, immediately before the terminal claim and the
+   * non-tournament abandon latch; false means the premise of the forfeit no longer holds (e.g.
+   * the seat reconnected during the rating-cutover fence await) and nothing is claimed/latched.
+   */
+  guard?: () => boolean,
 ): Promise<{ winnerUserId: string | null } | null> {
   const handlerDeps = requireRoomSessionHandlerDeps();
   const room = getRoom(roomCode);
 
-  if (room.abandonedAt || room.state?.gameOver) {
+  // TERMINAL ARBITRATION. Everything from this guard to the claim below is synchronous (no await),
+  // so exactly one terminal path wins per match, decided in-process and not by the database:
+  //  - game over already flipped in memory  -> the normal game over owns the match;
+  //  - abandoned / tournament apply pending -> another forfeit owns it;
+  //  - any claim for this matchId           -> whoever took it owns it.
+  const refusedAs = (why: string, held?: TerminalOutcomeClaim | null) => {
+    emitTerminalClaimRefused(room, { kind: 'forfeit', reason: forfeitReason }, why, held);
     return null;
-  }
+  };
+  if (room.state?.gameOver) return refusedAs('game_over');
+  if (room.abandonedAt) return refusedAs('already_abandoned');
   if (
     room.tournamentForfeitApplyStatus === 'pending' ||
     room.tournamentForfeitApplyStatus === 'failed'
   ) {
-    return null;
+    return refusedAs('tournament_forfeit_apply_blocking');
   }
+  if (
+    guard &&
+    forfeitReason === 'disconnect_timeout' &&
+    !room.scheduledTournamentMatchId &&
+    !guard()
+  ) {
+    return refusedAs('guard_failed');
+  }
+  const taken = claimTerminalOutcome(room, 'forfeit', forfeitReason);
+  if (!taken.claimed) return refusedAs('claim_held', taken.held);
+  const claim = taken.claim;
 
-  const authenticatedUserId =
-    handlerDeps.normalizeUserId(abandoningPlayer.userId ?? socket.data?.userId);
-  const rosterCached = getRoomRoster(roomCode);
-  const roster =
-    rosterCached.length > 0 ? rosterCached : getRoomPlayersWithFallback(roomCode, room.players);
+  // Everything between the claim and the abandon latch is synchronous. If any of it throws, the
+  // claim must not stay held (every later attempt would read claim_held forever): release it and
+  // rethrow so the caller's existing error handling runs. After a successful latch nothing here applies.
+  let authenticatedUserId: string | null;
+  let roster: ReturnType<typeof getRoomRoster>;
+  let opponentSeatId: string | null;
+  let opponentPlayer: { userId: string | null } | null;
+  try {
+    authenticatedUserId =
+      handlerDeps.normalizeUserId(abandoningPlayer.userId ?? socket.data?.userId);
+    const rosterCached = getRoomRoster(roomCode);
+    roster =
+      rosterCached.length > 0 ? rosterCached : getRoomPlayersWithFallback(roomCode, room.players);
 
-  const opponentSeatId = room.players.find((seatId) => seatId !== abandoningPlayer.id) ?? null;
-  const opponentPlayer =
-    opponentSeatId
-      ? roster.find((player) => player.id === opponentSeatId)
-        ?? { id: opponentSeatId, socketId: '', username: 'Opponent', userId: null }
-      : null;
+    opponentSeatId = room.players.find((seatId) => seatId !== abandoningPlayer.id) ?? null;
+    opponentPlayer =
+      opponentSeatId
+        ? roster.find((player) => player.id === opponentSeatId)
+          ?? { id: opponentSeatId, socketId: '', username: 'Opponent', userId: null }
+        : null;
+  } catch (err) {
+    releaseTerminalOutcomeClaim(room, claim);
+    throw err;
+  }
 
   const nowIso = new Date().toISOString();
   let winnerUserId = opponentPlayer?.userId ?? null;
@@ -152,6 +234,7 @@ async function applyActiveMatchForfeitOnce(
       );
     } catch (err) {
       room.tournamentForfeitApplyStatus = 'failed';
+      releaseTerminalOutcomeClaim(room, claim);
       emitTournamentForfeitApplyFailed(io, room, err);
       return null;
     }
@@ -159,12 +242,14 @@ async function applyActiveMatchForfeitOnce(
     if (!authz.ok) {
       if (authz.code === 'match_not_found') {
         room.tournamentForfeitApplyStatus = 'failed';
+        releaseTerminalOutcomeClaim(room, claim);
         emitTournamentForfeitApplyFailed(io, room, new Error('match_not_found'));
         return null;
       }
       // not_authenticated / not_a_participant: leaving forfeits nothing. Leave
       // the row alone for the real players, or for the no-show reconciler.
       room.tournamentForfeitApplyStatus = 'idle';
+      releaseTerminalOutcomeClaim(room, claim);
       log.warn(
         {
           roomCode: room.code,
@@ -180,6 +265,7 @@ async function applyActiveMatchForfeitOnce(
     const match = authz.match;
     if (!match.player1_id || !match.player2_id) {
       room.tournamentForfeitApplyStatus = 'failed';
+      releaseTerminalOutcomeClaim(room, claim);
       emitTournamentForfeitApplyFailed(io, room, new Error('match_not_found'));
       return null;
     }
@@ -232,6 +318,7 @@ async function applyActiveMatchForfeitOnce(
     if (!applied) {
       room.tournamentForfeitApplyStatus = 'failed';
       // Intentionally leave abandonedAt unset — bracket did not advance.
+      releaseTerminalOutcomeClaim(room, claim);
       emitTournamentForfeitApplyFailed(io, room, lastError ?? new Error('tournament_apply_failed'));
       return null;
     }
@@ -253,10 +340,19 @@ async function applyActiveMatchForfeitOnce(
     );
   } else {
     // Private / matchmaking: latch abandon immediately (unchanged).
-    room.abandonedAt = nowIso;
-    room.abandonedByUserId = authenticatedUserId;
-    room.abandonedReason = 'forfeit';
-    room.abandonedForfeitReason = forfeitReason;
+    try {
+      room.abandonedAt = nowIso;
+      room.abandonedByUserId = authenticatedUserId;
+      room.abandonedReason = 'forfeit';
+      room.abandonedForfeitReason = forfeitReason;
+    } catch (err) {
+      room.abandonedAt = undefined;
+      room.abandonedByUserId = null;
+      room.abandonedReason = undefined;
+      room.abandonedForfeitReason = undefined;
+      releaseTerminalOutcomeClaim(room, claim);
+      throw err;
+    }
   }
 
   // Calculate forfeit scores and run Glicko-2 updates for ranked multiplayer games
@@ -289,10 +385,37 @@ async function applyActiveMatchForfeitOnce(
     // `completionPending` and the forfeit reason, is durable BEFORE any ranked row is
     // written, so a crash anywhere below leaves a replayable owner instead of a row that
     // still says "playing". If the write fails we still try the completion in-process.
+    // Make the durability target current (the abandon latch is a durable change) so a fenced
+    // refusal is recorded on room.durability and intentWriteWasFenced can see it.
+    markRoomDurabilityPending(room);
     const intentDurable = await persistLiveRoomSessionNow(room, [
       ...roster.map((p) => ({ seatId: p.id, userId: p.userId, username: p.username })),
     ]).catch(() => false);
     if (!intentDurable) {
+      if (intentWriteWasFenced(room)) {
+        // This process was fenced out of the room's durable row (a newer writer epoch, or the row
+        // is already terminal / owes its completion): another instance owns this match. Abort
+        // BEFORE any ranked row, rating, client event or visible terminal state, and put the
+        // in-memory room back exactly as it was. room.durability stays 'failed' on purpose: it
+        // blocks gameplay in this stale process until it restarts (intended). A transient (non-fenced) failure does NOT come
+        // here: it keeps the owed-completion semantics below.
+        room.abandonedAt = undefined;
+        room.abandonedByUserId = null;
+        room.abandonedReason = undefined;
+        room.abandonedForfeitReason = undefined;
+        releaseTerminalOutcomeClaim(room, claim);
+        log.error(
+          { roomCode: room.code, matchId: room.matchId, forfeitReason, error: room.durability.lastError },
+          'forfeit aborted: write-ahead intent refused by the live-session fence (stale writer)',
+        );
+        emitMpAuthorityFunnel('private_forfeit_fenced_abort', {
+          roomCode: room.code,
+          failureCode: 'session_superseded',
+          sequence: room.state?.sequence ?? null,
+          extra: { matchId: room.matchId, forfeitReason, error: room.durability.lastError },
+        });
+        return null;
+      }
       log.warn({ roomCode: room.code }, 'forfeit completion intent could not be made durable before rating');
     }
     try {
@@ -318,14 +441,20 @@ async function applyActiveMatchForfeitOnce(
       log.error({ err }, 'forfeit rating update failed; completion left pending for replay');
     }
   } else if (room.matchmakingMatchId) {
-    await recordMatchEnd({
-      matchId: room.matchmakingMatchId,
-      status: 'forfeit',
-      winnerId: winnerUserId,
-      playerARatingChange: null,
-      playerBRatingChange: null,
-      isSim: false,
-    });
+    // Best effort: the abandon is already latched, so a throw here must not skip the
+    // client event below (a retry would be refused as already_abandoned).
+    try {
+      await recordMatchEnd({
+        matchId: room.matchmakingMatchId,
+        status: 'forfeit',
+        winnerId: winnerUserId,
+        playerARatingChange: null,
+        playerBRatingChange: null,
+        isSim: false,
+      });
+    } catch (err) {
+      log.error({ err, roomCode, matchId: room.matchId }, 'unrated forfeit matchmaking end write failed; abandon event still emitted');
+    }
   }
 
   room.abandonedWinnerUserId = winnerUserId;
@@ -340,7 +469,12 @@ async function applyActiveMatchForfeitOnce(
       abandoned: true,
     },
   });
-  await handlerDeps.persistRoomMatchLog(room, 'abandoned');
+  try {
+    await handlerDeps.persistRoomMatchLog(room, 'abandoned');
+  } catch (err) {
+    // Same reason: never let the archive write swallow room:match_abandoned.
+    log.error({ err, roomCode, matchId: room.matchId }, 'forfeit match log write failed; abandon event still emitted');
+  }
   io.to(roomCode).emit('room:match_abandoned', {
     roomCode,
     abandonedUserId: authenticatedUserId,
@@ -350,6 +484,8 @@ async function applyActiveMatchForfeitOnce(
     tournamentId: room.scheduledTournamentId ?? null,
     scheduledTournamentMatchId: room.scheduledTournamentMatchId ?? null,
     isTournament: Boolean(room.scheduledTournamentMatchId),
+    // Additive: why the forfeit happened ('manual' | 'disconnect_timeout' | 'missed_turns').
+    abandonedForfeitReason: forfeitReason,
   });
 
   return { winnerUserId };
