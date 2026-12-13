@@ -21,6 +21,8 @@ import {
 import { emitMpAuthorityFunnel } from './mpAuthorityTelemetry';
 import { isAnyTournamentRoom, roomKind } from './roomKind';
 import { withRoomGameplayLock } from './roomGameplayLock';
+import { getTerminalOutcomeClaim } from './terminalOutcomeClaim';
+import { socketsByUserId as presenceSocketsByUserId } from '../social/presenceRegistry';
 
 const log = childLogger('disconnect-grace');
 
@@ -33,6 +35,14 @@ export const DISCONNECT_GRACE_MS = 30_000;
 export const DISCONNECT_FINAL_GRACE_MS = 120_000;
 /** Re-check spacing when a final-phase forfeit is refused (null) while the match is still live (e.g. a winning act's flush failed and rolled back). */
 export const DISCONNECT_FINAL_RECHECK_MS = 5_000;
+/**
+ * Authenticated-presence extension (final expiry only). If the absent seat's ACCOUNT still has a verified, connected socket anywhere
+ * (e.g. a socket that identified via presence:identify but whose room:join was rejected / rate-limited and is never retried while the
+ * transport stays up), the forfeit is deferred in steps of this length, at most DISCONNECT_PRESENCE_MAX_CHECKS times
+ * (+120s; worst case 150s + 120s = 270s). When the budget is spent the forfeit PROCEEDS: never an indefinite loop.
+ */
+export const DISCONNECT_PRESENCE_RECHECK_MS = 30_000;
+export const DISCONNECT_PRESENCE_MAX_CHECKS = 4;
 /** Retry spacing after a durability-blocked or flush-failed auto-act. */
 export const DISCONNECT_DURABILITY_RETRY_MS = 10_000;
 /** Max durability retries after the initial grace expiry (6 × 10s = 60s). Then pause. */
@@ -261,6 +271,25 @@ function seatHasLiveSocket(io: Server, roomCode: string, playerSeatId: string): 
   return seatHasConnectedSocket(io, roomCode, playerSeatId) || seatAttachInFlight(roomCode, playerSeatId);
 }
 
+/**
+ * "Authenticated presence": the seat's roster userId is a real account id (UUID; guests / null / non-UUID ids are NEVER covered) AND
+ * a currently connected socket exists whose socket.data.userId equals it. socket.data.userId is only ever set from server-verified
+ * identity (presence:identify -> resolveSocketIdentity -> verified token; room attach/create/spectate use the same resolver; an
+ * unverified client-claimed UUID resolves to null), so a client cannot fake it. O(1)-ish via the per-user presence registry.
+ */
+function hasAuthenticatedPresence(io: Server, seatUserId: string | null | undefined): boolean {
+  const norm = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim().toLowerCase() : null);
+  const wanted = norm(seatUserId);
+  if (!wanted || isGuestSeatIdentity(wanted)) return false;
+  const ids = presenceSocketsByUserId.get(String(seatUserId).trim()) ?? presenceSocketsByUserId.get(wanted);
+  if (!ids || ids.size === 0) return false;
+  for (const socketId of ids) {
+    const s = io.sockets.sockets.get(socketId);
+    if (s?.connected === true && norm(s.data?.userId) === wanted) return true;
+  }
+  return false;
+}
+
 function isCurrentGrace(code: string, seatId: string, token: number): boolean {
   return graceTimersByRoomSeat.get(graceKey(code, seatId))?.token === token;
 }
@@ -282,7 +311,7 @@ function releaseGraceIfCurrent(code: string, seatId: string, token: number): voi
 }
 
 /** Final-phase retry budgets kept apart so short re-checks (refused claim, attach pending) can never eat the error-backoff budget. */
-type FinalCounters = { errors: number; rechecks: number };
+type FinalCounters = { errors: number; rechecks: number; /** authenticated-presence deferrals taken (own budget) */ presence?: number };
 
 function scheduleDisconnectGraceTimer(
   roomCode: string,
@@ -657,6 +686,7 @@ async function handleFinalGraceExpired(
   if (!isCurrentGrace(code, absentSeatId, token)) return;
   let refused = false;
   let attachPending = false;
+  let presenceDeferred = false;
   try {
     await withRoomGameplayLock(code, async () => {
       // Re-validate inside the lock: a rejoin/clear/duplicate invocation while we waited for it makes this a no-op.
@@ -667,7 +697,17 @@ async function handleFinalGraceExpired(
       const giveUp = () => releaseGraceIfCurrent(code, absentSeatId, token);
       if (entry && entry.matchId !== (room.matchId ?? null)) return giveUp();
       if (isAnyTournamentRoom(room)) return giveUp();
-      if (room.abandonedAt || !room.state || room.state.gameOver) return giveUp();
+      if (room.abandonedAt || !room.state) return giveUp();
+      if (room.state.gameOver) {
+        // gameOver is set in memory BEFORE a winning act's flush completes; if that flush fails the commit is rolled back and the game
+        // resumes. With no terminal claim held it may still be reversed, so look again (bounded by the re-check cap) instead of giving up.
+        if (!getTerminalOutcomeClaim(room) && counters.rechecks < DISCONNECT_DURABILITY_MAX_RETRIES) {
+          giveUp();
+          refused = true;
+          return;
+        }
+        return giveUp();
+      }
       if (room.players.length !== 2 || !room.players.includes(absentSeatId)) return giveUp();
       if (seatHasConnectedSocket(io, code, absentSeatId)) return giveUp();
       if (seatAttachInFlight(code, absentSeatId)) {
@@ -691,6 +731,29 @@ async function handleFinalGraceExpired(
         username: 'Opponent',
         userId: null,
       };
+      // Authenticated-presence deferral. Honest limit: the client does not retry room:join while its transport is up, so for a
+      // stale-token join rejection this only buys time (a token refresh + presence:identify can still happen, but no seat re-attach
+      // follows without a client change); it is NOT sufficient on its own. Guests/null userIds are not covered. When the budget is
+      // spent the forfeit proceeds below, never an indefinite wait and never a silent give-up.
+      const presenceUsed = counters.presence ?? 0;
+      const presenceHeld = (): boolean =>
+        hasAuthenticatedPresence(io, abandoningPlayer.userId) && presenceUsed < DISCONNECT_PRESENCE_MAX_CHECKS;
+      if (presenceHeld()) {
+        presenceDeferred = true;
+        emitMpAuthorityFunnel('private_disconnect_auto_act_deferred', {
+          roomCode: code,
+          seatId: absentSeatId,
+          failureCode: 'room_persistence_failed',
+          extra: {
+            phase: 'final_forfeit_deferred_authenticated_presence',
+            presenceCheck: presenceUsed + 1,
+            maxChecks: DISCONNECT_PRESENCE_MAX_CHECKS,
+            retryMs: DISCONNECT_PRESENCE_RECHECK_MS,
+          },
+        });
+        return;
+      }
+
       const mockSocket = {
         id: abandoningPlayer.socketId || '',
         data: {
@@ -708,7 +771,9 @@ async function handleFinalGraceExpired(
           !fresh.abandonedAt &&
           !fresh.state?.gameOver &&
           !seatHasLiveSocket(io, code, absentSeatId) &&
-          seatHasLiveSocket(io, code, opponentSeatId)
+          seatHasLiveSocket(io, code, opponentSeatId) &&
+          // an account socket that identified during the cutover-fence await cancels the forfeit (budget permitting)
+          !presenceHeld()
         );
       };
 
@@ -723,27 +788,35 @@ async function handleFinalGraceExpired(
         if (counters.rechecks < DISCONNECT_DURABILITY_MAX_RETRIES) {
           scheduleDisconnectGraceTimer(
             code, absentSeatId, io, broadcast, DISCONNECT_FINAL_RECHECK_MS, 0, 'final',
-            { errors: counters.errors, rechecks: counters.rechecks + 1 },
+            { ...counters, rechecks: counters.rechecks + 1 },
           );
         } else if (counters.errors < DISCONNECT_FINAL_ERROR_MAX_ATTEMPTS) {
           // Re-checks exhausted while the marker is still held: fall through to the ordinary error backoff (the marker's TTL
           // guarantees it eventually lapses), never drop the seat unforfeited.
           scheduleDisconnectGraceTimer(
             code, absentSeatId, io, broadcast, disconnectFinalErrorBackoffMs(counters.errors), 0, 'final',
-            { errors: counters.errors + 1, rechecks: counters.rechecks },
+            { ...counters, errors: counters.errors + 1 },
           );
         } else {
           releaseGraceIfCurrent(code, absentSeatId, token);
         }
       }
     }
+    if (presenceDeferred && isCurrentGrace(code, absentSeatId, token)) {
+      scheduleDisconnectGraceTimer(
+        code, absentSeatId, io, broadcast, DISCONNECT_PRESENCE_RECHECK_MS, 0, 'final',
+        { ...counters, presence: (counters.presence ?? 0) + 1 },
+      );
+    }
     if (refused) {
-      // One edge: a winning act is mid-flush (gameOver true in memory) and its flush later fails and rolls back, resuming the game.
-      // If the match is live again and the seat still absent (opponent present), keep guarding it with a short bounded re-check.
+      // One edge: a winning act is mid-flush (gameOver true in memory, NO terminal claim yet) and its flush later fails and rolls
+      // back, resuming the game. So whenever no claim is held (and not abandoned) keep guarding the absent seat with a short bounded
+      // re-check regardless of gameOver; the re-check re-reads fresh state and stops on a held claim / abandonedAt, and gives up when
+      // gameOver persists past the cap.
       const room = getRoom(code);
       const opponentSeatId = room.players.find((seatId) => seatId !== absentSeatId);
       if (
-        !room.state?.gameOver &&
+        !getTerminalOutcomeClaim(room) &&
         !room.abandonedAt &&
         counters.rechecks < DISCONNECT_DURABILITY_MAX_RETRIES &&
         !graceTimersByRoomSeat.has(graceKey(code, absentSeatId)) &&
@@ -753,7 +826,7 @@ async function handleFinalGraceExpired(
       ) {
         scheduleDisconnectGraceTimer(
           code, absentSeatId, io, broadcast, DISCONNECT_FINAL_RECHECK_MS, 0, 'final',
-          { errors: counters.errors, rechecks: counters.rechecks + 1 },
+          { ...counters, rechecks: counters.rechecks + 1 },
         );
       }
     }
@@ -792,7 +865,7 @@ async function handleFinalGraceExpired(
     }
     scheduleDisconnectGraceTimer(
       code, absentSeatId, io, broadcast, disconnectFinalErrorBackoffMs(counters.errors), 0, 'final',
-      { errors: counters.errors + 1, rechecks: counters.rechecks },
+      { ...counters, errors: counters.errors + 1 },
     );
   }
 }

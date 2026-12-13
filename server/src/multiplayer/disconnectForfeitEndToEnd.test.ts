@@ -22,11 +22,14 @@ import {
   configureDisconnectGraceSeatResolver,
   DISCONNECT_FINAL_GRACE_MS,
   DISCONNECT_GRACE_MS,
+  DISCONNECT_PRESENCE_MAX_CHECKS,
+  DISCONNECT_PRESENCE_RECHECK_MS,
   hasActiveDisconnectGrace,
   onActivePlayerSocketDisconnect,
   onPlayerSocketRejoined,
   resetDisconnectGraceForTests,
 } from './disconnectGrace';
+import { addSocket, resetPresenceRegistry } from '../social/presenceRegistry';
 import { processRealtimeMultiplayerGame } from '../ranking/periodService';
 import { buildRankedGameInsertPayload } from '../ranking/rankedGamePayload';
 import { insertRankedGameIdempotent } from '../ranking/insertRankedGameIdempotent';
@@ -119,9 +122,10 @@ const roomEmit = vi.fn();
 const persistRoomMatchLogMock = vi.fn(async () => undefined);
 const broadcast = vi.fn();
 
+const extraSockets = new Map<string, { id: string; connected: boolean; data: Record<string, unknown> }>();
 function makeIo() {
   return {
-    sockets: { sockets: { get: (id: string) => (live.has(id.replace('sock-', '')) ? { id, connected: true } : undefined) } },
+    sockets: { sockets: { get: (id: string) => extraSockets.get(id) ?? (live.has(id.replace('sock-', '')) ? { id, connected: true } : undefined) } },
     to: vi.fn(() => ({ emit: roomEmit })),
   } as any;
 }
@@ -158,6 +162,7 @@ describe('disconnect forfeit, end to end (real disconnectGrace + real roomForfei
   let actSpy: ReturnType<typeof vi.spyOn>;
   let flushSpy: ReturnType<typeof vi.spyOn>;
   let io: any;
+  let baselineSupabaseFetch: ReturnType<typeof vi.mocked<typeof supabaseFetch>>['getMockImplementation'] extends () => infer R ? R : never;
 
   const disconnect = (code: string, seat: string) => {
     live.delete(seat);
@@ -170,8 +175,11 @@ describe('disconnect forfeit, end to end (real disconnectGrace + real roomForfei
   const waitForAbandon = () => vi.waitFor(() => expect(abandons()).toHaveLength(1), { timeout: 2000, interval: 20 });
 
   beforeEach(() => {
+    baselineSupabaseFetch ??= vi.mocked(supabaseFetch).getMockImplementation();
     vi.useFakeTimers();
     live.clear();
+    extraSockets.clear();
+    resetPresenceRegistry();
     roomEmit.mockClear();
     broadcast.mockClear();
     persistRoomMatchLogMock.mockClear();
@@ -215,6 +223,8 @@ describe('disconnect forfeit, end to end (real disconnectGrace + real roomForfei
     resetRatingCutoverGateForTests();
     livePersistence.resetLiveRoomPersistenceForTests();
     vi.restoreAllMocks();
+    // restoreAllMocks does not reset vi.fn() implementations: tests (9)/(10) override supabaseFetch, so put the baseline back.
+    if (baselineSupabaseFetch) vi.mocked(supabaseFetch).mockImplementation(baselineSupabaseFetch);
     vi.useRealTimers();
   });
 
@@ -593,5 +603,42 @@ describe('disconnect forfeit, end to end (real disconnectGrace + real roomForfei
     expect(room.abandonedAt).toBeUndefined();
     expect(room.terminalOutcomeClaim).toBeUndefined();
     expect(hasActiveDisconnectGrace('E2E10')).toBe(false);
+  });
+
+  it('(11) authenticated presence without a seat attach: forfeit deferred through the extension, then ONE rated forfeit at 270s', async () => {
+    const room = seed('E2E11', 1);
+    live.add('seat-b');
+    extraSockets.set('lobby-sock', { id: 'lobby-sock', connected: true, data: { userId: UA } });
+    addSocket(UA, 'lobby-sock');
+    disconnect('E2E11', 'seat-a');
+    const capAt = TOTAL_MS + DISCONNECT_PRESENCE_RECHECK_MS * DISCONNECT_PRESENCE_MAX_CHECKS;
+    await vi.advanceTimersByTimeAsync(capAt - 1_000);
+    expect(abandons()).toHaveLength(0);
+    expectNoRating();
+    expect(room.abandonedAt).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1_000);
+    await waitForAbandon();
+    expectOneRatedDisconnectForfeit('E2E11');
+    await vi.advanceTimersByTimeAsync(TEN_MIN);
+    expect(abandons()).toHaveLength(1);
+    expect(insertRankedGameIdempotent).toHaveBeenCalledTimes(2);
+  });
+
+  it('(12) lost forfeit: gameOver set in memory (no claim) at 150s, flush fails and rolls back: one rated forfeit via the 5s re-check', async () => {
+    const room = seed('E2E12', 1);
+    live.add('seat-b');
+    disconnect('E2E12', 'seat-a');
+    await vi.advanceTimersByTimeAsync(DISCONNECT_GRACE_MS);
+    room.state = { ...room.state!, gameOver: true } as GameState;
+    await vi.advanceTimersByTimeAsync(DISCONNECT_FINAL_GRACE_MS);
+    expect(abandons()).toHaveLength(0);
+    expectNoRating();
+    room.state = { ...room.state!, gameOver: false } as GameState; // rollbackRoomGameplayCommit
+    await vi.advanceTimersByTimeAsync(5_000);
+    await waitForAbandon();
+    expectOneRatedDisconnectForfeit('E2E12');
+    await vi.advanceTimersByTimeAsync(TEN_MIN);
+    expect(abandons()).toHaveLength(1);
+    expect(insertRankedGameIdempotent).toHaveBeenCalledTimes(2);
   });
 });

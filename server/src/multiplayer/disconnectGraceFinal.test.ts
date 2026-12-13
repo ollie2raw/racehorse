@@ -10,6 +10,8 @@ import * as telemetry from './mpAuthorityTelemetry';
 import { registerRoomJoinHandlers } from './registerRoomJoinHandlers';
 import { issueGuestReconnectCapability } from './guestReconnectCapability';
 import { withRoomGameplayLock } from './roomGameplayLock';
+import { claimTerminalOutcome, getTerminalOutcomeClaim } from './terminalOutcomeClaim';
+import { addSocket, removeSocket, resetPresenceRegistry } from '../social/presenceRegistry';
 import {
   ATTACH_MARKER_TTL_MS,
   beginSeatAttachInFlight,
@@ -21,6 +23,8 @@ import {
   DISCONNECT_FINAL_GRACE_MS,
   DISCONNECT_FINAL_RECHECK_MS,
   DISCONNECT_GRACE_MS,
+  DISCONNECT_PRESENCE_MAX_CHECKS,
+  DISCONNECT_PRESENCE_RECHECK_MS,
   getDisconnectGracePhaseForSeat,
   hasActiveDisconnectGrace,
   listActiveDisconnectGraceSeats,
@@ -67,10 +71,12 @@ function seedLiveRoom(roomCode: string, currentPlayerIndex: number, tournamentId
 
 /** Seats in `live` have a connected socket; everyone else is absent. */
 const live = new Set<string>();
+/** Extra sockets (not roster seats), e.g. an account's identified-but-unattached socket. */
+const extraSockets = new Map<string, { id: string; connected: boolean; data: Record<string, unknown> }>();
 function makeIo() {
   const roomEmit = vi.fn();
   const io = {
-    sockets: { sockets: { get: (id: string) => (live.has(id.replace('sock-', '')) ? { id, connected: true } : undefined) } },
+    sockets: { sockets: { get: (id: string) => extraSockets.get(id) ?? (live.has(id.replace('sock-', '')) ? { id, connected: true } : undefined) } },
     to: vi.fn(() => ({ emit: roomEmit })),
   } as any;
   return { io, roomEmit };
@@ -89,6 +95,8 @@ describe('disconnectGrace: final phase', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     live.clear();
+    extraSockets.clear();
+    resetPresenceRegistry();
     forfeitMock.mockReset().mockResolvedValue({ winnerUserId: null });
     resetRoomRuntimeForTests();
     resetDisconnectGraceForTests();
@@ -417,8 +425,9 @@ describe('disconnectGrace: final phase', () => {
     const { io } = makeIo();
     onActivePlayerSocketDisconnect('FIN21', 'seat-a', io, vi.fn());
     await vi.advanceTimersByTimeAsync(DISCONNECT_GRACE_MS + DISCONNECT_FINAL_GRACE_MS);
+    // gameOver with NO terminal claim may still be rolled back, so a bounded re-check is armed; it gives up while gameOver persists.
+    await vi.advanceTimersByTimeAsync(DISCONNECT_FINAL_RECHECK_MS * (DISCONNECT_DURABILITY_MAX_RETRIES + 2));
     expect(hasActiveDisconnectGrace('FIN21')).toBe(false);
-    await vi.advanceTimersByTimeAsync(DISCONNECT_FINAL_RECHECK_MS * 10);
     expect(forfeitMock).toHaveBeenCalledTimes(1);
   });
 
@@ -759,5 +768,251 @@ describe('disconnectGrace: final phase', () => {
     // 6 refusals (+ the first call is the first refusal) then the full error budget of attempts
     expect(forfeitMock.mock.calls.length).toBe(refusals + 1 + DISCONNECT_FINAL_ERROR_MAX_ATTEMPTS);
     expect(hasActiveDisconnectGrace('FIN46')).toBe(false);
+  });
+
+  // ---- Authenticated-presence extension + lost-forfeit re-check -------------------------------------------------------------
+  const PUA = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const PUB = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const PUC = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+  const FINAL_AT = DISCONNECT_GRACE_MS + DISCONNECT_FINAL_GRACE_MS;
+  const CAP_AT = FINAL_AT + DISCONNECT_PRESENCE_RECHECK_MS * DISCONNECT_PRESENCE_MAX_CHECKS;
+
+  function presenceSeed(code: string, seatAUserId: string | null = PUA) {
+    const room = seedLiveRoom(code, 1);
+    setRoomRoster(code, [
+      { id: 'seat-a', socketId: 'old-sock-a', username: 'A', userId: seatAUserId },
+      { id: 'seat-b', socketId: 'sock-seat-b', username: 'B', userId: PUB },
+    ]);
+    live.add('seat-b');
+    configureDisconnectGraceSeatResolver((_c, seat) => (seat === 'seat-a' ? 'old-sock-a' : `sock-${seat}`));
+    return room;
+  }
+  /** A connected socket authenticated as `userId` (registered in the presence registry like presence:identify does). */
+  function identifiedSocket(id: string, userId: string | null, over: { connected?: boolean; register?: string | null } = {}) {
+    extraSockets.set(id, { id, connected: over.connected ?? true, data: userId === null ? {} : { userId } });
+    const regAs = over.register === undefined ? userId : over.register;
+    if (regAs) addSocket(regAs, id);
+  }
+
+  it('constants: presence recheck 30s x 4 (worst case 270s)', () => {
+    expect(DISCONNECT_PRESENCE_RECHECK_MS).toBe(30_000);
+    expect(DISCONNECT_PRESENCE_MAX_CHECKS).toBe(4);
+    expect(CAP_AT).toBe(270_000);
+  });
+
+  it('P(a) stale-token room:join rejection + the account identified on another socket: deferred 4x, then ONE forfeit at the cap', async () => {
+    const telemetrySpy = vi.spyOn(telemetry, 'emitMpAuthorityFunnel').mockImplementation((() => undefined) as any);
+    const h = joinHarness('PRS1');
+    h.fail();
+    identifiedSocket('acct-sock-a', h.UA);
+    const { io } = makeIo();
+    onActivePlayerSocketDisconnect('PRS1', 'seat-a', io, vi.fn());
+    await vi.advanceTimersByTimeAsync(FINAL_AT - 1000);
+    const joining = h.handlers['room:join']('PRS1', { authToken: 'stale' }, vi.fn());
+    h.identity.resolve();
+    await joining; // join rejected, seat unmigrated
+    expect(h.attach).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1000 + 100);
+    expect(forfeitMock).not.toHaveBeenCalled();
+    expect(hasActiveDisconnectGrace('PRS1')).toBe(true);
+    expect(telemetrySpy).toHaveBeenCalledWith(
+      'private_disconnect_auto_act_deferred',
+      expect.objectContaining({ extra: expect.objectContaining({ phase: 'final_forfeit_deferred_authenticated_presence' }) }),
+    );
+    await vi.advanceTimersByTimeAsync(CAP_AT - FINAL_AT - 100 - 1);
+    expect(forfeitMock).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(forfeitMock).toHaveBeenCalledTimes(1);
+    expect(forfeitMock).toHaveBeenCalledWith(io, expect.anything(), 'PRS1', expect.objectContaining({ id: 'seat-a' }), 'disconnect_timeout', expect.any(Function));
+    expect(telemetrySpy.mock.calls.filter((c) => (c[1] as any)?.extra?.phase === 'final_forfeit_deferred_authenticated_presence')).toHaveLength(DISCONNECT_PRESENCE_MAX_CHECKS);
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(forfeitMock).toHaveBeenCalledTimes(1);
+    expect(hasActiveDisconnectGrace('PRS1')).toBe(false);
+  });
+
+  it('P(b) room:join rate-limited (handler never runs) + account socket present: same bounded deferral then one forfeit', async () => {
+    const h = joinHarness('PRS2');
+    identifiedSocket('acct-sock-a', h.UA);
+    const { io } = makeIo();
+    onActivePlayerSocketDisconnect('PRS2', 'seat-a', io, vi.fn());
+    expect(h.handlers['room:join']).toBeDefined(); // registered, but socket.use rejected the event: never invoked
+    await vi.advanceTimersByTimeAsync(FINAL_AT + 1000);
+    expect(forfeitMock).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(CAP_AT - FINAL_AT - 1000 - 1);
+    expect(forfeitMock).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(forfeitMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('P(c) connected authenticated socket that never joined any room: deferral, then forfeit at the cap', async () => {
+    presenceSeed('PRS3');
+    identifiedSocket('lobby-sock', PUA);
+    const { io } = makeIo();
+    onActivePlayerSocketDisconnect('PRS3', 'seat-a', io, vi.fn());
+    await vi.advanceTimersByTimeAsync(CAP_AT - 1);
+    expect(forfeitMock).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(forfeitMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('P(d) presence disappears during the extension: forfeit at the next check', async () => {
+    presenceSeed('PRS4');
+    identifiedSocket('lobby-sock', PUA);
+    const { io } = makeIo();
+    onActivePlayerSocketDisconnect('PRS4', 'seat-a', io, vi.fn());
+    await vi.advanceTimersByTimeAsync(FINAL_AT + DISCONNECT_PRESENCE_RECHECK_MS - 1);
+    expect(forfeitMock).not.toHaveBeenCalled();
+    extraSockets.get('lobby-sock')!.connected = false;
+    removeSocket(PUA, 'lobby-sock');
+    await vi.advanceTimersByTimeAsync(1);
+    expect(forfeitMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(forfeitMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('P(e) the seat attaches during the extension: no forfeit, entry cleared', async () => {
+    presenceSeed('PRS5');
+    identifiedSocket('lobby-sock', PUA);
+    const { io } = makeIo();
+    onActivePlayerSocketDisconnect('PRS5', 'seat-a', io, vi.fn());
+    await vi.advanceTimersByTimeAsync(FINAL_AT + DISCONNECT_PRESENCE_RECHECK_MS + 5000);
+    expect(hasActiveDisconnectGrace('PRS5')).toBe(true);
+    configureDisconnectGraceSeatResolver((_c, seat) => `sock-${seat}`);
+    live.add('seat-a');
+    onPlayerSocketRejoined('PRS5', io, 'seat-a', vi.fn());
+    expect(hasActiveDisconnectGrace('PRS5')).toBe(false);
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(forfeitMock).not.toHaveBeenCalled();
+  });
+
+  it('P(f) a different account / absent userId / guest socket gives no protection: forfeit at 150s as before', async () => {
+    for (const [code, sockUser] of [['PRS6A', PUC], ['PRS6B', null], ['PRS6C', 'guest-a']] as const) {
+      forfeitMock.mockClear();
+      extraSockets.clear();
+      resetPresenceRegistry();
+      resetDisconnectGraceForTests();
+      presenceSeed(code);
+      identifiedSocket('other-sock', sockUser, { register: PUA }); // even if (mis)registered under the seat's id, data.userId must match
+      const { io } = makeIo();
+      onActivePlayerSocketDisconnect(code, 'seat-a', io, vi.fn());
+      await vi.advanceTimersByTimeAsync(FINAL_AT);
+      expect(forfeitMock, code).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it('P(g) a socket whose connected flag is false (stale metadata) gives no protection', async () => {
+    presenceSeed('PRS7');
+    identifiedSocket('stale-sock', PUA, { connected: false });
+    const { io } = makeIo();
+    onActivePlayerSocketDisconnect('PRS7', 'seat-a', io, vi.fn());
+    await vi.advanceTimersByTimeAsync(FINAL_AT);
+    expect(forfeitMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('P(h) guest / null-userId seats are never covered (documented limitation): forfeit at 150s', async () => {
+    presenceSeed('PRS8', 'guest-a');
+    identifiedSocket('guest-sock', 'guest-a');
+    const { io } = makeIo();
+    onActivePlayerSocketDisconnect('PRS8', 'seat-a', io, vi.fn());
+    await vi.advanceTimersByTimeAsync(FINAL_AT);
+    expect(forfeitMock).toHaveBeenCalledTimes(1);
+
+    forfeitMock.mockClear();
+    presenceSeed('PRS8B', null);
+    identifiedSocket('guest-sock2', null, { register: 'whatever' });
+    onActivePlayerSocketDisconnect('PRS8B', 'seat-a', io, vi.fn());
+    await vi.advanceTimersByTimeAsync(FINAL_AT);
+    expect(forfeitMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('P(i) the account identifies during the cutover-fence await: the guard flips and nothing is forfeited', async () => {
+    presenceSeed('PRS9');
+    const gate = deferred();
+    let guardBefore: boolean | null = null;
+    let guardAfter: boolean | null = null;
+    forfeitMock.mockImplementation(async (...args: any[]) => {
+      guardBefore = args[5]();
+      await gate.promise; // stands in for the rating-cutover fence await
+      guardAfter = args[5]();
+      return guardAfter ? { winnerUserId: null } : null;
+    });
+    const { io } = makeIo();
+    onActivePlayerSocketDisconnect('PRS9', 'seat-a', io, vi.fn());
+    await vi.advanceTimersByTimeAsync(FINAL_AT);
+    expect(guardBefore).toBe(true);
+    identifiedSocket('late-sock', PUA); // presence:identify succeeds mid-await
+    gate.resolve();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(guardAfter).toBe(false);
+    expect(forfeitMock).toHaveBeenCalledTimes(1); // the refused attempt only; the re-check now defers on presence
+  });
+
+  it('T2 lost forfeit: gameOver true in memory (flush in flight, no claim) at final expiry, then rolled back: forfeit once via the 5s re-check', async () => {
+    const room = seedLiveRoom('LF1', 1);
+    live.add('seat-b');
+    const { io } = makeIo();
+    onActivePlayerSocketDisconnect('LF1', 'seat-a', io, vi.fn());
+    await vi.advanceTimersByTimeAsync(DISCONNECT_GRACE_MS);
+    room.state = { ...room.state!, gameOver: true } as GameState; // winning act: gameOver set before its flush completes
+    await vi.advanceTimersByTimeAsync(DISCONNECT_FINAL_GRACE_MS);
+    expect(forfeitMock).not.toHaveBeenCalled();
+    expect(hasActiveDisconnectGrace('LF1')).toBe(true); // re-check armed despite gameOver
+    room.state = { ...room.state!, gameOver: false } as GameState; // flush failed -> rollbackRoomGameplayCommit reverted it
+    await vi.advanceTimersByTimeAsync(DISCONNECT_FINAL_RECHECK_MS);
+    expect(forfeitMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(forfeitMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('T2 lost forfeit: forfeit refused (null) while gameOver is set without a claim, then rolled back: forfeit once on the re-check', async () => {
+    const room = seedLiveRoom('LF2', 1);
+    live.add('seat-b');
+    forfeitMock.mockImplementationOnce(async () => { room.state = { ...room.state!, gameOver: true } as GameState; return null; });
+    const { io } = makeIo();
+    onActivePlayerSocketDisconnect('LF2', 'seat-a', io, vi.fn());
+    await vi.advanceTimersByTimeAsync(FINAL_AT);
+    expect(forfeitMock).toHaveBeenCalledTimes(1);
+    room.state = { ...room.state!, gameOver: false } as GameState; // rollback
+    await vi.advanceTimersByTimeAsync(DISCONNECT_FINAL_RECHECK_MS);
+    expect(forfeitMock).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(forfeitMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('T2 lost forfeit: the flush SUCCEEDS (game_over claim taken): the re-check stops with zero forfeits', async () => {
+    const room = seedLiveRoom('LF3', 1);
+    live.add('seat-b');
+    const { io } = makeIo();
+    onActivePlayerSocketDisconnect('LF3', 'seat-a', io, vi.fn());
+    await vi.advanceTimersByTimeAsync(DISCONNECT_GRACE_MS);
+    room.state = { ...room.state!, gameOver: true } as GameState;
+    await vi.advanceTimersByTimeAsync(DISCONNECT_FINAL_GRACE_MS);
+    expect(hasActiveDisconnectGrace('LF3')).toBe(true);
+    expect(claimTerminalOutcome(room, 'game_over', 'normal').claimed).toBe(true);
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(forfeitMock).not.toHaveBeenCalled();
+    expect(getTerminalOutcomeClaim(room)).toMatchObject({ kind: 'game_over' });
+    expect(hasActiveDisconnectGrace('LF3')).toBe(false);
+  });
+
+  it('T2 lost forfeit: a refused forfeit with a held claim does not schedule a re-check; abandonedAt stops the re-check', async () => {
+    const room = seedLiveRoom('LF4', 1);
+    live.add('seat-b');
+    forfeitMock.mockImplementationOnce(async () => { claimTerminalOutcome(room, 'forfeit', 'other'); return null; });
+    const { io } = makeIo();
+    onActivePlayerSocketDisconnect('LF4', 'seat-a', io, vi.fn());
+    await vi.advanceTimersByTimeAsync(FINAL_AT);
+    expect(hasActiveDisconnectGrace('LF4')).toBe(false);
+
+    const room5 = seedLiveRoom('LF5', 1);
+    forfeitMock.mockClear();
+    forfeitMock.mockImplementationOnce(async () => null);
+    onActivePlayerSocketDisconnect('LF5', 'seat-a', io, vi.fn());
+    await vi.advanceTimersByTimeAsync(FINAL_AT);
+    expect(hasActiveDisconnectGrace('LF5')).toBe(true);
+    room5.abandonedAt = Date.now() as any;
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(forfeitMock).toHaveBeenCalledTimes(1);
+    expect(hasActiveDisconnectGrace('LF5')).toBe(false);
   });
 });
