@@ -25,7 +25,13 @@ import {
 } from './matchTerminalJoin';
 import { normalizeMatchmakingRoomShellHydrationResult } from '../matchmaking/roomShellHydration';
 import { clearMatchedPair } from '../matchmaking/matchedPairRegistry';
-import { onActivePlayerSocketDisconnect, onPlayerSocketRejoined } from './disconnectGrace';
+import {
+  beginSeatAttachInFlight,
+  clearDisconnectGraceForSeat,
+  hasActiveDisconnectGraceForSeat,
+  onActivePlayerSocketDisconnect,
+  onPlayerSocketRejoined,
+} from './disconnectGrace';
 import { markMatchStartReady, tryStartMatchIfReady } from './matchStartReady';
 import { assertRoomDurabilityOperationAllowed } from './roomDurabilityPolicy';
 import { applyActiveMatchForfeit } from './roomForfeit';
@@ -209,6 +215,8 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
       }
 
       clearReconnectSeatsForSocket(code, socket.id);
+      // The seat is gone (explicit leave already forfeited): no grace/final timer may outlive it.
+      clearDisconnectGraceForSeat(code, playerSeatId);
 
       io.to(code).emit('room:update', { players: nextRoster });
     }
@@ -247,7 +255,7 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
     }
   };
 
-  const attachSocketToTrackedRoom: AttachSocketToTrackedRoomFn = async (params) => {
+  const attachSocketToTrackedRoomInner: AttachSocketToTrackedRoomFn = async (params) => {
     const { roomCode, username, userId, guestReconnectToken, via, hydrateMatchmakingRoom, tournamentMatchId } = params;
     // Tournament attaches pass their match so another match's session, room
     // or archive under this code is never used; other calls are unchanged.
@@ -280,7 +288,12 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
       // (onPlayerSocketRejoined), so what is left running is exactly the seats whose player has not come back. Without this a player who never
       // returns freezes the match, because nothing else would ever time their turn out. Tournament rooms are skipped inside (their turn clock
       // already times every turn, connected or not).
+      // A restart/hydration therefore grants each absent seat a FRESH initial+final window (30s + 120s) — a deliberate grace extension;
+      // nothing is persisted. Seats that already have an armed entry (repeat attach) are skipped so windows never overlap, and the seat
+      // identified by this attach's userId is skipped (it is rejoining right now).
       for (const entry of hydrated.restoredRoster) {
+        if (userId && entry.userId === userId) continue;
+        if (hasActiveDisconnectGraceForSeat(roomCode, entry.seatId)) continue;
         onActivePlayerSocketDisconnect(roomCode, entry.seatId, io, (code) => broadcastStateUpdate(code));
       }
     }
@@ -755,7 +768,7 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
       }
     }
 
-    onPlayerSocketRejoined(room.code, io, joinedPlayerSeatId);
+    onPlayerSocketRejoined(room.code, io, joinedPlayerSeatId, (code) => broadcastStateUpdate(code));
     evaluateRoomLifecycle(room.code);
 
     const hydrationOutcome =
@@ -776,6 +789,20 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
       hydrationOutcome,
       tournamentMatchMeta,
     };
+  };
+
+  // The seat's roster socketId is only migrated after several awaits inside the attach; until then the grace module would read the
+  // seat as absent. The marker (userId-keyed, cleared in finally) makes a seat whose player is mid-attach count as live.
+  const attachSocketToTrackedRoom: AttachSocketToTrackedRoomFn = async (params) => {
+    const attachMark = beginSeatAttachInFlight(params.roomCode, socket.id, {
+      userId: params.userId ?? null,
+      guestReconnectToken: params.guestReconnectToken,
+    });
+    try {
+      return await attachSocketToTrackedRoomInner(params);
+    } finally {
+      attachMark.end();
+    }
   };
 
   return { leaveTrackedRoom, leaveExistingSocketRooms, attachSocketToTrackedRoom };

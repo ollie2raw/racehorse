@@ -8,6 +8,7 @@ import type { TournamentAttachRefs } from './useTournamentAttachRefs';
 import type { TournamentSessionState } from './useTournamentSessionState';
 import type { TournamentSessionNavigation } from './useTournamentSessionNavigation';
 import type { TournamentHookApi } from './tournamentMatchSessionTypes';
+import { buildPrivateAbandonedCopy } from './privateAbandonedCopy';
 import { logger } from '../../../utils/logger';
 
 type UseTournamentSessionSocketsParams = {
@@ -65,6 +66,7 @@ export function useTournamentSessionSockets({
   const { attachedTournamentMatchIdRef } = attachRefs;
   const { finalizeTournamentMatchSession } = navigation;
 
+  const handledAbandonedRoomRef = useRef<string | null>(null);
   const sessionSocketDelegatesRef = useRef<TournamentSessionSocketDelegates>({
     onTournamentCompleted: () => undefined,
     onMatchCompleted: () => undefined,
@@ -116,6 +118,10 @@ export function useTournamentSessionSockets({
       if (payload.abandonedUserId && payload.abandonedUserId === currentUserId) {
         return;
       }
+      // A repeated delivery for the same room must not re-run navigation or the notice.
+      const handledKey = normalizeRoomCode(payload.roomCode);
+      if (handledAbandonedRoomRef.current === handledKey) return;
+      handledAbandonedRoomRef.current = handledKey;
       logger.operational('leave-game', 'received opponent abandoned', {
         roomCode: payload.roomCode,
         abandonedUserId: payload.abandonedUserId ?? null,
@@ -142,10 +148,7 @@ export function useTournamentSessionSockets({
       setAppMode('multiplayer');
       onPrivateMatchAbandoned({
         context: 'multiplayer',
-        title: 'Opponent left the game',
-        detail:
-          payload.message ??
-          `${payload.abandonedUsername ?? 'Your opponent'} left the game. You win by forfeit.`,
+        ...buildPrivateAbandonedCopy(payload),
       });
     },
   };

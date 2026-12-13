@@ -126,6 +126,8 @@ export type Room = {
    * gameplay without pretending the bracket advanced.
    */
   tournamentForfeitApplyStatus?: 'idle' | 'pending' | 'succeeded' | 'failed';
+  /** In-process, never persisted: who owns this match's single terminal outcome (see multiplayer/terminalOutcomeClaim.ts). Keyed by matchId. */
+  terminalOutcomeClaim?: import('./multiplayer/terminalOutcomeClaim').TerminalOutcomeClaim;
   /** One-shot metadata for the next `state:update` after resolving forced-draw steps (cleared after emit). */
   pendingForcedDrawBroadcast?: { playerId: string; count: number };
   /** One-shot: socket ids that auto-passed this resolution (cleared after `state:update`). */

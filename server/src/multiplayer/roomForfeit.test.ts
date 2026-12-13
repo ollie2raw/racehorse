@@ -761,3 +761,314 @@ describe('forfeit completion durability (terminal-completion R1)', () => {
     expect(persistRoomMatchLogMock).toHaveBeenCalledWith(room, 'abandoned');
   });
 });
+
+describe('terminal arbitration for forfeits', () => {
+  const U1 = '11111111-1111-4111-8111-111111111111';
+  const U2 = '22222222-2222-4222-8222-222222222222';
+  const leaver = { id: 'p1', username: 'P1', userId: U1 };
+  const other = { id: 'p2', username: 'P2', userId: U2 };
+  const socket = { id: 'sock-p1', data: { userId: U1 } } as any;
+
+  beforeEach(() => {
+    resetLiveRoomPersistenceForTests();
+    resetRoomRuntimeForTests();
+    resetRatingCutoverGateForTests();
+    persistRoomMatchLogMock.mockClear();
+    emitMpAuthorityFunnelMock.mockClear();
+    vi.mocked(processRealtimeMultiplayerGame).mockClear();
+    vi.mocked(insertRankedGameIdempotent).mockClear();
+    vi.mocked(supabaseFetch).mockClear();
+    initRoomSession({} as any, {
+      resolveSocketIdentity: async () => ({ username: 'Player', userId: U1 }),
+      normalizeUsername: (value) => (typeof value === 'string' && value.trim() ? value.trim() : 'Guest'),
+      normalizeUserId: (value) => (typeof value === 'string' && value.trim() ? value.trim() : null),
+      tryHydrateMatchmakingRoomShell: async () => 'skipped',
+      waitUntilMatchmakingRoomSocketsReady: async () => undefined,
+      onAfterMatchStarted: async () => undefined,
+      notifyRoomPlayersInGame: () => undefined,
+      persistRoomMatchLog: persistRoomMatchLogMock,
+      onGameOver: () => null,
+    });
+  });
+
+  afterEach(() => {
+    resetRatingCutoverGateForTests();
+    resetLiveRoomPersistenceForTests();
+  });
+
+  function seed(roomCode: string, ids: [string | null, string | null] = [U1, U2]) {
+    createReservedRoom(roomCode);
+    joinRoom(roomCode, 'p1');
+    joinRoom(roomCode, 'p2');
+    setRoomRoster(roomCode, [
+      { id: 'p1', socketId: 'sock-p1', username: 'P1', userId: ids[0] },
+      { id: 'p2', socketId: 'sock-p2', username: 'P2', userId: ids[1] },
+    ]);
+    const room = getRoom(roomCode);
+    room.state = {
+      config: { scoringMultiple: 5, winningScore: 60, deadTileCount: 2, maxPips: 6, tilesPerPlayer: 7 },
+      playerIds: ['p1', 'p2'],
+      players: { p1: { id: 'p1', hand: [], score: 3 }, p2: { id: 'p2', hand: [], score: 10 } },
+      boneyard: [], deadTiles: [], board: null, sequence: 1,
+    } as any;
+    return room;
+  }
+  const abandonEmits = (io: any) =>
+    io.__emit.mock.calls.filter(([event]: [string]) => event === 'room:match_abandoned');
+
+  it('two concurrent forfeits on one room: one result, one rating, one room:match_abandoned', async () => {
+    seed('ARB1');
+    const io = makeIo();
+    const results = await Promise.all([
+      applyActiveMatchForfeit(io, socket, 'ARB1', leaver, 'disconnect_timeout'),
+      applyActiveMatchForfeit(io, socket, 'ARB1', leaver, 'manual'),
+      applyActiveMatchForfeit(io, socket, 'ARB1', leaver, 'missed_turns'),
+    ]);
+    expect(results.filter(Boolean)).toHaveLength(1);
+    expect(processRealtimeMultiplayerGame).toHaveBeenCalledTimes(1);
+    expect(insertRankedGameIdempotent).toHaveBeenCalledTimes(2);
+    expect(abandonEmits(io)).toHaveLength(1);
+    expect(persistRoomMatchLogMock).toHaveBeenCalledTimes(1);
+    // The winner of the arbitration is the first caller, and its reason is what is rated and emitted.
+    expect(getRoom('ARB1').abandonedForfeitReason).toBe('disconnect_timeout');
+    expect(abandonEmits(io)[0][1]).toMatchObject({ abandonedForfeitReason: 'disconnect_timeout' });
+    expect(getRoom('ARB1').terminalOutcomeClaim).toMatchObject({ kind: 'forfeit', reason: 'disconnect_timeout' });
+    expect(emitMpAuthorityFunnelMock).toHaveBeenCalledWith(
+      'private_terminal_claim_refused',
+      expect.objectContaining({ roomCode: 'ARB1' }),
+    );
+  });
+
+  it('a forfeit refuses when the normal game over already flipped (winning act awaiting its flush)', async () => {
+    const room = seed('ARB2');
+    room.state!.gameOver = true;
+    const io = makeIo();
+    const result = await applyActiveMatchForfeit(io, socket, 'ARB2', leaver, 'disconnect_timeout');
+    expect(result).toBeNull();
+    expect(room.abandonedAt).toBeUndefined();
+    expect(room.terminalOutcomeClaim).toBeUndefined();
+    expect(insertRankedGameIdempotent).not.toHaveBeenCalled();
+    expect(processRealtimeMultiplayerGame).not.toHaveBeenCalled();
+    expect(abandonEmits(io)).toHaveLength(0);
+  });
+
+  it('a forfeit refuses when the game-over claim is already held for this match', async () => {
+    const room = seed('ARB3');
+    room.terminalOutcomeClaim = { matchId: room.matchId, kind: 'game_over', reason: 'normal', at: 'now' };
+    const io = makeIo();
+    expect(await applyActiveMatchForfeit(io, socket, 'ARB3', leaver, 'manual')).toBeNull();
+    expect(room.abandonedAt).toBeUndefined();
+    expect(insertRankedGameIdempotent).not.toHaveBeenCalled();
+    expect(abandonEmits(io)).toHaveLength(0);
+  });
+
+  it('a claim left by an earlier match (rematch = new matchId) does not block this match', async () => {
+    const room = seed('ARB4');
+    room.terminalOutcomeClaim = { matchId: 'previous-match-id', kind: 'game_over', reason: 'normal', at: 'then' };
+    const io = makeIo();
+    expect(await applyActiveMatchForfeit(io, socket, 'ARB4', leaver, 'manual')).toEqual({ winnerUserId: U2 });
+    expect(processRealtimeMultiplayerGame).toHaveBeenCalledTimes(1);
+    expect(abandonEmits(io)).toHaveLength(1);
+  });
+
+  it('guest-vs-account disconnect_timeout terminates and emits once, but is never rated', async () => {
+    seed('ARB5', ['guest:abc', U2]);
+    const io = makeIo();
+    const result = await applyActiveMatchForfeit(io, socket, 'ARB5', { ...leaver, userId: 'guest:abc' }, 'disconnect_timeout');
+    expect(result).toEqual({ winnerUserId: U2 });
+    expect(insertRankedGameIdempotent).not.toHaveBeenCalled();
+    expect(processRealtimeMultiplayerGame).not.toHaveBeenCalled();
+    expect(abandonEmits(io)).toHaveLength(1);
+    expect(abandonEmits(io)[0][1]).toMatchObject({ abandonedForfeitReason: 'disconnect_timeout' });
+    // and a second expiry for the same room is a no-op
+    expect(await applyActiveMatchForfeit(io, socket, 'ARB5', { ...leaver, userId: 'guest:abc' }, 'disconnect_timeout')).toBeNull();
+    expect(abandonEmits(io)).toHaveLength(1);
+  });
+
+  it('two accounts: disconnect_timeout rates once with the disconnect_forfeit treatment', async () => {
+    seed('ARB6');
+    await applyActiveMatchForfeit(makeIo(), socket, 'ARB6', leaver, 'disconnect_timeout');
+    expect(insertRankedGameIdempotent).toHaveBeenCalledTimes(2);
+    for (const call of vi.mocked(insertRankedGameIdempotent).mock.calls) {
+      expect(call[0]).toMatchObject({
+        ratingTreatment: 'disconnect_forfeit',
+        completionCause: 'disconnect_timeout',
+        source: { sourceType: 'live_room', sourceMatchId: getRoom('ARB6').matchId },
+      });
+    }
+    expect(processRealtimeMultiplayerGame).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['manual', 'disconnect_timeout', 'missed_turns'] as const)(
+    'emits abandonedForfeitReason=%s additively, keeping every existing field and the message',
+    async (reason) => {
+      seed(`ARBR_${reason}`.toUpperCase().slice(0, 12));
+      const code = `ARBR_${reason}`.toUpperCase().slice(0, 12);
+      const io = makeIo();
+      await applyActiveMatchForfeit(io, socket, code, leaver, reason);
+      expect(abandonEmits(io)[0][1]).toEqual({
+        roomCode: code,
+        abandonedUserId: U1,
+        abandonedUsername: 'P1',
+        winnerId: U2,
+        message: 'P1 left the game',
+        tournamentId: null,
+        scheduledTournamentMatchId: null,
+        isTournament: false,
+        abandonedForfeitReason: reason,
+      });
+    },
+  );
+
+  describe('disconnect guard and post-latch best effort', () => {
+    it('guard false at the claim point: null, no claim, no latch, no rating, no emit', async () => {
+      const room = seed('ARB9');
+      const io = makeIo();
+      const guard = vi.fn(() => false);
+      expect(await applyActiveMatchForfeit(io, socket, 'ARB9', leaver, 'disconnect_timeout', guard)).toBeNull();
+      expect(guard).toHaveBeenCalledTimes(1);
+      expect(room.terminalOutcomeClaim).toBeUndefined();
+      expect(room.abandonedAt).toBeUndefined();
+      expect(insertRankedGameIdempotent).not.toHaveBeenCalled();
+      expect(processRealtimeMultiplayerGame).not.toHaveBeenCalled();
+      expect(abandonEmits(io)).toHaveLength(0);
+      expect(emitMpAuthorityFunnelMock).toHaveBeenCalledWith(
+        'private_terminal_claim_refused',
+        expect.objectContaining({ extra: expect.objectContaining({ why: 'guard_failed' }) }),
+      );
+    });
+
+    it('guard true: unchanged behaviour; guard is ignored for manual', async () => {
+      seed('ARB10');
+      const io = makeIo();
+      expect(await applyActiveMatchForfeit(io, socket, 'ARB10', leaver, 'disconnect_timeout', () => true))
+        .toEqual({ winnerUserId: U2 });
+      expect(abandonEmits(io)).toHaveLength(1);
+      seed('ARB11');
+      const never = vi.fn(() => false);
+      expect(await applyActiveMatchForfeit(makeIo(), socket, 'ARB11', leaver, 'manual', never)).toEqual({ winnerUserId: U2 });
+      expect(never).not.toHaveBeenCalled();
+    });
+
+    it('a reconnect injected during the cutover-fence await prevents the forfeit', async () => {
+      const room = seed('ARB12');
+      const io = makeIo();
+      setLegacyRatingWritersEnforcedForTests(true);
+      let release!: () => void;
+      const gate = new Promise<void>((r) => { release = r; });
+      const original = vi.mocked(supabaseFetch).getMockImplementation()!;
+      vi.mocked(supabaseFetch).mockImplementation(async (path: string, init?: any) => {
+        if (String(path).includes('rating_cutover_gate')) {
+          await gate;
+          return [{ quiesced: false }] as never;
+        }
+        return original(path, init);
+      });
+      let seatLive = false;
+      try {
+        const pending = applyActiveMatchForfeit(io, socket, 'ARB12', leaver, 'disconnect_timeout', () => !seatLive);
+        seatLive = true; // reattach lands while the fence read is in flight
+        release();
+        expect(await pending).toBeNull();
+      } finally {
+        vi.mocked(supabaseFetch).mockImplementation(original);
+      }
+      expect(room.abandonedAt).toBeUndefined();
+      expect(room.terminalOutcomeClaim).toBeUndefined();
+      expect(insertRankedGameIdempotent).not.toHaveBeenCalled();
+      expect(processRealtimeMultiplayerGame).not.toHaveBeenCalled();
+      expect(abandonEmits(io)).toHaveLength(0);
+    });
+
+    it('persistRoomMatchLog throwing after the latch still emits once and rates normally', async () => {
+      const room = seed('ARB13');
+      const io = makeIo();
+      persistRoomMatchLogMock.mockRejectedValueOnce(new Error('archive down'));
+      const result = await applyActiveMatchForfeit(io, socket, 'ARB13', leaver, 'manual');
+      expect(result).toEqual({ winnerUserId: U2 });
+      expect(abandonEmits(io)).toHaveLength(1);
+      expect(processRealtimeMultiplayerGame).toHaveBeenCalledTimes(1);
+      expect(room.matchLogged).toBe(true);
+    });
+  });
+
+  it('a throw between the claim and the latch releases the claim and a retry succeeds exactly once', async () => {
+    const room = seed('ARB14');
+    const io = makeIo();
+    let first = true;
+    initRoomSession({} as any, {
+      resolveSocketIdentity: async () => ({ username: 'Player', userId: U1 }),
+      normalizeUsername: (value) => (typeof value === 'string' && value.trim() ? value.trim() : 'Guest'),
+      normalizeUserId: (value) => {
+        if (first) { first = false; throw new Error('boom before latch'); }
+        return typeof value === 'string' && value.trim() ? value.trim() : null;
+      },
+      tryHydrateMatchmakingRoomShell: async () => 'skipped',
+      waitUntilMatchmakingRoomSocketsReady: async () => undefined,
+      onAfterMatchStarted: async () => undefined,
+      notifyRoomPlayersInGame: () => undefined,
+      persistRoomMatchLog: persistRoomMatchLogMock,
+      onGameOver: () => null,
+    });
+    await expect(applyActiveMatchForfeit(io, socket, 'ARB14', leaver, 'disconnect_timeout')).rejects.toThrow('boom before latch');
+    expect(room.terminalOutcomeClaim).toBeUndefined();
+    expect(room.abandonedAt).toBeUndefined();
+    const [r1, r2] = await Promise.all([
+      applyActiveMatchForfeit(io, socket, 'ARB14', leaver, 'disconnect_timeout'),
+      applyActiveMatchForfeit(io, socket, 'ARB14', leaver, 'disconnect_timeout'),
+    ]);
+    expect([r1, r2].filter(Boolean)).toHaveLength(1);
+    expect(abandonEmits(io)).toHaveLength(1);
+    expect(processRealtimeMultiplayerGame).toHaveBeenCalledTimes(1);
+  });
+
+  describe('write-ahead intent fenced vs transient', () => {
+    async function withSupabaseFailing<T>(error: Error, run: () => Promise<T>): Promise<T> {
+      const original = vi.mocked(supabaseFetch).getMockImplementation()!;
+      vi.mocked(supabaseFetch).mockImplementation(async (path: string, init?: any) => {
+        if (String(path).includes('room_live_session') || String(path).includes('persist_room_live_session')) {
+          throw error;
+        }
+        return original(path, init);
+      });
+      try {
+        return await run();
+      } finally {
+        vi.mocked(supabaseFetch).mockImplementation(original);
+      }
+    }
+
+    it('a fenced (stale-writer) intent aborts: no ranked rows, no rating, no emit, claim and abandon rolled back', async () => {
+      const room = seed('ARB7');
+      const io = makeIo();
+      const result = await withSupabaseFailing(new Error('room_live_session_stale_writer'), () =>
+        applyActiveMatchForfeit(io, socket, 'ARB7', leaver, 'disconnect_timeout'));
+      expect(result).toBeNull();
+      expect(insertRankedGameIdempotent).not.toHaveBeenCalled();
+      expect(processRealtimeMultiplayerGame).not.toHaveBeenCalled();
+      expect(abandonEmits(io)).toHaveLength(0);
+      expect(persistRoomMatchLogMock).not.toHaveBeenCalled();
+      expect(room.terminalOutcomeClaim).toBeUndefined();
+      expect(room.abandonedAt).toBeUndefined();
+      expect(room.abandonedReason).toBeUndefined();
+      expect(room.abandonedForfeitReason).toBeUndefined();
+      expect(room.matchLogged).toBe(false);
+      expect(emitMpAuthorityFunnelMock).toHaveBeenCalledWith(
+        'private_forfeit_fenced_abort',
+        expect.objectContaining({ roomCode: 'ARB7' }),
+      );
+    });
+
+    it('a transient intent failure keeps the owed-completion semantics: forfeit still completes and rates', async () => {
+      const room = seed('ARB8');
+      const io = makeIo();
+      const result = await withSupabaseFailing(new Error('Supabase request timed out'), () =>
+        applyActiveMatchForfeit(io, socket, 'ARB8', leaver, 'manual'));
+      expect(result).toEqual({ winnerUserId: U2 });
+      expect(processRealtimeMultiplayerGame).toHaveBeenCalledTimes(1);
+      expect(abandonEmits(io)).toHaveLength(1);
+      expect(room.abandonedAt).toBeTruthy();
+      expect(room.terminalOutcomeClaim).toMatchObject({ kind: 'forfeit' });
+    });
+  });
+});

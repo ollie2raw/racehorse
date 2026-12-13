@@ -10,7 +10,9 @@ import {
   configureDisconnectGraceSeatResolver,
   DISCONNECT_DURABILITY_MAX_RETRIES,
   DISCONNECT_DURABILITY_RETRY_MS,
+  DISCONNECT_FINAL_GRACE_MS,
   DISCONNECT_GRACE_MS,
+  getDisconnectGracePhaseForSeat,
   DISCONNECT_STALL_PAUSED_MESSAGE,
   DISCONNECT_STALL_RETRY_MESSAGE,
   getActiveDisconnectGracePlayerId,
@@ -64,7 +66,7 @@ function seedLiveRoom(roomCode: string, currentPlayerIndex: number) {
   return room;
 }
 
-function makeIo(socketConnected = false) {
+function makeIo(socketConnected = false, extraLiveSockets: string[] = []) {
   const roomEmit = vi.fn();
   return {
     io: {
@@ -77,6 +79,7 @@ function makeIo(socketConnected = false) {
               connected: socketConnected,
             },
           ],
+          ...extraLiveSockets.map((id) => [id, { id, connected: true }] as const),
         ]),
       },
       to: vi.fn(() => ({ emit: roomEmit })),
@@ -167,7 +170,8 @@ describe('disconnectGrace', () => {
     );
     expect(flushSpy).toHaveBeenCalled();
     expect(broadcast).toHaveBeenCalledWith('GRACE3');
-    expect(hasActiveDisconnectGrace('GRACE3')).toBe(false);
+    // Initial window is over; the final (forfeit) window is now the only entry.
+    expect(getDisconnectGracePhaseForSeat('GRACE3', 'seat-a')).toBe('final');
   });
 
   it('auto-draws when pass is unavailable and draw is legal', async () => {
@@ -261,26 +265,28 @@ describe('disconnectGrace', () => {
       onGameOver: () => null,
     };
 
-    const { io, roomEmit } = makeIo(false);
+    const { io, roomEmit } = makeIo(false, ['sock-b']);
+    configureDisconnectGraceSeatResolver((_code, seat) => (seat === 'seat-b' ? 'sock-b' : null));
     initRoomSession(io, sessionDeps);
+    // initRoomSession installs the roster-based resolver; this test supplies its own seat -> socket map.
+    configureDisconnectGraceSeatResolver((_code, seat) => (seat === 'seat-b' ? 'sock-b' : null));
 
     onActivePlayerSocketDisconnect(roomCode, 'seat-a', io, vi.fn());
-    expect(hasActiveDisconnectGrace(roomCode)).toBe(true);
+    expect(getDisconnectGracePhaseForSeat(roomCode, 'seat-a')).toBe('initial');
 
     await vi.advanceTimersByTimeAsync(DISCONNECT_GRACE_MS);
     expect(actSpy).toHaveBeenCalledTimes(1);
     expect(room.disconnectExpiries?.['seat-a']).toBe(1);
-    expect(hasActiveDisconnectGrace(roomCode)).toBe(false);
+    expect(getDisconnectGracePhaseForSeat(roomCode, 'seat-a')).toBe('final');
+    expect(room.abandonedAt).toBeUndefined();
 
-    onActivePlayerSocketDisconnect(roomCode, 'seat-a', io, vi.fn());
-    expect(hasActiveDisconnectGrace(roomCode)).toBe(true);
-
-    await vi.advanceTimersByTimeAsync(DISCONNECT_GRACE_MS);
+    // Final window: seat-a still absent, seat-b live -> forfeit (the old unreachable count>=2 branch is gone).
+    await vi.advanceTimersByTimeAsync(DISCONNECT_FINAL_GRACE_MS);
     await vi.waitFor(() => {
-      expect(room.disconnectExpiries?.['seat-a']).toBe(2);
       expect(room.abandonedAt).toBeDefined();
       expect(roomEmit).toHaveBeenCalledWith('room:match_abandoned', expect.any(Object));
     }, { timeout: 1000, interval: 20 });
+    expect(hasActiveDisconnectGrace(roomCode)).toBe(false);
 
     resetRoomSessionStoresForTests();
     rooms.resetLiveRoomPersistHookForTests();
@@ -372,7 +378,7 @@ describe('disconnectGrace', () => {
     expect(broadcast).toHaveBeenCalledWith('GRACE_RECOVER');
     expect(room.disconnectExpiries?.['seat-a']).toBe(1);
     expect(room.abandonedAt).toBeUndefined();
-    expect(hasActiveDisconnectGrace('GRACE_RECOVER')).toBe(false);
+    expect(getDisconnectGracePhaseForSeat('GRACE_RECOVER', 'seat-a')).toBe('final');
 
     // Stall UI path ends: no further retry/paused stall; normal timeout + board update path.
     expect(roomEmit).not.toHaveBeenCalledWith(

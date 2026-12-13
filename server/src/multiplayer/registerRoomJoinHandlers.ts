@@ -6,6 +6,7 @@ import {
   type RoomJoinConfig,
   type RoomSessionHandlerDeps,
 } from './roomSession';
+import { beginSeatAttachInFlight } from './disconnectGrace';
 import type { AttachSocketToTrackedRoomFn } from './roomSocketAttach';
 import { MatchTerminalJoinError } from './matchTerminalJoin';
 import { emitMpAuthorityFunnel } from './mpAuthorityTelemetry';
@@ -50,8 +51,12 @@ export function registerRoomJoinHandlers(
       .trim()
       .toUpperCase();
     log.info(`[room:join] socket=${socket.id}, code=${roomCode}`);
+    // The seat this socket is reclaiming still reads as absent (old roster socketId) while identity resolves, so mark the attach
+    // in flight BEFORE that await; the grace timer then re-checks later instead of forfeiting a player who is mid-reconnect.
+    const attachMark = beginSeatAttachInFlight(roomCode, socket.id, { guestReconnectToken: config.guestReconnectToken });
     try {
       const { username, userId } = await handlerDeps.resolveSocketIdentity(config);
+      attachMark.identify(userId ?? null);
       log.info(`[room:join] identity user=${username} (${userId})`);
       const attached = await attachSocketToTrackedRoom({
         roomCode,
@@ -101,6 +106,8 @@ export function registerRoomJoinHandlers(
         failedRoomLookupLimiter.increment(failedLookupsKey);
       }
       cb?.({ ok: false, error: message });
+    } finally {
+      attachMark.end();
     }
   });
 }
