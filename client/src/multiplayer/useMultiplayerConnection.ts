@@ -53,6 +53,13 @@ import {
 } from './roomOperationEpoch';
 import { publicPlayerName } from '../identity/publicPlayerName';
 import { presenceIdentifyForAuthChange } from './presenceIdentifyOnAuthChange';
+import { peekCachedSession } from '../auth/sessionToken';
+import {
+  pickRejoinAuthToken,
+  shouldRejoinOnConnectEffect,
+  shouldRetryOnForeground,
+  shouldRetryOnTokenRefresh,
+} from './joinRecoveryTriggers';
 
 type SocketWithPing = Socket & { __mpPingTimer?: ReturnType<typeof setInterval> };
 
@@ -100,6 +107,13 @@ export function useMultiplayerConnection(params: UseMultiplayerConnectionParams)
     [syncMachineToLegacy],
   );
 
+  // Max one recovery room:join in flight, however many triggers (timer, token refresh, foreground) fire together.
+  // Keyed by socket id: a join on a previous (dead) socket must not block the join on the reconnected one.
+  const recoveryJoinInFlightRef = useRef<{ socketId: string; seq: number } | null>(null);
+  const recoveryJoinSeqRef = useRef(0);
+  // True while trySavedRoomAutoJoin has its own room:join in flight, so the connect effect does not add a second.
+  const savedRoomJoinInFlightRef = useRef(false);
+
   const executeRecoveryRoomJoin = useCallback(
     async (roomCode: string) => {
       const scope = scopeRef.current;
@@ -108,12 +122,39 @@ export function useMultiplayerConnection(params: UseMultiplayerConnectionParams)
         dispatchRecovery({ type: 'TRANSPORT_FAIL', reason: 'socket_not_connected' });
         return;
       }
+      const socketId = socket.id ?? '';
+      const inFlight = recoveryJoinInFlightRef.current;
+      if (inFlight && inFlight.socketId === socketId) {
+        // Same socket already joining: do not leave the machine in 'joining' with no timer; let the cap/backoff apply.
+        dispatchRecovery({ type: 'ROOM_JOIN_TRANSIENT', error: 'join_in_flight' });
+        return;
+      }
+      const joinTicket = { socketId, seq: (recoveryJoinSeqRef.current += 1) };
+      recoveryJoinInFlightRef.current = joinTicket;
 
-      const rejoinIdentity = scope.room.roomIdentityRef.current ?? {
+      const baseIdentity = scope.room.roomIdentityRef.current ?? {
         username: scope.auth.authProfileRef.current?.username ?? getOrCreateGuestDisplayName(),
         userId: scope.auth.multiplayerIdentityUserIdRef.current,
         authToken: scope.auth.authAccessTokenRef.current,
       };
+      // roomIdentityRef is frozen at first join, so a rejoin would resend a possibly expired token. Signed-in
+      // identities use the freshest session token; guests are untouched (their seat token is injected by the transport).
+      const cachedSession = peekCachedSession();
+      const isGuestRejoin = !baseIdentity.userId;
+      const rejoinIdentity = isGuestRejoin
+        ? baseIdentity
+        : {
+            ...baseIdentity,
+            authToken: pickRejoinAuthToken({
+              cachedSessionToken: cachedSession?.token,
+              refToken: scope.auth.authAccessTokenRef.current,
+              frozenIdentityToken: baseIdentity.authToken,
+              isGuest: false,
+              identityUserId: baseIdentity.userId,
+              cachedSessionUserId: cachedSession?.userId,
+              refTokenUserId: scope.auth.authUserRef.current?.id ?? null,
+            }),
+          };
 
       const operationToken = beginRoomOperation(scope.roomOperationEpochRef);
       try {
@@ -159,7 +200,7 @@ export function useMultiplayerConnection(params: UseMultiplayerConnectionParams)
           resp,
           roomCode,
           serverUrl: scope.config.serverUrl,
-          authToken: scope.auth.authAccessTokenRef.current,
+          authToken: rejoinIdentity.authToken ?? scope.auth.authAccessTokenRef.current,
           setRecoveredTerminalMatchNotice,
           onNavigateMultiplayer: () => scope.navigation.setAppMode('multiplayer'),
           dispatchRecovery,
@@ -179,6 +220,8 @@ export function useMultiplayerConnection(params: UseMultiplayerConnectionParams)
           type: 'TRANSPORT_FAIL',
           reason: error instanceof Error ? error.message : String(error),
         });
+      } finally {
+        if (recoveryJoinInFlightRef.current === joinTicket) recoveryJoinInFlightRef.current = null;
       }
     },
     [dispatchRecovery, setRecoveredTerminalMatchNotice],
@@ -200,9 +243,26 @@ export function useMultiplayerConnection(params: UseMultiplayerConnectionParams)
     handleRecoveryEffectRef.current = (effect: RecoveryEffect) => {
       const scope = scopeRef.current;
       switch (effect.type) {
-        case 'connect':
+        case 'connect': {
           establishSocketRef.current();
+          // establishSocket is a no-op on a live transport, so a retry would never re-emit room:join. Re-enter the
+          // machine's own SOCKET_CONNECTED -> joining -> room_join path instead of emitting here.
+          const machine = recoveryMachineRef.current;
+          const snap = machine?.getSnapshot();
+          if (
+            snap &&
+            !savedRoomJoinInFlightRef.current &&
+            shouldRejoinOnConnectEffect({
+              socketConnected: Boolean(scope.socket.socketRef.current?.connected),
+              machineState: snap.state,
+              targetRoom: snap.targetRoom,
+              policyDisabled: snap.policy === 'disabled',
+            })
+          ) {
+            dispatchRecovery({ type: 'SOCKET_CONNECTED' });
+          }
           break;
+        }
         case 'room_join':
           void executeRecoveryRoomJoin(effect.roomCode);
           break;
@@ -221,7 +281,7 @@ export function useMultiplayerConnection(params: UseMultiplayerConnectionParams)
           break;
       }
     };
-  }, [executeRecoveryResync, executeRecoveryRoomJoin]);
+  }, [dispatchRecovery, executeRecoveryResync, executeRecoveryRoomJoin]);
 
   useEffect(() => {
     if (!recoveryMachineRef.current) {
@@ -249,6 +309,7 @@ export function useMultiplayerConnection(params: UseMultiplayerConnectionParams)
 
   const lifecycleHiddenTrackerRef = useRef(createLifecycleHiddenTracker());
   const lastLifecycleResyncAtRef = useRef(0);
+  const lastForegroundRetryAtRef = useRef(0);
 
   useEffect(() => {
     const hiddenTracker = lifecycleHiddenTrackerRef.current;
@@ -257,6 +318,28 @@ export function useMultiplayerConnection(params: UseMultiplayerConnectionParams)
       const now = Date.now();
       const hiddenSinceMs = hiddenTracker.consumeHiddenSince(now);
       const scope = scopeRef.current;
+
+      // A stuck/failed recovery (join rejected, retries exhausted, transport gave up) otherwise never moves again.
+      const recoverySnap = recoveryMachineRef.current?.getSnapshot();
+      const fgSocket = scope.socket.socketRef.current;
+      if (
+        recoverySnap &&
+        shouldRetryOnForeground({
+          machineState: recoverySnap.state,
+          targetRoom: recoverySnap.targetRoom,
+          policy: recoverySnap.policy,
+          intentionalDisconnect: selectIntentionalDisconnect(scope.session.sessionRef.current),
+          socketConnected: Boolean(fgSocket?.connected),
+          socketActive: Boolean(fgSocket?.active),
+          nowMs: now,
+          lastForegroundRetryAtMs: lastForegroundRetryAtRef.current,
+        })
+      ) {
+        lastForegroundRetryAtRef.current = now;
+        dispatchRecovery({ type: 'USER_RETRY' });
+        return;
+      }
+
       const roomCode = selectJoinedRoomCode(scope.session.sessionRef.current);
       const decision = evaluateLifecycleResumeResync({
         now,
@@ -314,7 +397,7 @@ export function useMultiplayerConnection(params: UseMultiplayerConnectionParams)
       window.removeEventListener('pageshow', onPageShow);
       hiddenTracker.reset();
     };
-  }, []);
+  }, [dispatchRecovery]);
 
   const trySavedRoomAutoJoin = useCallback(
     async (socket: Socket) => {
@@ -328,6 +411,7 @@ export function useMultiplayerConnection(params: UseMultiplayerConnectionParams)
       if (!savedCode || selectJoinedRoomCode(scope.session.sessionRef.current)) return;
       const operationToken = beginRoomOperation(scope.roomOperationEpochRef);
       scope.joinFlight.autoJoinAttemptedRef.current = true;
+      savedRoomJoinInFlightRef.current = true;
       try {
         const joinStartedAt =
           typeof performance !== 'undefined' ? performance.now() : Date.now();
@@ -376,6 +460,8 @@ export function useMultiplayerConnection(params: UseMultiplayerConnectionParams)
           return;
         }
         scope.config.showToast(error instanceof Error ? error.message : 'Action failed', 2000);
+      } finally {
+        savedRoomJoinInFlightRef.current = false;
       }
     },
     [dispatchRecovery, setRecoveredTerminalMatchNotice],
@@ -629,6 +715,7 @@ export function useMultiplayerConnection(params: UseMultiplayerConnectionParams)
   ]);
 
   const prevPresenceAuthFingerprintRef = useRef<string | null>(null);
+  const prevAuthTokenIdentityRef = useRef<{ token: string | null; userId: string | null } | null>(null);
 
   // Re-emit presence:identify when auth identity changes while socket is connected.
   // Handles: token refresh, username change, late auth (auth completes after connect).
@@ -643,6 +730,12 @@ export function useMultiplayerConnection(params: UseMultiplayerConnectionParams)
 
     const prev = prevPresenceAuthFingerprintRef.current;
     prevPresenceAuthFingerprintRef.current = fingerprint;
+    const prevAuth = prevAuthTokenIdentityRef.current;
+    const nextAuth = {
+      token: connectionState.authAccessToken ?? null,
+      userId: connectionState.authUserId ?? null,
+    };
+    prevAuthTokenIdentityRef.current = nextAuth;
 
     if (prev === null) return;
     if (prev === fingerprint) return;
@@ -650,6 +743,25 @@ export function useMultiplayerConnection(params: UseMultiplayerConnectionParams)
     const scope = scopeRef.current;
     const socket = scope.socket.socketRef?.current;
     if (!socket?.connected) return;
+
+    // A refreshed token for the same signed-in user can unstick a join rejected for a stale JWT: one new episode.
+    const recoverySnap = recoveryMachineRef.current?.getSnapshot();
+    if (
+      recoverySnap &&
+      shouldRetryOnTokenRefresh({
+        prevToken: prevAuth?.token,
+        nextToken: nextAuth.token,
+        userIdBefore: prevAuth?.userId,
+        userIdAfter: nextAuth.userId,
+        isGuestIdentity: !nextAuth.userId,
+        socketConnected: true,
+        machineState: recoverySnap.state,
+        targetRoom: recoverySnap.targetRoom,
+        policy: recoverySnap.policy,
+      })
+    ) {
+      dispatchRecovery({ type: 'USER_RETRY' });
+    }
 
     // Signed out (or expired/revoked in another tab) while connected downgrades the socket to a guest identify, so it
     // stops acting, and appearing online, as the previous account.
@@ -673,6 +785,7 @@ export function useMultiplayerConnection(params: UseMultiplayerConnectionParams)
     connectionState.authEmail,
     connectionState.authProfileUsername,
     connectionState.authAccessToken,
+    dispatchRecovery,
   ]);
 
   return {
