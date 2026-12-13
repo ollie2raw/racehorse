@@ -127,3 +127,26 @@ describe('Play vs Fritz end card', () => {
     expect(screen.getByRole('button', { name: 'Review game' }).className).toContain('dfd__btn--primary');
   });
 });
+
+describe('Play vs Fritz end card — costliest decision', () => {
+  const decision = { handNumber: 2, moveInHand: 5, moveNumber: 12, points: 12 };
+  const ready = { postGameAnalysis: { ...analysis, accuracyModel: { status: 'complete', accuracyModelVersion: 'v', accuracy: 95, grade: 'S', heuristicMoveCount: 0, totalNonForcedMoveCount: 30, coverageFraction: 1 } } as GameAnalysis, accuracyModelPending: false, decisionLedger: { scoredCount: 30, estimateCount: 0, forcedCount: 4, unavailableCount: 0, pendingCount: 0, totalDecisions: 34, entries: [] } };
+
+  it('shows the line once the review is ready, and See it opens the reviewer at that move', () => {
+    const onOpenReviewAtMove = vi.fn();
+    card({ ...ready, costliestDecision: decision, onOpenReviewAtMove });
+    expect(screen.getByText('Costliest decision: hand 2, move 5, about 12 points')).toBeTruthy();
+    screen.getByRole('button', { name: 'See it in the reviewer' }).click();
+    expect(onOpenReviewAtMove).toHaveBeenCalledWith(12);
+  });
+
+  it('shows nothing while the review is still running, or when no decision qualifies', () => {
+    card({ costliestDecision: decision, onOpenReviewAtMove: vi.fn() });
+    expect(screen.queryByText(/Costliest decision/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'See it in the reviewer' })).toBeNull();
+    cleanup();
+    card({ ...ready, costliestDecision: null, onOpenReviewAtMove: vi.fn() });
+    expect(screen.queryByRole('button', { name: 'See it in the reviewer' })).toBeNull();
+  });
+});
+

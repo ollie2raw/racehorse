@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { GameAccuracyModelResult } from '@racehorse/review-engine';
 import type { GameAnalysis } from '../analyzer/moveAnalyzer';
 import { PAUSED_FOR_LIVE_PLAY_TEXT } from '../modules/review/pausedCopy';
-import { buildPostGameReviewView } from './postGameReviewView';
+import { buildPostGameReviewView, costliestDecisionLabel } from './postGameReviewView';
 
 function analysis(overrides: Partial<GameAnalysis> = {}): GameAnalysis {
   return {
@@ -197,5 +197,32 @@ describe('buildPostGameReviewView: the server job stage (#496) reaches the card'
       reviewWait: { stage: 'running', stalled: true, sweepErrorCode: null },
     })!;
     expect(view.status).toBe('ready');
+  });
+});
+
+describe('costliest decision', () => {
+  const decision = { handNumber: 2, moveInHand: 5, moveNumber: 12, points: 12 };
+  const ready = { ...base, analysis: analysis({ accuracyModel: completeModel }), decisionLedger: { scoredCount: 30, estimateCount: 0, forcedCount: 4, unavailableCount: 0, pendingCount: 0, totalDecisions: 34, entries: [] } };
+
+  it('words the line with a rounded whole-point figure, singular when it is one', () => {
+    expect(costliestDecisionLabel(decision)).toBe('Costliest decision: hand 2, move 5, about 12 points');
+    expect(costliestDecisionLabel({ ...decision, points: 11.6 })).toBe('Costliest decision: hand 2, move 5, about 12 points');
+    expect(costliestDecisionLabel({ ...decision, points: 1 })).toBe('Costliest decision: hand 2, move 5, about 1 point');
+  });
+
+  it('is on the ready view only, and opens the reviewer at that move', () => {
+    const onOpen = vi.fn();
+    const view = buildPostGameReviewView({ ...ready, costliestDecision: decision, onOpenReviewAtMove: onOpen })!;
+    expect(view.status).toBe('ready');
+    expect(view.costliest?.label).toBe('Costliest decision: hand 2, move 5, about 12 points');
+    view.costliest?.onOpen();
+    expect(onOpen).toHaveBeenCalledWith(12);
+  });
+
+  it('is absent when nothing qualifies, and while the review is not ready', () => {
+    expect(buildPostGameReviewView({ ...ready, costliestDecision: null, onOpenReviewAtMove: vi.fn() })!.costliest).toBeNull();
+    const running = buildPostGameReviewView({ ...base, accuracyModelPending: true, costliestDecision: decision, onOpenReviewAtMove: vi.fn() })!;
+    expect(running.status).not.toBe('ready');
+    expect(running.costliest).toBeNull();
   });
 });

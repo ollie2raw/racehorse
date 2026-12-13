@@ -2,7 +2,7 @@
  * E2E-only harness. Vite serves it from e2e/harness; it is not part of the app build. It mounts the real Play vs Fritz
  * result card with fixture review states so it can be measured at phone and desktop sizes without playing a match.
  * Views: ?view=preparing|queued|running|stalled|ready|unavailable|plain  (&rating=1 adds a confirmed rating line, &lost=1 a defeat,
- * &series=2-1 the running record against Fritz: wins-losses).
+ * &series=2-1 the running record against Fritz: wins-losses, &costliest=1 the costliest-decision row; "See it" records the move number in window.__costliestOpened).
  */
 import '../../src/styles/tokens.css';
 import '../../src/styles/rh-mobile-chrome.css';
@@ -92,6 +92,14 @@ const REVIEWS: Record<string, PostGameReviewView | null> = {
 };
 
 const noop = () => undefined;
+
+if (q.get('costliest') === '1' && REVIEWS[view]?.status === 'ready') {
+  const withRow: PostGameReviewView = {
+    ...REVIEWS[view]!,
+    costliest: { label: 'Costliest decision: hand 2, move 5, about 7 points', onOpen: () => { (window as unknown as { __costliestOpened?: number }).__costliestOpened = 17; } },
+  };
+  REVIEWS[view] = withRow;
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

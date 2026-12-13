@@ -267,6 +267,8 @@ export type ModalOverlayViewModel = {
   savePivotalReviewSummary: () => void;
   openHandScopedReview: (handNumber: number) => void;
   openReviewGameFromPrompt: () => void;
+  openReviewAtMove: (moveNumber: number) => void;
+  costliestDecision: import('../../modules/review/usePostGamePivotalReview').CostliestDecision | null;
   skipPostGameReview: () => void;
   showPlayVsFritzResultOverlay: boolean;
   isJourneyTrial: boolean;

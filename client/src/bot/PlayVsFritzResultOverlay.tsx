@@ -62,6 +62,12 @@ function ReviewPanel({ review, onRetryReview }: { review: PostGameReviewView; on
           <span className="pvr-review__fill" style={{ width: `${percent}%` }} />
         </div>
       ) : null}
+      {review.status === 'ready' && review.costliest ? (
+        <div className="pvr-review__costliest">
+          <p className="pvr-review__note">{review.costliest.label}</p>
+          <button type="button" className="pvr-quiet" onClick={review.costliest.onOpen} aria-label="See it in the reviewer">See it</button>
+        </div>
+      ) : null}
       {review.note ? <p className="pvr-review__note" role="status">{review.note}</p> : null}
       {review.canRetry && onRetryReview ? (
         <button type="button" className="dfd__btn pvr-review__retry" onClick={onRetryReview} disabled={review.retrying}>

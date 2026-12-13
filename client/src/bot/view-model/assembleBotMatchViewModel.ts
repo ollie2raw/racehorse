@@ -293,6 +293,8 @@ export function assembleBotMatchViewModel(args: CreateBotMatchViewModelArgs): Bo
       savePivotalReviewSummary: review.savePivotalReviewSummary,
       openHandScopedReview: review.openHandScopedReview,
       openReviewGameFromPrompt: review.openReviewGameFromPrompt,
+      openReviewAtMove: review.openReviewAtMove,
+      costliestDecision: review.costliestDecision,
       skipPostGameReview: review.skipPostGameReview,
       showPlayVsFritzResultOverlay: review.showPlayVsFritzResultOverlay,
       isJourneyTrial,
