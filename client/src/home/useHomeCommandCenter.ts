@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { usePacificDayRollover } from '../hooks/usePacificDayRollover';
 import { useAuth } from '../auth/useAuth';
 import type { AppRoutesTournamentProps } from '../appRouteTypes';
@@ -10,10 +10,7 @@ import {
   loadTournament,
 } from './homeDataLoaders';
 import { deriveDailyPuzzleFromSummary } from './homeNormalization';
-import { calculateHomeMomentum } from './homeMomentum';
-import { calculateWelcomeBack } from './homeWelcomeBack';
-import { calculateHomePersonalization } from './homePersonalization';
-import { buildHomeActivityTimeline } from './homeActivityTimeline';
+import { createDailyRefresher, sourceStatus, withDaily } from './homeDailyRefresh';
 import type {
   HomeCommandCenterModel,
   HomeIdentity,
@@ -34,32 +31,6 @@ const ASYNC_KEYS: HomeSourceKey[] = [
 
 function emptySource<T>(status: HomeSourceState<T>['status']): HomeSourceState<T> {
   return { data: null, status, stale: false, error: null, fetchedAt: null };
-}
-
-function sourceStatus(model: HomeCommandCenterModel): Record<HomeSourceKey, HomeSourceState<unknown>['status']> {
-  return {
-    dailySummary: model.daily.summary.status,
-    dailyFritz: model.daily.fritz.status,
-    dailyPuzzle: model.daily.puzzle.status,
-    socialPresence: model.social.presence.status,
-    socialActivity: model.social.activity.status,
-    socialRivals: model.social.rivals.status,
-    tournament: model.tournament.status,
-    journey: model.journey.status,
-    ranking: model.stats.status,
-    runtime: model.runtime.status,
-  };
-}
-
-function withDaily<K extends 'summary' | 'fritz' | 'puzzle'>(
-  current: HomeCommandCenterModel,
-  key: K,
-  state: HomeCommandCenterModel['daily'][K],
-  freshness?: HomeCommandCenterModel['freshness'],
-): HomeCommandCenterModel {
-  const updated = { ...current, daily: { ...current.daily, [key]: state }, ...(freshness ? { freshness } : {}) } as HomeCommandCenterModel;
-  updated.sourceStatus = sourceStatus(updated);
-  return updated;
 }
 
 function createInitialModel(identity: HomeIdentity, tournament: TournamentHookState): HomeCommandCenterModel {
@@ -221,66 +192,12 @@ export function useHomeCommandCenter(tournament: TournamentHookState): HomeComma
     identity.userId,
   ]);
 
-  // Daily sources, on demand (Retry) and at the Pacific day rollover. Previously loaded data is kept as `stale`
-  // while the request runs and when it fails, so a card can keep a same-day answer; the Fritz card itself
-  // discards data whose run date is not today. One in-flight request per source; they are independent.
-  const inFlight = useRef<{ fritz: Promise<boolean> | null; summary: Promise<boolean> | null }>({ fritz: null, summary: null });
+  // Daily sources, on demand (Retry) and at the Pacific day rollover; see homeDailyRefresh.ts.
   const userId = identity.userId;
-  const updateDaily = useCallback(<K extends 'summary' | 'fritz' | 'puzzle'>(
-    key: K,
-    patch: (previous: HomeCommandCenterModel['daily'][K]) => HomeCommandCenterModel['daily'][K],
-  ) => {
-    setModel((current) => (current.identity.userId === userId ? withDaily(current, key, patch(current.daily[key] as never) as never) : current));
-  }, [userId]);
-  const startRefresh = useCallback((key: 'fritz' | 'summary', work: () => Promise<boolean>): Promise<boolean> => {
-    if (!userId) return Promise.resolve(true);
-    const existing = inFlight.current[key];
-    if (existing) return existing;
-    const run = work().finally(() => { inFlight.current[key] = null; });
-    inFlight.current[key] = run;
-    return run;
-  }, [userId]);
-  // A retry from 'error' is a refresh in flight: carried data goes back to 'ready'+stale (old-day data then reads as loading).
-  const beginRefresh = <T,>(previous: HomeSourceState<T>): HomeSourceState<T> => ({
-    ...previous,
-    stale: Boolean(previous.data),
-    status: previous.data ? (previous.status === 'error' ? 'ready' : previous.status) : 'loading',
-    error: null,
-  });
-  const refreshDailyFritz = useCallback((): Promise<boolean> => startRefresh('fritz', () => {
-    updateDaily('fritz', beginRefresh);
-    return loadDailyFritz(true).then(
-      (data) => { updateDaily('fritz', () => ({ data, status: 'ready', stale: false, error: null, fetchedAt: Date.now() })); return true; },
-      (error) => { updateDaily('fritz', (previous) => ({ ...previous, status: 'error', stale: Boolean(previous.data), error: errorMessage(error) })); return false; },
-    );
-  }), [startRefresh, updateDaily]);
-  // The summary also carries today's Puzzle Rush state, so one request refreshes both (as on first load).
-  const refreshDailySummary = useCallback((): Promise<boolean> => startRefresh('summary', () => {
-    updateDaily('summary', beginRefresh);
-    return loadDailySummary().then(
-      (data) => {
-        updateDaily('summary', () => ({ data, status: 'ready', stale: false, error: null, fetchedAt: Date.now() }));
-        const puzzle = deriveDailyPuzzleFromSummary(data);
-        updateDaily('puzzle', (previous) => (puzzle
-          ? { data: puzzle, status: 'ready', stale: false, error: null, fetchedAt: Date.now() }
-          : { ...previous, status: 'error', stale: Boolean(previous.data), error: 'Daily Puzzle status unavailable' }));
-        return true;
-      },
-      (error) => {
-        updateDaily('summary', (previous) => ({ ...previous, status: 'error', stale: Boolean(previous.data), error: errorMessage(error) }));
-        updateDaily('puzzle', (previous) => ({ ...previous, status: 'error', stale: Boolean(previous.data), error: errorMessage(error) }));
-        return false;
-      },
-    );
-  }), [startRefresh, updateDaily]);
+  const refresher = useMemo(() => createDailyRefresher(setModel, userId), [userId]);
+  const refreshDailyFritz = refresher.fritz;
 
-  usePacificDayRollover(
-    async () => {
-      const results = await Promise.all([refreshDailyFritz(), refreshDailySummary()]);
-      return results.every(Boolean);
-    },
-    { enabled: !authLoading && Boolean(identity.userId) },
-  );
+  usePacificDayRollover(refresher.all, { enabled: !authLoading && Boolean(userId) });
 
   // Synchronize tournament properties when they update, without triggering network refetches.
   useEffect(() => {
@@ -366,23 +283,9 @@ export function useHomeCommandCenter(tournament: TournamentHookState): HomeComma
   const result = model.identity.userId === (identity.userId ?? null) && model.identity.kind === identity.kind
     ? model
     : createInitialModel(identity, tournament);
-  return useMemo(
-    () => {
-      // eslint-disable-next-line react-hooks/purity -- Date.now() stamps when this model snapshot was generated; consumed by the async load, not rendered
-      const generatedAt = Date.now();
-      const activityTimeline = buildHomeActivityTimeline(result, generatedAt);
-      const modelWithTimeline = { ...result, activityTimeline };
-      const personalization = calculateHomePersonalization(modelWithTimeline, generatedAt);
-      return {
-        ...modelWithTimeline,
-        refreshDailyFritz,
-        personalization,
-        momentum: calculateHomeMomentum(modelWithTimeline, generatedAt),
-        welcomeBack: calculateWelcomeBack({ model: modelWithTimeline, lastVisitAt: null }, generatedAt),
-      };
-    },
-    [result, refreshDailyFritz],
-  );
+  // momentum / welcomeBack / activityTimeline / personalization stay null: nothing on Home reads them, and computing
+  // them every render cost ~13 kB in the Home chunk. The pure calculators remain (and are tested) for when a surface needs them.
+  return useMemo(() => ({ ...result, refreshDailyFritz }), [result, refreshDailyFritz]);
 }
 
 export { ASYNC_KEYS };

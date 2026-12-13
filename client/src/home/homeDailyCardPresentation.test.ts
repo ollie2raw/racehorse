@@ -72,6 +72,6 @@ describe('getHomeFritzCardState', () => {
     expect(derive({ data: fritz({ state: 'completed', nextAction: 'view_results', verificationStatus: 'verified', rank: 3, streak: 5, outcome: 'loss' }) }))
       .toEqual({ kind: 'completedVerified', outcome: 'loss', rank: 3, streak: 5 });
     expect(derive({ data: fritz({ state: 'completed', nextAction: 'view_results', verificationStatus: 'rejected', rank: null, streak: 5, outcome: 'win' }) }))
-      .toEqual({ kind: 'completedUnranked' });
+      .toEqual({ kind: 'completedUnranked', outcome: 'win' });
   });
 });

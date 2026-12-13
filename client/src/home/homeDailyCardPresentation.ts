@@ -30,8 +30,7 @@ export function getHomeDailyCardState(
   return attemptState === 'completed' ? 'completed' : 'incomplete';
 }
 
-/** Hub wording (dailyFritzHubViewModel.ts leaderboardSupportLine) for a finished set that is not on the leaderboard. */
-export const HOME_FRITZ_UNRANKED_COPY = 'Result saved locally — not ranked';
+export { DAILY_FRITZ_UNRANKED_COPY as HOME_FRITZ_UNRANKED_COPY } from '../dailyFritz/dailyFritzCopy';
 
 export type HomeFritzCardState =
   | { kind: 'signedOut'; ctaLabel: 'Sign in to play' | 'Play as guest' }
@@ -41,7 +40,7 @@ export type HomeFritzCardState =
   | { kind: 'inProgress' }
   | { kind: 'locked' }
   | { kind: 'completedVerified'; outcome: 'win' | 'loss' | null; rank: number | null; streak: number | null }
-  | { kind: 'completedUnranked' };
+  | { kind: 'completedUnranked'; outcome: 'win' | 'loss' | null };
 
 export type HomeFritzCardInput = {
   identity: HomeIdentity;
@@ -82,8 +81,23 @@ export function getHomeFritzCardState(input: HomeFritzCardInput): HomeFritzCardS
     if (data.rank != null || data.verificationStatus === 'verified') {
       return { kind: 'completedVerified', outcome: data.outcome, rank: data.rank, streak: data.streak };
     }
-    return { kind: 'completedUnranked' };
+    return { kind: 'completedUnranked', outcome: data.outcome };
   }
   if (data.state === 'started') return { kind: 'inProgress' };
   return { kind: 'notStarted' };
+}
+
+/** What the Fritz card shows for a state, kept out of the component (plain function, not compiled per render). */
+export function getHomeFritzCardView(card: HomeFritzCardState) {
+  const completed = card.kind === 'completedVerified' || card.kind === 'completedUnranked';
+  const statusRow = ({ loading: 'loading', unavailable: 'unknown', inProgress: 'started', locked: 'locked' } as const)[card.kind as 'loading'] ?? 'none';
+  const ctaLabel = card.kind === 'signedOut' ? card.ctaLabel
+    : ({ unavailable: 'Open Daily Fritz', locked: 'View Daily Fritz', inProgress: 'Continue' } as Record<string, string>)[card.kind]
+      ?? (completed ? 'View Results' : 'Play');
+  return {
+    completed,
+    statusRow,
+    ctaLabel,
+    resultCopy: getHomeDailyResultCopy('fritz', completed ? card.outcome : null),
+  };
 }

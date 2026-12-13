@@ -70,15 +70,16 @@ for (const viewport of VIEWPORTS) {
     });
 
     for (const verification_status of ['rejected', 'pending_verification', 'legacy_unverified']) {
-      test(`a finished set with verification ${verification_status} is saved, not ranked: no Placement, no Streak`, async ({ page }) => {
+      test(`a finished set with verification ${verification_status} is saved, not ranked: no Placement, no Fritz streak, outcome shown`, async ({ page }) => {
         await openHome(page, () => ({
           status: 200,
           body: today({ attempt_status: 'completed', next_action: 'view_results', verification_status, set_result: completedSet, streak: 7, rank: null }),
         }));
         const card = fritzCard(page);
-        await expect(card.getByText('Result saved locally — not ranked')).toBeVisible({ timeout: 20_000 });
+        await expect(card.getByText('Saved locally — not ranked')).toBeVisible({ timeout: 20_000 });
         await expect(card.getByText('Placement')).toHaveCount(0);
-        await expect(card.getByText('Streak')).toHaveCount(0);
+        await expect(card.getByText('Fritz streak')).toHaveCount(0);
+        await expect(card.getByText('Win', { exact: true })).toBeVisible();
         await expect(card.getByRole('button', { name: /View Results/ })).toBeVisible();
         await expectReachableWithoutOverflow(page);
       });
@@ -91,7 +92,7 @@ for (const viewport of VIEWPORTS) {
       }));
       const card = fritzCard(page);
       await expect(card.getByText('Placement')).toBeVisible({ timeout: 20_000 });
-      await expect(card.getByText('Streak')).toBeVisible();
+      await expect(card.getByText('Fritz streak')).toBeVisible();
       await expect(card.getByRole('button', { name: /View Results/ })).toBeVisible();
       await expectReachableWithoutOverflow(page);
     });
@@ -131,11 +132,38 @@ for (const status of [409, 500]) {
       });
     }
 
-    test('a 401 on /today is Status unavailable and the app opens the sign-in dialog (no Play claim)', async ({ page }) => {
+    test('a 401 on /today opens the Sign in dialog; once dismissed the card is unavailable, still reaches the hub, and Retry recovers', async ({ page }) => {
+      let healthy = false;
+      await openHome(page, () => (healthy ? { status: 200, body: today() } : { status: 401, body: { ok: false, error: 'Sign in to continue.' } }));
+      const dialog = page.getByRole('dialog', { name: 'Sign in' });
+      await expect(dialog).toBeVisible({ timeout: 20_000 });
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+
+      const card = fritzCard(page);
+      await expect(card.getByText('Status unavailable')).toBeVisible();
+      await expect(card.getByRole('button', { name: /^Play/ })).toHaveCount(0);
+      const retry = card.getByRole('button', { name: 'Retry' });
+      await retry.scrollIntoViewIfNeeded();
+      const box = await retry.boundingBox();
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+      expect(box!.y).toBeGreaterThanOrEqual(0);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(page.viewportSize()!.height + 1);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width + 1);
+
+      // Retry recovers in place once the session is good again.
+      healthy = true;
+      await retry.click();
+      await expect(card.getByText('Not played yet today')).toBeVisible({ timeout: 20_000 });
+      await expect(card.getByRole('button', { name: /^Play/ })).toBeVisible();
+    });
+
+    test('a 401 on /today: after dismissing Sign in, "Open Daily Fritz" still navigates to the hub', async ({ page }) => {
       await openHome(page, () => ({ status: 401, body: { ok: false, error: 'Sign in to continue.' } }));
       await expect(page.getByRole('dialog', { name: 'Sign in' })).toBeVisible({ timeout: 20_000 });
-      await expect(fritzCard(page).getByText('Status unavailable')).toBeVisible();
-      await expect(fritzCard(page).getByRole('button', { name: /^Play/ })).toHaveCount(0);
+      await page.keyboard.press('Escape');
+      await fritzCard(page).getByRole('button', { name: /Open Daily Fritz/ }).click();
+      await expect(page.getByRole('heading', { name: "Today's Race" })).toHaveCount(0, { timeout: 20_000 });
     });
   });
 }

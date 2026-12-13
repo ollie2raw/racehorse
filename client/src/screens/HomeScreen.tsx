@@ -4,7 +4,7 @@ import { useState, type CSSProperties } from 'react';
 import { getLocalDateKey } from '../dailyPuzzle/date';
 import { GlobalNav } from '../components';
 import { Button } from '../components/primitives';
-import { getHomeDailyCardState, getHomeDailyResultCopy, getHomeFritzCardState, HOME_FRITZ_UNRANKED_COPY } from '../home/homeDailyCardPresentation';
+import { getHomeDailyCardState, getHomeDailyResultCopy, getHomeFritzCardState, getHomeFritzCardView, HOME_FRITZ_UNRANKED_COPY } from '../home/homeDailyCardPresentation';
 import { HomeStreakStrip } from '../home/components/HomeStreakStrip';
 import { HomeFirstGameCard } from '../home/components/HomeFirstGameCard';
 import {
@@ -213,18 +213,7 @@ export default function RacehorseHomeScreen({
     todayPacificKey: getLocalDateKey(),
     guestPlayEnabled: isGuestPlayEnabled(),
   });
-  const fritzCompleted = fritzCard.kind === 'completedVerified' || fritzCard.kind === 'completedUnranked';
-  const fritzStatusRow = fritzCard.kind === 'loading' ? 'loading'
-    : fritzCard.kind === 'unavailable' ? 'unknown'
-      : fritzCard.kind === 'inProgress' ? 'started'
-        : fritzCard.kind === 'locked' ? 'locked'
-          : 'none';
-  const fritzCtaLabel = fritzCard.kind === 'signedOut' ? fritzCard.ctaLabel
-    : fritzCard.kind === 'unavailable' ? 'Open Daily Fritz'
-      : fritzCard.kind === 'locked' ? 'View Daily Fritz'
-        : fritzCompleted ? 'View Results'
-          : fritzCard.kind === 'inProgress' ? 'Continue' : 'Play';
-  const fritzResultCopy = getHomeDailyResultCopy('fritz', fritzCard.kind === 'completedVerified' ? fritzCard.outcome : null);
+  const { completed: fritzCompleted, statusRow: fritzStatusRow, ctaLabel: fritzCtaLabel, resultCopy: fritzResultCopy } = getHomeFritzCardView(fritzCard);
   const puzzleStatus = homeModel.daily.puzzle.status === 'error'
     ? 'unknown'
     : puzzle?.state === 'completed'
@@ -304,7 +293,7 @@ export default function RacehorseHomeScreen({
                       <span className="home-daily-result-badge" role="status">{fritzResultCopy.badge}</span>
                       {fritzCard.kind === 'completedUnranked' && <span>{HOME_FRITZ_UNRANKED_COPY}</span>}
                       {fritzCard.kind === 'completedVerified' && fritzCard.rank != null && <span>Placement <strong>#{fritzCard.rank}</strong></span>}
-                      {fritzCard.kind === 'completedVerified' && fritzCard.streak != null && <span>Streak <strong>{fritzCard.streak}</strong></span>}
+                      {fritzCard.kind === 'completedVerified' && fritzCard.streak != null && <span>Fritz streak <strong>{fritzCard.streak}</strong></span>}
                       {fritzResultCopy.outcome && <span className="home-daily-result-outcome" aria-label={`Outcome: ${fritzResultCopy.outcome}`}>{fritzResultCopy.outcome}</span>}
                     </div>
                   )}
@@ -353,7 +342,7 @@ export default function RacehorseHomeScreen({
                     <div className="home-daily-result-summary" aria-label="Daily Puzzle result summary">
                       <span className="home-daily-result-badge" role="status">{puzzleResultCopy.badge}</span>
                       {puzzleScore != null && <span>Score <strong>{puzzleScore}</strong></span>}
-                      {currentStreakCount > 0 && <span>Streak <strong>{currentStreakCount}</strong></span>}
+                      {currentStreakCount > 0 && <span>Daily streak <strong>{currentStreakCount}</strong></span>}
                     </div>
                   )}
                   {!puzzleCompleted && <div className="home-card-status-wrap mt-2">

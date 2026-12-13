@@ -62,18 +62,19 @@ describe('Home Daily Fritz card states', () => {
     const card = mount(src(done({ verificationStatus: 'verified', rank: 3 })));
     expect(card.getByText('Finished')).toBeTruthy();
     expect(card.getByText('Placement')).toBeTruthy();
-    expect(card.getByText('Streak')).toBeTruthy();
+    expect(card.getByText('Fritz streak')).toBeTruthy();
     expect(card.getByText('Win')).toBeTruthy();
     expect(card.getByRole('button', { name: /View Results/ })).toBeTruthy();
   });
 
-  it.each(['rejected', 'pending_verification', 'legacy_unverified', null])('completed but unranked (%s): says so, no Placement, no Streak, no outcome', (status) => {
+  it.each(['rejected', 'pending_verification', 'legacy_unverified', null])('completed but unranked (%s): says so, no Placement, no Fritz streak, outcome still shown', (status) => {
     const card = mount(src(done({ verificationStatus: status, rank: null })));
     expect(card.getByText('Finished')).toBeTruthy();
-    expect(card.getByText('Result saved locally — not ranked')).toBeTruthy();
+    expect(card.getByText('Saved locally — not ranked')).toBeTruthy();
     expect(card.queryByText('Placement')).toBeNull();
+    expect(card.queryByText('Fritz streak')).toBeNull();
     expect(card.queryByText('Streak')).toBeNull();
-    expect(card.queryByText('Win')).toBeNull();
+    expect(card.getByText('Win')).toBeTruthy();
     expect(card.getByRole('button', { name: /View Results/ })).toBeTruthy();
   });
 
