@@ -10,7 +10,7 @@ import { createRoot } from 'react-dom/client';
 import { OpponentDisconnectBanner } from '../../src/match/OpponentDisconnectBanner';
 
 const COPY: Record<string, string> = {
-  waiting: 'Opponent disconnected. Waiting up to 30s for them to return.',
+  waiting: 'Opponent disconnected. Waiting for them to return.',
   timeout: "Opponent didn't return in time. Their turn was played for them.",
   tournament: 'Opponent disconnected. The match continues on the turn clock.',
   stall: 'Connection to the server is unstable. Retrying…',

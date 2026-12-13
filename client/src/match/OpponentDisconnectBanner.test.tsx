@@ -7,9 +7,9 @@ afterEach(cleanup);
 
 describe('OpponentDisconnectBanner', () => {
   it('renders the message in a polite status region', () => {
-    render(<OpponentDisconnectBanner message="Opponent disconnected. Waiting up to 30s for them to return." />);
+    render(<OpponentDisconnectBanner message="Opponent disconnected. Waiting for them to return." />);
     const status = screen.getByRole('status');
-    expect(status.textContent).toContain('Waiting up to 30s');
+    expect(status.textContent).toContain('Waiting for them');
     expect(status.getAttribute('aria-live')).toBe('polite');
   });
 
