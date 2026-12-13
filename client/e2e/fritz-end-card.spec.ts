@@ -170,7 +170,7 @@ for (const viewport of VIEWPORTS) {
         await row.scrollIntoViewIfNeeded();
         await expect(row).toBeVisible();
         expect(await row.evaluate((el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1), 'row clips nothing under .rh-native').toBe(false);
-        // native-landscape.css fixes every card button at 40px there (existing rule, unrelated to this row), so check reach, not 44px.
+        // native-landscape.css sets .dfd__btn to 38px there (existing rule, unrelated to this row), so check reach, not 44px.
         for (const name of ['See it in the reviewer', 'Review game', 'Rematch', 'Change setup', 'Home']) {
           const button = card.getByRole('button', { name, exact: true });
           await button.scrollIntoViewIfNeeded();
