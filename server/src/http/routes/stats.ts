@@ -21,11 +21,18 @@ export type StatsRouteDeps = {
   createHomeDailyCompletionMap: (
     fritzDates: string[],
     puzzleDates: string[],
+    streakEligibleFritzDates?: string[],
   ) => HomeDailyCompletionMap;
-  listCompletedDailyFritzDatesForUser: (userId: string) => Promise<string[]>;
+  listDailyFritzHomeDatesForUser: (
+    userId: string,
+    today?: string,
+  ) => Promise<{ played: string[]; streakEligible: string[] }>;
   listCompletedDailyPuzzleLadderDatesForUser: (userId: string) => Promise<string[]>;
   listCompletedLegacyDailyPuzzleDatesForUser: (userId: string) => Promise<string[]>;
-  listCompletedPuzzleRushDatesForUser: (userId: string) => Promise<string[]>;
+  listCompletedPuzzleRushDatesForUser: (
+    userId: string,
+    opts?: { extraDays?: () => Promise<Iterable<string>>; today?: string },
+  ) => Promise<string[]>;
   recordUserMatch: typeof RecordUserMatchFn;
 };
 
@@ -38,7 +45,7 @@ export function registerStatsRoutes(app: Application, deps: StatsRouteDeps): voi
     getAuthenticatedUserId,
     buildHomeDailySummary,
     createHomeDailyCompletionMap,
-    listCompletedDailyFritzDatesForUser,
+    listDailyFritzHomeDatesForUser,
     listCompletedDailyPuzzleLadderDatesForUser,
     listCompletedLegacyDailyPuzzleDatesForUser,
     listCompletedPuzzleRushDatesForUser,
@@ -72,11 +79,24 @@ export function registerStatsRoutes(app: Application, deps: StatsRouteDeps): voi
         return;
       }
 
-      const [fritzDates, ladderPuzzleDates, legacyPuzzleDates, rushDates] = await Promise.all([
-        listCompletedDailyFritzDatesForUser(authenticatedUserId),
-        listCompletedDailyPuzzleLadderDatesForUser(authenticatedUserId),
-        listCompletedLegacyDailyPuzzleDatesForUser(authenticatedUserId),
-        listCompletedPuzzleRushDatesForUser(authenticatedUserId),
+      const fritzP = listDailyFritzHomeDatesForUser(authenticatedUserId, today);
+      const ladderP = listCompletedDailyPuzzleLadderDatesForUser(authenticatedUserId);
+      const legacyP = listCompletedLegacyDailyPuzzleDatesForUser(authenticatedUserId);
+      // Rush pages only as deep as the union of ALL streak sources needs, so a
+      // Fritz/ladder day bridging a Rush gap is never missed. The other sources
+      // load in parallel and are awaited only if Rush needs a second page.
+      const rushP = listCompletedPuzzleRushDatesForUser(authenticatedUserId, {
+        today,
+        extraDays: async () => {
+          const [f, l, g] = await Promise.all([fritzP, ladderP, legacyP]);
+          return [...f.streakEligible, ...l, ...g];
+        },
+      });
+      const [fritzHome, ladderPuzzleDates, legacyPuzzleDates, rushDates] = await Promise.all([
+        fritzP,
+        ladderP,
+        legacyP,
+        rushP,
       ]);
 
       // Three sources unioned: frozen ladder history, frozen pre-ladder
@@ -85,7 +105,11 @@ export function registerStatsRoutes(app: Application, deps: StatsRouteDeps): voi
       const puzzleDates = Array.from(
         new Set([...ladderPuzzleDates, ...legacyPuzzleDates, ...rushDates]),
       );
-      const completionMap = createHomeDailyCompletionMap(fritzDates, puzzleDates);
+      const completionMap = createHomeDailyCompletionMap(
+        fritzHome.played,
+        puzzleDates,
+        fritzHome.streakEligible,
+      );
 
       // Completion history changes at most once per finished run, so a repeat
       // home visit inside the window shouldn't re-run four Supabase reads.

@@ -14,6 +14,7 @@
  */
 
 import { shiftDateKey } from '../shared/pacificDate';
+import { computeStreak } from '../dailyStreak';
 
 export interface PuzzleDayResult {
   /** `YYYY-MM-DD` (Pacific calendar day). */
@@ -57,32 +58,8 @@ export function buildPuzzleStatsSummary(input: {
 
   const completions = completedDays.size;
 
-  // Streak: anchor on today if complete, else yesterday, then walk back.
-  let currentStreak = 0;
-  const yesterdayKey = shiftDateKey(todayDateKey, -1);
-  const anchor = completedDays.has(todayDateKey)
-    ? todayDateKey
-    : completedDays.has(yesterdayKey)
-      ? yesterdayKey
-      : null;
-  if (anchor) {
-    let cursor = anchor;
-    while (completedDays.has(cursor)) {
-      currentStreak += 1;
-      cursor = shiftDateKey(cursor, -1);
-    }
-  }
-
-  // Longest consecutive run across all completed days.
-  let bestStreak = 0;
-  const sortedDays = [...completedDays].sort();
-  let runLength = 0;
-  let prevDay: string | null = null;
-  for (const day of sortedDays) {
-    runLength = prevDay != null && shiftDateKey(prevDay, 1) === day ? runLength + 1 : 1;
-    if (runLength > bestStreak) bestStreak = runLength;
-    prevDay = day;
-  }
+  // Streak: shared rule (anchor on today if complete, else yesterday).
+  const { current: currentStreak, best: bestStreak } = computeStreak(completedDays, todayDateKey);
 
   const weekFloor = shiftDateKey(todayDateKey, -6);
   let completionsThisWeek = 0;

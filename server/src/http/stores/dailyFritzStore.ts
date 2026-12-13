@@ -21,7 +21,7 @@ import {
 } from '../../dailyFritzSkunk';
 import { supabaseFetch } from '../../supabaseUtils';
 import { getDailyFritzVerificationStatus } from '../routes/dailyFritzVerificationPolicy';
-import { getPacificDateKey } from '../../shared/pacificDate';
+import { computeStreak, streakWindowStartKey } from '../../dailyStreak';
 import { isDailyFritzTransactionalAuthorityEnabled } from '../../dailyFritzAuthorityFeature';
 import { DAILY_FRITZ_RECOVERY_RESULT_FIELDS, projectDailyFritzRecoveryResult, type DailyFritzRecoveryCandidate } from '../../dailyFritzRecoveryProjection';
 import {
@@ -874,11 +874,8 @@ export function isDailyFritzAttemptStreakEligible(
   return !Array.isArray(unverifiedHands) || unverifiedHands.length === 0;
 }
 
-/**
- * Upper bound on a reported streak. Long enough that no realistic player is
- * truncated, short enough that the query stays small.
- */
-const DAILY_FRITZ_STREAK_SCAN_LIMIT = 90;
+/** PostgREST `max-rows` guard for the streak date window (one row per day in practice). */
+const DAILY_FRITZ_STREAK_ROW_LIMIT = 1000;
 
 /**
  * E3: the streak needs two fields of `result` (see
@@ -901,38 +898,22 @@ export async function getDailyFritzStreak(userId: string, todayRunDate: string):
   // rows can ever contribute — the first gap terminates the count. 365 rows were
   // fetched per /today request to compute one integer.
   const rows = await supabaseFetch<DailyFritzStreakRow[]>(
-    `/rest/v1/daily_fritz_attempts?select=${DAILY_FRITZ_STREAK_SELECT}&user_id=eq.${encodeURIComponent(userId)}&status=eq.completed&order=run_date.desc&limit=${DAILY_FRITZ_STREAK_SCAN_LIMIT}`,
+    `/rest/v1/daily_fritz_attempts?select=${DAILY_FRITZ_STREAK_SELECT}&user_id=eq.${encodeURIComponent(userId)}&status=eq.completed&run_date=gte.${streakWindowStartKey(todayRunDate)}&order=run_date.desc&limit=${DAILY_FRITZ_STREAK_ROW_LIMIT}`,
     { method: 'GET' },
   );
-  const dates = Array.from(
-    new Set(
-      rows
-        .filter((row) =>
-          isDailyFritzAttemptStreakEligible({
-            status: row.status,
-            // A null `result` projects both fields to null, which the check
-            // treats exactly like a null `result` (legacy_unverified, no hands).
-            result: { verification_status: row.verification_status, unverified_hands: row.unverified_hands },
-          }),
-        )
-        .map((row) => row.run_date)
-        .filter((value): value is string => typeof value === 'string' && value.length > 0),
-    ),
-  ).sort((a, b) => b.localeCompare(a));
+  const dates = rows
+    .filter((row) =>
+      isDailyFritzAttemptStreakEligible({
+        status: row.status,
+        // A null `result` projects both fields to null, which the check
+        // treats exactly like a null `result` (legacy_unverified, no hands).
+        result: { verification_status: row.verification_status, unverified_hands: row.unverified_hands },
+      }),
+    )
+    .map((row) => row.run_date);
   // Today's set is still open until it is completed, so an unfinished today must
   // not zero a streak that is still alive: anchor on yesterday in that case (the
-  // same rule the Home streak strip uses). A missed yesterday still resets to 0.
-  let cursor = new Date(`${todayRunDate}T00:00:00-08:00`);
-  if (!dates.includes(todayRunDate)) {
-    cursor = new Date(cursor.getTime() - 86400000);
-    if (!dates.includes(getPacificDateKey(cursor))) return 0;
-  }
-  let streak = 0;
-  while (true) {
-    const key = getPacificDateKey(cursor);
-    if (!dates.includes(key)) break;
-    streak += 1;
-    cursor = new Date(cursor.getTime() - 86400000);
-  }
-  return streak;
+  // same rule Home and /stats use, via the shared computeStreak). A missed
+  // yesterday still resets to 0.
+  return computeStreak(dates, todayRunDate).current;
 }
