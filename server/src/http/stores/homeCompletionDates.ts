@@ -1,4 +1,7 @@
 import { supabaseFetch } from '../../supabaseUtils';
+import { streakWindowStartKey } from '../../dailyStreak';
+import { getPacificDateKey } from '../../shared/pacificDate';
+import { DAILY_FRITZ_STREAK_SELECT, isDailyFritzAttemptStreakEligible } from './dailyFritzStore';
 
 /**
  * The home summary renders a seven-day strip plus a streak, and a streak ends at
@@ -82,18 +85,51 @@ export function isMissingRelationError(error: unknown, relationName: string): bo
   return message.includes(relationName.toLowerCase()) && (message.includes('does not exist') || message.includes('could not find'));
 }
 
-export async function listCompletedDailyFritzDatesForUser(userId: string): Promise<string[]> {
-  const rows = await supabaseFetch<Array<{ run_date: string | null }>>(
-    `/rest/v1/daily_fritz_attempts?select=run_date&user_id=eq.${encodeURIComponent(userId)}&status=eq.completed&order=run_date.desc&limit=${COMPLETION_SCAN_LIMIT}`,
+/** PostgREST `max-rows` guard for the Fritz date window (one row per day in practice). */
+const FRITZ_WINDOW_ROW_LIMIT = 1000;
+
+type FritzHomeRow = {
+  run_date: string | null;
+  status: string;
+  verification_status?: unknown;
+  unverified_hands?: unknown;
+};
+
+/**
+ * Days with a completed Daily Fritz run over the shared streak lookback window
+ * (the same depth the puzzle side and the Fritz hub use), split into every day
+ * the player played (`played`, for the weekly strip) and the days whose run is
+ * streak-eligible (`streakEligible`, the Fritz hub's predicate). One query.
+ */
+export async function listDailyFritzHomeDatesForUser(
+  userId: string,
+  today: string = getPacificDateKey(),
+): Promise<{ played: string[]; streakEligible: string[] }> {
+  const rows = await supabaseFetch<FritzHomeRow[]>(
+    `/rest/v1/daily_fritz_attempts?select=${DAILY_FRITZ_STREAK_SELECT}&user_id=eq.${encodeURIComponent(userId)}` +
+      `&status=eq.completed&run_date=gte.${streakWindowStartKey(today)}&order=run_date.desc&limit=${FRITZ_WINDOW_ROW_LIMIT}`,
     { method: 'GET' },
   );
-  return Array.from(
-    new Set(
-      rows
-        .map((row) => row.run_date)
-        .filter((value): value is string => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)),
-    ),
-  );
+  const played = new Set<string>();
+  const streakEligible = new Set<string>();
+  for (const row of rows) {
+    const date = row.run_date;
+    if (typeof date !== 'string' || !DAY_KEY.test(date)) continue;
+    played.add(date);
+    if (
+      isDailyFritzAttemptStreakEligible({
+        status: row.status as Parameters<typeof isDailyFritzAttemptStreakEligible>[0]['status'],
+        result: { verification_status: row.verification_status, unverified_hands: row.unverified_hands },
+      })
+    ) {
+      streakEligible.add(date);
+    }
+  }
+  return { played: Array.from(played), streakEligible: Array.from(streakEligible) };
+}
+
+export async function listCompletedDailyFritzDatesForUser(userId: string): Promise<string[]> {
+  return (await listDailyFritzHomeDatesForUser(userId)).played;
 }
 
 export async function listCompletedDailyPuzzleLadderDatesForUser(userId: string): Promise<string[]> {

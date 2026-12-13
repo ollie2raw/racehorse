@@ -21,8 +21,12 @@ export type StatsRouteDeps = {
   createHomeDailyCompletionMap: (
     fritzDates: string[],
     puzzleDates: string[],
+    streakEligibleFritzDates?: string[],
   ) => HomeDailyCompletionMap;
-  listCompletedDailyFritzDatesForUser: (userId: string) => Promise<string[]>;
+  listDailyFritzHomeDatesForUser: (
+    userId: string,
+    today?: string,
+  ) => Promise<{ played: string[]; streakEligible: string[] }>;
   listCompletedDailyPuzzleLadderDatesForUser: (userId: string) => Promise<string[]>;
   listCompletedLegacyDailyPuzzleDatesForUser: (userId: string) => Promise<string[]>;
   listCompletedPuzzleRushDatesForUser: (userId: string) => Promise<string[]>;
@@ -38,7 +42,7 @@ export function registerStatsRoutes(app: Application, deps: StatsRouteDeps): voi
     getAuthenticatedUserId,
     buildHomeDailySummary,
     createHomeDailyCompletionMap,
-    listCompletedDailyFritzDatesForUser,
+    listDailyFritzHomeDatesForUser,
     listCompletedDailyPuzzleLadderDatesForUser,
     listCompletedLegacyDailyPuzzleDatesForUser,
     listCompletedPuzzleRushDatesForUser,
@@ -72,8 +76,8 @@ export function registerStatsRoutes(app: Application, deps: StatsRouteDeps): voi
         return;
       }
 
-      const [fritzDates, ladderPuzzleDates, legacyPuzzleDates, rushDates] = await Promise.all([
-        listCompletedDailyFritzDatesForUser(authenticatedUserId),
+      const [fritzHome, ladderPuzzleDates, legacyPuzzleDates, rushDates] = await Promise.all([
+        listDailyFritzHomeDatesForUser(authenticatedUserId, today),
         listCompletedDailyPuzzleLadderDatesForUser(authenticatedUserId),
         listCompletedLegacyDailyPuzzleDatesForUser(authenticatedUserId),
         listCompletedPuzzleRushDatesForUser(authenticatedUserId),
@@ -85,7 +89,11 @@ export function registerStatsRoutes(app: Application, deps: StatsRouteDeps): voi
       const puzzleDates = Array.from(
         new Set([...ladderPuzzleDates, ...legacyPuzzleDates, ...rushDates]),
       );
-      const completionMap = createHomeDailyCompletionMap(fritzDates, puzzleDates);
+      const completionMap = createHomeDailyCompletionMap(
+        fritzHome.played,
+        puzzleDates,
+        fritzHome.streakEligible,
+      );
 
       // Completion history changes at most once per finished run, so a repeat
       // home visit inside the window shouldn't re-run four Supabase reads.

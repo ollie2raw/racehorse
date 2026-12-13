@@ -1,4 +1,5 @@
 import { shiftDateKey } from './shared/pacificDate';
+import { computeStreak } from './dailyStreak';
 
 export const HOME_WEEK_LABELS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] as const;
 
@@ -6,6 +7,12 @@ export interface HomeDailyCompletionEntry {
   fritz: boolean;
   puzzle: boolean;
   complete: boolean;
+  /**
+   * Whether the Fritz run that day counts toward the streak (a rejected or
+   * unverified run is "played" for the strip but does not extend a streak, the
+   * same rule the Daily Fritz hub applies). Absent means "same as `fritz`".
+   */
+  fritzStreak?: boolean;
 }
 
 export type HomeDailyCompletionMap = Record<string, HomeDailyCompletionEntry>;
@@ -31,12 +38,16 @@ export interface HomeDailySummaryPayload {
 export function createHomeDailyCompletionMap(
   fritzDates: string[],
   puzzleDates: string[],
+  /** Subset of `fritzDates` that is streak-eligible; defaults to all of them. */
+  streakEligibleFritzDates: string[] = fritzDates,
 ): HomeDailyCompletionMap {
   const map: HomeDailyCompletionMap = {};
+  const eligible = new Set(streakEligibleFritzDates);
 
   for (const dateKey of fritzDates) {
     if (!map[dateKey]) map[dateKey] = { fritz: false, puzzle: false, complete: false };
     map[dateKey].fritz = true;
+    map[dateKey].fritzStreak = eligible.has(dateKey);
     map[dateKey].complete = map[dateKey].fritz || map[dateKey].puzzle;
   }
 
@@ -84,18 +95,15 @@ export function buildHomeDailySummary(
 
   const weeklyCompletedCount = week.filter((day) => day.complete).length;
   const todayComplete = Boolean(completionMap[todayDateKey]?.complete);
-  const yesterdayKey = shiftDateKey(todayDateKey, -1);
-  const yesterdayComplete = Boolean(completionMap[yesterdayKey]?.complete);
-
-  let currentStreakCount = 0;
-  const anchorDateKey = todayComplete ? todayDateKey : yesterdayComplete ? yesterdayKey : null;
-  if (anchorDateKey) {
-    let cursor = anchorDateKey;
-    while (completionMap[cursor]?.complete) {
-      currentStreakCount += 1;
-      cursor = shiftDateKey(cursor, -1);
-    }
-  }
+  // Streak: either mode counts, but a Fritz run only counts when it is
+  // streak-eligible (see isDailyFritzAttemptStreakEligible). The strip above
+  // keeps showing every day the player played. A rejected run today simply
+  // leaves today "open", so the streak anchors on yesterday.
+  const streakDays = Object.keys(completionMap).filter((dateKey) => {
+    const entry = completionMap[dateKey];
+    return entry.puzzle || (entry.fritzStreak ?? entry.fritz);
+  });
+  const currentStreakCount = computeStreak(streakDays, todayDateKey).current;
 
   return {
     today: todayDateKey,
