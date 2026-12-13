@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Socket } from 'socket.io-client';
+import { describeJoinError } from '../multiplayer/joinErrorCopy';
 import { matchmakingSocketScopeRef } from './matchmakingSocketScope';
 import type { MatchFoundPayload, OnlineCountEvent, QueueUiState } from './types';
 
@@ -220,11 +221,9 @@ export function useMatchmaking({ socket, identity, onMatchReady }: UseMatchmakin
 }
 
 /**
- * `queue_unavailable` is the fail-closed answer when the server can't confirm
- * who a player has blocked; it is shown as a plain try-again, never as a
- * moderation detail. Other codes are shown as before.
+ * Maps a queue:join ack code to player copy (joinErrorCopy, source 'queue'); raw codes are never
+ * shown. `queue_unavailable` stays a plain try-again, never a moderation detail.
  */
 export function queueJoinErrorMessage(code: string | undefined): string {
-  if (code === 'queue_unavailable') return 'Quick Match is unavailable right now. Try again in a moment.';
-  return code ?? 'Failed to join queue.';
+  return describeJoinError(code, { source: 'queue' });
 }

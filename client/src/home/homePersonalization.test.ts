@@ -22,7 +22,7 @@ function model(overrides: Partial<HomeCommandCenterModel> = {}): HomeCommandCent
     journey: source({ activeChapterId: 'chapter-1', activeChapterTitle: 'Opening Table', completedNodes: 0, totalNodes: 8, totalCompleted: 0, hasAnyProgress: false, lastVisitedNodeId: null, updatedAt: null }),
     stats: source({ rating: 800, peakRating: 800, globalRank: null, rankedGamesPlayed: 0, currentWinStreak: 0, provisional: true }),
     runtime: source({ activeMatch: null, source: 'app-runtime-not-exposed' }, 'unavailable'),
-    continueItems: [], primaryAction: null, momentum: null, welcomeBack: null, activityTimeline: null, personalization: null,
+    continueItems: [], momentum: null, welcomeBack: null, activityTimeline: null, personalization: null,
     freshness: { generatedAt: NOW, stale: false },
     sourceStatus: { dailySummary: 'ready', dailyFritz: 'ready', dailyPuzzle: 'ready', socialPresence: 'ready', socialActivity: 'ready', socialRivals: 'ready', tournament: 'ready', journey: 'ready', ranking: 'ready', runtime: 'unavailable' },
   };

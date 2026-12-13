@@ -210,7 +210,7 @@ function serverUrl(): string {
 
 export async function apiGet<T>(
   path: string,
-  options?: { auth?: boolean; signal?: AbortSignal; headers?: Record<string, string> },
+  options?: { auth?: boolean; signal?: AbortSignal; headers?: Record<string, string>; cache?: RequestCache },
 ): Promise<ApiResult<T>> {
   const { headers } =
     options?.auth !== false
@@ -220,6 +220,8 @@ export async function apiGet<T>(
     method: 'GET',
     headers: { ...headers, ...(options?.headers ?? {}) },
     signal: options?.signal,
+    // Opt-in only (e.g. 'no-store' to bypass the browser HTTP cache); omitted otherwise so other callers are unchanged.
+    ...(options?.cache ? { cache: options.cache } : {}),
   });
 }
 
@@ -283,7 +285,7 @@ function throwApiError(
 
 export async function apiGetOrThrow<T>(
   path: string,
-  options?: { auth?: boolean; signal?: AbortSignal; headers?: Record<string, string> } & ApiThrowExtras,
+  options?: { auth?: boolean; signal?: AbortSignal; headers?: Record<string, string>; cache?: RequestCache } & ApiThrowExtras,
 ): Promise<T> {
   const { onError, ...rest } = options ?? {};
   const result = await apiGet<T>(path, rest);

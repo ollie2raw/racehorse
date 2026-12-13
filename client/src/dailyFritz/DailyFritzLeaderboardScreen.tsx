@@ -23,17 +23,33 @@ import { DailyFritzFinalResultOverlay } from './DailyFritzFinalResultOverlay';
 import { buildShareText } from './shareCard';
 import { describeSetStory } from './setStory';
 import { formatCountdownHms, secondsUntilNextPacificMidnight } from './format';
+import { useShareFeedback } from '../lib/shareOrCopy';
 import '../components/hub/hubDesignTokens.css';
 import '../social/hub/hubShared.css';
 import './dailyFritzLeaderboardBoard.css';
 
 type LeaderboardFilter = 'global' | 'friends' | 'topRated';
 
+/**
+ * What each filter really does, all over the one board fetched for today:
+ * - global: every ranked run today.
+ * - friends: today's runs by players on your friends list (you are not on it,
+ *   so your own row is hidden here).
+ * - topRated: the ten best-ranked runs today. Rank is the server's ordering of
+ *   today's set results — it is not a Glicko rating, so the label says Top 10.
+ * The id `topRated` is kept for stability; only the copy changed.
+ */
 const FILTER_OPTIONS = [
   { id: 'global' as const, label: 'Global' },
-  { id: 'friends' as const, label: 'Friends' },
-  { id: 'topRated' as const, label: 'Top Rated' },
+  { id: 'friends' as const, label: 'Friends today' },
+  { id: 'topRated' as const, label: 'Top 10 today' },
 ];
+
+const FILTER_EMPTY_COPY: Record<LeaderboardFilter, string> = {
+  global: 'No runs on the board yet.',
+  friends: 'None of your friends have finished today’s set yet.',
+  topRated: 'No runs in today’s top 10 yet.',
+};
 
 const GAME_NUMBERS: DailyFritzSetGameNumber[] = [1, 2, 3];
 /** Racers named outright in the skunk record before it collapses to a count. */
@@ -253,6 +269,10 @@ export default function DailyFritzLeaderboardScreen({
   const rows = useMemo(() => rowsData ?? [], [rowsData]);
   const [filter, setFilter] = useState<LeaderboardFilter>('global');
   const [friendUsernames, setFriendUsernames] = useState<Set<string>>(new Set());
+  // Friends arrive on their own request; until then an empty Friends tab would lie ("none of your friends").
+  const [friendsLoaded, setFriendsLoaded] = useState(false);
+  // fetchFriends reports failure as `{ error }` (it does not throw); never read that as "no friends".
+  const [friendsFailed, setFriendsFailed] = useState(false);
   const [countdownTick, setCountdownTick] = useState(0);
   const [today, setToday] = useState<DailyFritzTodayResponse | null>(initialToday ?? null);
   // Identity the seeded response is valid for; consumed once, then refetches resume.
@@ -260,7 +280,7 @@ export default function DailyFritzLeaderboardScreen({
     initialToday && user?.id ? `${user.id}:${runDate}` : null,
   );
   const [resultOverlayOpen, setResultOverlayOpen] = useState(false);
-  const [shareDone, setShareDone] = useState(false);
+  const { status: shareStatus, share: shareResult, reset: resetShare } = useShareFeedback();
 
   useEffect(() => {
     const id = window.setInterval(() => setCountdownTick((t) => t + 1), 1000);
@@ -279,22 +299,44 @@ export default function DailyFritzLeaderboardScreen({
     if (!user?.id) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- resets friend usernames on sign-out; the effect runs the async friends fetch
       setFriendUsernames(new Set());
+      setFriendsLoaded(false);
+      setFriendsFailed(false);
       return;
     }
-    void fetchFriends(user.id).then(({ friends }) => {
-      setFriendUsernames(new Set(friends.map((f) => f.username.toLowerCase())));
-    });
+    let cancelled = false;
+    setFriendsLoaded(false);
+    setFriendsFailed(false);
+    void fetchFriends(user.id)
+      .then(({ friends, error: friendsError }) => {
+        if (cancelled) return;
+        if (friendsError) {
+          setFriendsFailed(true);
+          return;
+        }
+        setFriendUsernames(new Set(friends.map((f) => f.username.toLowerCase())));
+      })
+      .catch(() => {
+        if (!cancelled) setFriendsFailed(true);
+      })
+      .finally(() => {
+        if (!cancelled) setFriendsLoaded(true);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [user?.id]);
 
   const filteredRows = useMemo(() => {
     if (filter === 'friends') {
+      if (!friendsLoaded) return [];
       return rows.filter((row) => friendUsernames.has(row.username.toLowerCase()));
     }
     if (filter === 'topRated') {
       return rows.filter((row) => row.rank <= 10);
     }
     return rows;
-  }, [rows, filter, friendUsernames]);
+  }, [rows, filter, friendUsernames, friendsLoaded]);
+  const friendsPending = filter === 'friends' && Boolean(user?.id) && !friendsLoaded;
 
   const selfRow = useMemo(
     () => rows.find((row) => isCurrentUserRow(row, currentUsername)) ?? null,
@@ -367,30 +409,13 @@ export default function DailyFritzLeaderboardScreen({
   const handleShareResult = useCallback(() => {
     if (!resultShareText) return;
     track('share_initiated', { mode: 'daily_fritz', run_date: runDate });
-    const markShared = (): void => {
-      setShareDone(true);
-      window.setTimeout(() => setShareDone(false), 2000);
-    };
-    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-      void navigator
-        .share({ text: resultShareText })
-        .then(() => {
-          markShared();
-        })
-        .catch(() => {
-          /* user dismissed native share */
-        });
-      return;
-    }
-    void navigator.clipboard.writeText(resultShareText).then(() => {
-      markShared();
-    });
-  }, [resultShareText, runDate]);
+    void shareResult({ text: resultShareText });
+  }, [resultShareText, runDate, shareResult]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- clears the share-done flag when the share text or overlay state changes
-    setShareDone(false);
-  }, [resultShareText, resultOverlayOpen]);
+    resetShare();
+  }, [resultShareText, resultOverlayOpen, resetShare]);
 
   const bestMargin = useMemo(() => {
     const winners = rows.filter((r) => r.won);
@@ -498,6 +523,7 @@ export default function DailyFritzLeaderboardScreen({
 
                   <div className="dfl-tbody">
                     {loading ? <p className="dfl-state">Loading leaderboard…</p> : null}
+                    {friendsPending ? <p className="dfl-state">Loading friends…</p> : null}
                     {signInRequired ? (
                       <div className="dfl-state">
                         <p style={{ margin: 0 }}>Sign in to view the Daily Fritz leaderboard.</p>
@@ -513,9 +539,14 @@ export default function DailyFritzLeaderboardScreen({
                         Couldn&apos;t load the leaderboard. Please try again.
                       </p>
                     ) : null}
-                    {!loading && !signInRequired && !error && filteredRows.length === 0 ? (
+                    {!loading && !signInRequired && !error && filter === 'friends' && friendsFailed ? (
+                      <p className="dfl-state" data-ui="dfl-friends-error">
+                        Couldn&apos;t load your friends list. Please try again later.
+                      </p>
+                    ) : null}
+                    {!loading && !signInRequired && !error && !friendsPending && !(filter === 'friends' && friendsFailed) && filteredRows.length === 0 ? (
                       <div className="dfl-state">
-                        <p style={{ margin: 0 }}>No runs match this filter yet.</p>
+                        <p style={{ margin: 0 }}>{FILTER_EMPTY_COPY[filter]}</p>
                         <p className="dfl-state__hint">
                           Complete today&apos;s Daily Fritz set to claim the first spot.
                         </p>
@@ -603,7 +634,9 @@ export default function DailyFritzLeaderboardScreen({
         <GameOverlayPortal>
           <DailyFritzFinalResultOverlay
             overlay={resultOverlayConfig}
-            shareDone={shareDone}
+            shareDone={shareStatus === 'copied'}
+            shareShared={shareStatus === 'shared'}
+            shareFailed={shareStatus === 'failed'}
             onShare={handleShareResult}
           />
         </GameOverlayPortal>

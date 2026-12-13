@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, act } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MatchFoundOverlay } from './MatchFoundOverlay';
 import type { MatchFoundPayload } from './types';
@@ -81,5 +81,39 @@ describe('MatchFoundOverlay — head-to-head placeholder (nativeAppSurface)', ()
     expect(screen.queryByText(/coming soon/i)).toBeNull();
     // The real per-seat records still render.
     expect(await screen.findAllByLabelText('Win–loss–draw record: not available')).toHaveLength(2);
+  });
+});
+
+
+describe('MatchFoundOverlay — join failure state', () => {
+  it('offers Try again / Back to queue and does not auto-dismiss', () => {
+    vi.useFakeTimers();
+    fetchRankingProfile.mockResolvedValue({ data: null });
+    fetchUserStatsByUserId.mockResolvedValue({ data: null });
+    const onComplete = vi.fn();
+    const onRetryJoin = vi.fn();
+    const onBackToQueue = vi.fn();
+    render(
+      <MatchFoundOverlay {...props} payload={{ ...payload, joinFailed: true }} onComplete={onComplete} onRetryJoin={onRetryJoin} onBackToQueue={onBackToQueue} />,
+    );
+    act(() => { vi.advanceTimersByTime(20_000); });
+    expect(onComplete).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back to queue' }));
+    expect(onRetryJoin).toHaveBeenCalledTimes(1);
+    expect(onBackToQueue).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+
+  it('shows the offline note and keeps Back to queue working with no socket', () => {
+    fetchRankingProfile.mockResolvedValue({ data: null });
+    fetchUserStatsByUserId.mockResolvedValue({ data: null });
+    const onBackToQueue = vi.fn();
+    render(
+      <MatchFoundOverlay {...props} payload={{ ...payload, joinFailed: true, joinNote: "You're offline." }} onComplete={vi.fn()} onBackToQueue={onBackToQueue} />,
+    );
+    expect(screen.getByText("You're offline.")).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to queue' }));
+    expect(onBackToQueue).toHaveBeenCalledTimes(1);
   });
 });

@@ -35,7 +35,7 @@ import { consumeSupabaseRecoveryHash } from './auth/recoveryHash';
 import { AuthProvider } from './auth/useAuth';
 import { installGlobalErrorHandlers } from "./debug/globalErrors";
 import { installWebPhoneClass } from './utils/webPhoneClass';
-import { markAppLoadSuccessful } from './debug/moduleImportRecovery';
+import { stripCacheBustParam } from './debug/moduleImportRecovery';
 import { reportWebVitals } from './debug/reportWebVitals';
 import { startRumAfterFirstPaint } from './rum/startRum';
 import { migrateLegacyHashRoute } from './routing/legacyHashRoute';
@@ -103,10 +103,10 @@ async function bootstrap() {
   // would fire twice under StrictMode in development.
   track('session_start');
 
-  // The app is up: release the one-reload-per-tab guard so a stale deploy
-  // weeks from now can still be recovered from. Deferred past render so a
-  // subtree that fails to mount does not count as a successful load.
-  window.setTimeout(markAppLoadSuccessful, 0);
+  // Tidy the cosmetic rh_reload param (left by a stale-chunk recovery reload)
+  // before the router reads the URL. The loop guard is the sessionStorage stamp,
+  // not this param, so stripping it cannot re-arm a reload.
+  stripCacheBustParam();
 
   createRoot(document.getElementById('root')!).render(
     <StrictMode>

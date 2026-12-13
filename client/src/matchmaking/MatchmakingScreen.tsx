@@ -547,8 +547,8 @@ export default function MatchmakingScreen(props: MatchmakingScreenProps) {
                   </div>
                   <h2 className="mm-timeout__title">No opponent found</h2>
                   <p className="mm-timeout__sub">
-                    The queue is quiet right now. You can keep waiting or play a ranked match against Fritz
-                    instead.
+                    No opponent joined within the wait window. Search again, or play a practice game against
+                    Fritz now.
                   </p>
                 </div>
               </div>
@@ -614,7 +614,16 @@ export default function MatchmakingScreen(props: MatchmakingScreenProps) {
                     ›
                   </span>
                 </button>
-                <p className="mm-help-text">No opponent joined within the wait window. You can keep searching.</p>
+                {props.onNavigate ? (
+                  <button
+                    type="button"
+                    className="mm-cta-secondary mm-timeout-fritz"
+                    onClick={() => props.onNavigate?.('botSetup')}
+                  >
+                    Play Fritz instead
+                  </button>
+                ) : null}
+                <p className="mm-help-text">Searching again rejoins the rated queue.</p>
               </>
             ) : null}
               </div>

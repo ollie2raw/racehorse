@@ -1082,6 +1082,7 @@ export default function App() {
         currentTournamentMatch={tournamentMatch}
         liveGameOver={Boolean(liveGameOver)}
         joining={tournamentAttachPhase === 'pending'}
+        joinFailedMessage={tournamentAttachPhase === 'failed' ? tournamentAttachError : null}
         onJoin={attachAssignedTournamentMatch}
       />
       {joinedRoom ? (

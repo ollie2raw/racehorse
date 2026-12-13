@@ -4,6 +4,7 @@ import { registerRawSocketEventHandler, type RawSocketHandler } from './socketEv
 import { SOCKET_EVENTS } from './socketEventRegistry';
 import {
   challengeButtonLabel,
+  friendChallengeErrorMessage,
   isChallengeButtonDisabled,
   type FriendChallengeState,
   type FriendChallengeTarget,
@@ -113,15 +114,15 @@ export function useFriendChallenge({
         return;
       }
       if (target.presenceStatus === 'offline') {
-        showToast(`${target.username} is offline.`, 2000);
+        showToast(friendChallengeErrorMessage('offline', target.username), 2400);
         return;
       }
       if (target.presenceStatus === 'in_game') {
-        showToast(`${target.username} is in a match.`, 2000);
+        showToast(friendChallengeErrorMessage('in_game', target.username), 2400);
         return;
       }
       if (isUnreachable(target.userId, target.presenceStatus)) {
-        showToast('Couldn’t send challenge — friend is not reachable right now.', 2600);
+        showToast(friendChallengeErrorMessage('unreachable', target.username), 2800);
         return;
       }
       if (outboundChallenge) {
@@ -139,17 +140,7 @@ export function useFriendChallenge({
       const result = await sendFriendChallenge(target);
       if (!result.ok) {
         resetEntry(target.userId, 'idle');
-        if (result.error === 'unreachable') {
-          showToast('Couldn’t send challenge — friend is not reachable right now.', 2600);
-        } else if (result.error === 'not_connected') {
-          showToast('Connecting to server…', 2000);
-        } else if (result.error === 'room_failed') {
-          showToast('Could not create a private lobby.', 2200);
-        } else if (result.error === 'already_pending') {
-          showToast('Finish your current challenge first.', 2000);
-        } else if (result.error === 'self' || result.error === 'invalid_target') {
-          showToast('Unable to challenge this player.', 2000);
-        }
+        showToast(friendChallengeErrorMessage(result.error, target.username), 2800);
         return;
       }
 

@@ -1,9 +1,25 @@
 import { monotonicNow } from '../../../tournament/tournamentClock';
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { recordTournamentClock } from '../../../tournament/tournamentMatchClock';
 
 /** How long a tapped Join waits for a connection before saying it failed. */
 export const MANUAL_ATTACH_CONNECT_WAIT_MS = 8_000;
+/** Plain-language copy for a failed tournament Join (never a raw error code). */
+export const TOURNAMENT_JOIN_TRY_AGAIN_MESSAGE = "Couldn't join your match. Try again.";
+export function tournamentAttachErrorCopy(code: string | null | undefined): string {
+  switch (code) {
+    case 'match_not_ready':
+      return 'Your match is not ready yet. Try again in a moment.';
+    case 'tournament_not_assigned':
+    case 'room_unavailable':
+    case 'invalid_room':
+      return 'That match is no longer available.';
+    case 'match_completed':
+      return 'That match has already finished.';
+    default:
+      return TOURNAMENT_JOIN_TRY_AGAIN_MESSAGE;
+  }
+}
 import { setTournamentGameContext, tournamentKindOf, trackTournamentMatchJoined } from '../../../tournament/tournamentAnalytics';
 import type { GameState } from '../../../types';
 import {
@@ -182,8 +198,15 @@ export function useTournamentAttachFlow({
           manual: opts?.manual,
         });
 
+        // A tapped Join shows "Joining…" before it gets here; a skip must never leave that pending.
+        const settleManualSkip = (phase: 'idle' | 'failed') => {
+          if (!opts?.manual) return;
+          setTournamentAttachPhase(phase);
+          setTournamentAttachError(phase === 'failed' ? TOURNAMENT_JOIN_TRY_AGAIN_MESSAGE : null);
+        };
         if (guard.reason === 'no-match') {
           logger.operational('tournament:attach-client', 'skip/no-match');
+          settleManualSkip('failed');
           return false;
         }
         if (guard.reason === 'socket-disconnected') {
@@ -191,6 +214,7 @@ export function useTournamentAttachFlow({
           if (!opts?.manual) {
             connectRef.current();
           }
+          settleManualSkip('failed');
           return false;
         }
         if (guard.reason === 'already-pending') {
@@ -202,6 +226,7 @@ export function useTournamentAttachFlow({
             matchId,
             appMode: appModeRef.current,
           });
+          settleManualSkip('idle');
           return false;
         }
         if (guard.reason === 'backoff') {
@@ -211,6 +236,7 @@ export function useTournamentAttachFlow({
         if (guard.reason === 'match-completed') {
           logger.operational('tournament:recovery', 'ignored completed match', { matchId });
           tournament.clearRecoveryMatch();
+          settleManualSkip('idle');
           return false;
         }
 
@@ -344,7 +370,7 @@ export function useTournamentAttachFlow({
             [matchId]: monotonicNow(),
           };
           setTournamentAttachPhase('failed');
-          setTournamentAttachError(errorMessage);
+          setTournamentAttachError(tournamentAttachErrorCopy(errorMessage));
           logger.operational('tournament:attach-client', 'ack/error', { matchId, error: errorMessage });
           if (errorMessage === 'match_completed') {
             const tournamentId = opts?.tournamentId ?? activeTournamentId ?? null;
@@ -374,7 +400,7 @@ export function useTournamentAttachFlow({
             tournament.clearRecoveryMatch();
             void tournament.recover();
           }
-          showToast(errorMessage, 2500);
+          showToast(tournamentAttachErrorCopy(errorMessage), 2500);
           return false;
         } catch (err) {
           pendingTournamentAttachMatchIdRef.current = null;
@@ -385,13 +411,13 @@ export function useTournamentAttachFlow({
             [matchId]: monotonicNow(),
           };
           setTournamentAttachPhase('failed');
-          setTournamentAttachError(isTimeout ? 'Join timed out. Try again.' : message);
+          setTournamentAttachError(isTimeout ? 'Join timed out. Try again.' : tournamentAttachErrorCopy(message));
           if (isTimeout) {
             logger.operational('tournament:attach-client', 'ack/timeout', { matchId });
           } else {
             logger.operational('tournament:attach-client', 'ack/error', { matchId, error: message });
           }
-          showToast(isTimeout ? 'Join timed out. Try again.' : message, 2500);
+          showToast(isTimeout ? 'Join timed out. Try again.' : tournamentAttachErrorCopy(message), 2500);
           return false;
         }
       } finally {
@@ -424,13 +450,34 @@ export function useTournamentAttachFlow({
     ],
   );
 
+  const manualAttachPollRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const disposedRef = useRef(false);
+  useEffect(() => {
+    disposedRef.current = false;
+    return () => {
+      disposedRef.current = true;
+      if (manualAttachPollRef.current !== null) clearTimeout(manualAttachPollRef.current);
+      manualAttachPollRef.current = null;
+    };
+  }, []);
+
   const attachAssignedTournamentMatch = useCallback(
     (matchId: string) => {
       // A tapped Join also ends a Fritz Cup launch: later rounds never join on their own.
       const run = () => {
-        void attemptTournamentAttach(matchId, { manual: true }).then((started) => {
-          if (started) tournament.endFritzLaunch();
-        });
+        attemptTournamentAttach(matchId, { manual: true })
+          .then((started) => {
+            if (started) tournament.endFritzLaunch();
+          })
+          .catch((err: unknown) => {
+            logger.operational('tournament:attach-client', 'manual/unexpected-error', {
+              matchId,
+              error: err instanceof Error ? err.message : String(err),
+            });
+            if (disposedRef.current) return;
+            setTournamentAttachPhase('failed');
+            setTournamentAttachError(TOURNAMENT_JOIN_TRY_AGAIN_MESSAGE);
+          });
       };
       if (socketRef.current?.connected) {
         run();
@@ -444,7 +491,10 @@ export function useTournamentAttachFlow({
       setTournamentAttachError(null);
       connectRef.current();
       const startedAt = monotonicNow();
+      if (manualAttachPollRef.current !== null) clearTimeout(manualAttachPollRef.current);
       const poll = () => {
+        manualAttachPollRef.current = null;
+        if (disposedRef.current) return;
         if (socketRef.current?.connected) {
           run();
           return;
@@ -455,9 +505,9 @@ export function useTournamentAttachFlow({
           setTournamentAttachError("Couldn't reach the game server. Try again.");
           return;
         }
-        setTimeout(poll, 100);
+        manualAttachPollRef.current = setTimeout(poll, 100);
       };
-      setTimeout(poll, 100);
+      manualAttachPollRef.current = setTimeout(poll, 100);
     },
     [attemptTournamentAttach, connectRef, setTournamentAttachError, setTournamentAttachPhase, socketRef, tournament],
   );

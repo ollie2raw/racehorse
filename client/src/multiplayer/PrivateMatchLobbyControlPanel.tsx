@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Socket } from 'socket.io-client';
 import { Button } from '../components/primitives';
 import { ClaudePrimaryAction, ClaudeSectionLabel } from '../ui/claudeMode';
@@ -8,6 +9,8 @@ import type { PrivateRoomCreateSettings } from './roomTransport';
 import type { RoomPlayer, RoomRecoveryState } from './protocol';
 import {
   challengeButtonLabel,
+  friendChallengeErrorMessage,
+  FRIEND_CHALLENGE_GENERIC_FAILURE,
   isChallengeButtonDisabled,
   type FriendChallengeTarget,
   type SendFriendChallengeResult,
@@ -109,6 +112,7 @@ export function PrivateMatchLobbyControlPanel({
     setCreatingUserId,
     handleCopyInviteLink,
   } = usePrivateMatchLobbyUiState();
+  const [challengeError, setChallengeError] = useState('');
 
   const { friends, friendsLoading, friendsError } = usePrivateMatchLobbyFriends({
     showFriendPicker,
@@ -118,6 +122,7 @@ export function PrivateMatchLobbyControlPanel({
 
   const handleSendChallenge = async (friend: FriendWithPresence) => {
     if (!sendFriendChallenge) return;
+    setChallengeError('');
     setCreatingUserId(friend.userId);
     try {
       const res = await sendFriendChallenge({
@@ -126,11 +131,10 @@ export function PrivateMatchLobbyControlPanel({
         presenceStatus: friend.presence_status,
       });
       if (!res.ok) {
-        const errMsg = res.error === 'unreachable' ? 'Friend is unreachable.' : 'Failed to send challenge.';
-        alert(errMsg);
+        setChallengeError(friendChallengeErrorMessage(res.error, friend.username));
       }
     } catch {
-      alert('An error occurred while sending the challenge.');
+      setChallengeError(FRIEND_CHALLENGE_GENERIC_FAILURE);
     } finally {
       setCreatingUserId(null);
     }
@@ -248,7 +252,10 @@ export function PrivateMatchLobbyControlPanel({
                     variant="outline"
                     type="button"
                     className="pml-invite-action"
-                    onClick={() => setShowFriendPicker((prev) => !prev)}
+                    onClick={() => {
+                      setChallengeError('');
+                      setShowFriendPicker((prev) => !prev);
+                    }}
                   >
                     {showFriendPicker ? 'Close friend list' : 'Invite a friend'}
                   </Button>
@@ -265,6 +272,14 @@ export function PrivateMatchLobbyControlPanel({
                   {friendsError && (
                     <div style={{ fontSize: '12px', color: 'var(--accent-red)', padding: '6px' }}>
                       {friendsError}
+                    </div>
+                  )}
+                  {challengeError && (
+                    <div
+                      role="alert"
+                      style={{ fontSize: '12px', color: 'var(--accent-red)', padding: '6px' }}
+                    >
+                      {challengeError}
                     </div>
                   )}
                   {!friendsLoading && !friendsError && friends.length === 0 && (

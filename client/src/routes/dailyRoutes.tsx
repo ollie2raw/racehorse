@@ -1,4 +1,4 @@
-import React, { Suspense } from 'react';
+import { Suspense } from 'react';
 import { DailyFritzScreen } from './screenPrefetch';
 import { ScreenLoader } from '../ui/ScreenLoader';
 import { ErrorBoundary } from '../components/ErrorBoundary';
@@ -9,8 +9,9 @@ import type {
   AppRoutesGhostProps,
   AppRoutesSocialProps,
 } from '../appRouteTypes';
+import { retryableLazy } from './retryableLazy';
 
-const DailyFritzLeaderboardRouteScreen = React.lazy(
+const DailyFritzLeaderboardRouteScreen = retryableLazy(
   () => import('../dailyFritz/DailyFritzLeaderboardRoute'),
 );
 

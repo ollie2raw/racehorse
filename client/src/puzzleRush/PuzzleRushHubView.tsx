@@ -14,6 +14,7 @@ import {
   LadderIconSameBoard,
 } from '../dailyPuzzle/dailyPuzzleLadderIcons';
 import type { PuzzleRushStage } from './types';
+import type { PendingSaveState } from './usePendingRushCompletion';
 import '../dailyFritz/dailyFritz.css';
 import './puzzleRush.css';
 
@@ -43,6 +44,12 @@ export type PuzzleRushHubViewModel = {
   baseSeconds: number;
   startPending: boolean;
   error: string | null;
+  /** A run left open earlier came back from /start and is too old to be scored. */
+  staleRunNotice?: boolean;
+  /** A finished run being recovered after an unmount or reload. */
+  pendingSave?: PendingSaveState | null;
+  /** No signed-in session: the primary CTA becomes "Sign in to play" and opens the auth modal. */
+  signedOut?: boolean;
   showNav?: boolean;
 };
 
@@ -54,6 +61,8 @@ export type PuzzleRushHubActions = {
   onSignOut?: () => void;
   /** Omitted entirely when no leaderboard screen exists to link to. */
   onOpenLeaderboard?: () => void;
+  onRetryPendingSave?: () => void;
+  onDismissPendingSave?: () => void;
 };
 
 function formatDateLabel(dateKey: string): string {
@@ -89,9 +98,14 @@ export function PuzzleRushHubView({
     baseSeconds,
     startPending,
     error,
+    staleRunNotice = false,
+    pendingSave = null,
+    signedOut = false,
     showNav = true,
   } = viewModel;
-  const { onBack, onStart, onNavigate, onOpenAuth, onSignOut, onOpenLeaderboard } = actions;
+  const { onBack, onStart, onNavigate, onOpenAuth, onSignOut, onOpenLeaderboard } =
+    actions;
+  const { onRetryPendingSave, onDismissPendingSave } = actions;
 
   const loadHeroAsset = useCallback(
     () => import('../assets/dailyPuzzle/newnewladderfinal.webp'),
@@ -204,7 +218,7 @@ export function PuzzleRushHubView({
                       <LadderIconSameBoard />
                       <span className="df-pvf-card-badge-title">Play again free</span>
                     </div>
-                    <div className="df-pvf-card-badge-desc">Only the first run counts for the streak.</div>
+                    <div className="df-pvf-card-badge-desc">Any completed run keeps your streak; only your first run of the day can rank on the daily board.</div>
                   </div>
                 </div>
               </div>
@@ -241,7 +255,7 @@ export function PuzzleRushHubView({
                     <DplIconFlame />
                   </div>
                   <div className="df-pvf-overview-body">
-                    <div className="df-pvf-overview-value">{streakDays} days</div>
+                    <div className="df-pvf-overview-value">{streakDays} {streakDays === 1 ? 'day' : 'days'}</div>
                     <div className="df-pvf-overview-key">Streak</div>
                   </div>
                 </div>
@@ -348,9 +362,64 @@ export function PuzzleRushHubView({
             </div>
 
             <div className="df-pvf-actions">
+              {pendingSave ? (
+                <div
+                  className="df-hub-error"
+                  role="status"
+                  data-ui="rush-pending-save"
+                  data-status={pendingSave.status}
+                >
+                  <p>
+                    {pendingSave.status === 'saving' && 'Saving your last run…'}
+                    {pendingSave.status === 'failed' &&
+                      `Your last run isn't saved yet (${pendingSave.message ?? 'no connection'}). It only counts if it reaches the server soon enough, so try again now. If too much time passes, it may not count.`}
+                    {pendingSave.status === 'rejected' &&
+                      `The server rejected your last run, so it can't be saved and won't count. ${pendingSave.message ?? ''}`}
+                    {pendingSave.status === 'saved' &&
+                      (pendingSave.invalidated
+                        ? pendingSave.invalidatedReason === 'run_duration_exceeded'
+                          ? 'Your last run took too long to reach the server, so it did not count.'
+                          : pendingSave.invalidatedReason
+                            ? "Your last run couldn't be verified, so it did not count."
+                            : 'Your last run reached the server, but it did not count.'
+                        : `Your last run is saved${
+                            pendingSave.savedScore != null ? `: ${pendingSave.savedScore} points` : ''
+                          }.`)}
+                  </p>
+                  {pendingSave.status === 'failed' && onRetryPendingSave ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      type="button"
+                      onClick={onRetryPendingSave}
+                      data-ui="rush-pending-save-retry"
+                    >
+                      Try saving again
+                    </Button>
+                  ) : null}
+                  {(pendingSave.status === 'saved' || pendingSave.status === 'rejected') &&
+                  onDismissPendingSave ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      type="button"
+                      onClick={onDismissPendingSave}
+                      data-ui="rush-pending-save-dismiss"
+                    >
+                      Dismiss
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
               {error ? (
                 <p className="df-hub-error" role="alert" data-ui="rush-start-error">
                   {error}
+                </p>
+              ) : null}
+              {staleRunNotice ? (
+                <p className="df-hub-error" role="status" data-ui="rush-stale-run-notice">
+                  A run from earlier was never saved and is too old to be scored, so it will not count for your
+                  streak or the board. Play it out to clear it, then start a fresh run.
                 </p>
               ) : null}
               <Button
@@ -359,10 +428,16 @@ export function PuzzleRushHubView({
                 type="button"
                 className="df-start-match-btn df-pvf-start-btn"
                 disabled={startPending}
-                onClick={onStart}
+                onClick={signedOut && onOpenAuth ? onOpenAuth : onStart}
                 data-ui="rush-start-button"
               >
-                {startPending ? 'Starting…' : playedToday ? 'Play Again' : 'Start Puzzle Rush'}
+                {startPending
+                  ? 'Starting…'
+                  : signedOut && onOpenAuth
+                    ? 'Sign in to play'
+                    : playedToday
+                      ? 'Play Again'
+                      : 'Start Puzzle Rush'}
                 {!startPending ? (
                   <span className="df-start-match-chevron" aria-hidden>
                     {' '}

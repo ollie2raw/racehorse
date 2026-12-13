@@ -7,6 +7,8 @@ import type { AppRoutesTournamentProps } from '../appRouteTypes';
 let model: unknown;
 
 vi.mock('../home/useHomeCommandCenter', () => ({ useHomeCommandCenter: () => model }));
+// HomeStreakStrip reads who is signed in; this suite is about the first-game card, so the player is simply signed in.
+vi.mock('../auth/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' }, profile: { username: 'tester' }, loading: false }) }));
 vi.mock('../components', () => ({ GlobalNav: () => null }));
 vi.mock('../legal/LegalFooter', () => ({ LegalFooter: () => null }));
 

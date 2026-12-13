@@ -1,10 +1,17 @@
-import { useCallback, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
+import { useCallback, useEffect, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import type { Socket } from 'socket.io-client';
 import type { GameState } from '../../../types';
 import { emitGameRematch, emitGameStart } from '../../../multiplayer/roomTransport';
 import type { SessionEvent } from '../../../multiplayer/session/sessionTypes';
 
+/** How long a sent rematch request waits for the opponent before the player is released. */
+export const REMATCH_WAIT_MS = 60_000;
+export const REMATCH_NO_RESPONSE_MESSAGE =
+  "Your opponent hasn't answered the rematch. Ask again, or head back to the lobby.";
+
 export type UseStartGameAndRematchParams = {
+  /** Test seam: override the rematch wait. */
+  rematchWaitMs?: number;
   socket: Socket | null;
   joinedRoom: string | null;
   state: GameState | null;
@@ -50,7 +57,28 @@ export function useStartGameAndRematch(
     setRematchRequested,
     showToast,
     onGameStart,
+    rematchWaitMs = REMATCH_WAIT_MS,
   } = params;
+
+  const rematchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const rematchAttemptRef = useRef(0);
+  const clearRematchTimer = useCallback(() => {
+    if (rematchTimerRef.current !== null) {
+      clearTimeout(rematchTimerRef.current);
+      rematchTimerRef.current = null;
+    }
+  }, []);
+  // Unmount, or the finished game is gone (rematch started / left the room): stop waiting.
+  useEffect(() => {
+    if (!state?.gameOver || !joinedRoom) {
+      rematchAttemptRef.current += 1;
+      clearRematchTimer();
+    }
+  }, [state?.gameOver, joinedRoom, clearRematchTimer]);
+  useEffect(() => () => {
+    rematchAttemptRef.current += 1;
+    clearRematchTimer();
+  }, [clearRematchTimer]);
 
   const startGame = useCallback(async () => {
     setError('');
@@ -90,17 +118,31 @@ export function useStartGameAndRematch(
   const requestRematch = useCallback(() => {
     if (!socket || !joinedRoom || !state?.gameOver || rematchRequested) return;
     setRematchRequested(true);
+    clearRematchTimer();
+    rematchAttemptRef.current += 1;
+    const attempt = rematchAttemptRef.current;
+    // Bounded wait: an opponent who never answers must not leave "Waiting" up forever.
+    rematchTimerRef.current = setTimeout(() => {
+      rematchTimerRef.current = null;
+      if (rematchAttemptRef.current !== attempt) return;
+      rematchAttemptRef.current += 1;
+      setRematchRequested(false);
+      showToast(REMATCH_NO_RESPONSE_MESSAGE, 6000);
+    }, rematchWaitMs);
     emitGameRematch(socket, joinedRoom, (resp) => {
+      if (rematchAttemptRef.current !== attempt) return; // timed out, superseded, or left: stale ack
       if (!resp?.ok) {
+        clearRematchTimer();
         setRematchRequested(false);
         showToast(resp?.error ?? 'Rematch failed.');
         return;
       }
       if (resp?.started) {
+        clearRematchTimer();
         setRematchRequested(false);
       }
     });
-  }, [socket, joinedRoom, state?.gameOver, rematchRequested, showToast, setRematchRequested]);
+  }, [socket, joinedRoom, state?.gameOver, rematchRequested, rematchWaitMs, showToast, setRematchRequested, clearRematchTimer]);
 
   return { startGame, requestRematch };
 }

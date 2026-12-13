@@ -1,4 +1,4 @@
-import React, { Suspense } from 'react';
+import { Suspense } from 'react';
 import type { Dispatch, RefObject, SetStateAction } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { ScreenLoader } from '../ui/ScreenLoader';
@@ -15,13 +15,14 @@ import { Button } from '../components/primitives';
 import { GameOverlayPortal } from '../components/GameOverlayPortal';
 import '../components/leaveGameModal.css';
 import { publicPlayerName } from '../identity/publicPlayerName';
+import { retryableLazy } from '../routes/retryableLazy';
 
-const MatchmakingScreen = React.lazy(() => import('../matchmaking/MatchmakingScreen'));
-const PrivateMatchLobbyScreen = React.lazy(() => import('./PrivateMatchLobbyScreen'));
-const LiveMatchScreen = React.lazy(() =>
+const MatchmakingScreen = retryableLazy(() => import('../matchmaking/MatchmakingScreen'));
+const PrivateMatchLobbyScreen = retryableLazy(() => import('./PrivateMatchLobbyScreen'));
+const LiveMatchScreen = retryableLazy(() =>
   import('../match/LiveMatchScreen').then((module) => ({ default: module.LiveMatchScreen })),
 );
-const MatchFoundOverlay = React.lazy(() =>
+const MatchFoundOverlay = retryableLazy(() =>
   import('../matchmaking/MatchFoundOverlay').then((module) => ({ default: module.MatchFoundOverlay })),
 );
 
@@ -534,6 +535,8 @@ export default function MultiplayerModeController({
             onComplete={() => {
               setOverlayPayload(null);
             }}
+            onRetryJoin={() => handleMatchmakingAutoJoin({ ...overlayPayload, joinFailed: false })}
+            onBackToQueue={() => setOverlayPayload(null)}
           />
         </Suspense>
       ) : null}

@@ -31,7 +31,8 @@ export type UseDailyFritzInitResult = {
   initRetryPending: boolean;
   hubError: string | null;
   setHubError: Dispatch<SetStateAction<string | null>>;
-  refreshToday: () => Promise<void>;
+  /** Resolves true when today's set was re-read, false when the fetch failed (error is in hubError). */
+  refreshToday: () => Promise<boolean>;
   runInit: (options?: { clearStale?: boolean; isRetry?: boolean }) => Promise<void>;
   showInitScreen: boolean;
 };
@@ -68,8 +69,8 @@ export function useDailyFritzInit({ userId }: UseDailyFritzInitParams): UseDaily
     [cacheKey],
   );
 
-  const refreshToday = useCallback(async () => {
-    if (!userId) return;
+  const refreshToday = useCallback(async (): Promise<boolean> => {
+    if (!userId) return true;
     try {
       const response = await getTodayDailyFritz();
       const cached = readTodayCache(cacheKey);
@@ -79,8 +80,10 @@ export function useDailyFritzInit({ userId }: UseDailyFritzInitParams): UseDaily
       setToday(response);
       persistTodayCache(response);
       setHubError(null);
+      return true;
     } catch (err) {
       setHubError(friendlyDailyFritzInitError(err));
+      return false;
     }
   }, [cacheKey, persistTodayCache, userId]);
 

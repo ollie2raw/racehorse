@@ -1,4 +1,5 @@
 import {
+  JOURNEY_CHAPTER_DEFINITIONS,
   getJourneyChapterById,
   getPlayableChapterDefinitions,
   isChapterFullyComplete,
@@ -9,6 +10,10 @@ import type { JourneyChapterDefinition, JourneyProgress } from './journeyTypes.t
 
 export type JourneyHomeSummary = {
   playableChapterCount: number;
+  /** Chapters defined in the campaign, whether or not they can be played yet. */
+  totalChapterCount: number;
+  /** True while defined chapters are not yet playable, so clearing every playable one is not clearing the campaign. */
+  moreChaptersComing: boolean;
   totalNodes: number;
   totalCompleted: number;
   activeChapter: JourneyChapterDefinition;
@@ -47,6 +52,8 @@ export function getJourneyHomeSummary(progress: JourneyProgress = loadJourneyPro
   const allChaptersComplete = playable.every((chapter) =>
     isChapterFullyComplete(chapter.chapterId, progress),
   );
+  const totalChapterCount = JOURNEY_CHAPTER_DEFINITIONS.length;
+  const moreChaptersComing = totalChapterCount > playable.length;
   const activeChapter = resolveActiveChapter(progress);
   const activeSummary = getJourneyCompletionSummary(activeChapter.chapterId, progress);
   const hasAnyProgress = totalCompleted > 0;
@@ -54,14 +61,17 @@ export function getJourneyHomeSummary(progress: JourneyProgress = loadJourneyPro
 
   let progressLine: string;
   if (allChaptersComplete) {
-    progressLine = `${totalCompleted} / ${totalNodes} nodes complete · All ${playable.length === 1 ? 'chapter' : `${playable.length} chapters`} cleared`;
+    const cleared = moreChaptersComing
+      ? `${playable.length === 1 ? 'Chapter' : `All ${playable.length} available chapters`} cleared · more on the way`
+      : `All ${playable.length === 1 ? 'chapter' : `${playable.length} chapters`} cleared`;
+    progressLine = `${totalCompleted} / ${totalNodes} nodes complete · ${cleared}`;
   } else {
     progressLine = `Chapter ${activeChapter.chapterNumber}: ${activeChapter.title} · ${activeSummary.completed} / ${activeSummary.total} · ${totalCompleted} / ${totalNodes} overall`;
   }
 
   let hintLine: string | null = null;
   if (allChaptersComplete) {
-    hintLine = 'More Journey chapters ahead.';
+    hintLine = moreChaptersComing ? 'More Journey chapters are on the way.' : null;
   } else if (isChapterFullyComplete(activeChapter.chapterId, progress)) {
     const nextChapter = playable.find(
       (chapter) => chapter.chapterNumber === activeChapter.chapterNumber + 1,
@@ -77,6 +87,8 @@ export function getJourneyHomeSummary(progress: JourneyProgress = loadJourneyPro
 
   return {
     playableChapterCount: playable.length,
+    totalChapterCount,
+    moreChaptersComing,
     totalNodes,
     totalCompleted,
     activeChapter,

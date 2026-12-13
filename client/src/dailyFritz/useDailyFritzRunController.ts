@@ -45,7 +45,7 @@ export type UseDailyFritzRunControllerParams = {
   today: DailyFritzTodayResponse | null;
   hubError: string | null;
   setHubError: Dispatch<SetStateAction<string | null>>;
-  refreshToday: () => Promise<void>;
+  refreshToday: () => Promise<boolean | void>;
 };
 
 export type UseDailyFritzRunControllerResult = {

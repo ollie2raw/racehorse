@@ -2,8 +2,11 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import {
   FRIEND_CHALLENGE_EXPIRY_MS,
   FRIEND_CHALLENGE_MATCH_SUMMARY,
+  friendInviteExpiredMessage,
   makeFriendChallengeInviteId,
+  beginInviteAcceptInFlight,
   type FriendChallengeTarget,
+  type FriendInvitePayload,
   type SendFriendChallengeResult,
 } from './friendChallenge';
 import type { PrivateRoomCreateSettings, RoomAckResponse } from './roomTransport';
@@ -12,6 +15,7 @@ import {
   type MultiplayerRoomActionsScope,
   type MultiplayerRoomActionsScopeSource,
 } from './multiplayerRoomActionsScope';
+import { describeJoinError, describeJoinFailure } from './joinErrorCopy';
 import { recordJoinLatency } from './mpTelemetry';
 import { selectJoinedRoomCode } from './session/sessionStateMachine';
 import {
@@ -26,6 +30,19 @@ type RoomJoinConfig = {
 };
 
 export type UseMultiplayerRoomActionsParams = MultiplayerRoomActionsScopeSource;
+
+/** Drops `room` from the address bar once a link join was attempted, so a refresh does not replay a dead link. */
+function stripRoomParamFromUrl(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('room')) return;
+    url.searchParams.delete('room');
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+  } catch {
+    // history unavailable: the toast still explains the failure
+  }
+}
 
 export function useMultiplayerRoomActions(inputParams: UseMultiplayerRoomActionsParams) {
   const scopeRef = useRef<MultiplayerRoomActionsScope>(null!);
@@ -87,9 +104,9 @@ export function useMultiplayerRoomActions(inputParams: UseMultiplayerRoomActions
           inviteUrl: code ? scope.transport.getInviteLink(code) : null,
         };
       } catch (error) {
-        const message = error instanceof Error ? error.message : 'Action failed';
+        const message = describeJoinError(error, { source: 'create' });
         scope.ui.setError(message);
-        scope.ui.showToast(message, 2000);
+        scope.ui.showToast(message, 3500);
         return { ok: false, roomCode: null, inviteUrl: null };
       }
     }
@@ -157,7 +174,7 @@ export function useMultiplayerRoomActions(inputParams: UseMultiplayerRoomActions
     try {
       await scope.transport.emitCreateRoom(scope.transport.socket, settings);
     } catch (error) {
-      scope.ui.showToast(error instanceof Error ? error.message : 'Action failed', 2000);
+      scope.ui.showToast(describeJoinError(error, { source: 'create' }), 3500);
     } finally {
       scope.joinFlight.createInFlightRef.current = false;
       scope.ui.setPendingUiAction((prev) => (prev === 'create' ? null : prev));
@@ -194,7 +211,7 @@ export function useMultiplayerRoomActions(inputParams: UseMultiplayerRoomActions
         return;
       }
       if (!resp?.ok) {
-        scope.ui.setError(resp?.error ?? 'Unable to join room.');
+        scope.ui.setError(describeJoinError(resp?.error, { source: 'code' }));
         return;
       }
       scope.ui.setError('');
@@ -206,7 +223,7 @@ export function useMultiplayerRoomActions(inputParams: UseMultiplayerRoomActions
       if (!isCurrentRoomOperation(scope.roomOperationEpochRef, operationToken)) {
         return;
       }
-      scope.ui.showToast(error instanceof Error ? error.message : 'Action failed', 2000);
+      scope.ui.showToast(describeJoinError(error, { source: 'code' }), 3500);
     } finally {
       scope.joinFlight.joinInFlightRef.current = false;
       scope.ui.setPendingUiAction((prev) => (prev === 'join' ? null : prev));
@@ -365,58 +382,93 @@ export function useMultiplayerRoomActions(inputParams: UseMultiplayerRoomActions
     if (!scope.transport.socket || !scope.ui.friendInvite) return;
     if (scope.joinFlight.inviteJoinInFlightRef.current) return;
     scope.joinFlight.inviteJoinInFlightRef.current = true;
-
-    if (!scope.transport.socket.connected) {
-      try {
-        scope.transport.socket.connect();
-        await new Promise<void>((resolve, reject) => {
-          const timeout = window.setTimeout(() => reject(new Error('Connection timed out')), 15000);
-          scope.transport.socket?.once('connect', () => {
-            window.clearTimeout(timeout);
-            resolve();
-          });
-          scope.transport.socket?.once('connect_error', () => {
-            window.clearTimeout(timeout);
-            reject(new Error('Connection failed'));
-          });
-        });
-      } catch {
-        scope.ui.showToast('Could not connect to server. Try again.', 2000);
-        scope.joinFlight.inviteJoinInFlightRef.current = false;
-        scope.ui.setPendingUiAction(null);
-        return;
-      }
-    }
-
-    scope.reconnect.preventAutoRejoinRef.current = true;
-    scope.ui.setPendingUiAction('join');
-    scope.ui.setError('');
-    scope.ui.setActionError('');
-    const operationToken = beginRoomOperation(scope.roomOperationEpochRef);
-
+    const releaseAcceptInFlight = beginInviteAcceptInFlight();
+    // Everything after the counter is taken sits inside this try, so no exit can leak it.
     try {
-      const resp = await scope.transport.emitWithAck<RoomAckResponse>(
-        scope.transport.socket,
-        'room:join',
-        scope.transport.normalizeRoomCode(scope.ui.friendInvite.roomCode),
-        roomJoinConfig(),
-      );
-      if (!resp?.ok) {
-        throw new Error(resp?.error ?? 'Unable to join room from invite.');
+      const invite = scope.ui.friendInvite;
+      // The inbound expiry timer skips invites whose Accept is in flight. If this
+      // Accept fails after the deadline, close the card and say so, once.
+      // Only ever closes THIS invite: a newer one may have replaced it while Accept was pending.
+      const closeThisInvite = () =>
+        scope.ui.setFriendInvite((current) => (current?.inviteId === invite.inviteId ? null : current));
+      const closeIfExpired = (inv: FriendInvitePayload): boolean => {
+        if (typeof inv.expiresAt !== 'number' || Date.now() < inv.expiresAt) return false;
+        closeThisInvite();
+        scope.ui.showToast(friendInviteExpiredMessage(inv.fromUsername), 4000);
+        return true;
+      };
+
+      if (!scope.transport.socket.connected) {
+        try {
+          scope.transport.socket.connect();
+          await new Promise<void>((resolve, reject) => {
+            const timeout = window.setTimeout(() => reject(new Error('Connection timed out')), 15000);
+            scope.transport.socket?.once('connect', () => {
+              window.clearTimeout(timeout);
+              resolve();
+            });
+            scope.transport.socket?.once('connect_error', () => {
+              window.clearTimeout(timeout);
+              reject(new Error('Connection failed'));
+            });
+          });
+        } catch {
+          if (!closeIfExpired(invite)) {
+            scope.ui.showToast('Could not connect to server. Try again.', 2000);
+          }
+          scope.ui.setPendingUiAction(null);
+          return;
+        }
       }
-      if (!isCurrentRoomOperation(scope.roomOperationEpochRef, operationToken)) return;
-      scope.room.applyJoinedRoomResponse(resp);
-      scope.navigation.setAppMode('multiplayer');
-      scope.ui.setMpSubView('private');
-      scope.joinFlight.autoJoinAttemptedRef.current = false;
-      scope.ui.setFriendInvite(null);
-    } catch (error) {
-      if (!isCurrentRoomOperation(scope.roomOperationEpochRef, operationToken)) return;
-      scope.ui.showToast(error instanceof Error ? error.message : 'Action failed', 2000);
+
+      scope.reconnect.preventAutoRejoinRef.current = true;
+      scope.ui.setPendingUiAction('join');
+      scope.ui.setError('');
+      scope.ui.setActionError('');
+      const operationToken = beginRoomOperation(scope.roomOperationEpochRef);
+
+      try {
+        const resp = await scope.transport.emitWithAck<RoomAckResponse>(
+          scope.transport.socket,
+          'room:join',
+          scope.transport.normalizeRoomCode(invite.roomCode),
+          roomJoinConfig(),
+        );
+        if (!isCurrentRoomOperation(scope.roomOperationEpochRef, operationToken)) return;
+        if (!resp?.ok) {
+          const failure = describeJoinFailure(resp?.error, {
+            source: 'invite',
+            inviterName: invite.fromUsername,
+          });
+          // A stale, full or finished game cannot be joined by pressing Accept
+          // again, so close the card instead of leaving a dead button behind.
+          // A retryable failure after the deadline is the expiry timer's skipped close.
+          if (!failure.retryable) closeThisInvite();
+          if (!failure.retryable || !closeIfExpired(invite)) scope.ui.showToast(failure.message, 4500);
+          return;
+        }
+        scope.room.applyJoinedRoomResponse(resp);
+        scope.navigation.setAppMode('multiplayer');
+        scope.ui.setMpSubView('private');
+        scope.joinFlight.autoJoinAttemptedRef.current = false;
+        scope.ui.setFriendInvite(null);
+      } catch (error) {
+        if (!isCurrentRoomOperation(scope.roomOperationEpochRef, operationToken)) return;
+        // Transport failure (ack timeout etc.): the invite may still be good, so
+        // keep the card and let the player retry.
+        if (!closeIfExpired(invite)) {
+          scope.ui.showToast(
+            describeJoinError(error, { source: 'invite', inviterName: invite.fromUsername }),
+            4000,
+          );
+        }
+      } finally {
+        scope.reconnect.preventAutoRejoinRef.current = false;
+        scope.ui.setPendingUiAction((prev) => (prev === 'join' ? null : prev));
+      }
     } finally {
       scope.joinFlight.inviteJoinInFlightRef.current = false;
-      scope.reconnect.preventAutoRejoinRef.current = false;
-      scope.ui.setPendingUiAction((prev) => (prev === 'join' ? null : prev));
+      releaseAcceptInFlight();
     }
   }, [roomJoinConfig]);
 
@@ -440,6 +492,12 @@ export function useMultiplayerRoomActions(inputParams: UseMultiplayerRoomActions
     scope.joinFlight.autoJoinAttemptedRef.current = true;
     scope.ui.setRoomCode(linkedCode);
     const operationToken = beginRoomOperation(scope.roomOperationEpochRef);
+    const reportLinkFailure = (raw: unknown): string => {
+      const failure = describeJoinFailure(raw, { source: 'link' });
+      if (!failure.retryable) stripRoomParamFromUrl();
+      scope.ui.showToast(failure.message, 4500);
+      return failure.message;
+    };
     void (async () => {
       try {
         const resp = await scope.transport.emitWithAck<RoomAckResponse>(
@@ -452,9 +510,13 @@ export function useMultiplayerRoomActions(inputParams: UseMultiplayerRoomActions
           return;
         }
         if (!resp?.ok) {
-          scope.ui.setError(resp?.error ?? 'Unable to join room from invite link.');
+          // The app lands on Home after a link open, where the lobby error banner is not
+          // rendered, so the failure also has to be a toast the player can see. A dead link is
+          // removed from the URL; a hiccup keeps it so a refresh can retry.
+          scope.ui.setError(reportLinkFailure(resp?.error));
           return;
         }
+        stripRoomParamFromUrl();
         scope.room.applyJoinedRoomResponse(resp);
         scope.navigation.setAppMode('multiplayer');
         scope.ui.setMpSubView('private');
@@ -462,7 +524,7 @@ export function useMultiplayerRoomActions(inputParams: UseMultiplayerRoomActions
         if (!isCurrentRoomOperation(scope.roomOperationEpochRef, operationToken)) {
           return;
         }
-        scope.ui.showToast(error instanceof Error ? error.message : 'Action failed', 2000);
+        reportLinkFailure(error);
       }
     })();
   }, [
@@ -505,7 +567,7 @@ export function useMultiplayerRoomActions(inputParams: UseMultiplayerRoomActions
           roomJoinConfig(),
         );
         if (!resp?.ok) {
-          throw new Error(resp?.error ?? 'Unable to spectate room.');
+          throw new Error(resp?.error ?? 'spectate_failed');
         }
         if (!isCurrentRoomOperation(scope.roomOperationEpochRef, operationToken)) {
           return { ok: false, error: 'stale_response' };
@@ -517,10 +579,11 @@ export function useMultiplayerRoomActions(inputParams: UseMultiplayerRoomActions
         if (!isCurrentRoomOperation(scope.roomOperationEpochRef, operationToken)) {
           return { ok: false, error: 'stale_response' };
         }
-        const msg = error instanceof Error ? error.message : 'Spectate failed';
-        scope.ui.showToast(msg, 2000);
+        // `error` stays the machine-readable code for callers; only the toast is player copy.
+        const code = error instanceof Error ? error.message : 'spectate_failed';
+        scope.ui.showToast(describeJoinError(code, { source: 'spectate' }), 4000);
         scope.ui.setPendingUiAction(null);
-        return { ok: false, error: msg };
+        return { ok: false, error: code };
       }
     },
     [ensureSocketConnected, roomJoinConfig],

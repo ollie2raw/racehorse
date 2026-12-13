@@ -1,6 +1,14 @@
-import { useState, useEffect, useCallback } from 'react';
-import type { FriendInvitePayload, OutboundChallenge } from './friendChallenge';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import {
+  FRIEND_CHALLENGE_EXPIRY_MS,
+  friendInviteExpiredMessage,
+  isInviteAcceptInFlight,
+  type FriendInvitePayload,
+  type OutboundChallenge,
+} from './friendChallenge';
 import { registerRawSocketEventHandler } from './socketEventBus';
+
+const EXPIRY_RECHECK_MS = 1000;
 
 export type UseSocialInviteStateParams = {
   playerCount: number;
@@ -25,10 +33,33 @@ export function useSocialInviteState(
 
   const clearOutboundChallenge = useCallback(() => setOutboundChallenge(null), []);
 
-  // Auto-expire incoming invite after 60s
+  // Timers read the latest toast without being re-armed when it changes.
+  const showToastRef = useRef(showToast);
+  useEffect(() => {
+    showToastRef.current = showToast;
+  }, [showToast]);
+
+  // Auto-expire incoming invite at its deadline (60s from arrival), and say so.
   useEffect(() => {
     if (!friendInvite) return;
-    const timer = setTimeout(() => setFriendInvite(null), 60_000);
+    const delay =
+      typeof friendInvite.expiresAt === 'number'
+        ? Math.max(0, friendInvite.expiresAt - Date.now())
+        : FRIEND_CHALLENGE_EXPIRY_MS;
+    let timer: ReturnType<typeof setTimeout>;
+    const expire = () => {
+      // An Accept already in flight decides the outcome; closing the card now
+      // would toast "expired" over a join that may still succeed. Look again
+      // shortly: if that Accept ends without clearing the card (superseded,
+      // aborted), the card must still not outlive its deadline.
+      if (isInviteAcceptInFlight()) {
+        timer = setTimeout(expire, EXPIRY_RECHECK_MS);
+        return;
+      }
+      setFriendInvite((current) => (current?.inviteId === friendInvite.inviteId ? null : current));
+      showToastRef.current(friendInviteExpiredMessage(friendInvite.fromUsername), 4000);
+    };
+    timer = setTimeout(expire, delay);
     return () => clearTimeout(timer);
   }, [friendInvite]);
 
@@ -64,6 +95,7 @@ export function useSocialInviteState(
         roomCode: data.roomCode,
         inviteUrl: data.inviteUrl,
         matchSummary: data.matchSummary ?? '7-Tile · First to 60 · Untimed',
+        expiresAt: Date.now() + FRIEND_CHALLENGE_EXPIRY_MS,
       });
     });
 
@@ -86,6 +118,10 @@ export function useSocialInviteState(
     if (!outboundChallenge) return;
     const delay = Math.max(0, outboundChallenge.expiresAt - Date.now());
     const timer = window.setTimeout(() => {
+      showToastRef.current(
+        `@${outboundChallenge.friendUsername} didn’t respond. Send the challenge again, or invite someone else.`,
+        4000,
+      );
       setOutboundChallenge((current) => {
         if (!current || current.inviteId !== outboundChallenge.inviteId) return current;
         return null;

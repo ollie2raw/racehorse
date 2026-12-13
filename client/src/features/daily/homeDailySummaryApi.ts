@@ -17,8 +17,14 @@ export interface HomeDailySummaryResponse {
   weeklyCompletedCount: number;
   currentStreakCount: number;
   todayComplete: boolean;
+  /** Set when the server could not read completion history (e.g. 'completion_history_unavailable'); the streak is then not trustworthy. */
+  warning?: string;
 }
 
-export async function getHomeDailySummary(): Promise<HomeDailySummaryResponse> {
-  return apiGetOrThrow<HomeDailySummaryResponse>('/api/home/daily-summary');
+/** `fresh` bypasses the browser HTTP cache (the server sends private max-age=60), e.g. right after finishing a run. */
+export async function getHomeDailySummary(options?: { fresh?: boolean }): Promise<HomeDailySummaryResponse> {
+  return apiGetOrThrow<HomeDailySummaryResponse>(
+    '/api/home/daily-summary',
+    options?.fresh ? { cache: 'no-store' } : undefined,
+  );
 }

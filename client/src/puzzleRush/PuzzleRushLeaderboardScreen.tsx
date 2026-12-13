@@ -7,6 +7,7 @@ import { avatarHue, getInitials } from '../components/hub/playerInitialsAvatarUt
 import { formatCountdownHms, secondsUntilNextPacificMidnight } from '../dailyFritz/format';
 import type { AppMode } from '../types';
 import { fetchPuzzleRushLeaderboard } from './api';
+import { shareButtonLabel, useShareFeedback } from '../lib/shareOrCopy';
 import { buildRushShareText } from './rushShareCard';
 import type { PuzzleRushLeaderboardEntry, PuzzleRushLeaderboardResponse } from './types';
 // Fritz's board depends on all three, in this order: the tokens the dfl-*
@@ -163,7 +164,7 @@ export function PuzzleRushLeaderboardScreen({
   );
   const [filter, setFilter] = useState<Filter>('today');
   const [resetSeconds, setResetSeconds] = useState(() => secondsUntilNextPacificMidnight(new Date()));
-  const [shareDone, setShareDone] = useState(false);
+  const { status: shareStatus, share: shareResult } = useShareFeedback();
 
   useEffect(() => {
     const id = window.setInterval(() => setResetSeconds(secondsUntilNextPacificMidnight(new Date())), 1000);
@@ -177,6 +178,15 @@ export function PuzzleRushLeaderboardScreen({
   const selfRow = currentUsername
     ? rows.find((row) => row.username.toLowerCase() === currentUsername.toLowerCase()) ?? null
     : null;
+  // `selfRank` / `totalPlayers` describe the all-time board only. The board is a
+  // page, so the player can be ranked yet absent from `rows`; the server's rank
+  // then stands in for the row we can't show.
+  // A total of 0 beside visible rows is the server's malformed-shape default, not a real count.
+  const boardTotal =
+    filter === 'allTime' && typeof data?.totalPlayers === 'number' && data.totalPlayers > 0 ? data.totalPlayers : null;
+  const offPageRank =
+    filter === 'allTime' && !selfRow && typeof data?.selfRank === 'number' ? data.selfRank : null;
+  const playersCount = boardTotal ?? rows.length;
   const topScore = rows[0] ?? null;
   const mostSolved = useMemo(
     () => [...rows].sort((a, b) => b.puzzlesSolved - a.puzzlesSolved)[0] ?? null,
@@ -195,25 +205,8 @@ export function PuzzleRushLeaderboardScreen({
   const handleShareResult = useCallback(() => {
     if (!shareText) return;
     track('share_initiated', { mode: 'puzzle_rush', context: 'leaderboard' });
-    const markShared = (): void => {
-      setShareDone(true);
-      window.setTimeout(() => setShareDone(false), 2000);
-    };
-    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-      void navigator
-        .share({ title: 'Puzzle Rush', text: shareText })
-        .then(() => {
-          markShared();
-        })
-        .catch(() => {
-          /* user dismissed native share */
-        });
-      return;
-    }
-    void navigator.clipboard.writeText(shareText).then(() => {
-      markShared();
-    });
-  }, [shareText]);
+    void shareResult({ title: 'Puzzle Rush', text: shareText });
+  }, [shareText, shareResult]);
 
   return (
     <div className="rh-hub-screen dfl-page pr-board">
@@ -244,7 +237,7 @@ export function PuzzleRushLeaderboardScreen({
                       className="dfl-btn dfl-btn--accent"
                       onClick={handleShareResult}
                     >
-                      {shareDone ? 'Copied' : 'Share Result'}
+                      {shareButtonLabel(shareStatus, 'Share Result')}
                     </button>
                   ) : null}
                 </div>
@@ -259,7 +252,7 @@ export function PuzzleRushLeaderboardScreen({
                 </div>
                 <div className="dfl-meta__cell">
                   <span className="dfl-meta__label">Players</span>
-                  <span className="dfl-meta__value">{rows.length}</span>
+                  <span className="dfl-meta__value">{playersCount}</span>
                 </div>
                 <div className="dfl-meta__cell">
                   <span className="dfl-meta__label">Top score</span>
@@ -333,7 +326,7 @@ export function PuzzleRushLeaderboardScreen({
                             <span className="dfl-position__suffix">{ordinalSuffix(selfRow.rank)}</span>
                           </span>
                           <span className="dfl-position__of">
-                            of {rows.length} {rows.length === 1 ? 'player' : 'players'}
+                            of {playersCount} {playersCount === 1 ? 'player' : 'players'}
                           </span>
                         </div>
                         <dl className="dfl-position__stats">
@@ -350,6 +343,32 @@ export function PuzzleRushLeaderboardScreen({
                             <dd>{formatAchievedAt(selfRow.achievedAt)}</dd>
                           </div>
                         </dl>
+                      </>
+                    ) : offPageRank !== null ? (
+                      <>
+                        <div className="dfl-position" data-ui="rush-leaderboard-self-rank">
+                          <span className="dfl-position__rank">
+                            {offPageRank}
+                            <span className="dfl-position__suffix">{ordinalSuffix(offPageRank)}</span>
+                          </span>
+                          {boardTotal !== null ? (
+                            <span className="dfl-position__of">
+                              of {boardTotal} {boardTotal === 1 ? 'player' : 'players'}
+                            </span>
+                          ) : null}
+                        </div>
+                        {data?.personalBest ? (
+                          <dl className="dfl-position__stats" data-ui="rush-leaderboard-you">
+                            <div>
+                              <dt>Your best</dt>
+                              <dd>{data.personalBest.totalScore}</dd>
+                            </div>
+                            <div>
+                              <dt>Solved</dt>
+                              <dd>{data.personalBest.puzzlesSolved}</dd>
+                            </div>
+                          </dl>
+                        ) : null}
                       </>
                     ) : data?.personalBest ? (
                       <dl className="dfl-position__stats" data-ui="rush-leaderboard-you">

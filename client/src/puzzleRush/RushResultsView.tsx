@@ -1,9 +1,10 @@
 import { track } from '../lib/analytics';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { Button } from '../components/primitives';
 import { AnimatedScore } from '../components/AnimatedScore';
 import type { PuzzleRushCompleteResponse, PuzzleRushStage, RushPuzzleResult } from './types';
 import { stageProgress } from './rushScoring';
+import { shareButtonLabel, useShareFeedback } from '../lib/shareOrCopy';
 import { buildRushShareText } from './rushShareCard';
 
 /**
@@ -22,6 +23,10 @@ export function RushResultsView({
   results,
   stages,
   reportFailures,
+  retrying = false,
+  completeDefinitive = false,
+  retriesExhausted = false,
+  onRetryComplete,
   onPlayAgain,
   onBack,
 }: {
@@ -31,6 +36,14 @@ export function RushResultsView({
   results: RushPuzzleResult[];
   stages: PuzzleRushStage[];
   reportFailures: number;
+  /** A retry of the completion request is in flight. */
+  retrying?: boolean;
+  /** Re-send a failed /complete; the finished run is still held locally. */
+  onRetryComplete?: () => void;
+  /** The server rejected the completion for good (400/404/409): resending cannot help. */
+  completeDefinitive?: boolean;
+  /** The automatic retries are spent; manual retry stays available. */
+  retriesExhausted?: boolean;
   onPlayAgain: () => void;
   /** Back to the Rush hub, which re-reads personal best / streak. */
   onBack: () => void;
@@ -47,6 +60,10 @@ export function RushResultsView({
   // so they are not the same measure and normally differ — that is not worth
   // alarming about. Only a client that claimed *more* than the server verified
   // is notable.
+  // The run is finished but the server has not confirmed or rejected it. Starting
+  // another run now would make /start replay this same open run, which is likely
+  // to be graded run_duration_exceeded, so Play again waits for a definite outcome.
+  const savePending = Boolean(completeError) && !completeDefinitive && !completion;
   const overclaimed = serverScore !== null && clientTally > serverScore;
   const completedOrdinals = results.map((result) => result.ordinal);
 
@@ -78,31 +95,20 @@ export function RushResultsView({
     [shareable, solved, completion],
   );
 
-  const [shareDone, setShareDone] = useState(false);
+  const { status: shareStatus, share: shareResult } = useShareFeedback();
   const handleShare = useCallback(() => {
     if (!shareText) return;
     track('share_initiated', { mode: 'puzzle_rush' });
-    const markShared = (): void => {
-      setShareDone(true);
-      window.setTimeout(() => setShareDone(false), 2000);
-    };
-    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-      void navigator
-        .share({ title: 'Puzzle Rush', text: shareText })
-        .then(markShared)
-        .catch(() => {
-          /* user dismissed native share */
-        });
-      return;
-    }
-    void navigator.clipboard.writeText(shareText).then(markShared);
-  }, [shareText]);
+    void shareResult({ title: 'Puzzle Rush', text: shareText });
+  }, [shareText, shareResult]);
 
   return (
     <div className="pr-results" data-ui="rush-results">
       <header className="pr-results__head">
         <div className="pr-results__head-copy">
-          <span className="pr-results__eyebrow">Run complete</span>
+          <span className="pr-results__eyebrow">
+            {completion ? 'Run complete' : 'Run finished, not saved'}
+          </span>
           <div className="pr-results__score" data-ui="rush-final-score">
             {serverScore == null ? (
               <span className="pr-results__score-value">—</span>
@@ -124,7 +130,7 @@ export function RushResultsView({
             onClick={handleShare}
             data-ui="rush-share"
           >
-            {shareDone ? 'Copied' : 'Share result'}
+            {shareButtonLabel(shareStatus, 'Share result')}
           </button>
         ) : null}
       </header>
@@ -149,15 +155,44 @@ export function RushResultsView({
       </dl>
 
       {completeError && (
-        <p className="pr-results__error" role="alert" data-ui="rush-complete-error">
-          {completeError} Your run was played — this is a problem saving it.
-        </p>
+        <div className="pr-results__error" role="alert" data-ui="rush-complete-error">
+          {completeDefinitive ? (
+            <p>The server rejected this run, so it can&apos;t be saved and won&apos;t count. {completeError}</p>
+          ) : (
+            <>
+              <p>
+                {retrying
+                  ? 'Saving your run…'
+                  : `${completeError} Your run isn't saved yet. It only counts if it reaches the server soon enough, so try again now. If too much time passes, it may not count.`}
+              </p>
+              {retriesExhausted && !retrying ? (
+                <p data-ui="rush-complete-exhausted">
+                  Still not saved. The longer this takes, the less likely the run is to count. Try again as soon as you are back online.
+                </p>
+              ) : null}
+              {onRetryComplete ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={onRetryComplete}
+                  disabled={retrying}
+                  aria-busy={retrying}
+                  data-ui="rush-complete-retry"
+                >
+                  {retrying ? 'Saving…' : 'Try saving again'}
+                </Button>
+              ) : null}
+              <p data-ui="rush-complete-leave-hint">If you leave, Puzzle Rush will try again from the hub, but a run that takes too long to save may not count.</p>
+            </>
+          )}
+        </div>
       )}
 
       {invalidated && (
         <p className="pr-results__flag" role="alert" data-ui="rush-invalidated">
-          This run was flagged and does not count
-          {completion?.invalidatedReason ? ` (${completion.invalidatedReason})` : ''}.
+          {(completion?.invalidatedReason ?? completion?.run.invalidatedReason) === 'run_duration_exceeded'
+            ? "This run took too long to reach the server, so it doesn't count."
+            : "This run couldn't be verified, so it doesn't count."}
         </p>
       )}
 
@@ -201,11 +236,23 @@ export function RushResultsView({
         </ul>
       </div>
 
+      {savePending ? (
+        <p className="pr-results__note" data-ui="rush-play-again-hint">
+          Play again is available once this run is saved.
+        </p>
+      ) : null}
+
       <footer className="pr-results__actions">
         {/* Two ways out, not three. "Home" duplicated "Back to hub" — the hub
             it lands on carries its own "Back to home" — so the run-complete
             screen offers the two moves that belong to a finished run. */}
-        <Button variant="tier-standard" size="lg" onClick={onPlayAgain}>
+        <Button
+          variant="tier-standard"
+          size="lg"
+          onClick={onPlayAgain}
+          disabled={savePending}
+          data-ui="rush-play-again"
+        >
           Play again
         </Button>
         <Button variant="outline" size="lg" onClick={onBack}>

@@ -27,21 +27,22 @@ import {
 } from '../journey/journeyMatchOutcome';
 
 import { BotMatchScreen, PlayVsFritz, SinglePlayerHubScreen } from './screenPrefetch';
+import { retryableLazy } from './retryableLazy';
 
-const PuzzleRushScreen = React.lazy(() => import('../puzzleRush/PuzzleRushScreen'));
-const RacehorseJourneyScreen = React.lazy(() => import('../journey/RacehorseJourneyScreen'));
-const JourneyComingSoonScreen = React.lazy(() => import('../screens/JourneyComingSoonScreen'));
-const NoBrainerLabScreen = React.lazy(() => import('../practice/NoBrainerLabScreen'));
-const GhostSetupScreen = React.lazy(() => import('../ghost/GhostSetupScreen'));
-const RacehorseHomeScreen = React.lazy(() => import('../screens/HomeScreen'));
-const LearnHome = React.lazy(() => import('../learn/LearnHome'));
-const GuidedMatchRecorderScreen = React.lazy(() =>
+const PuzzleRushScreen = retryableLazy(() => import('../puzzleRush/PuzzleRushScreen'));
+const RacehorseJourneyScreen = retryableLazy(() => import('../journey/RacehorseJourneyScreen'));
+const JourneyComingSoonScreen = retryableLazy(() => import('../screens/JourneyComingSoonScreen'));
+const NoBrainerLabScreen = retryableLazy(() => import('../practice/NoBrainerLabScreen'));
+const GhostSetupScreen = retryableLazy(() => import('../ghost/GhostSetupScreen'));
+const RacehorseHomeScreen = retryableLazy(() => import('../screens/HomeScreen'));
+const LearnHome = retryableLazy(() => import('../learn/LearnHome'));
+const GuidedMatchRecorderScreen = retryableLazy(() =>
   import('../learn/guidedMatch/GuidedMatchRecorderScreen'),
 );
-const GuidedMatchAnnotatorScreen = React.lazy(() =>
+const GuidedMatchAnnotatorScreen = retryableLazy(() =>
   import('../learn/guidedMatch/GuidedMatchAnnotatorScreen'),
 );
-const LearnHowToPlayRacehorse = React.lazy(() => import('../learn/LearnHowToPlayRacehorse'));
+const LearnHowToPlayRacehorse = retryableLazy(() => import('../learn/LearnHowToPlayRacehorse'));
 
 export function HomeRoute({
   shell,
@@ -622,19 +623,27 @@ export function SinglePlayerHubRoute({
 export function PuzzleRushRoute({
   shell,
   navigation,
+  auth,
 }: {
   shell: AppRoutesShellProps;
   navigation: AppRoutesNavigationProps;
+  auth: AppRoutesAuthProps;
 }) {
   const { withAuthModals, appRootClassName } = shell;
   const { setAppMode } = navigation;
+  const { handleOpenAuthModal, handleSignOut } = auth;
   return withAuthModals(
     <div className={appRootClassName}>
       <ErrorBoundary context="puzzle-rush">
         <Suspense fallback={<ScreenLoader label="Loading Puzzle Rush…" />}>
           {/* Daily Puzzle *is* Rush now, so back returns Home — the ladder
               screen behind 'daily' is no longer a reachable destination. */}
-          <PuzzleRushScreen onBack={() => setAppMode('home')} onNavigate={setAppMode} />
+          <PuzzleRushScreen
+            onBack={() => setAppMode('home')}
+            onNavigate={setAppMode}
+            onOpenAuth={handleOpenAuthModal}
+            onSignOut={handleSignOut}
+          />
         </Suspense>
       </ErrorBoundary>
     </div>

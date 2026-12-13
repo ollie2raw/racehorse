@@ -13,6 +13,8 @@ export default function TournamentReadyBanner(props: {
   match: ReadyBannerMatch;
   mode: Exclude<ReadyBannerMode, 'hidden'>;
   joining: boolean;
+  /** Set after a failed Join: the button reads Retry and this line explains why. */
+  failedMessage?: string | null;
   onJoin: (matchId: string) => void;
   onDismiss: (matchId: string) => void;
 }) {
@@ -30,6 +32,7 @@ export default function TournamentReadyBanner(props: {
         <span className="trb__kicker">Tournament</span>
         <span className="trb__title">Your {stage} is ready</span>
         {inGame ? <span className="trb__sub">Finish or leave this game to join.</span> : null}
+        {!inGame && props.failedMessage && !props.joining ? <span className="trb__sub" role="alert">{props.failedMessage}</span> : null}
       </div>
       {!inGame ? (
         <button
@@ -37,10 +40,10 @@ export default function TournamentReadyBanner(props: {
           className="trb__join"
           disabled={props.joining}
           aria-busy={props.joining}
-          aria-label={props.joining ? `Joining your ${stage}` : `Join your ${stage}`}
+          aria-label={props.joining ? `Joining your ${stage}` : props.failedMessage ? `Retry joining your ${stage}` : `Join your ${stage}`}
           onClick={() => props.onJoin(props.match.matchId)}
         >
-          {props.joining ? 'Joining…' : 'Join'}
+          {props.joining ? 'Joining…' : props.failedMessage ? 'Retry' : 'Join'}
         </button>
       ) : null}
       <button

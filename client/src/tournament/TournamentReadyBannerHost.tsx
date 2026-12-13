@@ -23,6 +23,8 @@ export function TournamentReadyBannerHost(props: {
   currentTournamentMatch: { tournamentId: string; matchId: string } | null;
   liveGameOver: boolean;
   joining: boolean;
+  /** The last tapped Join failed: the banner offers Retry with a plain-language line. */
+  joinFailedMessage?: string | null;
   onJoin: (matchId: string) => void;
 }) {
   const [dismissedMatchIds, setDismissedMatchIds] = useState<ReadonlySet<string>>(() => new Set());
@@ -39,6 +41,7 @@ export function TournamentReadyBannerHost(props: {
       match={match}
       mode={mode}
       joining={props.joining}
+      failedMessage={props.joinFailedMessage ?? null}
       onJoin={props.onJoin}
       onDismiss={dismiss}
     />

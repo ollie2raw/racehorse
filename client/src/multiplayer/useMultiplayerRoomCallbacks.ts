@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import type { Socket } from 'socket.io-client';
 import type { GameState, Move, Tile } from '../types';
@@ -29,7 +29,11 @@ import {
 } from './socketEventBus';
 import {
   canAttemptMatchmakingRoomJoin,
-  emitMatchmakingRoomJoin,
+  decideBlockedRetry,
+  decideMatchJoinOutcome,
+  emitMatchmakingRoomJoinWithRecovery,
+  MATCHMAKING_RETRY_OFFLINE_NOTE,
+  type MatchmakingJoinRecovery,
   handleMatchmakingRoomJoinAck,
 } from './matchmakingRoomJoin';
 import { useJoinAckCoordinator } from './useJoinAckCoordinator';
@@ -383,14 +387,44 @@ export function useMultiplayerRoomCallbacks(
   // eslint-disable-next-line react-hooks/refs -- keeps a ref synced to the latest render value for async consumers; moving the write to an effect would defer it past paint
   trySchedulePlayerReadyRef.current = trySchedulePlayerReady;
 
+  const matchJoinRecoveryRef = useRef<MatchmakingJoinRecovery | null>(null);
+  useEffect(() => () => {
+    matchJoinRecoveryRef.current?.cancel();
+    matchJoinRecoveryRef.current = null;
+  }, []);
+
   const handleMatchmakingAutoJoin = useCallback(
     (payload: MatchFoundPayload) => {
       const activeSocket = socketRef.current;
-      if (!canAttemptMatchmakingRoomJoin({ socket: activeSocket, roomCode: payload.roomCode, currentJoinedRoom: selectJoinedRoomCode(sessionRef.current), normalizeRoomCode })) { return; }
+      if (!canAttemptMatchmakingRoomJoin({ socket: activeSocket, roomCode: payload.roomCode, currentJoinedRoom: selectJoinedRoomCode(sessionRef.current), normalizeRoomCode })) {
+        // joinFailed === false marks a player-tapped "Try again": never let it silently do nothing.
+        if (payload.joinFailed === false) {
+          // The toast sits under the full-screen overlay, so the offline note goes in the overlay itself.
+          if (decideBlockedRetry(Boolean(activeSocket?.connected)) === 'dismiss') setOverlayPayload(null);
+          else setOverlayPayload({ ...payload, joinFailed: true, joinNote: MATCHMAKING_RETRY_OFFLINE_NOTE });
+        }
+        return;
+      }
       setOverlayPayload(payload);
       setAppMode('multiplayer');
       const username = authUser ? publicPlayerName(authProfile?.username) : 'Guest';
-      void emitMatchmakingRoomJoin({ socket: activeSocket!, roomCode: payload.roomCode, identity: { username, userId: multiplayerIdentityUserId, authToken: multiplayerAuthToken } }).then((resp) => {
+      matchJoinRecoveryRef.current?.cancel();
+      const recovery = emitMatchmakingRoomJoinWithRecovery({ socket: activeSocket!, roomCode: payload.roomCode, identity: { username, userId: multiplayerIdentityUserId, authToken: multiplayerAuthToken } });
+      matchJoinRecoveryRef.current = recovery;
+      void recovery.promise.then((resp) => {
+        if (matchJoinRecoveryRef.current !== recovery) return;
+        matchJoinRecoveryRef.current = null;
+        // A failed join must not leave the player on a dead countdown: show Try again / Back to queue
+        // (plain copy in the overlay, never the raw server error string).
+        const outcome = decideMatchJoinOutcome(
+          resp,
+          normalizeRoomCode(selectJoinedRoomCode(sessionRef.current)) === normalizeRoomCode(payload.roomCode),
+        );
+        if (outcome === 'show-failed') {
+          setOverlayPayload({ ...payload, joinFailed: true, joinNote: undefined });
+          return;
+        }
+        if (outcome === 'ignore') return;
         handleMatchmakingRoomJoinAck(resp, { applyJoinedRoomResponse, showToast });
       });
     },

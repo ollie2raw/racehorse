@@ -1,9 +1,12 @@
+import { isChunkLoadFailure, reloadApp } from '../debug/moduleImportRecovery';
+
 interface Props {
   error: Error;
   onReset: () => void;
 }
 
 export function DefaultErrorFallback({ error, onReset }: Props) {
+  const chunkFailure = isChunkLoadFailure(error);
   return (
     <div
       style={{
@@ -21,9 +24,13 @@ export function DefaultErrorFallback({ error, onReset }: Props) {
       }}
     >
       <div style={{ fontSize: '32px' }}>⚠</div>
-      <h2 style={{ fontSize: '20px', fontWeight: 700, margin: 0 }}>Something went wrong</h2>
+      <h2 style={{ fontSize: '20px', fontWeight: 700, margin: 0 }}>
+        {chunkFailure ? "This screen didn't load" : 'Something went wrong'}
+      </h2>
       <p style={{ color: 'var(--text-muted)', fontSize: '14px', maxWidth: '360px', margin: 0 }}>
-        An unexpected error occurred. Your progress has been saved.
+        {chunkFailure
+          ? 'Part of the app could not be downloaded. Check your connection and retry, or reload the app to get the latest version.'
+          : 'An unexpected error occurred. Your progress has been saved.'}
       </p>
       {import.meta.env.DEV && (
         <pre
@@ -54,8 +61,25 @@ export function DefaultErrorFallback({ error, onReset }: Props) {
           cursor: 'pointer',
         }}
       >
-        Try again
+        {chunkFailure ? 'Retry' : 'Try again'}
       </button>
+      {chunkFailure && (
+        <button
+          onClick={() => reloadApp()}
+          style={{
+            background: 'none',
+            border: '1px solid var(--text-muted)',
+            borderRadius: '6px',
+            padding: '8px 20px',
+            color: 'var(--text-primary)',
+            fontSize: '14px',
+            fontWeight: 700,
+            cursor: 'pointer',
+          }}
+        >
+          Reload app
+        </button>
+      )}
       <button
         onClick={() => {
           window.location.href = '/';

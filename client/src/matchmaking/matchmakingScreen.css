@@ -545,3 +545,7 @@
     padding-bottom: calc(16px + var(--rh-bottom-tab-offset));
   }
 }
+
+.mm-timeout-fritz {
+  min-height: var(--touch-min);
+}

@@ -3,8 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   MODULE_IMPORT_RECOVERY_KEY,
   isChunkLoadFailure,
-  markAppLoadSuccessful,
+  RECOVERY_WINDOW_MS,
   recoverFromChunkLoadFailure,
+  reloadApp,
 } from './moduleImportRecovery';
 
 function makeStorage(initial: Record<string, string> = {}) {
@@ -24,7 +25,15 @@ function makeStorage(initial: Record<string, string> = {}) {
 function makeDeps(initial: Record<string, string> = {}) {
   const storage = makeStorage(initial);
   const reload = vi.fn();
-  return { storage, reload, href: '/solo?tier=elite#top', deps: { storage, reload, href: '/solo?tier=elite#top' } };
+  const clock = { t: 1_000_000 };
+  const deps = {
+    storage,
+    reload,
+    href: '/solo?tier=elite#top',
+    now: () => clock.t,
+    version: 'v1',
+  };
+  return { storage, reload, clock, href: deps.href, deps };
 }
 
 describe('isChunkLoadFailure', () => {
@@ -98,30 +107,61 @@ describe('recoverFromChunkLoadFailure', () => {
     expect(ctx.reload).not.toHaveBeenCalled();
   });
 
-  it('recovers again once the app has come up successfully', () => {
-    // The bug this fixes: the guard was set and never cleared, so a long-lived
-    // mobile tab got exactly one recovery ever — and a genuine stale-deploy
-    // weeks later had none left.
+  it('does not clear the guard just because the app loaded (a persistent failure cannot loop)', () => {
     recoverFromChunkLoadFailure(new Error('Importing a module script failed.'), ctx.deps);
-    markAppLoadSuccessful(ctx.deps);
+    ctx.reload.mockClear();
+    // A fresh page load a minute later hits the same broken chunk.
+    ctx.clock.t += 60_000;
+
+    for (let i = 0; i < 5; i++) {
+      expect(
+        recoverFromChunkLoadFailure(new Error('Importing a module script failed.'), ctx.deps),
+      ).toBe('already-attempted');
+    }
+    expect(ctx.reload).not.toHaveBeenCalled();
+  });
+
+  it('allows one more reload once the window has expired', () => {
+    recoverFromChunkLoadFailure(new Error('Importing a module script failed.'), ctx.deps);
+    ctx.reload.mockClear();
+    ctx.clock.t += RECOVERY_WINDOW_MS + 1;
+
+    expect(
+      recoverFromChunkLoadFailure(new Error('Importing a module script failed.'), ctx.deps),
+    ).toBe('reloaded');
+    expect(ctx.reload).toHaveBeenCalledTimes(1);
+    // And is bounded again straight after.
+    expect(
+      recoverFromChunkLoadFailure(new Error('Importing a module script failed.'), ctx.deps),
+    ).toBe('already-attempted');
+  });
+
+  it('recovers after a new deployment: a different app version is not blocked by the old stamp', () => {
+    recoverFromChunkLoadFailure(new Error('Importing a module script failed.'), ctx.deps);
     ctx.reload.mockClear();
 
-    const outcome = recoverFromChunkLoadFailure(
-      new Error('Importing a module script failed.'),
-      ctx.deps,
-    );
+    const outcome = recoverFromChunkLoadFailure(new Error('Importing a module script failed.'), {
+      ...ctx.deps,
+      version: 'v2',
+    });
 
     expect(outcome).toBe('reloaded');
     expect(ctx.reload).toHaveBeenCalledTimes(1);
   });
 
-  it('leaves no marker behind after a successful load', () => {
+  it('stores a timestamped record', () => {
     recoverFromChunkLoadFailure(new Error('Importing a module script failed.'), ctx.deps);
-    expect(ctx.storage.getItem(MODULE_IMPORT_RECOVERY_KEY)).toBe('1');
+    expect(JSON.parse(ctx.storage.getItem(MODULE_IMPORT_RECOVERY_KEY)!)).toEqual({
+      t: 1_000_000,
+      v: 'v1',
+    });
+  });
 
-    markAppLoadSuccessful(ctx.deps);
-
-    expect(ctx.storage.getItem(MODULE_IMPORT_RECOVERY_KEY)).toBeNull();
+  it('reloadApp is an unguarded, cache-busted reload', () => {
+    reloadApp(ctx.deps);
+    reloadApp(ctx.deps);
+    expect(ctx.reload).toHaveBeenCalledTimes(2);
+    expect(ctx.reload.mock.calls[0]![0]).toMatch(/rh_reload=\d+/);
   });
 
   it('does not throw when storage is unavailable', () => {
@@ -145,7 +185,7 @@ describe('recoverFromChunkLoadFailure', () => {
         href: '/',
       }),
     ).not.toThrow();
-    expect(() => markAppLoadSuccessful({ storage: hostile, reload, href: '/' })).not.toThrow();
+    expect(reload).not.toHaveBeenCalled();
   });
 
   it('does not stack cache-busting params across reloads', () => {

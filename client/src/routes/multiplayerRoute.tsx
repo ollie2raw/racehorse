@@ -1,4 +1,4 @@
-import React, { Suspense } from 'react';
+import { Suspense } from 'react';
 import { ScreenLoader } from '../ui/ScreenLoader';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import type {
@@ -6,8 +6,9 @@ import type {
   AppRoutesMultiplayerProps,
   AppRoutesSocialProps,
 } from '../appRouteTypes';
+import { retryableLazy } from './retryableLazy';
 
-const MultiplayerModeController = React.lazy(() => import('../multiplayer/MultiplayerModeController'));
+const MultiplayerModeController = retryableLazy(() => import('../multiplayer/MultiplayerModeController'));
 
 export function MultiplayerRoute({
   shell,

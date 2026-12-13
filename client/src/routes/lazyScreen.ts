@@ -1,4 +1,5 @@
-import { createElement, lazy, type ComponentType } from 'react';
+import { createElement, type ComponentType } from 'react';
+import { retryableLazy } from './retryableLazy';
 
 export type LazyScreen<P> = ComponentType<P> & {
   /** Starts (or joins) the chunk load. A failed load is forgotten so the next call retries. */
@@ -31,7 +32,7 @@ export function lazyScreen<P extends object>(
   };
 
   // Only for a render that arrives before the chunk has; React.lazy owns suspending then.
-  const UntilLoaded = lazy(() => preload().then(() => ({ default: loaded as ComponentType<P> })));
+  const UntilLoaded = retryableLazy(() => preload().then(() => ({ default: loaded as ComponentType<P> })));
 
   const Screen = (props: P) =>
     createElement((loaded ?? UntilLoaded) as ComponentType<P>, props);

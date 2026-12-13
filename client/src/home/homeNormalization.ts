@@ -15,6 +15,7 @@ import type {
   HomeTournamentModel,
   DailyFritzModel,
   DailyPuzzleModel,
+  DailySummaryBaseModel as SummaryBase,
 } from './homeTypes';
 
 type TournamentSnapshot = {
@@ -89,6 +90,28 @@ export function normalizeDailySummary(raw: HomeDailySummaryResponse): DailySumma
     weeklyCompletedCount: Number.isFinite(raw.weeklyCompletedCount) ? raw.weeklyCompletedCount : null,
     currentStreakCount: Number.isFinite(raw.currentStreakCount) ? raw.currentStreakCount : null,
     todayComplete: typeof raw.todayComplete === 'boolean' ? raw.todayComplete : null,
+    // Only present when the server fell back to an empty history, so a normal summary keeps its exact shape.
+    ...((raw as { warning?: unknown }).warning === 'completion_history_unavailable' ? { historyUnavailable: true } : {}),
+  };
+}
+
+/**
+ * Today's Puzzle Rush state, read from the daily summary the Home screen already loads (its
+ * per-day `puzzleCompleted` flag is the server-side union of Rush completion dates), so no extra
+ * request is needed. Returns null when the summary cannot answer: the server degraded to an empty
+ * history, or today's entry is missing. The summary cannot distinguish "started" from "unstarted".
+ */
+export function deriveDailyPuzzleFromSummary(summary: SummaryBase): DailyPuzzleModel | null {
+  if (summary.historyUnavailable) return null;
+  const today = summary.week.find((day) => day.isToday)
+    ?? summary.week.find((day) => summary.dateKey !== null && day.dateKey === summary.dateKey);
+  if (!today) return null;
+  return {
+    state: today.puzzleCompleted ? 'completed' : 'unstarted',
+    score: null,
+    runDate: today.dateKey,
+    nextAvailableSlotIndex: null,
+    completedAt: null,
   };
 }
 

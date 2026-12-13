@@ -74,6 +74,8 @@ export type DailySummaryModel = {
   weeklyCompletedCount: number | null;
   currentStreakCount: number | null;
   todayComplete: boolean | null;
+  /** True when the server answered with an empty fallback history (timeout), so no completion flag can be trusted. */
+  historyUnavailable?: boolean;
   fritz: DailyFritzModel;
   puzzle: DailyPuzzleModel;
 };
@@ -158,25 +160,6 @@ export type HomeContinueItem = {
   id: string;
   available: boolean;
 };
-
-export type HomePrimaryActionBase = {
-  title: string;
-  reason: string;
-  cta: string;
-  route: AppMode;
-  priority: number;
-  expiresAt: string | null;
-};
-
-export type HomePrimaryAction =
-  | (HomePrimaryActionBase & { type: 'continue_tournament'; tournamentId: string; matchId: string })
-  | (HomePrimaryActionBase & { type: 'continue_daily_fritz' })
-  | (HomePrimaryActionBase & { type: 'continue_daily_puzzle' })
-  | (HomePrimaryActionBase & { type: 'continue_lesson'; chapterId: string })
-  | (HomePrimaryActionBase & { type: 'play_daily_fritz' })
-  | (HomePrimaryActionBase & { type: 'play_daily_puzzle' })
-  | (HomePrimaryActionBase & { type: 'challenge_online_rival'; rivalId: string })
-  | (HomePrimaryActionBase & { type: 'play_recommended_mode' });
 
 export type HomeMomentumLevel = 'cold' | 'warming_up' | 'active' | 'locked_in' | 'completed';
 
@@ -392,7 +375,6 @@ export type HomeCommandCenterModel = {
   stats: HomeSourceState<HomeRankingModel>;
   runtime: HomeSourceState<HomeRuntimeModel>;
   continueItems: HomeContinueItem[];
-  primaryAction: HomePrimaryAction | null;
   momentum: HomeMomentum | null;
   welcomeBack: HomeWelcomeBack | null;
   activityTimeline: HomeActivityTimeline | null;

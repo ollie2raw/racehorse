@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { GameOverlayPortal } from '../../components/GameOverlayPortal';
 import { useAuth } from '../../auth/useAuth';
 import {
@@ -13,10 +13,11 @@ import type { RebuiltGame } from './rebuildGameFromRecord';
 import type { SavedMultiplayerRecord } from './rebuildMultiplayerGameFromRecord';
 import { loadSavedGame, type LoadSavedGameResult } from './savedGames';
 import { usePostGamePivotalReview } from './usePostGamePivotalReview';
+import { retryableLazy } from '../../routes/retryableLazy';
 import '../../styles/dossierRecord.css';
 import '../../training/pivotalReview/postGameReviewPrompt.css';
 
-const GameReviewer = lazy(() => import('../../analyzer/GameReviewer'));
+const GameReviewer = retryableLazy(() => import('../../analyzer/GameReviewer'));
 
 const FRITZ_TIERS: readonly FritzTier[] = ['rookie', 'standard', 'elite', 'master'];
 const toFritzTier = (value: string | null): FritzTier => (FRITZ_TIERS as readonly string[]).includes(value ?? '') ? (value as FritzTier) : 'elite';

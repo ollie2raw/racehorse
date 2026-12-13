@@ -8,6 +8,7 @@ import { normalizeSetResult, resolveTodayNextAction } from './dailyFritzScreenHe
 import type { DailyFritzScreenProps } from './dailyFritzScreenTypes';
 import { DailyFritzLoadingScreen } from './DailyFritzLoadingScreen';
 import { useDailyFritzInit } from './useDailyFritzInit';
+import { usePacificDayRollover } from '../hooks/usePacificDayRollover';
 import { useDailyFritzRunController } from './useDailyFritzRunController';
 import { buildDailyFritzSetOverlayViewModel } from './buildDailyFritzSetOverlayViewModel';
 import { buildDailyFritzHubViewModel } from './dailyFritzHubViewModel';
@@ -66,6 +67,15 @@ export default function DailyFritzScreen({
   useGameplayPresentation(Boolean(hasEmbeddedMatch && activeRun && embeddedMatchKey));
 
   const [countdownTick, setCountdownTick] = useState(0);
+
+  // The hub fetched once on mount; at Pacific midnight (or on return to a tab
+  // that slept through it) re-read today's set. Paused while a match is open
+  // and fired on resume if the day changed meanwhile.
+  // `startActionPending` covers beginRun being in flight before activeRun is
+  // set: a refresh then could clear snapshots out from under the start.
+  usePacificDayRollover(() => refreshToday(), {
+    enabled: Boolean(user?.id) && initPhase === 'ready' && !activeRun && !startActionPending,
+  });
 
   const loadHeroAsset = useCallback(
     () => import('../assets/dailyFritz/playvsfritzdone.webp'),
