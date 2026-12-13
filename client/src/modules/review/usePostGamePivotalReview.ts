@@ -65,11 +65,7 @@ import { REVIEW_START_DELAY_MS, useReviewStartTrigger } from './useReviewStartTr
 import { sendReviewFunnelEvent, type ReviewFunnelEvent } from './reviewFunnelClient.ts';
 import { resolveGameServerUrl } from '../../lib/gameServerUrl.ts';
 
-/** The decision that cost the player the most, located for the reviewer. `moveInHand` is the 1-based position the reviewer shows. */
-export type CostliestDecision = { moveNumber: number; handNumber: number; moveInHand: number; points: number };
-
-/** Below this (about one scoring tile) a game has no decision worth singling out. */
-export const COSTLIEST_DECISION_MIN_POINTS = 5;
+export { COSTLIEST_DECISION_MIN_POINTS, type CostliestDecision } from './costliestDecision.ts';
 
 /** State of the "Analyze again" button: nothing asked, asking, asked too soon, or the request failed. */
 export type ReviewRetryState = 'idle' | 'retrying' | 'cooldown' | 'error';
@@ -471,40 +467,31 @@ export function usePostGamePivotalReview({
   // Independent of the (off) pivotal wizard flag. The result is stored with the batch results it was computed from, so a
   // new game or a new batch never shows the previous one's line, without a synchronous reset in the effect.
   const [costliestComputed, setCostliestComputed] = useState<{
+    forAnalysis: unknown;
     forResults: ReadonlyMap<string, unknown>;
-    value: CostliestDecision | null;
+    value: import('./costliestDecision.ts').CostliestDecision | null;
   } | null>(null);
   useEffect(() => {
     if (!postGameAnalysis || !reviewWorkerBatch.done) return;
     const results = reviewWorkerBatch.resultsByDecisionId;
     let cancelled = false;
-    void import('../../training/pivotalReview/pivotalTurnSelector.ts').then(({ selectPivotalTurnsFromAnalysis }) => {
+    void import('./costliestDecision.ts').then(({ computeCostliestDecision }) => {
       if (cancelled) return;
-      const top = selectPivotalTurnsFromAnalysis(postGameAnalysis, moveLog, {
-        count: 1,
+      const value = computeCostliestDecision(postGameAnalysis, moveLog, {
         winningScore,
         evaluationsByDecisionId: results,
         decisionIdByMoveNumber,
-      })?.candidates[0];
-      const points = top ? Math.round(top.evaluation.loss.expectedPointDifferential) : 0;
-      let value: CostliestDecision | null = null;
-      if (top && points >= COSTLIEST_DECISION_MIN_POINTS) {
-        for (const hand of postGameAnalysis.hands) {
-          const position = hand.analyzedMoves.findIndex((move) => move.moveNumber === top.moveNumber);
-          if (position >= 0) {
-            value = { moveNumber: top.moveNumber, handNumber: hand.handNumber, moveInHand: position + 1, points };
-            break;
-          }
-        }
-      }
-      setCostliestComputed({ forResults: results, value });
+      });
+      setCostliestComputed({ forAnalysis: postGameAnalysis, forResults: results, value });
     }).catch((error) => {
       if (!cancelled) logger.warn('usePostGamePivotalReview', 'costliest decision selection failed', { error: String(error) });
     });
     return () => { cancelled = true; };
   }, [postGameAnalysis, moveLog, winningScore, reviewWorkerBatch.done, reviewWorkerBatch.resultsByDecisionId, decisionIdByMoveNumber]);
   const costliestDecision =
-    reviewWorkerBatch.done && costliestComputed?.forResults === reviewWorkerBatch.resultsByDecisionId
+    reviewWorkerBatch.done &&
+    costliestComputed?.forResults === reviewWorkerBatch.resultsByDecisionId &&
+    costliestComputed.forAnalysis === postGameAnalysis
       ? costliestComputed.value
       : null;
 
@@ -821,6 +808,7 @@ export function usePostGamePivotalReview({
       requestReviewStart();
       sendFunnelOnce('opened');
       setReviewerScopeHandNumber(handNumber);
+      setReviewerInitialMoveIndex(1);
       setCurrentAnalysis(exposedPostGameAnalysis);
       setAnalyzerOpen(true);
     },

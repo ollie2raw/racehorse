@@ -894,4 +894,45 @@ describe('usePostGamePivotalReview — costliest decision', () => {
     expect(selectPivotalTurnsFromAnalysis).not.toHaveBeenCalled();
     expect(notReady.result.current.costliestDecision).toBeNull();
   });
+  it('opening a hand-scoped review after jumping to a move resets the reviewer start to move 1 of that hand', async () => {
+    analyzeMoveLogDeferred.mockResolvedValueOnce(twoHands);
+    vi.mocked(selectPivotalTurnsFromAnalysis).mockReturnValue(pick(4, 11.6));
+    useReviewWorkerBatchMock.mockReturnValue(doneBatch());
+    const { result } = render();
+    await waitFor(() => expect(result.current.costliestDecision).not.toBeNull());
+
+    act(() => result.current.openReviewAtMove(5));
+    expect(result.current.reviewerScopeHandNumber).toBe(2);
+    expect(result.current.reviewerInitialMoveIndex).toBe(3);
+
+    act(() => result.current.openHandScopedReview(1));
+    expect(result.current.reviewerScopeHandNumber).toBe(1);
+    expect(result.current.reviewerInitialMoveIndex).toBe(1);
+  });
+
+  it('never shows a costliest decision computed for an earlier analysis when the analysis changes but the batch results are the same Map', async () => {
+    const secondAnalysis = { ...(twoHands as object) } as never;
+    analyzeMoveLogDeferred.mockClear();
+    vi.mocked(selectPivotalTurnsFromAnalysis).mockReset();
+    analyzeMoveLogDeferred.mockResolvedValueOnce(twoHands).mockResolvedValueOnce(secondAnalysis);
+    vi.mocked(selectPivotalTurnsFromAnalysis).mockReturnValueOnce(pick(4, 11.6));
+    const batch = doneBatch();
+    useReviewWorkerBatchMock.mockReturnValue(batch);
+    const { result, rerender } = renderHook(
+      ({ log }: { log: MoveEntry[] }) => usePostGamePivotalReview({ ...defaultParams, moveLog: log }),
+      { initialProps: { log: moveLog } },
+    );
+    await waitFor(() => expect(result.current.costliestDecision).not.toBeNull());
+
+    // The recompute for the new analysis fails, so only the stored (stale) value could be shown.
+    vi.mocked(selectPivotalTurnsFromAnalysis).mockImplementation(() => { throw new Error('boom'); });
+    rerender({ log: [{ player: 'you' } as MoveEntry] });
+    await waitFor(() => expect(analyzeMoveLogDeferred).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(vi.mocked(selectPivotalTurnsFromAnalysis).mock.calls.length).toBeGreaterThanOrEqual(2));
+    await waitFor(() => expect(result.current.postGameAnalysisPending).toBe(false));
+    await waitFor(() => expect(warnSpy).toHaveBeenCalledWith('usePostGamePivotalReview', 'costliest decision selection failed', expect.anything()));
+    expect(result.current.costliestDecision).toBeNull();
+    vi.mocked(selectPivotalTurnsFromAnalysis).mockReset();
+    vi.mocked(selectPivotalTurnsFromAnalysis).mockReturnValue(null as never);
+  });
 });

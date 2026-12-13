@@ -11,6 +11,7 @@ const VIEWPORTS = [
   { name: 'phone portrait', width: 390, height: 844 },
   { name: 'small phone', width: 320, height: 640 },
   { name: 'phone landscape', width: 844, height: 390 },
+  { name: 'short phone landscape', width: 667, height: 375 },
   { name: 'desktop', width: 1280, height: 720 },
 ] as const;
 
@@ -138,6 +139,57 @@ for (const viewport of VIEWPORTS) {
       await expectReachableAndTall(page, ['Review game', 'Rematch', 'Change setup', 'Home']);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(overflow).toBeLessThanOrEqual(0);
+    });
+
+    test('the costliest-decision row is whole, 44px, reachable with the series strip, and See it opens that move', async ({ page }) => {
+      await open(page, 'view=ready&rating=1&series=2-1&costliest=1');
+      const card = page.getByRole('dialog', { name: 'Play vs Fritz result' });
+      const row = card.locator('.pvr-review__costliest');
+      await row.scrollIntoViewIfNeeded();
+      await expect(row).toBeVisible();
+      await expect(row).toContainText('Costliest decision: hand 2, move 5, about 7 points');
+      const see = row.getByRole('button', { name: 'See it in the reviewer' });
+      await expect(see).toBeVisible();
+      const vp = page.viewportSize()!;
+      for (const [label, locator] of [['row', row], ['See it', see]] as const) {
+        const box = await locator.boundingBox();
+        expect(box, `${label} has a box`).not.toBeNull();
+        expect(box!.x, `${label} starts inside the viewport`).toBeGreaterThanOrEqual(0);
+        expect(box!.x + box!.width, `${label} does not overflow right`).toBeLessThanOrEqual(vp.width + 0.5);
+      }
+      expect((await see.boundingBox())!.height, 'See it is at least 44px tall').toBeGreaterThanOrEqual(44 - 0.5);
+      // The text is not clipped by the card (overflow: hidden would hide it silently): the row's own box holds its content.
+      const clipped = await row.evaluate((el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1);
+      expect(clipped, 'the row clips nothing').toBe(false);
+      // Every other action is still reachable with the extra row present.
+      await expectReachableAndTall(page, ['Review game', 'Rematch', 'Change setup', 'Home']);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+      // The native shell fits short landscape cards under .rh-native (set after load, as the app does); the row must survive it.
+      if (vp.height < 500) {
+        await page.evaluate(() => document.documentElement.classList.add('rh-native'));
+        await row.scrollIntoViewIfNeeded();
+        await expect(row).toBeVisible();
+        expect(await row.evaluate((el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1), 'row clips nothing under .rh-native').toBe(false);
+        // native-landscape.css fixes every card button at 40px there (existing rule, unrelated to this row), so check reach, not 44px.
+        for (const name of ['See it in the reviewer', 'Review game', 'Rematch', 'Change setup', 'Home']) {
+          const button = card.getByRole('button', { name, exact: true });
+          await button.scrollIntoViewIfNeeded();
+          const box = await button.boundingBox();
+          expect(box, `${name} has a box under .rh-native`).not.toBeNull();
+          expect(box!.height, `${name} is a usable target under .rh-native`).toBeGreaterThanOrEqual(36);
+          expect(box!.x + box!.width, `${name} does not overflow right under .rh-native`).toBeLessThanOrEqual(vp.width + 0.5);
+        }
+      }
+      // See it hands the move to the opener.
+      await see.click();
+      expect(await page.evaluate(() => (window as unknown as { __costliestOpened?: number }).__costliestOpened)).toBe(17);
+    });
+
+    test('no costliest row unless the review is ready and has one', async ({ page }) => {
+      await open(page, 'view=ready&rating=1');
+      await expect(page.locator('.pvr-review__costliest')).toHaveCount(0);
+      await open(page, 'view=running&costliest=1');
+      await expect(page.locator('.pvr-review__costliest')).toHaveCount(0);
     });
 
     test('a defeat that puts Fritz ahead is framed around winning it back, with Rematch still reachable', async ({ page }) => {
