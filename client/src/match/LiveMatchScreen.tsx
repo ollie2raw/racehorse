@@ -56,6 +56,7 @@ import {
 } from '../training/pivotalReview/postGameReviewPolicy';
 import { usePostGameReviewAccess } from '../training/pivotalReview/usePostGameReviewAccess';
 import type { LiveMatchScreenProps } from './liveMatchScreenTypes';
+import { OpponentDisconnectBanner } from './OpponentDisconnectBanner';
 
 export type { LiveMatchScreenProps } from './liveMatchScreenTypes';
 
@@ -545,41 +546,7 @@ export function LiveMatchScreen({
               }
             `}</style>
             {opponentDisconnected && opponentDisconnectMessage && roomRecoveryState === 'idle' && (
-              <div
-                style={{
-                  position: 'fixed',
-                  top: 12,
-                  left: '50%',
-                  transform: 'translateX(-50%)',
-                  zIndex: 1190,
-                  padding: '8px 16px',
-                  borderRadius: '6px',
-                  border: '1px solid rgba(245, 158, 11, 0.6)',
-                  background: 'var(--bg-obsidian)',
-                  color: 'var(--text-primary)',
-                  fontSize: '0.84rem',
-                  fontWeight: 600,
-                  boxShadow: '0 4px 16px rgba(0,0,0,0.5), 0 0 12px rgba(245, 158, 11, 0.15)',
-                  letterSpacing: '0.02em',
-                  fontFamily: 'var(--font-sans, sans-serif)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 10,
-                }}
-              >
-                <span 
-                  style={{ 
-                    display: 'inline-block', 
-                    width: 8, 
-                    height: 8, 
-                    borderRadius: '50%', 
-                    background: 'var(--accent-amber)',
-                    boxShadow: '0 0 8px var(--accent-amber)',
-                    animation: 'rh-pulse-dot 1.5s infinite ease-in-out'
-                  }} 
-                />
-                {opponentDisconnectMessage}
-              </div>
+              <OpponentDisconnectBanner message={opponentDisconnectMessage} />
             )}
             {roomRecoveryState !== 'idle' && (
               <div

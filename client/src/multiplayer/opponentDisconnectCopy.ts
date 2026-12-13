@@ -9,5 +9,12 @@ export function opponentDisconnectCopy(payload: { graceMs?: number | null; polic
     return 'Opponent disconnected. The match continues on the turn clock.';
   }
   const seconds = Math.max(1, Math.round((payload.graceMs ?? 30_000) / 1000));
-  return `Opponent disconnected. Waiting up to ${seconds}s…`;
+  return `Opponent disconnected. Waiting up to ${seconds}s for them to return.`;
 }
+
+/**
+ * The first reconnect-grace expiry is NOT a forfeit: the server auto-plays the
+ * absent seat's turn (pass/draw). A forfeit arrives separately as match_abandoned.
+ */
+export const OPPONENT_RECONNECT_TIMEOUT_MESSAGE = "Opponent didn't return in time. Their turn was played for them.";
+export const OPPONENT_RECONNECT_TIMEOUT_TOAST = "Opponent didn't return. Their turn was played.";

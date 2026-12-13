@@ -39,6 +39,7 @@ import { projectStateUpdate } from './projection/projectStateUpdate';
 import { SOCKET_EVENTS } from './socketEventRegistry';
 import { recordTournamentClock, recordTournamentClockFromStateUpdate } from '../tournament/tournamentMatchClock';
 import { opponentDisconnectCopy } from './opponentDisconnectCopy';
+import { handleOpponentReconnected, handleOpponentReconnectTimeout } from './opponentDisconnectEvents';
 import {
   dispatchSessionEvents,
   sessionEventsFromProjectionRefs,
@@ -505,15 +506,12 @@ export function useRoomSocketSync(inputParams: UseRoomSocketSyncParams) {
       },
     );
 
-    const onPlayerReconnected = wrapSocketHandler('player:reconnected', () => {
-      scope.ui.setOpponentDisconnected(false);
-      scope.ui.setOpponentDisconnectMessage('');
-      scope.ui.showToast('Opponent reconnected.', 2500);
+    const onPlayerReconnected = wrapSocketHandler('player:reconnected', (payload?: { playerId?: string }) => {
+      handleOpponentReconnected(payload, scope.dom.youRef.current, scope.ui);
     });
 
-    const onPlayerReconnectTimeout = wrapSocketHandler('player:reconnect_timeout', () => {
-      scope.ui.setOpponentDisconnectMessage('Opponent did not return in time.');
-      scope.ui.showToast('Opponent forfeited.', 3000);
+    const onPlayerReconnectTimeout = wrapSocketHandler('player:reconnect_timeout', (payload?: { playerId?: string }) => {
+      handleOpponentReconnectTimeout(payload, scope.dom.youRef.current, scope.ui);
     });
 
     const onPlayerDisconnectStall = wrapSocketHandler(
