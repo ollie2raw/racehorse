@@ -557,6 +557,77 @@
   color: var(--rh-jt-text-muted);
 }
 
+.rh-jt-mission__record {
+  margin: -10px 0 18px;
+}
+
+.rh-jt-mission__record-label {
+  margin: 0 0 6px;
+  font-family: var(--rh-jt-font-display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--rh-jt-text-muted);
+}
+
+.rh-jt-mission__record-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.rh-jt-mission__record-score {
+  font-family: var(--rh-jt-font-display);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--rh-jt-text-primary);
+}
+
+.rh-jt-mission__record-note {
+  font-size: 11px;
+  color: var(--rh-jt-text-muted);
+}
+
+.rh-jt-mission__record-chips {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.rh-jt-mission__record-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  box-sizing: border-box;
+  border: 1px solid var(--rh-jt-border-10);
+  border-radius: var(--radius-control);
+  background-color: var(--rh-jt-bg-card);
+  font-family: var(--rh-jt-font-display);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--rh-jt-text-secondary);
+}
+
+.rh-jt-mission__record-chip--win {
+  border-color: var(--rh-jt-green);
+  color: var(--rh-jt-green);
+}
+
+.rh-jt-mission__record-chip--loss {
+  color: var(--rh-jt-text-muted);
+}
+
+.rh-jt-mission__record-hint {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--rh-jt-text-secondary);
+}
+
 .rh-jt-mission__divider {
   height: 1px;
   margin-bottom: 20px;
