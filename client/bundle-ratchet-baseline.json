@@ -1,5 +1,5 @@
 {
-  "total": 3606239,
+  "total": 3609118,
   "chunks": {
     "ActivityFeedLobbyBridge": 34153,
     "analyzer": 106395,
@@ -37,7 +37,7 @@
     "PuzzleRushActiveRun": 19033,
     "PuzzleRushLeaderboardScreen": 14872,
     "PuzzleRushScreen": 27477,
-    "RacehorseJourneyScreen": 293074,
+    "RacehorseJourneyScreen": 295954,
     "RatingHistoryPage": 12575,
     "reviewWorker": 38850,
     "SettingsScreen": 14239,
