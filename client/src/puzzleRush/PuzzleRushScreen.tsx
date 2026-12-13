@@ -252,6 +252,7 @@ export function PuzzleRushScreen({ onBack, onNavigate, onOpenAuth, onSignOut }: 
         // While the summary is in flight (or failed) show /today's value rather than 0 or a pre-run value.
         streakDays: resolveHubStreak(dailySummaryLoading ? undefined : dailySummary, today?.streakDays),
         playedToday: today?.playedToday ?? false,
+        officialInvalidated: today?.officialRunStatus === 'invalidated',
         stages: FALLBACK_STAGES,
         baseSeconds: 120,
         startPending: phase === 'starting',

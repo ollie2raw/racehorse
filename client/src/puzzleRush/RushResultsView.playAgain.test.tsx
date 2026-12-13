@@ -63,3 +63,34 @@ describe('Play again while the completion is unconfirmed', () => {
     expect(screen.getByText(/took too long to reach the server/i)).toBeInTheDocument();
   });
 });
+
+describe('Invalidated official run', () => {
+  const withOfficial = (isOfficial: boolean | undefined) =>
+    ({ ...invalid, run: { ...(invalid.run as object), isOfficial } }) as unknown as PuzzleRushCompleteResponse;
+  const sentence = /Your next run today is practice and won't appear on Today's leaderboard\./;
+
+  it('adds the practice sentence after the reason line only for an official run', () => {
+    view({ completion: withOfficial(true) });
+    const flag = screen.getByRole('alert');
+    expect(flag.textContent).toContain("This run took too long to reach the server, so it doesn't count.");
+    expect(flag.textContent).toMatch(sentence);
+  });
+
+  it.each([false, undefined])('does not claim it when isOfficial is %s', (v) => {
+    view({ completion: withOfficial(v) });
+    expect(screen.getByRole('alert').textContent).not.toMatch(/practice/);
+    expect(screen.getByRole('alert').textContent).toContain("doesn't count");
+  });
+
+  it('never shows it for a completed run', () => {
+    view({ completion: { ...saved, run: { ...(saved.run as object), isOfficial: true } } as unknown as PuzzleRushCompleteResponse });
+    expect(screen.queryByText(sentence)).toBeNull();
+  });
+
+  it('pending-save wording and disabled Play again are unchanged', () => {
+    view({ completeError: "Couldn't reach the server." });
+    expect(playAgain()).toBeDisabled();
+    expect(screen.getByText(/available once this run is saved/i)).toBeInTheDocument();
+    expect(screen.queryByText(sentence)).toBeNull();
+  });
+});

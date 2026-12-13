@@ -57,6 +57,8 @@ export interface PuzzleRushRun {
   invalidatedReason: string | null;
   configVersion: number;
   runDate?: string;
+  /** Whether this was the day's official (leaderboard) run. Absent on older servers. */
+  isOfficial?: boolean;
 }
 
 export interface PuzzleRushClockConfig {
@@ -137,6 +139,8 @@ export interface PuzzleRushTodayResponse {
   streakDays: number;
   playedToday: boolean;
   officialRunComplete: boolean;
+  /** Absent on older servers. 'invalidated' = today's official attempt did not count. */
+  officialRunStatus?: 'none' | 'in_progress' | 'completed' | 'invalidated';
 }
 
 /**
