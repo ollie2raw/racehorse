@@ -70,8 +70,23 @@ describe('getHomeFritzCardState', () => {
 
   it('carries rank, streak and outcome only on the verified state', () => {
     expect(derive({ data: fritz({ state: 'completed', nextAction: 'view_results', verificationStatus: 'verified', rank: 3, streak: 5, outcome: 'loss' }) }))
-      .toEqual({ kind: 'completedVerified', outcome: 'loss', rank: 3, streak: 5 });
-    expect(derive({ data: fritz({ state: 'completed', nextAction: 'view_results', verificationStatus: 'rejected', rank: null, streak: 5, outcome: 'win' }) }))
-      .toEqual({ kind: 'completedUnranked', outcome: 'win' });
+      .toEqual({ kind: 'completedVerified', outcome: 'loss', rank: 3, streak: 5, leaderboard: 'ranked', streakCredit: 'earned' });
+  });
+
+  it.each([
+    ['verified', 'completedVerified', 'ranked', 'earned', 5],
+    ['rejected', 'completedUnranked', 'not_ranked_rejected', 'none', null],
+    ['pending_verification', 'completedUnranked', 'not_on_leaderboard', 'earned', 5],
+    ['legacy_unverified', 'completedUnranked', 'not_on_leaderboard', 'earned', 5],
+    [null, 'completedUnranked', 'not_on_leaderboard', 'earned', 5],
+    [undefined, 'completedUnranked', 'not_on_leaderboard', 'earned', 5],
+  ] as const)('verification %s: kind, leaderboard standing and streak credit are separate', (verificationStatus, kind, leaderboard, streakCredit, streak) => {
+    expect(derive({ data: fritz({ state: 'completed', nextAction: 'view_results', verificationStatus, rank: null, streak: 5, outcome: 'win' }) }))
+      .toMatchObject({ kind, outcome: 'win', streak, leaderboard, streakCredit });
+  });
+
+  it('a finished day with no streak number reports unknown credit, not earned', () => {
+    expect(derive({ data: fritz({ state: 'completed', nextAction: 'view_results', verificationStatus: 'legacy_unverified', streak: null }) }))
+      .toMatchObject({ leaderboard: 'not_on_leaderboard', streakCredit: 'unknown', streak: null });
   });
 });

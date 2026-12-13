@@ -1,4 +1,10 @@
-import { DAILY_FRITZ_UNRANKED_COPY } from './dailyFritzCopy';
+import {
+  classifyFinishedFritzSet,
+  DAILY_FRITZ_NOT_ON_LEADERBOARD_COPY,
+  DAILY_FRITZ_UNRANKED_COPY,
+  type DailyFritzLeaderboardStanding,
+  type DailyFritzStreakCredit,
+} from './dailyFritzCopy';
 import type { DailyFritzSetResult, DailyFritzTodayResponse } from './api';
 import { formatOrdinalPlace } from './format';
 import {
@@ -43,6 +49,9 @@ export type DailyFritzHubViewModel = {
   fritzTierShort: string;
   leaderboardRankLabel: string | null;
   leaderboardSupportLine: string;
+  /** Null until a set is finished. Separate from streak credit: pending/legacy runs are unranked but still count. */
+  leaderboardStanding: DailyFritzLeaderboardStanding | null;
+  streakCredit: DailyFritzStreakCredit | null;
   setStatusLabel: string;
   setStakesLabel: string;
   opponentBadgeLabel: string;
@@ -175,12 +184,18 @@ export function buildDailyFritzHubViewModel(
   const fritzTierShort = today ? titleCaseTier(today.fritz_tier) : 'Elite';
   const leaderboardRankLabel =
     isComplete && today?.rank != null ? formatOrdinalPlace(today.rank) : null;
+  const standing = isComplete
+    ? classifyFinishedFritzSet({ rank: today?.rank ?? null, verificationStatus: today?.verification_status })
+    : null;
+  const streakCredit: DailyFritzStreakCredit | null = standing ? (standing.rejected ? 'none' : today ? 'earned' : 'unknown') : null;
   const leaderboardSupportLine = leaderboardRankLabel
     ? `${leaderboardRankLabel} today`
     : isComplete
-      ? today?.verification_status === 'verified'
+      ? standing?.leaderboard === 'ranked'
         ? 'Verified result recorded'
-        : DAILY_FRITZ_UNRANKED_COPY
+        : standing?.leaderboard === 'not_ranked_rejected'
+          ? DAILY_FRITZ_UNRANKED_COPY
+          : DAILY_FRITZ_NOT_ON_LEADERBOARD_COPY
       : today?.competitive_verification_available === false
         ? 'Competitive verification temporarily unavailable'
         : 'Play today to appear on the leaderboard';
@@ -212,6 +227,8 @@ export function buildDailyFritzHubViewModel(
     fritzTierShort,
     leaderboardRankLabel,
     leaderboardSupportLine,
+    leaderboardStanding: standing?.leaderboard ?? null,
+    streakCredit,
     setStatusLabel,
     setStakesLabel,
     opponentBadgeLabel,

@@ -30,7 +30,12 @@ export function getHomeDailyCardState(
   return attemptState === 'completed' ? 'completed' : 'incomplete';
 }
 
-export { DAILY_FRITZ_UNRANKED_COPY as HOME_FRITZ_UNRANKED_COPY } from '../dailyFritz/dailyFritzCopy';
+import { classifyFinishedFritzSet, type DailyFritzStreakCredit } from '../dailyFritz/dailyFritzCopy';
+
+export {
+  DAILY_FRITZ_UNRANKED_COPY as HOME_FRITZ_UNRANKED_COPY,
+  DAILY_FRITZ_NOT_ON_LEADERBOARD_COPY as HOME_FRITZ_NOT_ON_LEADERBOARD_COPY,
+} from '../dailyFritz/dailyFritzCopy';
 
 export type HomeFritzCardState =
   | { kind: 'signedOut'; ctaLabel: 'Sign in to play' | 'Play as guest' }
@@ -39,8 +44,15 @@ export type HomeFritzCardState =
   | { kind: 'notStarted' }
   | { kind: 'inProgress' }
   | { kind: 'locked' }
-  | { kind: 'completedVerified'; outcome: 'win' | 'loss' | null; rank: number | null; streak: number | null }
-  | { kind: 'completedUnranked'; outcome: 'win' | 'loss' | null };
+  | { kind: 'completedVerified'; outcome: 'win' | 'loss' | null; rank: number | null; streak: number | null; leaderboard: 'ranked'; streakCredit: DailyFritzStreakCredit }
+  | {
+      kind: 'completedUnranked';
+      outcome: 'win' | 'loss' | null;
+      streak: number | null;
+      /** 'not_ranked_rejected' => "Saved locally — not ranked", no streak; 'not_on_leaderboard' => "Not on leaderboard", streak shown. */
+      leaderboard: 'not_ranked_rejected' | 'not_on_leaderboard';
+      streakCredit: DailyFritzStreakCredit;
+    };
 
 export type HomeFritzCardInput = {
   identity: HomeIdentity;
@@ -78,10 +90,13 @@ export function getHomeFritzCardState(input: HomeFritzCardInput): HomeFritzCardS
     ?? (data.state === 'completed' ? 'view_results' : null);
   if (nextAction === 'locked') return { kind: 'locked' };
   if (nextAction === 'view_results' || data.state === 'completed') {
-    if (data.rank != null || data.verificationStatus === 'verified') {
-      return { kind: 'completedVerified', outcome: data.outcome, rank: data.rank, streak: data.streak };
+    const { leaderboard, rejected } = classifyFinishedFritzSet({ rank: data.rank, verificationStatus: data.verificationStatus });
+    // The streak NUMBER is the server's /today value, so showing it is truthful; a rejected day earns no credit.
+    const streakCredit: DailyFritzStreakCredit = rejected ? 'none' : data.streak != null ? 'earned' : 'unknown';
+    if (leaderboard === 'ranked') {
+      return { kind: 'completedVerified', outcome: data.outcome, rank: data.rank, streak: data.streak, leaderboard, streakCredit };
     }
-    return { kind: 'completedUnranked', outcome: data.outcome };
+    return { kind: 'completedUnranked', outcome: data.outcome, streak: rejected ? null : data.streak, leaderboard, streakCredit };
   }
   if (data.state === 'started') return { kind: 'inProgress' };
   return { kind: 'notStarted' };

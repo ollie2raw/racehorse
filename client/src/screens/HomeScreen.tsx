@@ -4,7 +4,7 @@ import { useState, type CSSProperties } from 'react';
 import { getLocalDateKey } from '../dailyPuzzle/date';
 import { GlobalNav } from '../components';
 import { Button } from '../components/primitives';
-import { getHomeDailyCardState, getHomeDailyResultCopy, getHomeFritzCardState, getHomeFritzCardView, HOME_FRITZ_UNRANKED_COPY } from '../home/homeDailyCardPresentation';
+import { getHomeDailyCardState, getHomeDailyResultCopy, getHomeFritzCardState, getHomeFritzCardView, HOME_FRITZ_NOT_ON_LEADERBOARD_COPY, HOME_FRITZ_UNRANKED_COPY } from '../home/homeDailyCardPresentation';
 import { HomeStreakStrip } from '../home/components/HomeStreakStrip';
 import { HomeFirstGameCard } from '../home/components/HomeFirstGameCard';
 import {
@@ -291,9 +291,9 @@ export default function RacehorseHomeScreen({
                   {fritzCompleted && (
                     <div className="home-daily-result-summary" aria-label="Daily Fritz result summary">
                       <span className="home-daily-result-badge" role="status">{fritzResultCopy.badge}</span>
-                      {fritzCard.kind === 'completedUnranked' && <span>{HOME_FRITZ_UNRANKED_COPY}</span>}
+                      {fritzCard.kind === 'completedUnranked' && <span>{fritzCard.leaderboard === 'not_ranked_rejected' ? HOME_FRITZ_UNRANKED_COPY : HOME_FRITZ_NOT_ON_LEADERBOARD_COPY}</span>}
                       {fritzCard.kind === 'completedVerified' && fritzCard.rank != null && <span>Placement <strong>#{fritzCard.rank}</strong></span>}
-                      {fritzCard.kind === 'completedVerified' && fritzCard.streak != null && <span>Fritz streak <strong>{fritzCard.streak}</strong></span>}
+                      {(fritzCard.kind === 'completedVerified' || fritzCard.kind === 'completedUnranked') && fritzCard.streakCredit === 'earned' && fritzCard.streak != null && <span>Fritz streak <strong>{fritzCard.streak}</strong></span>}
                       {fritzResultCopy.outcome && <span className="home-daily-result-outcome" aria-label={`Outcome: ${fritzResultCopy.outcome}`}>{fritzResultCopy.outcome}</span>}
                     </div>
                   )}

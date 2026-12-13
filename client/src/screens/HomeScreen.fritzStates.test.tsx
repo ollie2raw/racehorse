@@ -67,7 +67,18 @@ describe('Home Daily Fritz card states', () => {
     expect(card.getByRole('button', { name: /View Results/ })).toBeTruthy();
   });
 
-  it.each(['rejected', 'pending_verification', 'legacy_unverified', null])('completed but unranked (%s): says so, no Placement, no Fritz streak, outcome still shown', (status) => {
+  it.each(['pending_verification', 'legacy_unverified', null])('completed, not on leaderboard (%s): Not on leaderboard, no Placement, Fritz streak STILL shown (earns credit)', (status) => {
+    const card = mount(src(done({ verificationStatus: status, rank: null })));
+    expect(card.getByText('Finished')).toBeTruthy();
+    expect(card.getByText('Not on leaderboard')).toBeTruthy();
+    expect(card.queryByText('Saved locally — not ranked')).toBeNull();
+    expect(card.queryByText('Placement')).toBeNull();
+    expect(card.getByText('Fritz streak')).toBeTruthy();
+    expect(card.getByText('Win')).toBeTruthy();
+    expect(card.getByRole('button', { name: /View Results/ })).toBeTruthy();
+  });
+
+  it.each(['rejected'])('completed but rejected (%s): says so, no Placement, no Fritz streak, outcome still shown', (status) => {
     const card = mount(src(done({ verificationStatus: status, rank: null })));
     expect(card.getByText('Finished')).toBeTruthy();
     expect(card.getByText('Saved locally — not ranked')).toBeTruthy();

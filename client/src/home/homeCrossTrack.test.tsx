@@ -4,7 +4,7 @@
  * Fritz yesterday and the day before, with an older rejected Fritz day. FIXTURE_WEEK / SERVER_RULE_STREAK mirror the
  * "fixture shared with client" test in server/src/crossTrackStreakRush.test.ts (the server rule produces exactly this).
  * Final owner decisions asserted: week[].complete = counted toward the streak; the unranked Fritz card says
- * Finished + outcome + 'Saved locally — not ranked' with no Placement / Fritz streak; the combined streak is 'Daily streak';
+ * Finished + outcome + 'Saved locally — not ranked' with no Placement / Fritz streak (rejected earns no streak credit); the combined streak is 'Daily streak';
  * played-but-not-counted days are a hollow dot named 'Played, not counted toward your streak'.
  */
 import { cleanup, render, screen, within } from '@testing-library/react';

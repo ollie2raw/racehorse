@@ -121,7 +121,7 @@ export function DailyFritzHubView({
                   <div className="df-pvf-card-badge">
                     <div className="df-pvf-card-badge-header">
                       <DfIconFlame color="var(--tier-elite)" />
-                      <span className="df-pvf-card-badge-title">Daily Streak</span>
+                      <span className="df-pvf-card-badge-title">Fritz streak</span>
                     </div>
                     <div className="df-pvf-card-badge-desc">{streakLabel}</div>
                   </div>

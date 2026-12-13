@@ -40,6 +40,20 @@ async function openHome(page: Page, respond: (n: number) => { status: number; bo
   await waitForMobileVisualStability(page);
 }
 
+
+/**
+ * Proves the click really landed on the Fritz hub: the URL is the hub's, Home's card is gone, and the hub's own
+ * init-failure screen (/today is still failing) is on screen. Retries inside the hub may take a few seconds.
+ */
+async function expectFritzHubReached(page: Page) {
+  await expect(page).toHaveURL(/\/daily-fritz(\/|\?|$)/, { timeout: 20_000 });
+  await expect(page.locator('.df-fritz-loading-root, .df-pvf-root').first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('heading', { name: 'Couldn’t load Daily Fritz' })).toBeVisible({ timeout: 45_000 });
+  await expect(page.locator('.df-fritz-loading-eyebrow')).toContainText('DAILY FRITZ');
+  await expect(page.getByRole('region', { name: /^Daily Fritz/ })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: "Today's Race" })).toHaveCount(0);
+}
+
 const fritzCard = (page: Page) => page.getByRole('region', { name: /^Daily Fritz/ });
 
 async function expectReachableWithoutOverflow(page: Page) {
@@ -69,7 +83,24 @@ for (const viewport of VIEWPORTS) {
       await expectReachableWithoutOverflow(page);
     });
 
-    for (const verification_status of ['rejected', 'pending_verification', 'legacy_unverified']) {
+    for (const verification_status of ['pending_verification', 'legacy_unverified']) {
+      test(`a finished set with verification ${verification_status} is Not on leaderboard but keeps its Fritz streak; no Placement`, async ({ page }) => {
+        await openHome(page, () => ({
+          status: 200,
+          body: today({ attempt_status: 'completed', next_action: 'view_results', verification_status, set_result: completedSet, streak: 7, rank: null }),
+        }));
+        const card = fritzCard(page);
+        await expect(card.getByText('Not on leaderboard')).toBeVisible({ timeout: 20_000 });
+        await expect(card.getByText('Saved locally — not ranked')).toHaveCount(0);
+        await expect(card.getByText('Placement')).toHaveCount(0);
+        await expect(card.getByText('Fritz streak')).toBeVisible();
+        await expect(card.getByText('Win', { exact: true })).toBeVisible();
+        await expect(card.getByRole('button', { name: /View Results/ })).toBeVisible();
+        await expectReachableWithoutOverflow(page);
+      });
+    }
+
+    for (const verification_status of ['rejected']) {
       test(`a finished set with verification ${verification_status} is saved, not ranked: no Placement, no Fritz streak, outcome shown`, async ({ page }) => {
         await openHome(page, () => ({
           status: 200,
@@ -128,7 +159,7 @@ for (const status of [409, 500]) {
         const card = fritzCard(page);
         await expect(card.getByText('Status unavailable')).toBeVisible({ timeout: 20_000 });
         await card.getByRole('button', { name: /Open Daily Fritz/ }).click();
-        await expect(page.getByRole('heading', { name: "Today's Race" })).toHaveCount(0, { timeout: 20_000 });
+        await expectFritzHubReached(page);
       });
     }
 
@@ -163,7 +194,7 @@ for (const status of [409, 500]) {
       await expect(page.getByRole('dialog', { name: 'Sign in' })).toBeVisible({ timeout: 20_000 });
       await page.keyboard.press('Escape');
       await fritzCard(page).getByRole('button', { name: /Open Daily Fritz/ }).click();
-      await expect(page.getByRole('heading', { name: "Today's Race" })).toHaveCount(0, { timeout: 20_000 });
+      await expectFritzHubReached(page);
     });
   });
 }

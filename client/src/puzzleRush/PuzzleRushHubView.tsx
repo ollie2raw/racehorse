@@ -259,7 +259,7 @@ export function PuzzleRushHubView({
                   </div>
                   <div className="df-pvf-overview-body">
                     <div className="df-pvf-overview-value">{streakDays} {streakDays === 1 ? 'day' : 'days'}</div>
-                    <div className="df-pvf-overview-key">Streak</div>
+                    <div className="df-pvf-overview-key">Daily streak</div>
                   </div>
                 </div>
                 <div className="df-pvf-overview-card" role="listitem">

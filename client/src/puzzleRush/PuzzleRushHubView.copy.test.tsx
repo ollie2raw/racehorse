@@ -71,3 +71,11 @@ describe('PuzzleRushHubView copy', () => {
     expect(screen.getByRole('button', { name: /Play practice run/ })).toBeInTheDocument();
   });
 });
+
+describe('PuzzleRushHubView streak label', () => {
+  it('labels the combined streak "Daily streak"', () => {
+    render(<PuzzleRushHubView viewModel={viewModel()} actions={{ onBack: () => {}, onStart: () => {} }} />);
+    expect(screen.getByText('Daily streak')).toBeInTheDocument();
+    expect(screen.queryByText(/^Streak$/)).toBeNull();
+  });
+});
