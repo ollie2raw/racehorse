@@ -70,6 +70,11 @@ function getWeekdayIndexForPacificDate(date: Date): number {
   return index >= 0 ? index : 0;
 }
 
+/** A day counts toward the streak: puzzle, or a streak-eligible Fritz run. */
+function entryCountsTowardStreak(entry: HomeDailyCompletionEntry | undefined): boolean {
+  return Boolean(entry && (entry.puzzle || (entry.fritzStreak ?? entry.fritz)));
+}
+
 export function buildHomeDailySummary(
   todayDateKey: string,
   completionMap: HomeDailyCompletionMap,
@@ -81,7 +86,10 @@ export function buildHomeDailySummary(
     const dateKey = shiftDateKey(weekStart, index);
     const entry = completionMap[dateKey] ?? { fritz: false, puzzle: false, complete: false };
     const isFuture = dateKey > todayDateKey;
-    const complete = isFuture ? false : entry.complete;
+    // Past days keep "played" semantics. Today uses the streak-counted rule so the
+    // lit dot, weekly count and todayComplete agree with the streak number: a
+    // rejected/unverified Fritz run today leaves today open.
+    const complete = isFuture ? false : dateKey === todayDateKey ? entryCountsTowardStreak(entry) : entry.complete;
     return {
       dateKey,
       label,
@@ -94,15 +102,14 @@ export function buildHomeDailySummary(
   });
 
   const weeklyCompletedCount = week.filter((day) => day.complete).length;
-  const todayComplete = Boolean(completionMap[todayDateKey]?.complete);
+  const todayComplete = entryCountsTowardStreak(completionMap[todayDateKey]);
   // Streak: either mode counts, but a Fritz run only counts when it is
   // streak-eligible (see isDailyFritzAttemptStreakEligible). The strip above
   // keeps showing every day the player played. A rejected run today simply
   // leaves today "open", so the streak anchors on yesterday.
-  const streakDays = Object.keys(completionMap).filter((dateKey) => {
-    const entry = completionMap[dateKey];
-    return entry.puzzle || (entry.fritzStreak ?? entry.fritz);
-  });
+  const streakDays = Object.keys(completionMap).filter((dateKey) =>
+    entryCountsTowardStreak(completionMap[dateKey]),
+  );
   const currentStreakCount = computeStreak(streakDays, todayDateKey).current;
 
   return {

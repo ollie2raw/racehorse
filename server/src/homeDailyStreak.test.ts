@@ -113,3 +113,50 @@ describe('parity across Home, Fritz hub and /stats', () => {
     });
   }
 });
+
+describe('todayComplete / today strip follow the streak-counted rule', () => {
+  const today = (s: Awaited<ReturnType<typeof homeFor>>) => s.week.find((w) => w.isToday)!;
+
+  it('rejected-only today with an existing streak: open, streak stays', async () => {
+    const s = await homeFor([fritz(d(5), 'rejected'), fritz(d(4)), fritz(d(3))], []);
+    expect(s.todayComplete).toBe(false);
+    expect(today(s).complete).toBe(false);
+    expect(today(s).fritzCompleted).toBe(true); // played semantics kept
+    expect(s.currentStreakCount).toBe(2);
+    expect(s.weeklyCompletedCount).toBe(s.week.filter((w) => w.complete).length);
+  });
+  it('rejected-only today with no streak: open, streak 0', async () => {
+    const s = await homeFor([fritz(d(5), 'rejected')], []);
+    expect(s.todayComplete).toBe(false);
+    expect(s.currentStreakCount).toBe(0);
+    expect(s.weeklyCompletedCount).toBe(0);
+  });
+  it('a rejected PAST day still shows as played in the strip', async () => {
+    const s = await homeFor([fritz(d(4), 'rejected')], []);
+    expect(s.week.find((w) => w.dateKey === d(4))?.complete).toBe(true);
+    expect(s.currentStreakCount).toBe(0);
+  });
+  it('legacy_unverified today counts', async () => {
+    vi.mocked(supabaseFetch).mockResolvedValue([
+      { run_date: D5, status: 'completed', verification_status: 'legacy_unverified', unverified_hands: null },
+    ]);
+    const f = await listDailyFritzHomeDatesForUser('u', D5);
+    const s = buildHomeDailySummary(D5, createHomeDailyCompletionMap(f.played, [], f.streakEligible), NOW);
+    expect(s.todayComplete).toBe(true);
+    expect(s.currentStreakCount).toBe(1);
+  });
+  it('verified Fritz today counts', async () => {
+    const s = await homeFor([fritz(d(5))], []);
+    expect(s.todayComplete).toBe(true);
+    expect(today(s).complete).toBe(true);
+  });
+  it('puzzle-only today counts', async () => {
+    const s = await homeFor([], [d(5)]);
+    expect(s.todayComplete).toBe(true);
+    expect(s.currentStreakCount).toBe(1);
+  });
+  it('invalidated Rush today (absent from the completed-day feed) is open', async () => {
+    const s = await homeFor([], []);
+    expect(s.todayComplete).toBe(false);
+  });
+});
