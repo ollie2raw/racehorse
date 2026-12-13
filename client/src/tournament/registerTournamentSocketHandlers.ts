@@ -142,6 +142,7 @@ export function registerTournamentSocketHandlers(
         message?: string;
         tournamentId?: string | null;
         isTournament?: boolean;
+        abandonedForfeitReason?: string | null;
       }) => {
         getScope().session?.onMatchAbandoned(payload);
       },

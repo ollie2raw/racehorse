@@ -44,6 +44,8 @@ export type TournamentSessionSocketDelegates = {
     message?: string;
     tournamentId?: string | null;
     isTournament?: boolean;
+    /** Additive: 'disconnect_timeout' | 'manual' | 'missed_turns' | …; absent on older servers. */
+    abandonedForfeitReason?: string | null;
   }) => void;
 };
 
