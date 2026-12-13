@@ -1,4 +1,5 @@
-import type { DailyAttemptState, HomeSourceStatus } from './homeTypes';
+import { isGuestPlayEnabled } from '../config/guestPlayFeature';
+import type { DailyAttemptState, DailyFritzModel, HomeIdentity, HomeSourceStatus } from './homeTypes';
 
 export type HomeDailyCardState = 'loading' | 'error' | 'unavailable' | 'incomplete' | 'completed';
 
@@ -27,4 +28,62 @@ export function getHomeDailyCardState(
   if (status === 'error') return 'error';
   if (status === 'unavailable') return 'unavailable';
   return attemptState === 'completed' ? 'completed' : 'incomplete';
+}
+
+/** Hub wording (dailyFritzHubViewModel.ts leaderboardSupportLine) for a finished set that is not on the leaderboard. */
+export const HOME_FRITZ_UNRANKED_COPY = 'Result saved locally — not ranked';
+
+export type HomeFritzCardState =
+  | { kind: 'signedOut'; ctaLabel: 'Sign in to play' | 'Play as guest' }
+  | { kind: 'loading' }
+  | { kind: 'unavailable' }
+  | { kind: 'notStarted' }
+  | { kind: 'inProgress' }
+  | { kind: 'locked' }
+  | { kind: 'completedVerified'; outcome: 'win' | 'loss' | null; rank: number | null; streak: number | null }
+  | { kind: 'completedUnranked' };
+
+export type HomeFritzCardInput = {
+  identity: HomeIdentity;
+  status: HomeSourceStatus;
+  /** True while the data shown was carried over from an earlier load (a refresh is running or failed). */
+  stale: boolean;
+  data: DailyFritzModel | null;
+  /** Today's Pacific calendar key (YYYY-MM-DD). */
+  todayPacificKey: string;
+  guestPlayEnabled?: boolean;
+};
+
+/**
+ * What the Home Daily Fritz card may claim. Mirrors the Fritz hub (dailyFritzHubViewModel.ts): the hub treats
+ * `next_action === 'view_results'` as complete, shows a rank when there is one, calls a rankless result "Verified"
+ * only when verification_status is 'verified', and otherwise says it is saved locally and not ranked.
+ */
+export function getHomeFritzCardState(input: HomeFritzCardInput): HomeFritzCardState {
+  const { identity, status, stale, data, todayPacificKey } = input;
+  if (identity.kind === 'guest') {
+    return { kind: 'signedOut', ctaLabel: input.guestPlayEnabled ?? isGuestPlayEnabled() ? 'Play as guest' : 'Sign in to play' };
+  }
+  // Yesterday's answer is not an answer. A failed refresh keeps same-day data (the card stays truthful); an
+  // old-day payload is dropped and waits for the rollover refetch (loading) or offers Retry (failed).
+  const sameDay = data != null && (data.runDate == null || data.runDate === todayPacificKey);
+  if (data != null && !sameDay) {
+    return status === 'ready' && stale ? { kind: 'loading' } : status === 'loading' ? { kind: 'loading' } : { kind: 'unavailable' };
+  }
+  if (data == null) {
+    if (status === 'loading') return { kind: 'loading' };
+    return { kind: 'unavailable' };
+  }
+  // Same-day data in any status (ready, loading carry-over, error carry-over) is rendered as loaded.
+  const nextAction = data.nextAction
+    ?? (data.state === 'completed' ? 'view_results' : null);
+  if (nextAction === 'locked') return { kind: 'locked' };
+  if (nextAction === 'view_results' || data.state === 'completed') {
+    if (data.rank != null || data.verificationStatus === 'verified') {
+      return { kind: 'completedVerified', outcome: data.outcome, rank: data.rank, streak: data.streak };
+    }
+    return { kind: 'completedUnranked' };
+  }
+  if (data.state === 'started') return { kind: 'inProgress' };
+  return { kind: 'notStarted' };
 }

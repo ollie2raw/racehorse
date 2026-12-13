@@ -1,4 +1,5 @@
 import type { DailyFritzTodayResponse } from '../dailyFritz/api';
+import { resolveTodayNextAction } from '../dailyFritz/dailyFritzScreenHelpers';
 import type { DailyPuzzleTodayResponse } from '../dailyPuzzle/types';
 import type { HomeDailySummaryResponse } from '../features/daily/homeDailySummaryApi';
 import type { FriendWithPresence, FeedItem, RivalEntry } from '../social/socialApi';
@@ -56,6 +57,11 @@ export function normalizeDailyFritz(raw: DailyFritzTodayResponse): DailyFritzMod
     streak: raw.streak ?? null,
     runDate: raw.run_date ?? null,
     completedAt,
+    verificationStatus: raw.verification_status ?? null,
+    nextAction: resolveTodayNextAction(raw),
+    competitiveVerificationAvailable: typeof raw.competitive_verification_available === 'boolean'
+      ? raw.competitive_verification_available
+      : null,
   };
 }
 
