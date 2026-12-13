@@ -137,6 +137,26 @@ export async function hasOfficialRushRunForDate(
   return Array.isArray(rows) && rows.length > 0;
 }
 
+export type OfficialRushRunStatus = 'none' | 'in_progress' | 'completed' | 'invalidated';
+
+/**
+ * Status of this user's official run for `runDate`, or 'none'. Unlike
+ * `hasOfficialRushRunForDate` this reads the status, so the hub can tell an
+ * invalidated official run (which still occupies the day's slot) from a clean day.
+ */
+export async function getOfficialRushRunStatusForDate(
+  userId: string,
+  runDate: string,
+): Promise<OfficialRushRunStatus> {
+  const rows = await supabaseFetch<Array<{ status: string | null }>>(
+    `/rest/v1/rush_runs?select=status&user_id=eq.${encodeURIComponent(userId)}` +
+      `&run_date=eq.${encodeURIComponent(runDate)}&is_official=is.true&limit=1`,
+  );
+  const status = Array.isArray(rows) ? rows[0]?.status : undefined;
+  if (status === 'completed' || status === 'invalidated') return status;
+  return Array.isArray(rows) && rows.length > 0 ? 'in_progress' : 'none';
+}
+
 export async function createRushRun(params: {
   userId: string;
   username: string | null;

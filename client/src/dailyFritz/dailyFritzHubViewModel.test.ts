@@ -144,3 +144,37 @@ describe('buildDailyFritzHubViewModel for a signed-out visitor', () => {
     expect(vm.tierLabel).toBe('Elite · Competitive');
   });
 });
+
+describe('buildDailyFritzHubViewModel leaderboard line vs streak credit', () => {
+  const finished = (verification_status: DailyFritzTodayResponse['verification_status'], rank: number | null = null) => ({
+    ...makeToday('completed', 'view_results'),
+    verification_status,
+    rank,
+  });
+  const build = (today: DailyFritzTodayResponse) => buildDailyFritzHubViewModel(today, null, 0, false, true);
+
+  it.each([
+    ['verified', 'Verified result recorded', 'ranked', 'earned'],
+    ['rejected', 'Saved locally — not ranked', 'not_ranked_rejected', 'none'],
+    ['pending_verification', 'Not on leaderboard', 'not_on_leaderboard', 'earned'],
+    ['legacy_unverified', 'Not on leaderboard', 'not_on_leaderboard', 'earned'],
+    [undefined, 'Not on leaderboard', 'not_on_leaderboard', 'earned'],
+  ] as const)('verification %s', (status, line, standing, credit) => {
+    const vm = build(finished(status));
+    expect(vm.leaderboardSupportLine).toBe(line);
+    expect(vm.leaderboardStanding).toBe(standing);
+    expect(vm.streakCredit).toBe(credit);
+  });
+
+  it('a rank wins: shows the placement and counts as ranked', () => {
+    const vm = build(finished('verified', 3));
+    expect(vm.leaderboardSupportLine).toBe('3rd Place today');
+    expect(vm.leaderboardStanding).toBe('ranked');
+  });
+
+  it('before the set is finished there is no standing or credit claim', () => {
+    const vm = build(makeToday('started'));
+    expect(vm.leaderboardStanding).toBeNull();
+    expect(vm.streakCredit).toBeNull();
+  });
+});

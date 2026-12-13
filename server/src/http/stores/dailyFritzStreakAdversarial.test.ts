@@ -46,16 +46,19 @@ describe('getDailyFritzStreak adversarial edges (Track E)', () => {
     expect(await getDailyFritzStreak('u', TODAY)).toBe(2);
   });
 
-  it('requests exactly the 90-row scan limit, and a full 90-day run yields 90 (limit boundary)', async () => {
+  it('reads a date window (not a 90-row limit), and a 90-day run yields 90', async () => {
     const rows = Array.from({ length: 90 }, (_, i) => done(dayKey(i)));
     vi.mocked(supabaseFetch).mockResolvedValue(rows);
     expect(await getDailyFritzStreak('u', TODAY)).toBe(90);
-    expect(String(vi.mocked(supabaseFetch).mock.calls[0][0])).toContain('limit=90');
+    const path = String(vi.mocked(supabaseFetch).mock.calls[0][0]);
+    expect(path).not.toContain('limit=90');
+    // 366-day lookback, today included: 2026-09-02 minus 365 days.
+    expect(path).toContain('run_date=gte.2025-09-02');
   });
 
-  it('a streak longer than the scan window is capped at the rows returned (known cap: 90)', async () => {
-    const rows = Array.from({ length: 90 }, (_, i) => done(dayKey(i + 1))); // yesterday back 90 days, today open
+  it('intended change: a 100-day streak (today open) is no longer capped at 90', async () => {
+    const rows = Array.from({ length: 100 }, (_, i) => done(dayKey(i + 1)));
     vi.mocked(supabaseFetch).mockResolvedValue(rows);
-    expect(await getDailyFritzStreak('u', TODAY)).toBe(90);
+    expect(await getDailyFritzStreak('u', TODAY)).toBe(100);
   });
 });

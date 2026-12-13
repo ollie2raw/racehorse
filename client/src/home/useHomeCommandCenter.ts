@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { usePacificDayRollover } from '../hooks/usePacificDayRollover';
 import { useAuth } from '../auth/useAuth';
 import type { AppRoutesTournamentProps } from '../appRouteTypes';
 import {
@@ -9,10 +10,7 @@ import {
   loadTournament,
 } from './homeDataLoaders';
 import { deriveDailyPuzzleFromSummary } from './homeNormalization';
-import { calculateHomeMomentum } from './homeMomentum';
-import { calculateWelcomeBack } from './homeWelcomeBack';
-import { calculateHomePersonalization } from './homePersonalization';
-import { buildHomeActivityTimeline } from './homeActivityTimeline';
+import { createDailyRefresher, sourceStatus, withDaily } from './homeDailyRefresh';
 import type {
   HomeCommandCenterModel,
   HomeIdentity,
@@ -33,21 +31,6 @@ const ASYNC_KEYS: HomeSourceKey[] = [
 
 function emptySource<T>(status: HomeSourceState<T>['status']): HomeSourceState<T> {
   return { data: null, status, stale: false, error: null, fetchedAt: null };
-}
-
-function sourceStatus(model: HomeCommandCenterModel): Record<HomeSourceKey, HomeSourceState<unknown>['status']> {
-  return {
-    dailySummary: model.daily.summary.status,
-    dailyFritz: model.daily.fritz.status,
-    dailyPuzzle: model.daily.puzzle.status,
-    socialPresence: model.social.presence.status,
-    socialActivity: model.social.activity.status,
-    socialRivals: model.social.rivals.status,
-    tournament: model.tournament.status,
-    journey: model.journey.status,
-    ranking: model.stats.status,
-    runtime: model.runtime.status,
-  };
 }
 
 function createInitialModel(identity: HomeIdentity, tournament: TournamentHookState): HomeCommandCenterModel {
@@ -160,30 +143,11 @@ export function useHomeCommandCenter(tournament: TournamentHookState): HomeComma
     };
     const commitDaily = <T extends 'summary' | 'fritz' | 'puzzle'>(key: T, data: HomeCommandCenterModel['daily'][T]['data']) => {
       if (cancelled || controller.signal.aborted) return;
-      setModel((current) => {
-        const updated = {
-          ...current,
-          daily: {
-            ...current.daily,
-            [key]: { data, status: 'ready' as const, stale: false, error: null, fetchedAt: Date.now() },
-          },
-          freshness: { generatedAt: startedAt, stale: false },
-        } as HomeCommandCenterModel;
-        updated.sourceStatus = sourceStatus(updated);
-        return updated;
-      });
+      setModel((current) => withDaily(current, key, { data, status: 'ready' as const, stale: false, error: null, fetchedAt: Date.now() } as HomeCommandCenterModel['daily'][T], { generatedAt: startedAt, stale: false }));
     };
     const failDaily = (key: 'summary' | 'fritz' | 'puzzle', error: unknown) => {
       if (cancelled || controller.signal.aborted) return;
-      setModel((current) => {
-        const previous = current.daily[key];
-        const updated = {
-          ...current,
-          daily: { ...current.daily, [key]: { ...previous, status: 'error' as const, stale: Boolean(previous.data), error: errorMessage(error) } },
-        } as HomeCommandCenterModel;
-        updated.sourceStatus = sourceStatus(updated);
-        return updated;
-      });
+      setModel((current) => withDaily(current, key, { ...current.daily[key], status: 'error' as const, stale: Boolean(current.daily[key].data), error: errorMessage(error) } as HomeCommandCenterModel['daily'][typeof key]));
     };
 
     // Puzzle Rush completion rides on the summary response (no extra request). Signed-out
@@ -227,6 +191,13 @@ export function useHomeCommandCenter(tournament: TournamentHookState): HomeComma
     identity.kind,
     identity.userId,
   ]);
+
+  // Daily sources, on demand (Retry) and at the Pacific day rollover; see homeDailyRefresh.ts.
+  const userId = identity.userId;
+  const refresher = useMemo(() => createDailyRefresher(setModel, userId), [userId]);
+  const refreshDailyFritz = refresher.fritz;
+
+  usePacificDayRollover(refresher.all, { enabled: !authLoading && Boolean(userId) });
 
   // Synchronize tournament properties when they update, without triggering network refetches.
   useEffect(() => {
@@ -312,22 +283,9 @@ export function useHomeCommandCenter(tournament: TournamentHookState): HomeComma
   const result = model.identity.userId === (identity.userId ?? null) && model.identity.kind === identity.kind
     ? model
     : createInitialModel(identity, tournament);
-  return useMemo(
-    () => {
-      // eslint-disable-next-line react-hooks/purity -- Date.now() stamps when this model snapshot was generated; consumed by the async load, not rendered
-      const generatedAt = Date.now();
-      const activityTimeline = buildHomeActivityTimeline(result, generatedAt);
-      const modelWithTimeline = { ...result, activityTimeline };
-      const personalization = calculateHomePersonalization(modelWithTimeline, generatedAt);
-      return {
-        ...modelWithTimeline,
-        personalization,
-        momentum: calculateHomeMomentum(modelWithTimeline, generatedAt),
-        welcomeBack: calculateWelcomeBack({ model: modelWithTimeline, lastVisitAt: null }, generatedAt),
-      };
-    },
-    [result],
-  );
+  // momentum / welcomeBack / activityTimeline / personalization stay null: nothing on Home reads them, and computing
+  // them every render cost ~13 kB in the Home chunk. The pure calculators remain (and are tested) for when a surface needs them.
+  return useMemo(() => ({ ...result, refreshDailyFritz }), [result, refreshDailyFritz]);
 }
 
 export { ASYNC_KEYS };

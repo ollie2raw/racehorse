@@ -314,7 +314,7 @@ import {
 } from './http/routes/privateMatchResult';
 import type { BotMatchPendingRow } from './supabaseTypes';
 import {
-  listCompletedDailyFritzDatesForUser,
+  listDailyFritzHomeDatesForUser,
   listCompletedDailyPuzzleLadderDatesForUser,
   listCompletedLegacyDailyPuzzleDatesForUser,
   listCompletedPuzzleRushDatesForUser,
@@ -552,7 +552,7 @@ registerStatsRoutes(app, {
   getAuthenticatedUserId,
   buildHomeDailySummary,
   createHomeDailyCompletionMap,
-  listCompletedDailyFritzDatesForUser,
+  listDailyFritzHomeDatesForUser,
   listCompletedDailyPuzzleLadderDatesForUser,
   listCompletedLegacyDailyPuzzleDatesForUser,
   listCompletedPuzzleRushDatesForUser,

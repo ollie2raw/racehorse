@@ -66,10 +66,33 @@ describe('isNewPlayer', () => {
       'completed a daily this week',
       { daily: { ...brandNew().daily, summary: src({ weeklyCompletedCount: 2, currentStreakCount: 0 }) } },
     ],
+    [
+      'only has a rejected (played, not counted) Fritz day today and the Fritz fetch failed',
+      {
+        daily: {
+          summary: src({ week: [{ dateKey: '2026-12-13', isToday: true, fritzCompleted: true, puzzleCompleted: false }], weeklyCompletedCount: 0, currentStreakCount: 0 }),
+          fritz: src(null),
+          puzzle: src({ state: 'unstarted' }),
+        },
+      },
+    ],
+    [
+      'only played a not-counted Fritz day earlier this week',
+      { daily: { ...brandNew().daily, summary: src({ week: [{ dateKey: '2026-12-10', isToday: false, fritzCompleted: true, puzzleCompleted: false }, { dateKey: '2026-12-13', isToday: true, fritzCompleted: false, puzzleCompleted: false }], weeklyCompletedCount: 0, currentStreakCount: 0 }) } },
+    ],
+    [
+      'only played a Rush day this week',
+      { daily: { ...brandNew().daily, summary: src({ week: [{ dateKey: '2026-12-11', isToday: false, fritzCompleted: false, puzzleCompleted: true }], weeklyCompletedCount: 0, currentStreakCount: 0 }) } },
+    ],
     ['has Journey progress', { journey: src({ hasAnyProgress: true }) }],
     ['has ranked games', { stats: src({ rankedGamesPlayed: 4 }) }],
   ])('is false for a player who %s', (_label, over) => {
     expect(isNewPlayer(brandNew(over))).toBe(false);
+  });
+
+  it('is true when the week lists days but none were played', () => {
+    const week = [{ dateKey: '2026-12-13', isToday: true, fritzCompleted: false, puzzleCompleted: false }];
+    expect(isNewPlayer(brandNew({ daily: { ...brandNew().daily, summary: src({ week, weeklyCompletedCount: 0, currentStreakCount: 0 }) } }))).toBe(true);
   });
 
   it('waits while any Home source is still loading, so a returning player never sees a flash', () => {

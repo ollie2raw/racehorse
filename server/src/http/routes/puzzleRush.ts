@@ -21,6 +21,7 @@ import {
   claimRushRunCompletion,
   finalizeRushRun,
   hasOfficialRushRunForDate,
+  getOfficialRushRunStatusForDate,
   getRushRunById,
   invalidateUnassignedRushRun,
   incrementPuzzlePoolPlayCounts,
@@ -343,14 +344,15 @@ export function registerPuzzleRushRoutes(app: Application): void {
       if (!userId) {
         res.json({
           ok: true, runDate, personalBest: null, streakDays: 0,
-          playedToday: false, officialRunComplete: false,
+          playedToday: false, officialRunComplete: false, officialRunStatus: 'none',
         });
         return;
       }
 
-      const [ownRuns, rushDates] = await Promise.all([
+      const [ownRuns, rushDates, officialRunStatus] = await Promise.all([
         listCompletedRushRunsForUser(userId),
         listCompletedPuzzleRushDatesForUser(userId),
+        getOfficialRushRunStatusForDate(userId, runDate),
       ]);
 
       const best = findPersonalBestRun(ownRuns, userId);
@@ -366,6 +368,7 @@ export function registerPuzzleRushRoutes(app: Application): void {
         streakDays: summary.currentStreakCount,
         playedToday: rushDates.includes(runDate),
         officialRunComplete: officialToday !== null,
+        officialRunStatus,
       });
     } catch (error) {
       capture500(error, { route: 'puzzle-rush/today' });

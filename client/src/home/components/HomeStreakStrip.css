@@ -113,6 +113,11 @@
   background: #a77cff;
 }
 
+.day-dot-played {
+  border: 1.5px solid var(--tier-elite);
+  background: transparent;
+}
+
 .day-dot-future {
   border: 1px solid #2a3144;
   background: transparent;

@@ -29,7 +29,27 @@ describe('Home command-center normalization', () => {
       leaderboard_preview: [],
     })).toEqual({
       state: 'completed', outcome: 'win', rank: 12, currentGame: 3, streak: 8, runDate: '2026-07-10', completedAt: null,
+      verificationStatus: null, nextAction: 'view_results', competitiveVerificationAvailable: null,
     });
+  });
+
+  const fritzBase = {
+    ok: true as const, run_date: '2026-07-10', fritz_tier: 'elite' as const, deal_size: 7 as const, winning_score: 60,
+    current_game_number: null, streak: 2, result: null, set_result: null, rank: null, leaderboard_preview: [],
+  };
+
+  it('passes through verification status, next action and competitive availability from /today', () => {
+    const model = normalizeDailyFritz({
+      ...fritzBase, attempt_status: 'completed', verification_status: 'rejected', next_action: 'view_results', competitive_verification_available: false,
+    });
+    expect(model).toMatchObject({ verificationStatus: 'rejected', nextAction: 'view_results', competitiveVerificationAvailable: false, runDate: '2026-07-10' });
+  });
+
+  it('is tolerant of an older server that omits the new fields and infers the hub next action', () => {
+    const none = normalizeDailyFritz({ ...fritzBase, attempt_status: 'none' });
+    expect(none).toMatchObject({ state: 'unstarted', verificationStatus: null, nextAction: 'play_hand', competitiveVerificationAvailable: null });
+    expect(normalizeDailyFritz({ ...fritzBase, attempt_status: 'abandoned' })).toMatchObject({ state: 'unstarted', nextAction: 'locked' });
+    expect(normalizeDailyFritz({ ...fritzBase, attempt_status: 'started' })).toMatchObject({ state: 'started', nextAction: 'play_hand' });
   });
 
   it('normalizes Daily Puzzle progress without treating missing payload as complete', () => {

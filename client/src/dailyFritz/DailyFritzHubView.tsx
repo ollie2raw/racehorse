@@ -50,6 +50,7 @@ export function DailyFritzHubView({
     tierLabel,
     formatLabel,
     streakLabel,
+    streakCredit,
     winTarget,
     isComplete,
     isStarted,
@@ -118,13 +119,16 @@ export function DailyFritzHubView({
                 </div>
 
                 <div className="df-pvf-card-badges">
+                  {/* A rejected set earns no streak credit, so the badge is not shown (matches the Home card). */}
+                  {streakCredit !== 'none' ? (
                   <div className="df-pvf-card-badge">
                     <div className="df-pvf-card-badge-header">
                       <DfIconFlame color="var(--tier-elite)" />
-                      <span className="df-pvf-card-badge-title">Daily Streak</span>
+                      <span className="df-pvf-card-badge-title">Fritz streak</span>
                     </div>
                     <div className="df-pvf-card-badge-desc">{streakLabel}</div>
                   </div>
+                  ) : null}
 
                   <div className="df-pvf-card-badge">
                     <div className="df-pvf-card-badge-header">

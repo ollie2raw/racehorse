@@ -92,7 +92,7 @@ export function DailyFritzFinalResultOverlay({
               </dd>
             </div>
             <div className="dfd__stat">
-              <dt>Streak</dt>
+              <dt>Fritz streak</dt>
               <dd>
                 {overlay.shareStreak ? <AnimatedScore value={overlay.shareStreak} from={0} /> : '—'}
                 {overlay.streakHeld ? <span className="dfd__held">held</span> : null}

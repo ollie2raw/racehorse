@@ -40,6 +40,8 @@ export type PuzzleRushHubViewModel = {
   streakDays: number;
   /** Whether today's official run has already been played. */
   playedToday: boolean;
+  /** Today's official attempt was invalidated: further runs today are practice only. */
+  officialInvalidated?: boolean;
   stages: PuzzleRushStage[];
   baseSeconds: number;
   startPending: boolean;
@@ -94,6 +96,7 @@ export function PuzzleRushHubView({
     personalBest,
     streakDays,
     playedToday,
+    officialInvalidated = false,
     stages,
     baseSeconds,
     startPending,
@@ -256,7 +259,7 @@ export function PuzzleRushHubView({
                   </div>
                   <div className="df-pvf-overview-body">
                     <div className="df-pvf-overview-value">{streakDays} {streakDays === 1 ? 'day' : 'days'}</div>
-                    <div className="df-pvf-overview-key">Streak</div>
+                    <div className="df-pvf-overview-key">Daily streak</div>
                   </div>
                 </div>
                 <div className="df-pvf-overview-card" role="listitem">
@@ -331,7 +334,7 @@ export function PuzzleRushHubView({
                   </div>
                   <div>
                     <div className="df-pvf-summary-value" data-ui="rush-hub-state">
-                      {playedToday ? 'Played today' : 'Ready to start'}
+                      {officialInvalidated ? 'Practice only' : playedToday ? 'Played today' : 'Ready to start'}
                     </div>
                     <div className="df-pvf-summary-key">State</div>
                   </div>
@@ -353,7 +356,7 @@ export function PuzzleRushHubView({
                   </div>
                   <div>
                     <div className="df-pvf-summary-value">
-                      {playedToday ? 'Unlimited' : 'Counts today'}
+                      {officialInvalidated ? 'Practice' : playedToday ? 'Unlimited' : 'Counts today'}
                     </div>
                     <div className="df-pvf-summary-key">Attempts</div>
                   </div>
@@ -416,6 +419,12 @@ export function PuzzleRushHubView({
                   {error}
                 </p>
               ) : null}
+              {officialInvalidated ? (
+                <p className="df-hub-error" role="status" data-ui="rush-official-invalidated-notice">
+                  Today&apos;s official attempt didn&apos;t count. You can still play for practice: practice runs
+                  won&apos;t appear on Today&apos;s leaderboard.
+                </p>
+              ) : null}
               {staleRunNotice ? (
                 <p className="df-hub-error" role="status" data-ui="rush-stale-run-notice">
                   A run from earlier was never saved and is too old to be scored, so it will not count for your
@@ -435,9 +444,11 @@ export function PuzzleRushHubView({
                   ? 'Starting…'
                   : signedOut && onOpenAuth
                     ? 'Sign in to play'
-                    : playedToday
-                      ? 'Play Again'
-                      : 'Start Puzzle Rush'}
+                    : officialInvalidated
+                      ? 'Play practice run'
+                      : playedToday
+                        ? 'Play Again'
+                        : 'Start Puzzle Rush'}
                 {!startPending ? (
                   <span className="df-start-match-chevron" aria-hidden>
                     {' '}
