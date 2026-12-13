@@ -125,7 +125,7 @@ for (const viewport of VIEWPORTS) {
       await seed(page, []);
       await openDotSheet(page);
       await expect(page.locator('.rh-jt-mission__record-label')).toHaveText('Your record vs Dot');
-      await expect(sheet(page)).toContainText("First meeting. Dot hasn't played you yet.");
+      await expect(sheet(page)).toContainText("First meeting. Dot hasn’t played you yet.");
       await expect(page.locator('.rh-jt-mission__cta')).not.toHaveText('Try again');
       await expectNoDrawWording(page);
       await expectFitsViewport(page);

@@ -605,7 +605,7 @@
   height: 28px;
   box-sizing: border-box;
   border: 1px solid var(--rh-jt-border-10);
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background-color: var(--rh-jt-bg-card);
   font-family: var(--rh-jt-font-display);
   font-size: 12px;

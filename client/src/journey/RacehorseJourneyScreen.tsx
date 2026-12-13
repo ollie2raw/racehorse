@@ -55,7 +55,7 @@ interface RacehorseJourneyScreenProps {
   onSignOut?: () => void;
 }
 
-function RivalRecordBlock({ rival, record, completed }: { rival: string; record: RivalRecord; completed: boolean }) {
+function RivalRecordBlock({ rival, record, completed, playable }: { rival: string; record: RivalRecord; completed: boolean; playable: boolean }) {
   const { wins, losses, recent } = record;
   const hint =
     wins > losses
@@ -69,7 +69,7 @@ function RivalRecordBlock({ rival, record, completed }: { rival: string; record:
       <p className="rh-jt-mission__record-label">Your record vs {rival}</p>
       {empty ? (
         <p className="rh-jt-mission__record-hint">
-          {completed ? 'Beaten. No match record on this device.' : `First meeting. ${rival} hasn't played you yet.`}
+          {completed ? 'Beaten. No match record on this device.' : `First meeting. ${rival} hasn’t played you yet.`}
         </p>
       ) : (
         <>
@@ -86,7 +86,7 @@ function RivalRecordBlock({ rival, record, completed }: { rival: string; record:
               ))}
             </span>
           </div>
-          <p className="rh-jt-mission__record-hint">{hint}</p>
+          {playable ? <p className="rh-jt-mission__record-hint">{hint}</p> : null}
         </>
       )}
     </div>
@@ -325,7 +325,8 @@ export default function RacehorseJourneyScreen({
   const [sheetOpen, setSheetOpen] = useState(false);
   // Read once per sheet open (re-read on reopen, so a match just played shows); non-rival nodes have no record.
   const sheetRival = sheetOpen ? selectedNode?.rivalName ?? null : null;
-  const rivalRecord = useMemo(() => (sheetRival ? loadRivalRecord(sheetRival) : null), [sheetRival]);
+  const sheetNodeId = sheetRival ? selectedNode?.id : undefined;
+  const rivalRecord = useMemo(() => (sheetRival ? loadRivalRecord(sheetRival, sheetNodeId) : null), [sheetRival, sheetNodeId]);
   const trailLayout = useMemo(
     () => buildJourneyTrailLayout(nodesWithStatus.length),
     [nodesWithStatus.length],
@@ -429,7 +430,7 @@ export default function RacehorseJourneyScreen({
     if (selectedNode.status === 'locked') return 'Locked';
     if (contentUnavailable) return 'In development';
     if (selectedNode.status === 'completed') return selectedPremiumHost ? 'Replay Lesson' : 'Completed ✓';
-    return rivalRecord?.lastResult === 'L' ? 'Try again' : 'Play';
+    return rivalRecord?.nodeLastResult === 'L' ? 'Try again' : 'Play';
   })();
 
   const detailCtaDisabled =
@@ -803,7 +804,7 @@ export default function RacehorseJourneyScreen({
               <p className="rh-jt-mission__subtitle">{selectedNode.subtitle}</p>
               <p className="rh-jt-mission__win">{getJourneyWinConditionLabel(selectedNode)}</p>
               {rivalRecord && selectedNode.rivalName ? (
-                <RivalRecordBlock rival={selectedNode.rivalName} record={rivalRecord} completed={selectedNode.status === 'completed'} />
+                <RivalRecordBlock rival={selectedNode.rivalName} record={rivalRecord} completed={selectedNode.status === 'completed'} playable={selectedNode.status !== 'completed' && selectedNode.status !== 'locked'} />
               ) : null}
               <div className="rh-jt-mission__divider" />
               <div className="rh-jt-mission__reward">

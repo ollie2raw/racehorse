@@ -31,7 +31,7 @@ afterEach(() => {
 
 describe('summarizeRivalRecord', () => {
   it('returns an empty record for empty history', () => {
-    expect(summarizeRivalRecord([], 'Dot')).toEqual({ rival: 'Dot', wins: 0, losses: 0, recent: [], lastResult: null });
+    expect(summarizeRivalRecord([], 'Dot')).toEqual({ rival: 'Dot', wins: 0, losses: 0, recent: [], lastResult: null, nodeLastResult: null });
   });
 
   it('counts wins only', () => {
@@ -126,7 +126,7 @@ describe('summarizeRivalRecord', () => {
       [att('a', 'won', t(1)), att('b', 'lost', t(2)), att('c', 'abandoned', t(3)), att('d', 'won', t(4))],
       'Dot',
     );
-    expect(Object.keys(r).sort()).toEqual(['lastResult', 'losses', 'recent', 'rival', 'wins']);
+    expect(Object.keys(r).sort()).toEqual(['lastResult', 'losses', 'nodeLastResult', 'recent', 'rival', 'wins']);
     expect(r.wins + r.losses).toBe(3);
   });
 });
@@ -161,7 +161,7 @@ describe('loadRivalRecord persistence', () => {
   it('isolates guest and signed-in scopes, across a reload too', async () => {
     await seed();
     setJourneyStorageUser('user-1');
-    expect(loadRivalRecord('Dot')).toMatchObject({ wins: 0, losses: 0, recent: [], lastResult: null });
+    expect(loadRivalRecord('Dot')).toMatchObject({ wins: 0, losses: 0, recent: [], lastResult: null, nodeLastResult: null });
 
     vi.resetModules();
     const scope = await import('./journeyStorageScope');
@@ -177,9 +177,32 @@ describe('loadRivalRecord persistence', () => {
       throw new Error('blocked');
     });
     try {
-      expect(loadRivalRecord('Dot')).toEqual({ rival: 'Dot', wins: 0, losses: 0, recent: [], lastResult: null });
+      expect(loadRivalRecord('Dot')).toEqual({ rival: 'Dot', wins: 0, losses: 0, recent: [], lastResult: null, nodeLastResult: null });
     } finally {
       spy.mockRestore();
     }
   });
 });
+
+describe('nodeLastResult (a rival spans stages)', () => {
+  const marlow = [
+    att('a', 'won', t(1), 'Marlow', { nodeId: 'ch1-n04' }),
+    att('b', 'lost', t(2), 'Marlow', { nodeId: 'ch1-n12' }),
+  ];
+  it('reports the newest result on the asked node only, while totals span both stages', () => {
+    const open = summarizeRivalRecord(marlow, 'Marlow', 'ch1-n04');
+    expect(open.nodeLastResult).toBe('W');
+    expect(open.lastResult).toBe('L');
+    expect(open.wins + open.losses).toBe(2);
+    expect(summarizeRivalRecord(marlow, 'Marlow', 'ch1-n12').nodeLastResult).toBe('L');
+  });
+  it('is null without a node, or with no finished match on that node', () => {
+    expect(summarizeRivalRecord(marlow, 'Marlow').nodeLastResult).toBeNull();
+    expect(summarizeRivalRecord(marlow, 'Marlow', 'ch1-n99').nodeLastResult).toBeNull();
+  });
+  it('ignores abandoned attempts on the node', () => {
+    const rows = [att('c', 'lost', t(3), 'Marlow', { nodeId: 'ch1-n04' }), att('d', 'abandoned', t(4), 'Marlow', { nodeId: 'ch1-n04' })];
+    expect(summarizeRivalRecord(rows, 'Marlow', 'ch1-n04').nodeLastResult).toBe('L');
+  });
+});
+

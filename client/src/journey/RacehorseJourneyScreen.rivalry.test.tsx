@@ -38,7 +38,7 @@ describe('Journey mission sheet rivalry block', () => {
   it('says first meeting with no chips before any match', async () => {
     const sheet = await openSheet(/^Dot’s Table,/);
     expect(sheet.getByText('Your record vs Dot')).toBeTruthy();
-    expect(sheet.getByText('First meeting. Dot hasn\'t played you yet.')).toBeTruthy();
+    expect(sheet.getByText('First meeting. Dot hasn’t played you yet.')).toBeTruthy();
     expect(sheet.queryByRole('group')).toBeNull();
     expect(sheet.getByRole('button', { name: 'Play' })).toBeTruthy();
   });
@@ -85,7 +85,7 @@ describe('Journey mission sheet rivalry block', () => {
     play('won', 'Marlow');
     startJourneyAttempt({ nodeId: DOT, kind: 'match', detail: { rival: 'Dot' } });
     const sheet = await openSheet(/^Dot’s Table,/);
-    expect(sheet.getByText('First meeting. Dot hasn\'t played you yet.')).toBeTruthy();
+    expect(sheet.getByText('First meeting. Dot hasn’t played you yet.')).toBeTruthy();
     expect(sheet.queryByRole('group')).toBeNull();
   });
 
@@ -99,5 +99,30 @@ describe('Journey mission sheet rivalry block', () => {
   it('shows no block on a node without a rival', async () => {
     const sheet = await openSheet(/^Read the Gate,/);
     expect(sheet.queryByText(/Your record vs/)).toBeNull();
+  });
+
+  it('keys Try again to this node only: a loss on another stage of the same rival does not relabel it', async () => {
+    markJourneyNodeCompleted('ch1-n08'); // unlocks Open Book, so the CTA is Play, not Locked
+    play('lost', 'Marlow', 'ch1-n12');
+    const sheet = await openSheet(/^Open Book,/);
+    expect(sheet.getByText('Your record vs Marlow')).toBeTruthy();
+    expect(sheet.getByText('0–1')).toBeTruthy(); // the rival total spans stages
+    expect(sheet.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(sheet.getByRole('button', { name: 'Play' })).toBeTruthy();
+  });
+
+  it('says Try again on the node where the last result was a loss', async () => {
+    markJourneyNodeCompleted('ch1-n08'); // unlocks Open Book
+    play('lost', 'Marlow', 'ch1-n04');
+    const sheet = await openSheet(/^Open Book,/);
+    expect(sheet.getByRole('button', { name: 'Try again' })).toBeTruthy();
+  });
+
+  it('promises no next match on a completed node: score and chips only, no lead/trail hint', async () => {
+    play('won');
+    markJourneyNodeCompleted(DOT);
+    const sheet = await openSheet(/^Dot’s Table,/);
+    expect(sheet.getByText('1–0')).toBeTruthy();
+    expect(sheet.queryByText(/to extend it|to level it|All square/)).toBeNull();
   });
 });
