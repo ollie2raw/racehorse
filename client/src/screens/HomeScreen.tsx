@@ -1,9 +1,10 @@
 import { useHomeCommandCenter } from '../home/useHomeCommandCenter';
 import type { AppRoutesTournamentProps } from '../appRouteTypes';
 import { useState, type CSSProperties } from 'react';
+import { getLocalDateKey } from '../dailyPuzzle/date';
 import { GlobalNav } from '../components';
 import { Button } from '../components/primitives';
-import { getHomeDailyCardState, getHomeDailyResultCopy } from '../home/homeDailyCardPresentation';
+import { getHomeDailyCardState, getHomeDailyResultCopy, getHomeFritzCardState, getHomeFritzCardView, HOME_FRITZ_UNRANKED_COPY } from '../home/homeDailyCardPresentation';
 import { HomeStreakStrip } from '../home/components/HomeStreakStrip';
 import { HomeFirstGameCard } from '../home/components/HomeFirstGameCard';
 import {
@@ -15,6 +16,7 @@ import './RacehorseHomeArt.css';
 import { isSpectatorModeEnabled } from '../config/spectatorModeFeature.ts';
 import { isTournamentsEnabled } from '../config/tournamentsFeature.ts';
 import { hidesComingSoonSurfaces } from '../config/nativeAppSurface';
+import { isGuestPlayEnabled } from '../config/guestPlayFeature';
 import { Capacitor } from '@capacitor/core';
 import { LegalFooter } from '../legal/LegalFooter';
 // One AppMode, defined in ../types. A local copy here drifted the moment a
@@ -130,7 +132,7 @@ function StatusRow({
   color = 'var(--accent-green)',
   accentColor = 'var(--tier-rookie)',
 }: {
-  status: 'started' | 'none' | 'unknown';
+  status: 'started' | 'none' | 'unknown' | 'loading' | 'locked';
   color?: string;
   accentColor?: string;
 }) {
@@ -141,6 +143,16 @@ function StatusRow({
           <div className="h-2 w-2 rounded-full" style={{ backgroundColor: accentColor }} />
         </span>
         <span className="font-medium" style={{ color: accentColor }}>In Progress</span>
+      </div>
+    );
+  }
+  if (status === 'loading' || status === 'locked') {
+    return (
+      <div className="home-card-status mt-6 flex items-center gap-3 text-[15px]">
+        <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-white/20">
+          <div className="h-2 w-2 rounded-full bg-white/25" />
+        </span>
+        <span style={{ color: 'var(--text-muted)' }}>{status === 'loading' ? 'Checking today…' : 'Locked today'}</span>
       </div>
     );
   }
@@ -192,14 +204,16 @@ export default function RacehorseHomeScreen({
   const homeModel = useHomeCommandCenter(tournament);
   const fritz = homeModel.daily.fritz.data;
   const puzzle = homeModel.daily.puzzle.data;
-  const displayFritzStatus = homeModel.daily.fritz.status === 'error'
-    ? 'unknown'
-    : fritz?.state === 'completed'
-      ? 'completed'
-      : fritz?.state === 'started'
-        ? 'started'
-        : 'none';
-  const displayFritzOutcome = fritz?.outcome ?? null;
+  const fritzCard = getHomeFritzCardState({
+    identity: homeModel.identity,
+    status: homeModel.daily.fritz.status,
+    stale: homeModel.daily.fritz.stale,
+    data: fritz,
+    // eslint-disable-next-line react-hooks/purity -- the Pacific day key is read per render so a card left open past midnight never keeps yesterday's answer
+    todayPacificKey: getLocalDateKey(),
+    guestPlayEnabled: isGuestPlayEnabled(),
+  });
+  const { completed: fritzCompleted, statusRow: fritzStatusRow, ctaLabel: fritzCtaLabel, resultCopy: fritzResultCopy } = getHomeFritzCardView(fritzCard);
   const puzzleStatus = homeModel.daily.puzzle.status === 'error'
     ? 'unknown'
     : puzzle?.state === 'completed'
@@ -209,9 +223,7 @@ export default function RacehorseHomeScreen({
         : 'none';
   const puzzleScore = puzzle?.score ?? null;
   const currentStreakCount = homeModel.daily.summary.data?.currentStreakCount ?? 0;
-  const fritzCompleted = getHomeDailyCardState(homeModel.daily.fritz.status, fritz?.state ?? null) === 'completed';
   const puzzleCompleted = getHomeDailyCardState(homeModel.daily.puzzle.status, puzzle?.state ?? null) === 'completed';
-  const fritzResultCopy = getHomeDailyResultCopy('fritz', displayFritzOutcome);
   const puzzleResultCopy = getHomeDailyResultCopy('puzzle');
   const homeLoading = Object.values(homeModel.sourceStatus).some((status) => status === 'loading');
 
@@ -279,14 +291,15 @@ export default function RacehorseHomeScreen({
                   {fritzCompleted && (
                     <div className="home-daily-result-summary" aria-label="Daily Fritz result summary">
                       <span className="home-daily-result-badge" role="status">{fritzResultCopy.badge}</span>
-                      {fritz?.rank != null && <span>Placement <strong>#{fritz.rank}</strong></span>}
-                      {fritz?.streak != null && <span>Streak <strong>{fritz.streak}</strong></span>}
+                      {fritzCard.kind === 'completedUnranked' && <span>{HOME_FRITZ_UNRANKED_COPY}</span>}
+                      {fritzCard.kind === 'completedVerified' && fritzCard.rank != null && <span>Placement <strong>#{fritzCard.rank}</strong></span>}
+                      {fritzCard.kind === 'completedVerified' && fritzCard.streak != null && <span>Fritz streak <strong>{fritzCard.streak}</strong></span>}
                       {fritzResultCopy.outcome && <span className="home-daily-result-outcome" aria-label={`Outcome: ${fritzResultCopy.outcome}`}>{fritzResultCopy.outcome}</span>}
                     </div>
                   )}
-                  {!fritzCompleted && <div className="home-card-status-wrap mt-2">
+                  {!fritzCompleted && fritzCard.kind !== 'signedOut' && <div className="home-card-status-wrap mt-2">
                     <StatusRow
-                      status={displayFritzStatus === 'completed' ? 'none' : displayFritzStatus}
+                      status={fritzStatusRow}
                       color="var(--tier-elite)"
                       accentColor="var(--tier-elite)"
                     />
@@ -300,9 +313,20 @@ export default function RacehorseHomeScreen({
                     className="home-card-action mt-7"
                     style={{ justifyContent: 'space-between' }}
                   >
-                    <span>{fritzCompleted ? 'View Results' : displayFritzStatus === 'started' ? 'Continue' : 'Play'}</span>
+                    <span>{fritzCtaLabel}</span>
                     <span style={{ fontSize: 22, lineHeight: 1, color: 'var(--tier-elite)', opacity: 0.9 }}>›</span>
                   </Button>
+                  {fritzCard.kind === 'unavailable' && homeModel.refreshDailyFritz && (
+                    <Button
+                      variant="ghost"
+                      type="button"
+                      onClick={() => { void homeModel.refreshDailyFritz?.(); }}
+                      className="home-card-retry mt-2"
+                      style={{ minHeight: 44, justifyContent: 'center' }}
+                    >
+                      Retry
+                    </Button>
+                  )}
                 </div>
               </div>
             </section>
@@ -318,7 +342,7 @@ export default function RacehorseHomeScreen({
                     <div className="home-daily-result-summary" aria-label="Daily Puzzle result summary">
                       <span className="home-daily-result-badge" role="status">{puzzleResultCopy.badge}</span>
                       {puzzleScore != null && <span>Score <strong>{puzzleScore}</strong></span>}
-                      {currentStreakCount > 0 && <span>Streak <strong>{currentStreakCount}</strong></span>}
+                      {currentStreakCount > 0 && <span>Daily streak <strong>{currentStreakCount}</strong></span>}
                     </div>
                   )}
                   {!puzzleCompleted && <div className="home-card-status-wrap mt-2">

@@ -76,7 +76,7 @@ describe('Home, real hook + real screen', () => {
   it('keeps "Not played yet today" / Play when the summary loaded and no Rush run is done', async () => {
     loaders.loadDailySummary.mockResolvedValue(summary({}));
     mount();
-    await waitFor(() => expect(screen.getByText('4 Day Streak')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Daily streak: 4 days')).toBeTruthy());
     const card = within(screen.getByRole('region', { name: 'Daily Puzzle' }));
     expect(card.getByText('Not played yet today')).toBeTruthy();
     expect(card.getByRole('button', { name: /Play/ })).toBeTruthy();

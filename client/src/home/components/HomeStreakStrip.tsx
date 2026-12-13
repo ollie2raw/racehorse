@@ -87,7 +87,7 @@ export function HomeStreakStrip({ summary, loading = false }: HomeStreakStripPro
       : currentStreak > 0
         ? 'Play Fritz or Puzzle today to keep it going.'
         : 'Play Fritz or Puzzle today.';
-  const streakTitle = currentStreak > 0 ? `${currentStreak} Day Streak` : 'Start your streak';
+  const streakTitle = currentStreak > 0 ? `Daily streak: ${currentStreak} ${currentStreak === 1 ? 'day' : 'days'}` : 'Start your streak';
   const weekDays = data?.week?.length
     ? data.week
     : ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'].map((label, index) => ({
@@ -115,9 +115,14 @@ export function HomeStreakStrip({ summary, loading = false }: HomeStreakStripPro
 
       <div className="streak-days">
         {weekDays.map((day) => {
+          // `complete` = counted toward the streak; fritzCompleted/puzzleCompleted = played. Played but not counted
+          // (e.g. an unranked Fritz day) is a hollow dot, distinct from lit (counted) and empty (missed).
+          const playedNotCounted = !day.complete && (day.fritzCompleted || day.puzzleCompleted);
           let dotClass = 'day-dot-future';
           if (day.complete) {
             dotClass = 'day-dot-done';
+          } else if (playedNotCounted) {
+            dotClass = 'day-dot-played';
           } else if (day.isToday) {
             dotClass = 'day-dot-today';
           }
@@ -130,11 +135,14 @@ export function HomeStreakStrip({ summary, loading = false }: HomeStreakStripPro
               >
                 {day.label}
               </span>
-              <div className={`day-dot ${dotClass}`}>
+              <div
+                className={`day-dot ${dotClass}`}
+                {...(playedNotCounted ? { role: 'img', 'aria-label': `${day.label}: Played, not counted toward your streak` } : {})}
+              >
                 {day.complete && (
                   <Check className="day-check-icon" stroke="var(--tier-rookie)" strokeWidth={3} />
                 )}
-                {day.isToday && !day.complete && (
+                {day.isToday && !day.complete && !playedNotCounted && (
                   <div className="day-dot-today-inner" />
                 )}
               </div>

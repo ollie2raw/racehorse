@@ -1,0 +1,89 @@
+import type { Dispatch, SetStateAction } from 'react';
+import { loadDailyFritz, loadDailySummary } from './homeDataLoaders';
+import { deriveDailyPuzzleFromSummary } from './homeNormalization';
+import type { HomeCommandCenterModel, HomeSourceKey, HomeSourceState } from './homeTypes';
+
+type DailyKey = 'summary' | 'fritz' | 'puzzle';
+type Daily<K extends DailyKey> = HomeCommandCenterModel['daily'][K];
+
+export function sourceStatus(model: HomeCommandCenterModel): Record<HomeSourceKey, HomeSourceState<unknown>['status']> {
+  return {
+    dailySummary: model.daily.summary.status,
+    dailyFritz: model.daily.fritz.status,
+    dailyPuzzle: model.daily.puzzle.status,
+    socialPresence: model.social.presence.status,
+    socialActivity: model.social.activity.status,
+    socialRivals: model.social.rivals.status,
+    tournament: model.tournament.status,
+    journey: model.journey.status,
+    ranking: model.stats.status,
+    runtime: model.runtime.status,
+  };
+}
+
+export function withDaily<K extends DailyKey>(
+  current: HomeCommandCenterModel,
+  key: K,
+  state: Daily<K>,
+  freshness?: HomeCommandCenterModel['freshness'],
+): HomeCommandCenterModel {
+  const updated = { ...current, daily: { ...current.daily, [key]: state }, ...(freshness ? { freshness } : {}) } as HomeCommandCenterModel;
+  updated.sourceStatus = sourceStatus(updated);
+  return updated;
+}
+
+const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
+const ready = <T,>(data: T): HomeSourceState<T> => ({ data, status: 'ready', stale: false, error: null, fetchedAt: Date.now() });
+const failed = <T,>(previous: HomeSourceState<T>, error: unknown): HomeSourceState<T> =>
+  ({ ...previous, status: 'error', stale: Boolean(previous.data), error: typeof error === 'string' ? error : message(error) });
+// A retry from 'error' is a refresh in flight: carried data goes back to 'ready'+stale (old-day data then reads as loading).
+const refreshing = <T,>(previous: HomeSourceState<T>): HomeSourceState<T> => ({
+  ...previous,
+  stale: Boolean(previous.data),
+  status: previous.data ? (previous.status === 'error' ? 'ready' : previous.status) : 'loading',
+  error: null,
+});
+
+/**
+ * Daily sources refreshed on demand (Retry) and at the Pacific day rollover. Previously loaded data is kept as
+ * `stale` while the request runs and when it fails, so a card can keep a same-day answer. One in-flight request
+ * per source; the sources are independent. Plain functions (not a hook) so they stay out of the React Compiler's
+ * memoisation overhead and the Home chunk.
+ */
+export function createDailyRefresher(setModel: Dispatch<SetStateAction<HomeCommandCenterModel>>, userId: string | null) {
+  const inFlight: { fritz: Promise<boolean> | null; summary: Promise<boolean> | null } = { fritz: null, summary: null };
+  const update = <K extends DailyKey>(key: K, patch: (previous: Daily<K>) => Daily<K>) =>
+    setModel((current) => (current.identity.userId === userId ? withDaily(current, key, patch(current.daily[key])) : current));
+  const start = (key: 'fritz' | 'summary', work: () => Promise<boolean>): Promise<boolean> => {
+    if (!userId) return Promise.resolve(true);
+    inFlight[key] ??= work().finally(() => { inFlight[key] = null; });
+    return inFlight[key]!;
+  };
+
+  const fritz = () => start('fritz', () => {
+    update('fritz', refreshing);
+    return loadDailyFritz(true).then(
+      (data) => { update('fritz', () => ready(data)); return true; },
+      (error) => { update('fritz', (previous) => failed(previous, error)); return false; },
+    );
+  });
+  // The summary also carries today's Puzzle Rush state, so one request refreshes both (as on first load).
+  const summary = () => start('summary', () => {
+    update('summary', refreshing);
+    return loadDailySummary().then(
+      (data) => {
+        update('summary', () => ready(data));
+        const puzzle = deriveDailyPuzzleFromSummary(data);
+        update('puzzle', (previous) => (puzzle ? ready(puzzle) : failed(previous, 'Daily Puzzle status unavailable')));
+        return true;
+      },
+      (error) => {
+        update('summary', (previous) => failed(previous, error));
+        update('puzzle', (previous) => failed(previous, error));
+        return false;
+      },
+    );
+  });
+
+  return { fritz, summary, all: async () => (await Promise.all([fritz(), summary()])).every(Boolean) };
+}

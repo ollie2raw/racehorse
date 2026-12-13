@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { renderHook, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useHomeCommandCenter } from './useHomeCommandCenter';
 import type { AppRoutesTournamentProps } from '../appRouteTypes';
 
@@ -195,5 +195,91 @@ describe('useHomeCommandCenter', () => {
   it('does not import the retired next-move selector', () => {
     const hookSources = import.meta.glob('./useHomeCommandCenter.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
     expect(Object.values(hookSources).join('\n')).not.toMatch(/selectHomePrimaryAction|homePrimaryAction/);
+  });
+
+  describe('Daily Fritz refetch', () => {
+    afterEach(() => { vi.useRealTimers(); });
+
+    it('refetches Fritz once when the Pacific day rolls over, not on every wake or tick', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+      vi.setSystemTime(new Date('2026-07-11T06:59:50Z')); // 23:59:50 PDT on the 10th
+      loadDailyFritz.mockResolvedValueOnce({ state: 'completed', outcome: 'win', rank: 2, currentGame: 3, streak: 4, runDate: '2026-07-10' });
+      const { result } = renderHook(() => useHomeCommandCenter(tournament));
+      await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+      expect(loadDailyFritz).toHaveBeenCalledTimes(1);
+
+      // Wake events on the same day do nothing.
+      await act(async () => { document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('focus')); });
+      expect(loadDailyFritz).toHaveBeenCalledTimes(1);
+
+      loadDailyFritz.mockResolvedValueOnce({ state: 'unstarted', outcome: null, rank: null, currentGame: null, streak: 4, runDate: '2026-07-11' });
+      await act(async () => { await vi.advanceTimersByTimeAsync(15_000); });
+      expect(loadDailyFritz).toHaveBeenCalledTimes(2);
+      // Summary (week strip, streak) and the Puzzle card ride on the summary request: refreshed too, once.
+      expect(loadDailySummary).toHaveBeenCalledTimes(2);
+      expect(result.current.daily.fritz.data?.runDate).toBe('2026-07-11');
+
+      await act(async () => { await vi.advanceTimersByTimeAsync(60 * 60_000); });
+      expect(loadDailyFritz).toHaveBeenCalledTimes(2);
+    });
+
+    it('a failed rollover refetch keeps the old data as stale, retries with backoff, and does not storm', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+      vi.setSystemTime(new Date('2026-07-11T06:59:50Z'));
+      const { result } = renderHook(() => useHomeCommandCenter(tournament));
+      await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+      expect(loadDailyFritz).toHaveBeenCalledTimes(1);
+
+      loadDailyFritz.mockRejectedValue(new Error('down'));
+      await act(async () => { await vi.advanceTimersByTimeAsync(15_000); });
+      expect(loadDailyFritz).toHaveBeenCalledTimes(2);
+      expect(result.current.daily.fritz).toMatchObject({ status: 'error', stale: true });
+      expect(result.current.daily.fritz.data).not.toBeNull();
+
+      await act(async () => { await vi.advanceTimersByTimeAsync(20_000); });
+      expect(loadDailyFritz).toHaveBeenCalledTimes(2); // first retry waits 30s
+      await act(async () => { await vi.advanceTimersByTimeAsync(15_000); });
+      expect(loadDailyFritz).toHaveBeenCalledTimes(3);
+    });
+
+    it('one failing source at rollover does not block the others', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+      vi.setSystemTime(new Date('2026-07-11T06:59:50Z'));
+      const { result } = renderHook(() => useHomeCommandCenter(tournament));
+      await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+      loadDailySummary.mockRejectedValue(new Error('summary down'));
+      loadDailyFritz.mockResolvedValue({ state: 'unstarted', outcome: null, rank: null, currentGame: null, streak: 4, runDate: '2026-07-11' });
+      await act(async () => { await vi.advanceTimersByTimeAsync(15_000); });
+      expect(result.current.daily.fritz).toMatchObject({ status: 'ready', stale: false });
+      expect(result.current.daily.summary.status).toBe('error');
+      expect(result.current.daily.puzzle.status).toBe('error');
+    });
+
+    it('retrying from error with carried data goes back to ready+stale (not error) while in flight', async () => {
+      const { result } = renderHook(() => useHomeCommandCenter(tournament));
+      await waitFor(() => expect(result.current.sourceStatus.dailyFritz).toBe('ready'));
+      loadDailyFritz.mockRejectedValueOnce(new Error('401'));
+      await act(async () => { await result.current.refreshDailyFritz!(); });
+      expect(result.current.daily.fritz.status).toBe('error');
+      let release!: (v: unknown) => void;
+      loadDailyFritz.mockImplementationOnce(() => new Promise((r) => { release = r; }));
+      let pending!: Promise<boolean>;
+      act(() => { pending = result.current.refreshDailyFritz!(); });
+      expect(result.current.daily.fritz).toMatchObject({ status: 'ready', stale: true });
+      await act(async () => { release({ state: 'unstarted', outcome: null, rank: null, currentGame: null, streak: 1, runDate: '2026-07-10' }); await pending; });
+      expect(result.current.daily.fritz).toMatchObject({ status: 'ready', stale: false });
+    });
+
+    it('refreshDailyFritz resolves true and replaces the data, and shares one in-flight request', async () => {
+      const { result } = renderHook(() => useHomeCommandCenter(tournament));
+      await waitFor(() => expect(result.current.sourceStatus.dailyFritz).toBe('ready'));
+      loadDailyFritz.mockClear();
+      loadDailyFritz.mockResolvedValue({ state: 'completed', outcome: 'win', rank: 1, currentGame: 3, streak: 2, runDate: '2026-07-10' });
+      let both: boolean[] = [];
+      await act(async () => { both = await Promise.all([result.current.refreshDailyFritz!(), result.current.refreshDailyFritz!()]); });
+      expect(both).toEqual([true, true]);
+      expect(loadDailyFritz).toHaveBeenCalledTimes(1);
+      expect(result.current.daily.fritz.data?.state).toBe('completed');
+    });
   });
 });

@@ -1,3 +1,4 @@
+import { DAILY_FRITZ_UNRANKED_COPY } from './dailyFritzCopy';
 import type { DailyFritzSetResult, DailyFritzTodayResponse } from './api';
 import { formatOrdinalPlace } from './format';
 import {
@@ -179,7 +180,7 @@ export function buildDailyFritzHubViewModel(
     : isComplete
       ? today?.verification_status === 'verified'
         ? 'Verified result recorded'
-        : 'Result saved locally — not ranked'
+        : DAILY_FRITZ_UNRANKED_COPY
       : today?.competitive_verification_available === false
         ? 'Competitive verification temporarily unavailable'
         : 'Play today to appear on the leaderboard';

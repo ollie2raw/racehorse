@@ -1,3 +1,4 @@
+import type { DailyFritzClientNextAction, DailyFritzVerificationStatus } from '../dailyFritz/api';
 import type { AppMode } from '../appRouteTypes';
 import type { DailyPuzzleSlotIndex } from '../dailyPuzzle/types';
 
@@ -58,6 +59,11 @@ export type DailyFritzModel = {
   streak: number | null;
   runDate: string | null;
   completedAt?: string | null;
+  /** Passed through from GET /today so Home can say what the Fritz hub says. All optional: older servers omit them. */
+  verificationStatus?: DailyFritzVerificationStatus | null;
+  /** The hub's own resolveTodayNextAction() result for the same payload. */
+  nextAction?: DailyFritzClientNextAction | null;
+  competitiveVerificationAvailable?: boolean | null;
 };
 
 export type DailyPuzzleModel = {
@@ -359,6 +365,8 @@ export type HomePersonalization = {
 };
 
 export type HomeCommandCenterModel = {
+  /** Re-requests Daily Fritz alone. Resolves false when the request failed. Absent on hand-built models. */
+  refreshDailyFritz?: () => Promise<boolean>;
   identity: HomeIdentity;
   daily: {
     summary: HomeSourceState<DailySummaryBaseModel>;
