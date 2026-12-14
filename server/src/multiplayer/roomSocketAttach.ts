@@ -453,10 +453,26 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
     let room: Room | null = null;
     let roster: RoomPlayer[] = [];
     let migratedByUserId = false;
-    roster = (
-      getRoomRoster(roomCode).length > 0 ? getRoomRoster(roomCode) :
-      getRoomPlayersWithFallback(roomCode, existingRoom.players)
-    ).slice();
+    // The roster's socketId is the seat authority, and this attach awaits
+    // (tournament authz, block lookup, the supersede sleep) between reading and
+    // writing it. So `roster` is only a decision snapshot: every write goes
+    // through upsertOwnSeat, which re-reads the CURRENT roster and patches only
+    // this attach's own seat (no await between that read and the write), so a
+    // concurrent attach's seat/socket update is never overwritten by a stale copy.
+    const readFreshRoster = (): RoomPlayer[] =>
+      (
+        getRoomRoster(roomCode).length > 0 ? getRoomRoster(roomCode) :
+        getRoomPlayersWithFallback(roomCode, existingRoom.players)
+      ).slice();
+    const upsertOwnSeat = (entry: RoomPlayer): { roster: RoomPlayer[]; existed: boolean } => {
+      const fresh = readFreshRoster();
+      const idx = fresh.findIndex((player) => player.id === entry.id);
+      if (idx >= 0) fresh[idx] = entry;
+      else fresh.push(entry);
+      setRoomRoster(roomCode, fresh);
+      return { roster: fresh, existed: idx >= 0 };
+    };
+    roster = readFreshRoster();
     if (existingRoom && userId) {
       const existingPlayer = roster.find((player) => player.userId === userId);
       if (existingPlayer) {
@@ -484,12 +500,7 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
         // socket can no longer resolve to this seat by any path.
         log.info(`[${via}] RECONNECT: migrating seat ${existingPlayer.id} socket -> ${socket.id} for userId=${userId}`);
         migrateRoomSeat(roomCode, existingPlayer.id, socket.id);
-        roster = roster.map((player) =>
-          player.id === existingPlayer.id
-            ? { ...player, socketId: socket.id, username, userId }
-            : player,
-        );
-        setRoomRoster(roomCode, roster);
+        roster = upsertOwnSeat({ id: existingPlayer.id, socketId: socket.id, username, userId }).roster;
         socket.data.roomId = roomCode;
         ensureSocketDataSeat(socket, existingPlayer.id);
         room = existingRoom;
@@ -565,22 +576,7 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
         joinedPlayerSeatId = reconnectCandidate.seatId;
         migrateRoomSeat(roomCode, reconnectCandidate.seatId, socket.id);
         releaseReconnectSeat(roomCode, reconnectCandidate.seatId);
-        const rosterIdx = roster.findIndex((player) => player.id === reconnectCandidate.seatId);
-        if (rosterIdx >= 0) {
-          roster[rosterIdx] = {
-            ...roster[rosterIdx],
-            socketId: socket.id,
-            username,
-            userId,
-          };
-        } else {
-          roster.push({
-            id: reconnectCandidate.seatId,
-            socketId: socket.id,
-            username,
-            userId,
-          });
-        }
+        roster = upsertOwnSeat({ id: reconnectCandidate.seatId, socketId: socket.id, username, userId }).roster;
         room = getRoom(roomCode);
       } else {
         assertRoomDurabilityOperationAllowed(existingRoom, 'join_new_player', {
@@ -609,16 +605,11 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
     socket.data.username = username;
     socket.data.userId = userId;
     ensureSocketDataSeat(socket, joinedPlayerSeatId);
-    const existingIdx = roster.findIndex((p) => p.id === joinedPlayerSeatId);
-    if (existingIdx >= 0) {
-      roster[existingIdx] = {
-        id: joinedPlayerSeatId,
-        socketId: socket.id,
-        username,
-        userId,
-      };
-    } else {
-      roster.push({ id: joinedPlayerSeatId, socketId: socket.id, username, userId });
+    const written = upsertOwnSeat({ id: joinedPlayerSeatId, socketId: socket.id, username, userId });
+    roster = written.roster;
+    // A reconnect migration that finds its seat gone (removed during the supersede
+    // sleep) re-adds it silently, as before: that is not a new join.
+    if (!written.existed && !migratedByUserId) {
       appendRoomEvent(room, {
         type: 'player_joined',
         actorSocketId: socket.id,
@@ -629,7 +620,6 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
         },
       });
     }
-    setRoomRoster(room.code, roster);
     io.to(room.code).emit('room:update', { players: roster });
     log.info(`[${via}] joined room=${room.code}, players=${room.players.length}`);
 
