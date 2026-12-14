@@ -12,7 +12,8 @@ import {
 } from './connectionGameplaySocketHandlers';
 import { gameplaySocketScopeRef } from './gameplaySocketScope';
 import { registerMultiplayerConnectionGameplaySocketHandlers } from './registerMultiplayerConnectionGameplaySocketHandlers';
-import { registerMultiplayerConnectionSocketHandlers } from './registerMultiplayerConnectionSocketHandlers';
+import { currentPresenceIdentity, registerMultiplayerConnectionSocketHandlers } from './registerMultiplayerConnectionSocketHandlers';
+import { sendPresenceIdentify } from './authUnavailableRetry';
 import { emitRoomAbandonMatch, emitRoomLeave, type RoomAckResponse } from './roomTransport';
 import { getOrCreateGuestDisplayName } from '../match/recovery/matchRecovery';
 
@@ -429,6 +430,12 @@ export function useMultiplayerConnection(params: UseMultiplayerConnectionParams)
             typeof performance !== 'undefined' ? performance.now() : Date.now();
           recordJoinLatency(joinEndedAt - joinStartedAt, 'join');
         }
+        if (resp?.error === 'auth_unavailable') {
+          // Verification outage, not a missing room: keep the saved code and leave the one-shot flag free so the
+          // next reconnect/foreground trigger retries.
+          scope.joinFlight.autoJoinAttemptedRef.current = false;
+          return;
+        }
         if (!resp?.ok) {
           const terminalHandled = await handleTerminalJoinFailure({
             resp,
@@ -773,13 +780,12 @@ export function useMultiplayerConnection(params: UseMultiplayerConnectionParams)
     });
     if (!identifyPayload) return;
 
-    void scope.config.emitWithAck<RoomAckResponse>(socket, 'presence:identify', identifyPayload).catch((error) => {
-      if (import.meta.env.DEV) {
-        logger.operational('presence', 're-identify on auth change failed', {
-          error: error instanceof Error ? error.message : error,
-        });
-      }
-    });
+    sendPresenceIdentify(
+      socket,
+      identifyPayload,
+      scope.config.emitWithAck as never,
+      () => currentPresenceIdentity(scopeRef.current),
+    );
   }, [
     connectionState.authUserId,
     connectionState.authEmail,

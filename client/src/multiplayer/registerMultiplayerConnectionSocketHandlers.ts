@@ -21,6 +21,18 @@ import {
 } from './session/sessionStateMachine';
 import { invalidateRoomOperations } from './roomOperationEpoch';
 import { publicPlayerName } from '../identity/publicPlayerName';
+import { cancelPresenceIdentifyRetry, sendPresenceIdentify } from './authUnavailableRetry';
+
+export function currentPresenceIdentity(scope: MultiplayerConnectionScope) {
+  const userId = scope.auth.authUserRef.current?.id;
+  if (!userId) return null;
+  return {
+    userId,
+    username: publicPlayerName(scope.auth.authProfileRef.current?.username),
+    authToken: scope.auth.authAccessTokenRef.current,
+  };
+}
+
 export function registerMultiplayerConnectionSocketHandlers(options: {
   getScope: () => MultiplayerConnectionScope;
   recoveryMachineRef: RefBox<RecoveryMachine | null>;
@@ -76,19 +88,12 @@ export function registerMultiplayerConnectionSocketHandlers(options: {
         if (userId) {
           const socket = scope.socket.socketRef.current;
           if (socket?.connected) {
-            void scope.config
-              .emitWithAck(socket, 'presence:identify', {
-                userId,
-                username,
-                authToken: scope.auth.authAccessTokenRef.current,
-              })
-              .catch((error) => {
-                if (import.meta.env.DEV) {
-                  logger.operational('presence', 'identify failed', {
-                    error: error instanceof Error ? error.message : error,
-                  });
-                }
-              });
+            sendPresenceIdentify(
+              socket,
+              { userId, username, authToken: scope.auth.authAccessTokenRef.current },
+              scope.config.emitWithAck as never,
+              () => currentPresenceIdentity(getScope()),
+            );
           }
         }
 
@@ -259,6 +264,7 @@ export function registerMultiplayerConnectionSocketHandlers(options: {
   );
 
   return () => {
+    cancelPresenceIdentifyRetry(getScope().socket.socketRef.current);
     for (const unregister of unregisters) {
       unregister();
     }
