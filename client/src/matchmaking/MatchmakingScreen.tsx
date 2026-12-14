@@ -224,18 +224,25 @@ export default function MatchmakingScreen(props: MatchmakingScreenProps) {
     [isConnected, onAutoJoinRoom, onRetryConnect],
   );
 
-  useEffect(() => {
-    if (!isConnected || !pendingAutoJoinRef.current) return;
-    const payload = pendingAutoJoinRef.current;
-    pendingAutoJoinRef.current = null;
-    onAutoJoinRoom(payload);
-  }, [isConnected, onAutoJoinRoom]);
-
   const mm = useMatchmaking({
     socket: props.socket,
     identity: props.identity,
     onMatchReady: handleMatchReady,
   });
+
+  // Deferred join (offer arrived while the socket was down): it fires only while that offer is
+  // still live. A voided offer (cancel, offer_cancelled, queue:ended, disconnect) leaves 'matched'
+  // and drops it, so a reconnect never joins a dead room; a new offer overwrites it. When it fires
+  // the hook's hand-off flag is set, so leaving the screen does not decline the match.
+  const { state: mmState, markEntering } = mm;
+  useEffect(() => {
+    if (mmState !== 'matched') pendingAutoJoinRef.current = null;
+    const payload = pendingAutoJoinRef.current;
+    if (!isConnected || !payload) return;
+    pendingAutoJoinRef.current = null;
+    markEntering();
+    onAutoJoinRoom(payload);
+  }, [isConnected, onAutoJoinRoom, mmState, markEntering]);
 
   useEffect(() => {
     if (!props.socket || !props.isConnected) return;

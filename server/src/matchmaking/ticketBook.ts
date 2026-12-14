@@ -60,8 +60,6 @@ export const TICKET_RESOLVE_TTL_MS = 30_000;
 export const TICKET_RESERVE_TTL_MS = 45_000;
 /** How long both players have, after an offer, to seat and start. */
 export const OFFER_SEAT_DEADLINE_MS = 30_000;
-/** After the offered player's socket drops, the room is aborted this soon unless they come back. */
-export const OFFER_DISCONNECT_GRACE_MS = 10_000;
 
 export type OpenInput = {
   userId: string;
@@ -134,9 +132,6 @@ export class TicketBook {
       existing.socketId = input.socketId;
       existing.socketGone = false;
       if (input.searchId !== undefined) existing.searchId = input.searchId;
-      if (existing.state === 'offered' && existing.deadlineMs !== undefined) {
-        existing.deadlineMs = Math.max(existing.deadlineMs, now + OFFER_DISCONNECT_GRACE_MS);
-      }
       log.info({ ticketId: existing.ticketId, state: existing.state }, 'ticket recovered on a new socket');
       return { ok: true, ticket: existing, replaced: null, recovered: true };
     }

@@ -4,13 +4,13 @@ import type { Server, Socket } from 'socket.io';
 import * as rooms from '../rooms';
 import { supabaseFetch } from '../supabaseUtils';
 import { listBlockCounterpartiesOrNull } from '../moderation/blockStore';
-import { QueueService } from './queueService';
+import { QueueService, requeueTimeoutStartMs } from './queueService';
 import type { MatchFoundPayload, QueuedPlayer } from './types';
 import { recordMatchEnd, recordMatchStart } from './persistence';
+import { markMatchmakingRoomAborted, resetAbortedMatchmakingRoomsForTests } from './abortedMatches';
 import { withRoomGameplayLock } from '../multiplayer/roomGameplayLock';
 import { clearRoomMetadata } from '../multiplayer/roomSession';
 import {
-  OFFER_DISCONNECT_GRACE_MS,
   OFFER_SEAT_DEADLINE_MS,
   endTicketsForStartedRoom,
   getTicketBook,
@@ -34,6 +34,7 @@ const callable = (value: unknown): ((resp: unknown) => void) | undefined =>
   typeof value === 'function' ? (value as (resp: unknown) => void) : undefined;
 
 const MATCH_FOUND_COUNTDOWN_MS = 3000;
+export const NEVER_DEALT_MESSAGE = 'This match was cancelled before it started. Nothing was played and nothing was recorded.';
 const ONLINE_BROADCAST_INTERVAL_MS = 2000;
 const DEFAULT_RATING = 800;
 
@@ -326,9 +327,9 @@ export function registerMatchmakingHandlers(
     const t = book.bySocket(socket.id);
     if (!t) return;
     if (t.state === 'offered') {
-      // They may come straight back (a network blip): keep the match for a short window, then it is aborted.
+      // They may come straight back (a network blip): the one seat deadline (30s from the offer) still applies, whether or
+      // not they are connected; if it passes with the room undealt the match is aborted and the other player requeued.
       t.socketGone = true;
-      t.deadlineMs = Math.min(t.deadlineMs ?? Number.MAX_SAFE_INTEGER, Date.now() + OFFER_DISCONNECT_GRACE_MS);
       return;
     }
     service.leave(socket.id);
@@ -498,6 +499,8 @@ async function abortOffer(
       return 'no_pair_recorded';
     }
     const matchId = room?.matchmakingMatchId;
+    // From here on the room must never be rebuilt from its (possibly still in_progress) row by a late room:join.
+    markMatchmakingRoomAborted(code);
     // Drop the M5 tracking entry first: once the room is deleted the sweeper must never act on this code again.
     clearMatchmakingReservation(code);
     clearMatchedPair(code);
@@ -532,7 +535,10 @@ async function abortOffer(
           roomCode: code,
           abandonedUserId: null,
           winnerId: null,
-          message: reason === 'seat_timeout' ? 'Your opponent did not arrive.' : 'The match could not start.',
+          // A match that never dealt: no winner, no forfeit, no rating. `neverDealt` lets a current client say so in its own
+          // title; a client that predates it shows this message under its fixed 'Opponent left the game' title.
+          neverDealt: true,
+          message: NEVER_DEALT_MESSAGE,
           isTournament: false,
         });
         continue;
@@ -549,6 +555,7 @@ async function abortOffer(
         rating: t.player.rating,
         isSim: false,
         joinedAtMs: t.joinedAtMs,
+        timeoutStartMs: requeueTimeoutStartMs(t.joinedAtMs, Date.now()),
         ...(t.player.blockedUserIds ? { blockedUserIds: t.player.blockedUserIds } : {}),
       });
       if (hadOffer) io.to(t.socketId).emit('queue:offer_cancelled', { roomCode: code, reason, requeued: true });
@@ -587,7 +594,8 @@ export async function handleMatched(io: Server, a: QueuedPlayer, b: QueuedPlayer
     serviceSingleton?.leaveUser(t.userId);
     serviceSingleton?.join({
       socketId: t.socketId, userId: t.userId, username: t.username, rating: p.rating, isSim: false,
-      joinedAtMs: t.joinedAtMs, ...(p.blockedUserIds ? { blockedUserIds: p.blockedUserIds } : {}),
+      joinedAtMs: t.joinedAtMs, timeoutStartMs: requeueTimeoutStartMs(t.joinedAtMs, Date.now()),
+      ...(p.blockedUserIds ? { blockedUserIds: p.blockedUserIds } : {}),
     });
   };
   if (isForbiddenMatchmakingPlayer(a) || isForbiddenMatchmakingPlayer(b)) {
@@ -703,6 +711,7 @@ export function resetMatchmakingRuntimeForTests(): void {
   }
   ioSingleton = null;
   pendingAbandons.clear();
+  resetAbortedMatchmakingRoomsForTests();
   resetTicketBookForTests();
   resetMatchedPairsForTests();
 }

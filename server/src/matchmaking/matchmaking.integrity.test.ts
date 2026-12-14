@@ -15,10 +15,17 @@ type Deferred<T> = ReturnType<typeof deferred<T>>;
 const ratingGates: Deferred<void>[] = [];
 const startGates: Deferred<void>[] = [];
 let patchFailures = 0;
+/** The fake matchmaking_matches row: still in_progress until a PATCH lands. */
+let rowInProgress = true;
 const supabaseFetchMock = vi.fn(async (path: string, init?: unknown) => {
   if (path.includes('matchmaking_matches') && (init as { method?: string })?.method === 'PATCH' && patchFailures > 0) {
     patchFailures -= 1;
     throw new Error('supabase 503');
+  }
+  if (path.includes('matchmaking_matches') && (init as { method?: string })?.method === 'PATCH') rowInProgress = false;
+  if (path.startsWith('/rest/v1/matchmaking_matches?room_code=eq.') && path.includes('status=eq.in_progress')) {
+    const code = decodeURIComponent(path.match(/room_code=eq\.([^&]+)/)![1]);
+    return rowInProgress ? [{ id: `mm-${code}`, player_a_id: UA, player_b_id: UB }] : [];
   }
   if (path.startsWith('/rest/v1/profiles')) {
     const gate = ratingGates.shift();
@@ -55,7 +62,12 @@ const {
   sweepTickets,
   handleMatched,
   abortMatchmakingMatchAndRequeue,
+  NEVER_DEALT_MESSAGE,
 } = await import('./index');
+const { requeueTimeoutStartMs } = await import('./queueService');
+const { tryHydrateMatchmakingRoomShell } = await import('./roomShellHydration');
+const { resetAbortedMatchmakingRoomsForTests } = await import('./abortedMatches');
+const { getTrackedMatchmakingReservationsForTests } = await import('./reservedRoomCleanup');
 const { getTicketBook, endTicketsForStartedRoom } = await import('./ticketBook');
 const { getTrackedMatchedPairRoomCodesForTests } = await import('./matchedPairRegistry');
 const { QueueService } = await import('./queueService');
@@ -126,6 +138,7 @@ beforeEach(() => {
   ratingGates.length = 0;
   startGates.length = 0;
   patchFailures = 0;
+  rowInProgress = true;
   supabaseFetchMock.mockClear();
   vi.mocked(persistence.recordMatchStart).mockClear();
   rooms.resetRoomRuntimeForTests();
@@ -338,6 +351,9 @@ describe('(8) opponent never seats: bounded by the 30s deadline', () => {
     vi.setSystemTime(T0 + 1000 + 30_000);
     await sweepTickets(io as never);
     expect(emitted('sa1', 'queue:offer_cancelled')).toEqual([{ roomCode: code, reason: 'seat_timeout', requeued: false }]);
+    expect(emitted('sa1', 'room:match_abandoned')).toEqual([{ roomCode: code, abandonedUserId: null, winnerId: null, neverDealt: true, message: NEVER_DEALT_MESSAGE, isTournament: false }]);
+    expect(NEVER_DEALT_MESSAGE).not.toMatch(/win|forfeit|rating/i);
+    expect(emitted('sb1', 'room:match_abandoned')).toEqual([]); // unseated: requeued, nothing to leave
     expect(emitted('sb1', 'queue:offer_cancelled')).toEqual([{ roomCode: code, reason: 'seat_timeout', requeued: true }]);
     expect(queued().map((p) => p.userId)).toEqual([UB]);
     expect(book().get(UA)).toBeUndefined();
@@ -466,37 +482,42 @@ describe('orderings', () => {
     expect(queued().map((p) => [p.userId, p.joinedAtMs])).toEqual([[UB, T0 + 1000]]);
   });
 
-  it('disconnect vs offer: disconnect AFTER the offer keeps the match for 10s, then the sweep aborts it', async () => {
-    const { a, b, code } = await offered();
+  it('disconnect vs offer: disconnect AFTER the offer keeps the match until the ONE 30s seat deadline (not 10s), then aborts exactly there', async () => {
+    const { a, code } = await offered();
+    const deadline = T0 + 1000 + 30_000;
     vi.setSystemTime(T0 + 5000);
     await a.disconnect();
     const t = book().get(UA)!;
     expect(t.socketGone).toBe(true);
-    expect(t.deadlineMs).toBe(T0 + 5000 + 10_000); // shortened from +30s
-    vi.setSystemTime(T0 + 5000 + 10_000 - 1);
+    expect(t.deadlineMs).toBe(deadline); // not shortened
+    vi.setSystemTime(T0 + 5000 + 10_000);
+    await sweepTickets(io as never);
+    expect(rooms.peekRoom(code)).toBeDefined(); // the old 10s grace no longer aborts
+    vi.setSystemTime(deadline - 1);
     await sweepTickets(io as never);
     expect(rooms.peekRoom(code)).toBeDefined();
-    vi.setSystemTime(T0 + 5000 + 10_000);
+    vi.setSystemTime(deadline);
     await sweepTickets(io as never);
     expect(rooms.peekRoom(code)).toBeUndefined();
     expect(queued().map((p) => p.userId)).toEqual([UB]); // the one who left is not requeued
     expect(emitted('sb1', 'queue:offer_cancelled')).toEqual([{ roomCode: code, reason: 'seat_timeout', requeued: true }]);
-    void b;
   });
 
-  it('a reconnect (recovered) after an offered-state disconnect restores at least the 10s grace', async () => {
-    const { a } = await offered();
+  it('disconnect at 5s, recovered on a new socket at 20s: the match proceeds', async () => {
+    const { a, code } = await offered();
     vi.setSystemTime(T0 + 5000);
     await a.disconnect();
-    vi.setSystemTime(T0 + 9000);
+    vi.setSystemTime(T0 + 20_000);
     const a2 = sock('sa2', UA);
     expect(await join(a2)).toMatchObject({ recovered: true });
-    const t = book().get(UA)!;
-    expect(t.socketGone).toBe(false);
-    expect(t.deadlineMs!).toBeGreaterThanOrEqual(T0 + 9000 + 10_000);
-    vi.setSystemTime(T0 + 15_000); // past the OLD shortened deadline (T0+15000)
+    expect(book().get(UA)).toMatchObject({ socketGone: false, state: 'offered', socketId: 'sa2' });
+    vi.setSystemTime(T0 + 1000 + 30_000 - 1);
     await sweepTickets(io as never);
-    expect(book().get(UA)!.state).toBe('offered');
+    expect(rooms.peekRoom(code)).toBeDefined();
+    rooms.peekRoom(code)!.state = { gameOver: false } as never;
+    endTicketsForStartedRoom(code);
+    expect(book().size()).toBe(0);
+    expect(emitted('sa2', 'queue:offer_cancelled')).toEqual([]);
   });
 
   it('decline first: room aborted, decliner ended and not requeued, opponent requeued; later start refused', async () => {
@@ -519,6 +540,7 @@ describe('orderings', () => {
     seat(a, code);
     expect(await call(b, 'queue:decline', { roomCode: code })).toMatchObject({ ok: true });
     expect(emitted('sa1', 'queue:offer_cancelled')).toEqual([{ roomCode: code, reason: 'opponent_declined', requeued: false }]);
+    expect(emitted('sa1', 'room:match_abandoned')).toEqual([{ roomCode: code, abandonedUserId: null, winnerId: null, neverDealt: true, message: NEVER_DEALT_MESSAGE, isTournament: false }]);
     expect(queued()).toEqual([]);
     expect((a.data as { roomId?: string }).roomId).toBeUndefined();
   });
@@ -701,5 +723,134 @@ describe('(E) a SEATED decliner', () => {
     expect(queued().map((p) => [p.userId, p.joinedAtMs])).toEqual([[UA, T0]]);
     expect(emitted('sa1', 'queue:offer_cancelled')).toEqual([{ roomCode: code, reason: 'opponent_declined', requeued: true }]);
     void a;
+  });
+});
+
+describe('seated survivor: exact never-dealt payload (sync_failed)', () => {
+  it('abort for match_sync_failed tells the seated player the match was never dealt', async () => {
+    const { a, code } = await offered();
+    seat(a, code);
+    expect(await abortMatchmakingMatchAndRequeue(code, 'match_sync_failed')).toBe('requeued');
+    expect(emitted('sa1', 'queue:offer_cancelled')).toEqual([{ roomCode: code, reason: 'sync_failed', requeued: false }]);
+    expect(emitted('sa1', 'room:match_abandoned')).toEqual([
+      { roomCode: code, abandonedUserId: null, winnerId: null, neverDealt: true, message: NEVER_DEALT_MESSAGE, isTournament: false },
+    ]);
+    expect(NEVER_DEALT_MESSAGE).not.toMatch(/win|forfeit|rating/i);
+  });
+});
+
+describe('two clocks: requeue keeps joinedAtMs (priority) but gets a fresh-enough timeout start', () => {
+  /** A offered, B seated (so only A is requeued and nothing can pair). */
+  async function requeueAAt(nowMs: number) {
+    const { b, code } = await offered();
+    seat(b, code);
+    vi.setSystemTime(nowMs);
+    await abortMatchmakingMatchAndRequeue(code, 'match_sync_failed');
+    return queued().find((p) => p.userId === UA)!;
+  }
+  const timeouts = () => io.__emittedTo('sa1', 'queue:timeout');
+
+  it('(a) joined 80s ago: not timed out within 30s of the requeue; joinedAtMs unchanged and still drives priority', async () => {
+    const now = T0 + 80_000;
+    const p = await requeueAAt(now);
+    expect(p.joinedAtMs).toBe(T0);
+    expect(p.timeoutStartMs).toBe(now - 60_000);
+    expect(queue().getStatus('sa1')!.elapsedMs).toBe(80_000); // pairing / rating window still see the real wait
+    vi.setSystemTime(now + 29_900);
+    queue().tick();
+    expect(queue().size()).toBe(1);
+    expect(timeouts()).toEqual([]);
+    vi.setSystemTime(now + 30_000);
+    queue().tick();
+    expect(timeouts()).toHaveLength(1);
+    expect(queue().size()).toBe(0);
+  });
+
+  it('(b) joined 5s ago: timeout start stays at joinedAtMs, so the remaining ~85s is kept', async () => {
+    const p = await requeueAAt(T0 + 5000);
+    expect(p.joinedAtMs).toBe(T0);
+    expect(p.timeoutStartMs).toBe(T0);
+    vi.setSystemTime(T0 + 89_999);
+    queue().tick();
+    expect(timeouts()).toEqual([]);
+    vi.setSystemTime(T0 + 90_000);
+    queue().tick();
+    expect(timeouts()).toHaveLength(1);
+  });
+
+  it('(c) requeueTimeoutStartMs edge cases', () => {
+    const now = 1_000_000;
+    expect(requeueTimeoutStartMs(now - 80_000, now)).toBe(now - 60_000);
+    expect(requeueTimeoutStartMs(now - 60_000, now)).toBe(now - 60_000);
+    expect(requeueTimeoutStartMs(now - 5_000, now)).toBe(now - 5_000);
+    expect(requeueTimeoutStartMs(now, now)).toBe(now);
+    expect(requeueTimeoutStartMs(now + 5_000, now)).toBe(now); // a joinedAt in the future never delays the timeout
+    expect(requeueTimeoutStartMs(now - 3_600_000, now)).toBe(now - 60_000);
+  });
+
+  it('(d) an ordinary search that was never aborted still times out at 90s', async () => {
+    await join(sock('sa1', UA));
+    vi.setSystemTime(T0 + 89_999);
+    queue().tick();
+    expect(timeouts()).toEqual([]);
+    vi.setSystemTime(T0 + 90_000);
+    queue().tick();
+    expect(timeouts()).toHaveLength(1);
+  });
+});
+
+describe('aborted room is never resurrected from its still-in_progress row', () => {
+  const noShell = (code: string) => {
+    expect(rooms.peekRoom(code)).toBeUndefined();
+    expect(getTrackedMatchmakingReservationsForTests()).not.toContain(code); // no reservation tracked for it
+  };
+
+  it('(a) abandon PATCH failing then retrying: a late participant join is refused before and after the retry lands', async () => {
+    const { code } = await offered();
+    patchFailures = 1;
+    await abortMatchmakingMatchAndRequeue(code, 'match_sync_failed');
+    expect(rowInProgress).toBe(true);
+    expect(await tryHydrateMatchmakingRoomShell(code, UA)).toEqual({ kind: 'not_found' });
+    noShell(code);
+    vi.setSystemTime(Date.now() + 10_000);
+    await sweepTickets(io as never);
+    expect(rowInProgress).toBe(false);
+    expect(await tryHydrateMatchmakingRoomShell(code, UA)).toEqual({ kind: 'not_found' });
+    noShell(code);
+  });
+
+  it('(b) after all 6 abandon retries fail the tombstone still refuses the late join', async () => {
+    const { code } = await offered();
+    patchFailures = 1000;
+    await abortMatchmakingMatchAndRequeue(code, 'match_sync_failed');
+    for (let i = 0; i < 8; i += 1) { vi.setSystemTime(Date.now() + 10_000); await sweepTickets(io as never); }
+    expect(rowInProgress).toBe(true); // gave up; the row is still in_progress
+    expect(await tryHydrateMatchmakingRoomShell(code, UA)).toEqual({ kind: 'not_found' });
+    expect(await tryHydrateMatchmakingRoomShell(code, UB)).toEqual({ kind: 'not_found' });
+    noShell(code);
+  });
+
+  it('(c) KNOWN LIMIT: after a process restart (memory gone) a participant late join DOES hydrate while the row is in_progress - needs a durable abandon marker (schema change), not made', async () => {
+    const { code } = await offered();
+    patchFailures = 1000;
+    await abortMatchmakingMatchAndRequeue(code, 'match_sync_failed');
+    resetMatchmakingRuntimeForTests();
+    resetAbortedMatchmakingRoomsForTests();
+    rooms.resetRoomRuntimeForTests();
+    expect(await tryHydrateMatchmakingRoomShell(code, UC)).toMatchObject({ kind: 'forbidden' }); // non-participant
+    expect(rooms.peekRoom(code)).toBeUndefined();
+    expect(await tryHydrateMatchmakingRoomShell(code, UA)).toMatchObject({ kind: 'shell_only' });
+    expect(rooms.peekRoom(code)).toBeDefined();
+  });
+
+  it('(c2) a row whose abandon write succeeded is never hydrated, even after a restart', async () => {
+    const { code } = await offered();
+    await abortMatchmakingMatchAndRequeue(code, 'match_sync_failed');
+    expect(rowInProgress).toBe(false);
+    resetMatchmakingRuntimeForTests();
+    rooms.resetRoomRuntimeForTests();
+    expect(await tryHydrateMatchmakingRoomShell(code, UA)).toEqual({ kind: 'not_found' });
+    expect(supabaseFetchMock.mock.calls.some(([path]) => String(path).includes('room_code=eq.') && String(path).includes('status=eq.in_progress'))).toBe(true);
+    noShell(code);
   });
 });

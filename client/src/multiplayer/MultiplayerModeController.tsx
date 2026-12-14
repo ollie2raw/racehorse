@@ -569,8 +569,23 @@ export default function MultiplayerModeController({
                   justifyContent: 'center',
                   width: '100%',
                   maxWidth: '200px',
+                  flexDirection: 'column',
+                  gap: 8,
                 }}
               >
+                {abandonedMatchNotice.context === 'multiplayer' ? (
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    onClick={() => {
+                      // Quick Match is the screen behind this notice (no room is joined): dismiss it.
+                      setMpSubView('quick');
+                      setAbandonedMatchNotice(null);
+                    }}
+                  >
+                    Search again
+                  </Button>
+                ) : null}
                 <Button
                   type="button"
                   variant="primary"

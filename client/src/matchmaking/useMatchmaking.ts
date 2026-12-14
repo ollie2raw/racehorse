@@ -30,6 +30,8 @@ export type UseMatchmakingReturn = {
   cancel: () => void;
   acceptTimeoutBotFallback: () => void;
   reset: () => void;
+  /** The room hand-off started later than the offer (deferred join): leaving must not decline. */
+  markEntering: () => void;
   /** Ask the server for current online / queue counts (also used on socket connect). */
   refreshOnlineCounts: () => void;
 };
@@ -212,6 +214,7 @@ export function useMatchmaking({ socket, identity, onMatchReady }: UseMatchmakin
   }, [clearJoinAckTimer, setPhase]);
 
   const reset = useCallback(() => endSearch('idle'), [endSearch]);
+  const markEntering = () => { enteringRoomRef.current = true; };
 
   // Leaving the screen must not leave a live ticket. Entering the matched room (the success path)
   // sets enteringRoomRef and sends nothing: the server ignores leave after an offer and a
@@ -235,6 +238,7 @@ export function useMatchmaking({ socket, identity, onMatchReady }: UseMatchmakin
     cancel,
     acceptTimeoutBotFallback,
     reset,
+    markEntering,
     refreshOnlineCounts,
   };
 }
