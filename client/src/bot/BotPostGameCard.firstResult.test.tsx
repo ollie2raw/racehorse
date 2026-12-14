@@ -136,4 +136,24 @@ describe('first regular Play vs Fritz result', () => {
     card();
     expect(screen.queryByText('Your first game vs Fritz')).toBeNull();
   });
+
+  it('Rematch in place: the second result on the same card instance is the normal one and the flag is done', () => {
+    const { rerender, props } = card();
+    expect(screen.getByText('Your first game vs Fritz')).toBeTruthy();
+    expect(stored()).toBe('done');
+    rerender(<BotPostGameCard {...props} showPlayVsFritzResultOverlay={false} />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    rerender(<BotPostGameCard {...props} showPlayVsFritzResultOverlay series={{ wins: 2, losses: 0, games: 2 }} />);
+    expect(screen.queryByText(/Your first game/)).toBeNull();
+    expect(screen.getByText('Play vs Fritz')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Review game' }).className).toContain('dfd__btn--primary');
+    expect(stored()).toBe('done');
+  });
+
+  it('a mid-card rerender with the overlay still shown keeps the variant', () => {
+    const { rerender, props } = card({ series: { wins: 1, losses: 0, games: 1 } });
+    rerender(<BotPostGameCard {...props} series={{ wins: 1, losses: 0, games: 1 }} youScore={62} postGameAnalysisPending />);
+    expect(screen.getByText('Your first game vs Fritz')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Rematch' }).className).toContain('dfd__btn--primary');
+  });
 });
