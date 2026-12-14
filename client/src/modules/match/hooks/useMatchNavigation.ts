@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useJourneyTrialAttempt } from './useJourneyTrialAttempt.ts';
 import { createBotMatch } from '../runtime/botEngine.ts';
 import { createPreGameDrawShellMatch } from '../../../match/preGameDraw/preGameDrawEligibility.ts';
@@ -50,6 +50,7 @@ export function useMatchNavigation({
     onDailyFritzComplete,
     currentGlickoRating,
     matchRuleOverrides,
+    onStartFirstRegularGame,
   } = props;
   const {
     match,
@@ -247,7 +248,20 @@ export function useMatchNavigation({
     onNavigate?.('learn');
   }, [invalidateLocalRuns, onNavigate]);
 
+  // The route resets the whole match screen (fresh key), so this only has to stop in-flight local runs first.
+  const startFirstRegularGame = useMemo(
+    () =>
+      onStartFirstRegularGame
+        ? () => {
+            invalidateLocalRuns();
+            onStartFirstRegularGame();
+          }
+        : null,
+    [invalidateLocalRuns, onStartFirstRegularGame],
+  );
+
   return {
+    startFirstRegularGame,
     exitMatch,
     exitJourneyTrial,
     startFreshMatch,

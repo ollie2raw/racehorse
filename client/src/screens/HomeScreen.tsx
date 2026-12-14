@@ -6,12 +6,13 @@ import { GlobalNav } from '../components';
 import { Button } from '../components/primitives';
 import { getHomeDailyCardState, getHomeDailyResultCopy, getHomeFritzCardState, getHomeFritzCardView, HOME_FRITZ_NOT_ON_LEADERBOARD_COPY, HOME_FRITZ_UNRANKED_COPY } from '../home/homeDailyCardPresentation';
 import { HomeStreakStrip } from '../home/components/HomeStreakStrip';
-import { HomeFirstGameCard } from '../home/components/HomeFirstGameCard';
+import { HomeFirstGameCard, HomeRegularGameCard } from '../home/components/HomeFirstGameCard';
 import {
   hasFinishedWithFirstGameCard,
   markFirstGameCardDone,
-  shouldShowFirstGameCard,
+  pickFirstGameCard,
 } from '../home/firstGameCardPolicy';
+import { getFirstRegularGameState } from '../home/firstRegularGamePolicy';
 import './RacehorseHomeArt.css';
 import { isSpectatorModeEnabled } from '../config/spectatorModeFeature.ts';
 import { isTournamentsEnabled } from '../config/tournamentsFeature.ts';
@@ -182,6 +183,7 @@ export default function RacehorseHomeScreen({
   onSignOut,
   tournament,
   onStartGuidedGame,
+  onStartRegularGame,
 }: {
   setAppMode?: (mode: AppMode) => void;
   onOpenAuth?: () => void;
@@ -189,9 +191,13 @@ export default function RacehorseHomeScreen({
   tournament: AppRoutesTournamentProps['tournament'];
   /** Starts the coached Guided Match directly. Without it the first-game card is not offered. */
   onStartGuidedGame?: () => void;
+  /** Starts a regular Play vs Fritz game with no setup (the follow-up after Guided Match). Without it that card is not offered. */
+  onStartRegularGame?: () => void;
 }) {
   const navigate = (mode: AppMode) => setAppMode?.(mode);
   const [firstGameDone, setFirstGameDone] = useState(hasFinishedWithFirstGameCard);
+  const [regularState] = useState(getFirstRegularGameState);
+  const [regularDismissed, setRegularDismissed] = useState(false);
   const finishFirstGameCard = () => {
     markFirstGameCardDone();
     setFirstGameDone(true);
@@ -202,6 +208,7 @@ export default function RacehorseHomeScreen({
     navigate(mode);
   };
   const homeModel = useHomeCommandCenter(tournament);
+  const firstGameCard = pickFirstGameCard(homeModel, { regularState, guidedCardFinished: firstGameDone, regularDismissed });
   const fritz = homeModel.daily.fritz.data;
   const puzzle = homeModel.daily.puzzle.data;
   const fritzCard = getHomeFritzCardState({
@@ -270,13 +277,22 @@ export default function RacehorseHomeScreen({
             <p className="home-subtitle mt-2 px-4 text-[15px] font-normal text-[#727083] opacity-90 desk:mt-3 desk:px-0 desk:text-[20px]">Two ways to test your strategy. One daily tradition.</p>
           </div>
 
-          {onStartGuidedGame && shouldShowFirstGameCard(homeModel, firstGameDone) && (
+          {firstGameCard === 'guided' && onStartGuidedGame && (
             <HomeFirstGameCard
               onStart={() => {
                 finishFirstGameCard();
                 onStartGuidedGame();
               }}
               onDismiss={finishFirstGameCard}
+            />
+          )}
+          {firstGameCard === 'regular' && onStartRegularGame && (
+            <HomeRegularGameCard
+              onStart={() => {
+                finishFirstGameCard();
+                onStartRegularGame();
+              }}
+              onDismiss={() => setRegularDismissed(true)}
             />
           )}
 

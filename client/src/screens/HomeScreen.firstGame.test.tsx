@@ -31,13 +31,14 @@ function homeModel(over: Record<string, unknown> = {}) {
   };
 }
 
-function mount(props: { onStartGuidedGame?: () => void; setAppMode?: (m: never) => void } = {}) {
+function mount(props: { onStartGuidedGame?: () => void; onStartRegularGame?: () => void; setAppMode?: (m: never) => void } = {}) {
   const setAppMode = props.setAppMode ?? vi.fn();
   render(
     <RacehorseHomeScreen
       setAppMode={setAppMode as never}
       tournament={{} as AppRoutesTournamentProps['tournament']}
       onStartGuidedGame={props.onStartGuidedGame}
+      onStartRegularGame={props.onStartRegularGame}
     />,
   );
   return { setAppMode };
@@ -119,5 +120,58 @@ describe('Home first-game card', () => {
   it('is not offered where no guided start is wired', () => {
     mount();
     expect(card()).toBeNull();
+  });
+});
+
+describe('Home first regular game card (after Guided Match)', () => {
+  const regularCard = () => screen.queryByRole('region', { name: 'Ready for a real game' });
+
+  it('offered: shows the follow-up instead of the guided invite, even with the guided flag set', () => {
+    window.localStorage.setItem('rh_first_regular_game_v1', 'offered');
+    window.localStorage.setItem(FIRST_GAME_CARD_KEY, '1');
+    mount({ onStartGuidedGame: vi.fn(), onStartRegularGame: vi.fn() });
+    expect(regularCard()).not.toBeNull();
+    expect(screen.getByText('Ready for a real game?')).toBeTruthy();
+    expect(screen.getByText('Same Fritz you just beat. One tap, no setup.')).toBeTruthy();
+    expect(card()).toBeNull();
+  });
+
+  it('Play Fritz starts the regular game', () => {
+    window.localStorage.setItem('rh_first_regular_game_v1', 'offered');
+    const onStartRegularGame = vi.fn();
+    mount({ onStartGuidedGame: vi.fn(), onStartRegularGame });
+    fireEvent.click(screen.getByRole('button', { name: 'Play Fritz' }));
+    expect(onStartRegularGame).toHaveBeenCalledTimes(1);
+  });
+
+  it('Not now hides it for this visit only and does not mark done', () => {
+    window.localStorage.setItem('rh_first_regular_game_v1', 'offered');
+    mount({ onStartGuidedGame: vi.fn(), onStartRegularGame: vi.fn() });
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+    expect(regularCard()).toBeNull();
+    expect(window.localStorage.getItem('rh_first_regular_game_v1')).toBe('offered');
+    cleanup();
+    mount({ onStartGuidedGame: vi.fn(), onStartRegularGame: vi.fn() });
+    expect(regularCard()).not.toBeNull();
+  });
+
+  it('done: no first-game card of either kind', () => {
+    window.localStorage.setItem('rh_first_regular_game_v1', 'done');
+    mount({ onStartGuidedGame: vi.fn(), onStartRegularGame: vi.fn() });
+    expect(regularCard()).toBeNull();
+    expect(card()).toBeNull();
+  });
+
+  it('none: the guided invite behaves as before and the follow-up is absent', () => {
+    mount({ onStartGuidedGame: vi.fn(), onStartRegularGame: vi.fn() });
+    expect(card()).not.toBeNull();
+    expect(regularCard()).toBeNull();
+  });
+
+  it('an established player never sees the offered card', () => {
+    window.localStorage.setItem('rh_first_regular_game_v1', 'offered');
+    model = homeModel({ stats: src({ rankedGamesPlayed: 12 }) });
+    mount({ onStartGuidedGame: vi.fn(), onStartRegularGame: vi.fn() });
+    expect(regularCard()).toBeNull();
   });
 });

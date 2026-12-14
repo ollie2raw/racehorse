@@ -141,3 +141,28 @@ describe('first-game card storage', () => {
     });
   });
 });
+
+import { pickFirstGameCard, shouldShowRegularGameCard } from './firstGameCardPolicy';
+
+describe('regular-game follow-up card', () => {
+  const base = { regularState: 'offered' as const, guidedCardFinished: true, regularDismissed: false };
+
+  it('shows only when offered, not dismissed, and the player is not established', () => {
+    expect(shouldShowRegularGameCard(brandNew(), 'offered', false)).toBe(true);
+    expect(shouldShowRegularGameCard(brandNew(), 'offered', true)).toBe(false);
+    expect(shouldShowRegularGameCard(brandNew(), 'none', false)).toBe(false);
+    expect(shouldShowRegularGameCard(brandNew(), 'done', false)).toBe(false);
+  });
+
+  it('never nags an established player', () => {
+    expect(shouldShowRegularGameCard(brandNew({ stats: src({ rankedGamesPlayed: 3 }) }), 'offered', false)).toBe(false);
+    expect(shouldShowRegularGameCard(brandNew({ journey: src({ hasAnyProgress: true }) }), 'offered', false)).toBe(false);
+  });
+
+  it('picks the card: offered replaces the guided invite even when its own flag is set; done shows neither', () => {
+    expect(pickFirstGameCard(brandNew(), base)).toBe('regular');
+    expect(pickFirstGameCard(brandNew(), { ...base, regularState: 'none', guidedCardFinished: false })).toBe('guided');
+    expect(pickFirstGameCard(brandNew(), { ...base, regularState: 'none', guidedCardFinished: true })).toBeNull();
+    expect(pickFirstGameCard(brandNew(), { ...base, regularState: 'done', guidedCardFinished: false })).toBeNull();
+  });
+});
