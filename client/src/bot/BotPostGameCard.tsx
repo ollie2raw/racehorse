@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { PlayVsFritzResultOverlay } from './PlayVsFritzResultOverlay';
 import { buildPostGameReviewView } from './postGameReviewView';
+import { isFirstRegularGamePending, markFirstRegularGameDone } from '../home/firstRegularGamePolicy';
 import { formatRatingDelta } from '../modules/ghost/ghostMatchHelpers.ts';
 
 import type { SeriesTally } from '../match/seriesTally';
@@ -48,8 +49,7 @@ export interface BotPostGameCardProps {
   series?: SeriesTally;
 }
 
-export const BotPostGameCard: React.FC<BotPostGameCardProps> = ({
-  showPlayVsFritzResultOverlay,
+const BotPostGameCardBody: React.FC<BotPostGameCardProps> = ({
   winnerId,
   opponentLabel,
   youScore,
@@ -79,7 +79,14 @@ export const BotPostGameCard: React.FC<BotPostGameCardProps> = ({
   onSaveGuestGame,
   series,
 }) => {
-  if (!showPlayVsFritzResultOverlay) return null;
+  // Read when THIS result overlay mounts (the outer card unmounts this body between games, so a Rematch gives the next result
+  // a fresh read), before the effect below marks the flag. Only regular Play vs Fritz games mount the overlay (not guided, Daily
+  // Fritz, ghost or authoring: see isPlayVsFritzGameOver); a Journey trial is excluded here.
+  const [pendingAtMount] = useState(() => isFirstRegularGamePending());
+  const isFirstRegularResult = pendingAtMount && !isJourneyTrial;
+  useEffect(() => {
+    if (isFirstRegularResult) markFirstRegularGameDone();
+  }, [isFirstRegularResult]);
 
   const review = isJourneyTrial
     ? null
@@ -138,6 +145,7 @@ export const BotPostGameCard: React.FC<BotPostGameCardProps> = ({
       }
       review={review}
       series={isJourneyTrial ? undefined : series}
+      firstResult={isFirstRegularResult}
       onReviewGame={onReviewGame}
       onRetryReview={onRetryReview}
       savePrompt={
@@ -156,3 +164,7 @@ export const BotPostGameCard: React.FC<BotPostGameCardProps> = ({
     />
   );
 };
+
+/** The result card. The body mounts only while the overlay is shown, so each result reads the first-game flag afresh. */
+export const BotPostGameCard: React.FC<BotPostGameCardProps> = (props) =>
+  props.showPlayVsFritzResultOverlay ? <BotPostGameCardBody {...props} /> : null;

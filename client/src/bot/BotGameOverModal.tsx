@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import GameOverModal from '../components/GameOverModal';
 import { GuidedMatchFinalDebriefPanel } from '../learn/guidedMatch/GuidedMatchFinalDebriefPanel';
 import { formatOrdinalPlace } from '../dailyFritz/format';
 import { FRITZ_POSTGAME_TRUST_LINE } from './fritzTrustCopy';
+import { markFirstRegularGameOffered } from '../home/firstRegularGamePolicy';
 
 const formatGhostName = (rawName: string) => {
   const cleaned = rawName
@@ -63,6 +64,8 @@ export interface BotGameOverModalProps {
   onReturnToFritzSetup: () => void;
   onStartFreshMatch: () => void;
   onReturnToLearn: () => void;
+  /** Guided victory only: begin a first regular Play vs Fritz game, no setup screen. */
+  onStartFirstRegularGame?: (() => void) | null;
   onCopyGuidedMatchCandidate: () => void;
   onSaveGuidedMatchCandidate: () => void;
   onRetryDailyFritzCompletion: () => void;
@@ -102,11 +105,22 @@ export const BotGameOverModal: React.FC<BotGameOverModalProps> = ({
   onReturnToFritzSetup,
   onStartFreshMatch,
   onReturnToLearn,
+  onStartFirstRegularGame = null,
   onCopyGuidedMatchCandidate,
   onSaveGuidedMatchCandidate,
   onRetryDailyFritzCompletion,
   onNavigate,
 }) => {
+  const guidedVictoryShown =
+    isGuidedMatchVictoryResult &&
+    showPostGameOverlays &&
+    !isPlayVsFritzGameOver &&
+    !(isDailyFritzMode && onDailyFritzGameComplete);
+  // However the player leaves this card (Finish Lesson, close, or the new CTA), Home can follow up with a first real game.
+  useEffect(() => {
+    if (guidedVictoryShown) markFirstRegularGameOffered();
+  }, [guidedVictoryShown]);
+
   if (!showPostGameOverlays || isPlayVsFritzGameOver || (isDailyFritzMode && onDailyFritzGameComplete)) {
     return null;
   }
@@ -114,7 +128,8 @@ export const BotGameOverModal: React.FC<BotGameOverModalProps> = ({
   return (
     <GameOverModal
       open
-      ariaLabel={`${opponentLabel} match over`}
+      // The guided result keeps its own label: the installed app's fitted "match over" landscape rules squeeze a three-control column.
+      ariaLabel={isGuidedMatchVictoryResult ? 'Guided Match complete' : `${opponentLabel} match over`}
       matchKind="single-player"
       layout={isGuidedMatchVictoryResult ? 'guided-split' : 'default'}
       kicker={
@@ -193,7 +208,9 @@ export const BotGameOverModal: React.FC<BotGameOverModalProps> = ({
       onPrimary={isGuidedMatchVictoryResult ? onReturnToLearn : onStartFreshMatch}
       secondaryLabel={
         isGuidedMatchVictoryResult
-          ? undefined
+          ? onStartFirstRegularGame
+            ? 'Play a real game vs Fritz'
+            : undefined
           : isDailyFritzMode
             ? 'Back Home'
             : isGhostMode
@@ -202,7 +219,7 @@ export const BotGameOverModal: React.FC<BotGameOverModalProps> = ({
       }
       onSecondary={
         isGuidedMatchVictoryResult
-          ? undefined
+          ? onStartFirstRegularGame ?? undefined
           : isDailyFritzMode
             ? onExitMatch
             : isGhostMode

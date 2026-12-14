@@ -83,6 +83,7 @@ export function assembleBotMatchViewModel(args: CreateBotMatchViewModelArgs): Bo
     returnToFritzSetup: navigation.returnToFritzSetup,
     returnToLearn: navigation.returnToLearn,
     startFreshMatch: navigation.startFreshMatch,
+    startFirstRegularGame: navigation.startFirstRegularGame,
     onProfileRefresh,
     onSaveGuestGame,
     onDailyFritzGameComplete,

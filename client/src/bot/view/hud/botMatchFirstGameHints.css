@@ -1,0 +1,51 @@
+/* First-game hint strip — top-centre of the board canvas (`.nbl-board-canvas` is position: relative).
+   Non-interactive (pointer-events: none) so it can never intercept a tile tap; only the close control takes input.
+   Sits at the journey chip's z-index, below the board toolbar (12). */
+.rh-first-hints-live {
+  display: contents;
+}
+
+.rh-first-hints {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  z-index: 11;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  max-width: calc(100% - 120px);
+  padding: 0 0 0 10px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-control);
+  background: var(--bg-obsidian);
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: rh-first-hints-in 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.rh-first-hints__text {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.rh-first-hints .rh-first-hints__close.rh-btn {
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  height: 44px;
+  padding: 0;
+  pointer-events: auto;
+  color: var(--text-secondary);
+}
+
+@keyframes rh-first-hints-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rh-first-hints { animation: none; }
+}

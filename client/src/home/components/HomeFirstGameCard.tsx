@@ -32,3 +32,28 @@ export function HomeFirstGameCard({ onStart, onDismiss }: HomeFirstGameCardProps
     </GlassCard>
   );
 }
+
+export type HomeRegularGameCardProps = {
+  onStart: () => void;
+  onDismiss: () => void;
+};
+
+/** After Guided Match: one tap into a regular game against the same Fritz. "Not now" only hides it for this visit. */
+export function HomeRegularGameCard({ onStart, onDismiss }: HomeRegularGameCardProps) {
+  return (
+    <GlassCard accent="green" className="rh-first-game" role="region" aria-label="Ready for a real game">
+      <div className="rh-first-game__copy">
+        <p className="rh-first-game__kicker">Ready for a real game?</p>
+        <p className="rh-first-game__text">Same Fritz you just beat. One tap, no setup.</p>
+      </div>
+      <div className="rh-first-game__actions">
+        <Button variant="tier-rookie" onClick={onStart}>
+          Play Fritz
+        </Button>
+        <Button variant="ghost" size="sm" onClick={onDismiss}>
+          Not now
+        </Button>
+      </div>
+    </GlassCard>
+  );
+}

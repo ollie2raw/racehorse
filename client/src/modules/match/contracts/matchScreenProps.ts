@@ -29,6 +29,8 @@ export interface BotMatchScreenProps {
   onProfileRefresh?: (() => Promise<void> | void) | null;
   /** Set only for a guest in a standalone Play vs Fritz match: opens account creation from the result card. */
   onSaveGuestGame?: (() => void) | null;
+  /** Guided Match victory only: start a fresh regular Play vs Fritz game (no setup screen). Owned by the route. */
+  onStartFirstRegularGame?: (() => void) | null;
   onProfilePatch?: ((patch: { glicko_rating?: number | null }) => void) | null;
   dailyFritzPackage?: DailyFritzStartResponse | null;
   /** Parent-owned stable instance key (Daily Fritz embedded match). Used for remount diagnostics. */

@@ -157,6 +157,7 @@ export function BotMatchModalLayer({ modals, match }: BotMatchModalLayerProps) {
         onReturnToFritzSetup={navigation.returnToFritzSetup}
         onStartFreshMatch={navigation.startFreshMatch}
         onReturnToLearn={navigation.returnToLearn}
+        onStartFirstRegularGame={navigation.startFirstRegularGame ?? null}
         onCopyGuidedMatchCandidate={modals.copyGuidedMatchCandidate}
         onSaveGuidedMatchCandidate={modals.saveGuidedMatchCandidate}
         onRetryDailyFritzCompletion={modals.retryDailyFritzCompletion}

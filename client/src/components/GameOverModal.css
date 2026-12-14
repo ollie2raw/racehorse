@@ -153,3 +153,23 @@
     line-height: 1.25;
   }
 }
+
+/*
+ * Guided Match victory (layout="guided-split"; scoped by .dfd--guided-split because .dfd--wide is shared with Game Review and the Daily Fritz set overlay): result, two actions and the final lesson in one card. The overlay is a fixed,
+ * non-scrolling grid that centres its card, so a card taller than the screen (the lesson alone is) was cut off at both ends with
+ * Close and the actions out of reach. Scroll inside the card instead, stack the two actions full width, and keep every control a
+ * 44px target.
+ */
+.dfd--wide.dfd--guided-split {
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+}
+
+.dfd--wide.dfd--guided-split .dfd__row {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.dfd--wide.dfd--guided-split .dfd__btn,
+.dfd--wide.dfd--guided-split .dfd__close {
+  min-height: 44px;
+}

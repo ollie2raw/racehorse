@@ -1,4 +1,5 @@
 import type { HomeCommandCenterModel } from './homeTypes';
+import type { FirstRegularGameState } from './firstRegularGamePolicy';
 
 /** Set once a player has acted on, or waved away, the first-game card. Never cleared. */
 export const FIRST_GAME_CARD_KEY = 'rh_first_game_card_done_v1';
@@ -44,4 +45,27 @@ export function isNewPlayer(model: Signals): boolean {
 
 export function shouldShowFirstGameCard(model: Signals, finished: boolean): boolean {
   return !finished && isNewPlayer(model);
+}
+
+/**
+ * The follow-up card after Guided Match ('offered'): a first real game vs Fritz. Independent of the guided card's own
+ * done flag, but never for an established player (same signals as isNewPlayer, which also waits for Home data to settle).
+ * 'done' shows nothing of either kind.
+ */
+export function shouldShowRegularGameCard(
+  model: Signals,
+  state: FirstRegularGameState,
+  dismissedThisVisit: boolean,
+): boolean {
+  return state === 'offered' && !dismissedThisVisit && isNewPlayer(model);
+}
+
+/** Which first-game card (if any) Home shows. The offered follow-up replaces the guided invite; 'done' suppresses both. */
+export function pickFirstGameCard(
+  model: Signals,
+  opts: { regularState: FirstRegularGameState; guidedCardFinished: boolean; regularDismissed: boolean },
+): 'guided' | 'regular' | null {
+  if (opts.regularState === 'done') return null;
+  if (opts.regularState === 'offered') return shouldShowRegularGameCard(model, 'offered', opts.regularDismissed) ? 'regular' : null;
+  return shouldShowFirstGameCard(model, opts.guidedCardFinished) ? 'guided' : null;
 }

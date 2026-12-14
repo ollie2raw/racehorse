@@ -1,4 +1,4 @@
-import React, { Suspense, startTransition } from 'react';
+import React, { Suspense, startTransition, useState } from 'react';
 import { ScreenLoader } from '../ui/ScreenLoader';
 import AuthoringToolLockedScreen from '../screens/AuthoringToolLockedScreen';
 import { ErrorBoundary } from '../components/ErrorBoundary';
@@ -28,6 +28,7 @@ import {
 
 import { BotMatchScreen, PlayVsFritz, SinglePlayerHubScreen } from './screenPrefetch';
 import { retryableLazy } from './retryableLazy';
+import { resolveDefaultPvfFritzTier } from '../bot/pvfTierPreference';
 
 const PuzzleRushScreen = retryableLazy(() => import('../puzzleRush/PuzzleRushScreen'));
 const RacehorseJourneyScreen = retryableLazy(() => import('../journey/RacehorseJourneyScreen'));
@@ -43,6 +44,30 @@ const GuidedMatchAnnotatorScreen = retryableLazy(() =>
   import('../learn/guidedMatch/GuidedMatchAnnotatorScreen'),
 );
 const LearnHowToPlayRacehorse = retryableLazy(() => import('../learn/LearnHowToPlayRacehorse'));
+
+/**
+ * The first real game after Guided Match: a regular Play vs Fritz match with no setup screen. Guided flags off, the player's stored
+ * tier (else 'standard'), 7-tile deal, a guest session first (as the setup screen does). `afterSetup` runs once the settings are in.
+ */
+function startRegularGameVsFritz(args: {
+  auth: AppRoutesAuthProps;
+  learn: AppRoutesLearnProps;
+  botMatch: AppRoutesBotMatchProps;
+  setAppMode: AppRoutesNavigationProps['setAppMode'];
+  afterSetup?: () => void;
+}) {
+  const { auth, learn, botMatch, setAppMode, afterSetup } = args;
+  void ensureGuestBeforePlay(Boolean(auth.authUser), auth.ensureGuestSession).then(() =>
+    startTransition(() => {
+      learn.setIsGuidedMode(false);
+      learn.setIsGuidedV2Mode(false);
+      botMatch.setBotFritzTier(resolveDefaultPvfFritzTier());
+      botMatch.setBotDealSize(7);
+      afterSetup?.();
+      setAppMode('bot');
+    }),
+  );
+}
 
 export function HomeRoute({
   shell,
@@ -94,6 +119,7 @@ export function HomeRoute({
           onSignOut={handleSignOut}
           tournament={tournamentProps.tournament}
           onStartGuidedGame={startGuidedGame}
+          onStartRegularGame={() => startRegularGameVsFritz({ auth, learn, botMatch, setAppMode })}
         />
       </Suspense>
     </ErrorBoundary>,
@@ -388,11 +414,14 @@ export function BotMatchRoute({
     isGuidedV2Mode,
   } = botMatch;
   const journeyChallenge = getJourneyActiveChallenge();
+  // Bumped to remount the match screen as a brand-new regular game (nothing of the finished Guided Match survives).
+  const [matchGeneration, setMatchGeneration] = useState(0);
   return withAuthModals(
     <div className={appRootClassName}>
       <Suspense fallback={<ScreenLoader label="Loading Fritz Match…" />}>
         <ErrorBoundary context="bot-match">
         {auth.authLoading ? <ScreenLoader label="Loading player…" /> : <BotMatchScreen
+          key={matchGeneration}
           onBack={() => {
             if (journeyChallenge) {
               // Leaving without a recorded result is an abandonment (a no-op once a win/loss is recorded).
@@ -496,6 +525,18 @@ export function BotMatchRoute({
           rankedGamesPlayed={authProfile?.ranked_games_played ?? null}
           onProfileRefresh={refreshAuthProfile}
           onProfilePatch={applyProfilePatch}
+          onStartFirstRegularGame={
+            (isGuidedMode || isGuidedV2Mode) && !journeyChallenge
+              ? () =>
+                  startRegularGameVsFritz({
+                    auth,
+                    learn,
+                    botMatch,
+                    setAppMode,
+                    afterSetup: () => setMatchGeneration((n) => n + 1),
+                  })
+              : null
+          }
           onSaveGuestGame={
             isGuestUser(authUser) && !journeyChallenge && !isGuidedMode && !isGuidedV2Mode && !isAuthoringMode && !isAuthoringV2Mode
               ? () => setAuthModalOpen(true)

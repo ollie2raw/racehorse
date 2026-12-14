@@ -73,6 +73,8 @@ export type BotMatchNavigationViewModel = {
   returnToFritzSetup: () => void;
   returnToLearn: () => void;
   startFreshMatch: () => void;
+  /** Present only when the route can start a regular game from the Guided Match result. */
+  startFirstRegularGame?: (() => void) | null;
   onProfileRefresh?: (() => Promise<void> | void) | null;
   onSaveGuestGame?: (() => void) | null;
   onDailyFritzGameComplete?: ((result: {
