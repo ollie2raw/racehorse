@@ -1,96 +1,91 @@
 /**
- * Phase 3 item 3.5: explicit per-user queue uniqueness via pendingJoins.
+ * Per-account queue uniqueness while a queue:join awaits its rating read.
  *
- * Simulates two concurrent queue:join events for the same userId arriving
- * while fetchPlayerRating is awaited, and confirms the second is rejected
- * without relying on microtask ordering.
+ * Old rule (pendingJoins): the second join of the same account was rejected as already_queued.
+ * Ticket rule: a VERIFIED account re-searching (another tab, a new socket after a network drop) REPLACES its own
+ * in-flight search and keeps its original wait; the first join acks 'cancelled' and creates nothing. A GUEST id is
+ * client-asserted, so a guest never replaces anything: the second join is still already_queued.
  */
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { QueueService } from './queueService';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { deferred, makeFakeIo, makeFakeSocket, flush } from './mmTestKit';
 
-// Minimal socket mock
-function makeSocket(socketId: string, userId: string) {
-  const handlers: Record<string, ((...args: unknown[]) => void)[]> = {};
+const ratingGates: Array<ReturnType<typeof deferred<number>>> = [];
+vi.mock('../supabaseUtils', async () => {
+  const actual = await vi.importActual<typeof import('../supabaseUtils')>('../supabaseUtils');
   return {
-    id: socketId,
-    data: { userId, username: 'player' },
-    on(event: string, handler: (...args: unknown[]) => void) {
-      (handlers[event] ??= []).push(handler);
-    },
-    emit: vi.fn(),
-    _trigger(event: string, ...args: unknown[]) {
-      (handlers[event] ?? []).forEach((h) => h(...args));
+    ...actual,
+    supabaseFetch: async (path: string) => {
+      if (path.startsWith('/rest/v1/profiles')) {
+        const g = ratingGates.shift();
+        return [{ glicko_rating: g ? await g.promise : 1200 }];
+      }
+      return [];
     },
   };
-}
+});
+vi.mock('../moderation/blockStore', async () => {
+  const actual = await vi.importActual<typeof import('../moderation/blockStore')>('../moderation/blockStore');
+  return { ...actual, listBlockCounterpartiesOrNull: vi.fn(async () => new Set<string>()) };
+});
 
-function makeIo(sockets: ReturnType<typeof makeSocket>[]) {
-  return {
-    sockets: { sockets: { size: sockets.length } },
-    emit: vi.fn(),
-  };
-}
+const { registerMatchmakingHandlers, getMatchmakingQueueServiceForTests, resetMatchmakingRuntimeForTests } =
+  await import('./index');
 
-describe('matchmaking pendingJoins guard (item 3.5)', () => {
-  let service: QueueService;
-
+describe('matchmaking per-account uniqueness while the first join awaits its rating', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    vi.setSystemTime(1_000_000);
+    resetMatchmakingRuntimeForTests();
+    ratingGates.length = 0;
+  });
   afterEach(() => {
-    service?.stop();
+    resetMatchmakingRuntimeForTests();
+    vi.useRealTimers();
   });
 
-  it('rejects a second queue:join from same userId while first is awaiting rating fetch', async () => {
-    // Two join calls arrive "concurrently" (both start before either resolves).
-    // We use a deferred promise to hold fetchPlayerRating open so both calls
-    // enter the pendingJoins check before the first resolves.
-
-    let resolveRating!: (v: number) => void;
-    const ratingPromise = new Promise<number>((res) => { resolveRating = res; });
-
-    // Patch supabaseFetch to return our deferred promise
-    vi.doMock('../supabaseUtils', () => ({
-      supabaseFetch: () => ratingPromise.then((r) => [{ glicko_rating: r }]),
-    }));
-
-    const { registerMatchmakingHandlers } = await import('./index?v=pending-test');
-
-    service = new QueueService({
-      onMatched: vi.fn(),
-      onTimeout: vi.fn(),
-      tickIntervalMs: 99999,
-      timeoutAfterMs: 99999,
-    });
-    service.start();
-
-    const socket1 = makeSocket('s1', 'user-abc');
-    const socket2 = makeSocket('s2', 'user-abc'); // same userId, different socket
-    const io = makeIo([socket1, socket2]);
-
-    // Register handlers for both sockets
-    registerMatchmakingHandlers(io as any, socket1 as any, vi.fn());
-    registerMatchmakingHandlers(io as any, socket2 as any, vi.fn());
-
+  it('a second join of the same verified account replaces the first: first acks cancelled, one queue entry, original wait kept', async () => {
+    const io = makeFakeIo();
+    const s1 = makeFakeSocket(io, 's1', 'user-abc');
+    const s2 = makeFakeSocket(io, 's2', 'user-abc');
+    registerMatchmakingHandlers(io as never, s1 as never, vi.fn());
+    registerMatchmakingHandlers(io as never, s2 as never, vi.fn());
+    const g1 = deferred<number>();
+    const g2 = deferred<number>();
+    ratingGates.push(g1, g2);
     const ack1 = vi.fn();
     const ack2 = vi.fn();
+    const p1 = s1.trigger('queue:join', { userId: 'user-abc', username: 'player' }, ack1);
+    vi.setSystemTime(1_005_000);
+    const p2 = s2.trigger('queue:join', { userId: 'user-abc', username: 'player' }, ack2);
+    await flush();
+    g1.resolve(1200);
+    g2.resolve(1200);
+    await Promise.all([p1, p2]);
 
-    // Fire both queue:join events synchronously (before rating resolves)
-    socket1._trigger('queue:join', { userId: 'user-abc', username: 'player' }, ack1);
-    socket2._trigger('queue:join', { userId: 'user-abc', username: 'player' }, ack2);
+    expect(ack1.mock.calls[0][0]).toMatchObject({ ok: false, error: 'cancelled' });
+    expect(ack2.mock.calls[0][0]).toMatchObject({ ok: true });
+    const queued = getMatchmakingQueueServiceForTests()!.list();
+    expect(queued).toHaveLength(1);
+    expect(queued[0]).toMatchObject({ socketId: 's2', userId: 'user-abc', joinedAtMs: 1_000_000 });
+    expect(io.__emittedTo('s1', 'queue:ended')).toEqual([{ reason: 'replaced' }]);
+  });
 
-    // Now let the rating resolve
-    resolveRating(1200);
-
-    // Wait for both async handlers to finish
-    await new Promise<void>((r) => setTimeout(r, 10));
-
-    // Exactly one should have been accepted; the other rejected as already_queued
-    const results = [ack1.mock.calls[0]?.[0], ack2.mock.calls[0]?.[0]] as Array<{ ok: boolean; error?: string } | undefined>;
-    const accepted = results.filter((r) => r?.ok === true);
-    const rejected = results.filter((r) => r?.ok === false);
-    expect(accepted).toHaveLength(1);
-    expect(rejected).toHaveLength(1);
-    expect(rejected[0]?.error).toBe('already_queued');
-
-    vi.doUnmock('../supabaseUtils');
-    service.stop();
+  it('a guest id is never replaced: the second join is already_queued and the first still queues once', async () => {
+    const io = makeFakeIo();
+    const s1 = makeFakeSocket(io, 's1', null);
+    const s2 = makeFakeSocket(io, 's2', null);
+    registerMatchmakingHandlers(io as never, s1 as never, vi.fn());
+    registerMatchmakingHandlers(io as never, s2 as never, vi.fn());
+    const g1 = deferred<number>();
+    ratingGates.push(g1);
+    const ack1 = vi.fn();
+    const ack2 = vi.fn();
+    const p1 = s1.trigger('queue:join', { userId: 'guest-abc', username: 'player' }, ack1);
+    await s2.trigger('queue:join', { userId: 'guest-abc', username: 'player' }, ack2);
+    g1.resolve(1200);
+    await p1;
+    expect(ack2.mock.calls[0][0]).toMatchObject({ ok: false, error: 'already_queued' });
+    expect(ack1.mock.calls[0][0]).toMatchObject({ ok: true });
+    expect(getMatchmakingQueueServiceForTests()!.list().map((p) => p.socketId)).toEqual(['s1']);
   });
 });

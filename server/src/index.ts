@@ -732,9 +732,7 @@ initRoomSession(io, {
   normalizeUserId,
   tryHydrateMatchmakingRoomShell,
   waitUntilMatchmakingRoomSocketsReady,
-  abortMatchmakingMatchOnStartFailure: (roomCode, reason) => {
-    abortMatchmakingMatchAndRequeue(roomCode, reason);
-  },
+  abortMatchmakingMatchOnStartFailure: (roomCode, reason) => abortMatchmakingMatchAndRequeue(roomCode, reason),
   onAfterMatchStarted,
   notifyRoomPlayersInGame,
 });

@@ -11,9 +11,12 @@ export type QueueServiceOptions = {
   onTimeout: (socketId: string) => void;
   tickIntervalMs?: number;
   timeoutAfterMs?: number;
+  /** While true the process is shutting down: nobody is paired (a pair removed from the queue and then dropped would be silently lost). */
+  isClosing?: () => boolean;
 };
 
-export type JoinInput = Omit<QueuedPlayer, 'joinedAtMs'>;
+/** `joinedAtMs` lets a re-queue (an aborted match, a replaced search) keep the player's original wait. */
+export type JoinInput = Omit<QueuedPlayer, 'joinedAtMs'> & { joinedAtMs?: number };
 
 export type JoinResult =
   | { ok: true; player: QueuedPlayer }
@@ -37,6 +40,7 @@ export class QueueService {
 
   constructor(opts: QueueServiceOptions) {
     this.opts = {
+      isClosing: opts.isClosing ?? (() => false),
       tickIntervalMs: opts.tickIntervalMs ?? 2000,
       timeoutAfterMs: opts.timeoutAfterMs ?? 90_000,
       onMatched: opts.onMatched,
@@ -71,7 +75,7 @@ export class QueueService {
     if (this.byUserId.has(input.userId)) {
       return { ok: false, reason: 'already_queued' };
     }
-    const player: QueuedPlayer = { ...input, joinedAtMs: Date.now() };
+    const player: QueuedPlayer = { ...input, joinedAtMs: input.joinedAtMs ?? Date.now() };
     this.players.set(player.socketId, player);
     this.byUserId.set(player.userId, player.socketId);
     return { ok: true, player };
@@ -83,6 +87,12 @@ export class QueueService {
     this.players.delete(socketId);
     this.byUserId.delete(p.userId);
     return true;
+  }
+
+  /** Drop whatever entry an account holds, whichever socket it is on (a replaced search, a half-open old socket). */
+  leaveUser(userId: string): boolean {
+    const socketId = this.byUserId.get(userId);
+    return socketId !== undefined && this.leave(socketId);
   }
 
   getStatus(socketId: string): QueueStatusEvent | null {
@@ -118,7 +128,7 @@ export class QueueService {
         })),
       }, '[debug] tick');
     }
-    const pairs: MatchedPair[] = findPairs(players, now);
+    const pairs: MatchedPair[] = this.opts.isClosing() ? [] : findPairs(players, now);
     for (const pair of pairs) {
       this.leave(pair.a.socketId);
       this.leave(pair.b.socketId);

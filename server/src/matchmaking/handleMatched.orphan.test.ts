@@ -14,6 +14,7 @@ import {
 } from './index';
 import * as persistence from './persistence';
 import type { QueuedPlayer } from './types';
+import { makeFakeIo } from './mmTestKit';
 
 vi.mock('./persistence', async () => {
   const actual = await vi.importActual<typeof import('./persistence')>('./persistence');
@@ -36,11 +37,8 @@ function player(overrides: Partial<QueuedPlayer>): QueuedPlayer {
 }
 
 function makeIo(): Server {
-  return {
-    to: vi.fn(() => ({ emit: vi.fn() })),
-    emit: vi.fn(),
-    sockets: { sockets: { size: 0 } },
-  } as unknown as Server;
+  // Both sockets are connected, so a failure is the only reason the pair is not offered / is requeued.
+  return makeFakeIo(['sock-a', 'sock-b']);
 }
 
 describe('M1/M2 handleMatched abort + requeue', () => {
