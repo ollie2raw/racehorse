@@ -84,7 +84,7 @@ export const BotPostGameCard: React.FC<BotPostGameCardProps> = ({
   // game (not guided, Daily Fritz, ghost or authoring: see isPlayVsFritzGameOver); a Journey trial is excluded here.
   const [pendingAtMount] = useState(() => isFirstRegularGamePending());
   const isFirstRegularResult = pendingAtMount && !isJourneyTrial;
-  const countsAsRegularResult = showPlayVsFritzResultOverlay && !isJourneyTrial;
+  const countsAsRegularResult = isFirstRegularResult && showPlayVsFritzResultOverlay;
   useEffect(() => {
     if (countsAsRegularResult) markFirstRegularGameDone();
   }, [countsAsRegularResult]);

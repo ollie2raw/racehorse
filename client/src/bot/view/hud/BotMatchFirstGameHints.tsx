@@ -74,6 +74,17 @@ export function BotMatchFirstGameHints(props: Props) {
     return () => window.clearTimeout(timer);
   }, [activeId]);
 
+  // Any tap outside the strip dismisses it (capture + passive: the tap still lands untouched).
+  useEffect(() => {
+    if (!activeId) return undefined;
+    const onDown = (event: PointerEvent) => {
+      if (event.target instanceof Element && event.target.closest('.rh-first-hints')) return;
+      setActive(null);
+    };
+    document.addEventListener('pointerdown', onDown, { capture: true, passive: true });
+    return () => document.removeEventListener('pointerdown', onDown, { capture: true });
+  }, [activeId]);
+
   const dismiss = useCallback(() => setActive(null), []);
 
   return (

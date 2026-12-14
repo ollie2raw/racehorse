@@ -11,9 +11,9 @@ import {
 beforeEach(() => window.localStorage.clear());
 
 describe('firstRegularGamePolicy', () => {
-  it('starts as none and pending', () => {
+  it('starts as none and NOT pending (an existing player with no flag is never shown first-game framing)', () => {
     expect(getFirstRegularGameState()).toBe('none');
-    expect(isFirstRegularGamePending()).toBe(true);
+    expect(isFirstRegularGamePending()).toBe(false);
   });
 
   it('offered after guided completion, still pending', () => {

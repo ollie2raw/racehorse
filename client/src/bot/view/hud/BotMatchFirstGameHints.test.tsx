@@ -21,7 +21,7 @@ function props(over: { drawEnabled?: boolean; standalone?: boolean } = {}): Reco
 }
 
 describe('BotMatchFirstGameHints', () => {
-  beforeEach(() => { window.localStorage.clear(); vi.useFakeTimers(); });
+  beforeEach(() => { window.localStorage.clear(); window.localStorage.setItem(FIRST_REGULAR_GAME_KEY, 'offered'); vi.useFakeTimers(); });
   afterEach(() => vi.useRealTimers());
 
   it('shows the opening hint once, auto-dismisses, never again', () => {
@@ -44,12 +44,41 @@ describe('BotMatchFirstGameHints', () => {
     expect(screen.queryByText(/bigger one/)).toBeNull();
   });
 
+  it('a tap anywhere outside the strip dismisses it without being stopped', () => {
+    render(<BotMatchFirstGameHints {...(props() as Props)} />);
+    expect(screen.getByText(/bigger one/)).toBeTruthy();
+    const seen: boolean[] = [];
+    const listener = (e: Event) => seen.push(e.defaultPrevented);
+    document.body.addEventListener('pointerdown', listener);
+    act(() => { document.body.dispatchEvent(new Event('pointerdown', { bubbles: true, cancelable: true })); });
+    document.body.removeEventListener('pointerdown', listener);
+    expect(seen).toEqual([false]); // reached the target, not prevented
+    expect(screen.queryByText(/bigger one/)).toBeNull();
+  });
+
+  it('a tap on the strip itself does not dismiss it', () => {
+    render(<BotMatchFirstGameHints {...(props() as Props)} />);
+    act(() => { screen.getByText(/bigger one/).dispatchEvent(new Event('pointerdown', { bubbles: true })); });
+    expect(screen.getByText(/bigger one/)).toBeTruthy();
+  });
+
+  it('shows nothing with no flag (veteran), or after done', () => {
+    for (const state of [null, 'done']) {
+      window.localStorage.clear();
+      if (state) window.localStorage.setItem(FIRST_REGULAR_GAME_KEY, state);
+      const view = render(<BotMatchFirstGameHints {...(props() as Props)} />);
+      expect(view.container.querySelector('[data-ui="first-game-hint"]')).toBeNull();
+      view.unmount();
+    }
+  });
+
   it('shows nothing after the first regular game is done, outside standalone play, or with blocked storage', () => {
     window.localStorage.setItem(FIRST_REGULAR_GAME_KEY, 'done');
     const done = render(<BotMatchFirstGameHints {...(props() as Props)} />);
     expect(done.container.querySelector('[data-ui="first-game-hint"]')).toBeNull();
     done.unmount();
     window.localStorage.clear();
+    window.localStorage.setItem(FIRST_REGULAR_GAME_KEY, 'offered');
     const other = render(<BotMatchFirstGameHints {...(props({ standalone: false }) as Props)} />);
     expect(other.container.querySelector('[data-ui="first-game-hint"]')).toBeNull();
     other.unmount();

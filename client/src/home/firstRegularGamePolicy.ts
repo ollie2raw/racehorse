@@ -3,7 +3,7 @@
  *
  * Device-local on purpose (the same pattern as firstGameCardPolicy): it needs no account, works for guests, and a
  * player on a second device simply sees the first-game framing once. Three states:
- *   - 'none'    nothing recorded yet.
+ *   - 'none'    nothing recorded (every existing player; not pending).
  *   - 'offered' the player finished Guided Match and was invited to a first real game.
  *   - 'done'    the first regular result has been shown; first-time framing never appears again.
  * Blocked storage is treated as 'done' so a returning player is never shown first-time onboarding.
@@ -41,7 +41,11 @@ export function markFirstRegularGameDone(): void {
   }
 }
 
-/** True until the first regular result has been shown (blocked storage reads as done). */
+/**
+ * True only for a player who finished Guided Match ('offered') and has not yet been shown a first regular result.
+ * A missing flag is deliberately NOT pending: every existing player has none, and a veteran must never be told
+ * 'your first game'. First-game framing is the continuation of Guided Match, so it starts at 'offered'.
+ */
 export function isFirstRegularGamePending(): boolean {
-  return getFirstRegularGameState() !== 'done';
+  return getFirstRegularGameState() === 'offered';
 }

@@ -4,7 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BotPostGameCard, type BotPostGameCardProps } from './BotPostGameCard';
 import { FIRST_REGULAR_GAME_KEY } from '../home/firstRegularGamePolicy';
 
-beforeEach(() => window.localStorage.clear());
+const seedOffered = () => window.localStorage.setItem(FIRST_REGULAR_GAME_KEY, 'offered');
+
+beforeEach(() => {
+  window.localStorage.clear();
+  seedOffered();
+});
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -65,7 +70,7 @@ describe('first regular Play vs Fritz result', () => {
     card();
     expect(screen.getByText('Nice first win. Play again to see if you can repeat it.')).toBeTruthy();
     cleanup();
-    window.localStorage.clear();
+    seedOffered();
     card({ winnerId: 'bot' });
     expect(screen.getByText('That was a tough one to start with. Play again to level it.')).toBeTruthy();
   });
@@ -95,11 +100,20 @@ describe('first regular Play vs Fritz result', () => {
     card({ isJourneyTrial: true });
     expect(screen.queryByText('Your first game vs Fritz')).toBeNull();
     expect(screen.getByRole('button', { name: 'Continue Trail' })).toBeTruthy();
-    expect(stored()).toBeNull();
+    expect(stored()).toBe('offered');
   });
 
   it('does not mark when the card is not shown', () => {
     card({ showPlayVsFritzResultOverlay: false });
+    expect(stored()).toBe('offered');
+  });
+
+  it('an existing player with no flag gets the normal card and nothing is marked', () => {
+    window.localStorage.clear();
+    card();
+    expect(screen.getByText('Play vs Fritz')).toBeTruthy();
+    expect(screen.queryByText(/Your first game/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Review game' }).className).toContain('dfd__btn--primary');
     expect(stored()).toBeNull();
   });
 
@@ -110,7 +124,6 @@ describe('first regular Play vs Fritz result', () => {
   });
 
   it('an offered device (after Guided Match) gets the variant', () => {
-    window.localStorage.setItem(FIRST_REGULAR_GAME_KEY, 'offered');
     card();
     expect(screen.getByText('Your first game vs Fritz')).toBeTruthy();
     expect(stored()).toBe('done');

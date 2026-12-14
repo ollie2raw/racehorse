@@ -30,6 +30,7 @@ const hint = (page: Page) => page.locator('[data-ui="first-game-hint"]');
 for (const vp of VIEWPORTS) {
   test(`opening hint at ${vp.name}: shown once, non-blocking, clear of hand and HUD`, async ({ page }) => {
     await page.setViewportSize({ width: vp.width, height: vp.height });
+    await page.addInitScript(() => { try { window.localStorage.setItem('rh_first_regular_game_v1', 'offered'); } catch { /* ignore */ } });
     if (vp.native) {
       await page.addInitScript(() => {
         const add = () => { const el = document.documentElement; if (el && !el.classList.contains('rh-native')) el.classList.add('rh-native'); };
@@ -69,14 +70,21 @@ for (const vp of VIEWPORTS) {
       await pickable.click({ timeout: 5_000, force: true });
     }
 
-    // dispatchEvent: the portrait stage never settles (the app asks for landscape), so a coordinate click can miss a moving target.
-    await close.dispatchEvent('click');
+    // The tap above landed outside the strip, so the strip is gone (tap-anywhere dismissal).
     await expect(strip).toHaveCount(0);
   });
 }
 
+test('a veteran (no first-game flag) never sees a hint', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await startRookieMatch(page);
+  await page.waitForTimeout(2_500);
+  await expect(hint(page)).toHaveCount(0);
+});
+
 test('the opening hint does not show again in a second game', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => { try { window.localStorage.setItem('rh_first_regular_game_v1', 'offered'); } catch { /* ignore */ } });
   await startRookieMatch(page);
   await expect(hint(page)).toBeVisible({ timeout: 15_000 });
   const seen = await page.evaluate(() => window.localStorage.getItem('rh_first_game_hints_v1'));

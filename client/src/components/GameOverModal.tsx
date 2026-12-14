@@ -139,7 +139,7 @@ export default function GameOverModal({
     </div>
   );
 
-  const cardClass = `dfd${accentClass}${isGuidedSplit ? ' dfd--wide' : ''}`;
+  const cardClass = `dfd${accentClass}${isGuidedSplit ? ' dfd--wide dfd--guided-split' : ''}`;
 
   return (
     <GameOverlayPortal>
