@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FIRST_GAME_CARD_KEY } from '../home/firstGameCardPolicy';
+import { getFirstRegularGameState } from '../home/firstRegularGamePolicy';
 import type { AppRoutesTournamentProps } from '../appRouteTypes';
 
 let model: unknown;
@@ -175,3 +176,31 @@ describe('Home first regular game card (after Guided Match)', () => {
     expect(regularCard()).toBeNull();
   });
 });
+
+describe('Home first-game card arms the first-regular-game state', () => {
+  it('Start on the guided card (an accepted new player) arms new', () => {
+    mount({ onStartGuidedGame: vi.fn() });
+    fireEvent.click(screen.getByRole('button', { name: 'Play a guided game' }));
+    expect(getFirstRegularGameState()).toBe('new');
+  });
+
+  it('Not now, Learn and other mode entries arm nothing', () => {
+    mount({ onStartGuidedGame: vi.fn() });
+    fireEvent.click(screen.getByRole('button', { name: /Learn/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+    expect(getFirstRegularGameState()).toBe('none');
+    cleanup();
+    window.localStorage.clear();
+    mount({ onStartGuidedGame: vi.fn() });
+    fireEvent.click(within(screen.getByRole('region', { name: 'Daily Fritz' })).getByRole('button'));
+    expect(getFirstRegularGameState()).toBe('none');
+  });
+
+  it('an established player never sees the card, so is never armed', () => {
+    model = homeModel({ stats: src({ rankedGamesPlayed: 12 }) });
+    mount({ onStartGuidedGame: vi.fn() });
+    expect(card()).toBeNull();
+    expect(getFirstRegularGameState()).toBe('none');
+  });
+});
+

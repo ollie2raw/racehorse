@@ -219,12 +219,7 @@ export const BotGameOverModal: React.FC<BotGameOverModalProps> = ({
       }
       onSecondary={
         isGuidedMatchVictoryResult
-          ? onStartFirstRegularGame
-            ? () => {
-                markFirstRegularGameOffered();
-                onStartFirstRegularGame();
-              }
-            : undefined
+          ? onStartFirstRegularGame ?? undefined
           : isDailyFritzMode
             ? onExitMatch
             : isGhostMode

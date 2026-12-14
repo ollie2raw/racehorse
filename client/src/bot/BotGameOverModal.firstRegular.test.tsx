@@ -58,6 +58,7 @@ describe('BotGameOverModal first regular game', () => {
   it('guided victory shows both CTAs, marks offered on show, and the new CTA calls the callback', () => {
     const start = vi.fn();
     const learn = vi.fn();
+    window.localStorage.setItem('rh_first_regular_game_v1', 'new');
     render(<BotGameOverModal {...props({ onStartFirstRegularGame: start, onReturnToLearn: learn })} />);
     expect(getFirstRegularGameState()).toBe('offered');
     expect(screen.getByRole('button', { name: 'Finish Lesson' })).toBeTruthy();
@@ -77,6 +78,12 @@ describe('BotGameOverModal first regular game', () => {
     window.localStorage.setItem('rh_first_regular_game_v1', 'done');
     render(<BotGameOverModal {...props({ onStartFirstRegularGame: vi.fn() })} />);
     expect(getFirstRegularGameState()).toBe('done');
+  });
+
+  it('a veteran replaying Guided Match (no flag) is never armed', () => {
+    render(<BotGameOverModal {...props({ onStartFirstRegularGame: vi.fn() })} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Play a real game vs Fritz' }));
+    expect(getFirstRegularGameState()).toBe('none');
   });
 
   it('a non-guided result never shows it nor marks offered', () => {

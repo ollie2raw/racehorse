@@ -12,7 +12,7 @@ import {
   markFirstGameCardDone,
   pickFirstGameCard,
 } from '../home/firstGameCardPolicy';
-import { getFirstRegularGameState } from '../home/firstRegularGamePolicy';
+import { getFirstRegularGameState, markFirstRegularGameNew } from '../home/firstRegularGamePolicy';
 import './RacehorseHomeArt.css';
 import { isSpectatorModeEnabled } from '../config/spectatorModeFeature.ts';
 import { isTournamentsEnabled } from '../config/tournamentsFeature.ts';
@@ -281,6 +281,9 @@ export default function RacehorseHomeScreen({
             <HomeFirstGameCard
               onStart={() => {
                 finishFirstGameCard();
+                // This card is shown only when Home's new-player check accepted the player: that is the positive evidence
+                // that arms the first-regular-game framing. Not for 'Not now', not for Learn, not for any other entry.
+                markFirstRegularGameNew();
                 onStartGuidedGame();
               }}
               onDismiss={finishFirstGameCard}

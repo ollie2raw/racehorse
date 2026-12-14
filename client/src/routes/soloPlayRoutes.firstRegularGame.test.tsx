@@ -58,7 +58,8 @@ describe('first regular game start', () => {
     expect(c.setIsGuidedV2Mode).toHaveBeenCalledWith(false);
     expect(c.setBotFritzTier).toHaveBeenCalledWith('elite');
     expect(c.setBotDealSize).toHaveBeenCalledWith(7);
-    expect(getFirstRegularGameState()).toBe('offered');
+    // Starting a real game arms nothing.
+    expect(getFirstRegularGameState()).toBe('none');
     await vi.waitFor(() => expect(captured.mounts).toBe(2));
   });
 

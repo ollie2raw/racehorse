@@ -1,51 +1,50 @@
 /**
- * Has this device finished its first REGULAR Play vs Fritz game?
+ * Is this device's player on their FIRST regular Play vs Fritz game, coming from Guided Match?
  *
- * Device-local on purpose (the same pattern as firstGameCardPolicy): it needs no account, works for guests, and a
- * player on a second device simply sees the first-game framing once. Three states:
- *   - 'none'    nothing recorded (every existing player; not pending).
- *   - 'offered' the player finished Guided Match and was invited to a first real game.
- *   - 'done'    the first regular result has been shown; first-time framing never appears again.
- * Blocked storage is treated as 'done' so a returning player is never shown first-time onboarding.
+ * Device-local on purpose (the same pattern as firstGameCardPolicy): it needs no account and works for guests. A missing flag
+ * can never prove newness (every existing player has none), so the state only moves forward on POSITIVE evidence:
+ *   - 'none'    no evidence. Every existing player. Not pending.
+ *   - 'new'     the player tapped Start on Home's first-game card, which is shown only to a player Home's own new-player check
+ *               accepted (no ranked games, no daily/journey progress, no streak). Pending.
+ *   - 'offered' a player armed as 'new' finished Guided Match and was invited to a first real game. Pending.
+ *   - 'done'    the first regular result has been shown; first-time framing never appears again. Sticky.
+ * Blocked storage reads as 'done' and unknown stored values as 'none', so a returning player is never shown first-time onboarding.
+ *
+ * Replaying Guided Match from Learn therefore never arms anything: 'none' stays 'none'. A new player who finds Guided Match
+ * through Learn (no Home card) simply gets no first-game framing; that is the accepted cost of never guessing.
  */
 export const FIRST_REGULAR_GAME_KEY = 'rh_first_regular_game_v1';
 
-export type FirstRegularGameState = 'none' | 'offered' | 'done';
+export type FirstRegularGameState = 'none' | 'new' | 'offered' | 'done';
 
 export function getFirstRegularGameState(): FirstRegularGameState {
   try {
     const raw = window.localStorage.getItem(FIRST_REGULAR_GAME_KEY);
-    if (raw === 'offered' || raw === 'done') return raw;
+    if (raw === 'new' || raw === 'offered' || raw === 'done') return raw;
     return 'none';
   } catch {
     return 'done';
   }
 }
 
-/** Guided Match was completed: invite the player to a first real game. Never downgrades 'done'. */
-export function markFirstRegularGameOffered(): void {
+/** Moves the state to `next`, only from `from` when given (unreadable or blocked storage never writes). */
+function transition(next: FirstRegularGameState, from?: FirstRegularGameState): void {
   try {
-    if (window.localStorage.getItem(FIRST_REGULAR_GAME_KEY) === 'done') return;
-    window.localStorage.setItem(FIRST_REGULAR_GAME_KEY, 'offered');
+    if (from && getFirstRegularGameState() !== from) return;
+    window.localStorage.setItem(FIRST_REGULAR_GAME_KEY, next);
   } catch {
-    /* nothing to remember it with */
+    /* nothing to remember it with: the framing simply never starts, or shows again next time */
   }
 }
+
+/** Home's first-game card Start was tapped by an accepted new player: 'none' -> 'new' only. */
+export const markFirstRegularGameNew = (): void => transition('new', 'none');
+
+/** Guided Match was completed by a player armed as 'new': 'new' -> 'offered' only. A no-op from every other state. */
+export const markFirstRegularGameOffered = (): void => transition('offered', 'new');
 
 /** The first regular result has been shown. Sticky. */
-export function markFirstRegularGameDone(): void {
-  try {
-    window.localStorage.setItem(FIRST_REGULAR_GAME_KEY, 'done');
-  } catch {
-    /* the framing just shows again next time */
-  }
-}
+export const markFirstRegularGameDone = (): void => transition('done');
 
-/**
- * True only for a player who finished Guided Match ('offered') and has not yet been shown a first regular result.
- * A missing flag is deliberately NOT pending: every existing player has none, and a veteran must never be told
- * 'your first game'. First-game framing is the continuation of Guided Match, so it starts at 'offered'.
- */
-export function isFirstRegularGamePending(): boolean {
-  return getFirstRegularGameState() === 'offered';
-}
+/** True for a player armed as new who has not yet been shown a first regular result. */
+export const isFirstRegularGamePending = (): boolean => /^(new|offered)$/.test(getFirstRegularGameState());

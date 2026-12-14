@@ -29,7 +29,6 @@ import {
 import { BotMatchScreen, PlayVsFritz, SinglePlayerHubScreen } from './screenPrefetch';
 import { retryableLazy } from './retryableLazy';
 import { resolveDefaultPvfFritzTier } from '../bot/pvfTierPreference';
-import { markFirstRegularGameOffered } from '../home/firstRegularGamePolicy';
 
 const PuzzleRushScreen = retryableLazy(() => import('../puzzleRush/PuzzleRushScreen'));
 const RacehorseJourneyScreen = retryableLazy(() => import('../journey/RacehorseJourneyScreen'));
@@ -58,7 +57,6 @@ function startRegularGameVsFritz(args: {
   afterSetup?: () => void;
 }) {
   const { auth, learn, botMatch, setAppMode, afterSetup } = args;
-  markFirstRegularGameOffered();
   void ensureGuestBeforePlay(Boolean(auth.authUser), auth.ensureGuestSession).then(() =>
     startTransition(() => {
       learn.setIsGuidedMode(false);
