@@ -48,6 +48,11 @@ export const ENV_SPECS: readonly EnvSpec[] = [
   // ── Core ──
   runtime('NODE_ENV', 'production turns on the strict boot checks and the production-safe error messages.', { kind: 'enum', values: ['development', 'test', 'production'] }),
   platform('PORT', 'The port the HTTP and socket server listens on (Render sets it).', { kind: 'int', min: 1, max: 65_535 }),
+  limit('AUTH_UPSTREAM_MAX_CONCURRENT', 'Most simultaneous access-token verifications sent to Supabase (default 8). The rest wait in a bounded queue.'),
+  limit('AUTH_UPSTREAM_MAX_QUEUE', 'Most token verifications allowed to wait for a slot (default 200). Beyond it a caller gets a retryable auth_unavailable.'),
+  limit('AUTH_UPSTREAM_QUEUE_WAIT_MS', 'Longest a token verification waits for a slot, in milliseconds (default 3000).'),
+  limit('AUTH_UPSTREAM_DEADLINE_MS', 'Overall time budget for one token verification including retries, in milliseconds (default 6000).'),
+  limit('AUTH_UPSTREAM_ATTEMPT_TIMEOUT_MS', 'Time limit for one Supabase token verification request, in milliseconds (default 4000).'),
   runtime('SUPABASE_URL', 'The Supabase project URL. Required in production.', { kind: 'url' }),
   runtime('SUPABASE_SERVICE_KEY', 'The Supabase service-role key. Required in production.', { kind: 'secret' }),
   runtime('SUPABASE_POOLER_URL', 'Optional pooled database connection URL.', { kind: 'url' }),

@@ -4,6 +4,7 @@ import { appendRoomEvent } from '../roomEvents';
 import { createRoom, getRoomMatchEventMeta } from '../rooms';
 import { schedulePersistLiveRoomSessionForRoom } from './roomLivePersistence';
 import { sanitizePrivateRoomConfig } from './privateRoomConfig';
+import { authUnavailableAckPayload, isAuthUnavailableError } from './authUnavailableAck';
 import { isGuestSeatIdentity, issueGuestReconnectCapability } from './guestReconnectCapability';
 import {
   allocatePlayerSeatId,
@@ -100,6 +101,11 @@ export function registerRoomLifecycleHandlers(
         matchStarted: false,
       });
     } catch (err: unknown) {
+      if (isAuthUnavailableError(err)) {
+        // Identity resolves first, so no room, seat, guest capability or socket state exists yet.
+        cb?.(authUnavailableAckPayload(err));
+        return;
+      }
       const message = err instanceof Error ? err.message : 'unknown error';
       log.info(`[room:create] ERROR: ${message}`);
       cb?.({ ok: false, error: message });

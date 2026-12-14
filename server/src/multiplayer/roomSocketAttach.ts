@@ -261,6 +261,12 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
     // or archive under this code is never used; other calls are unchanged.
     const resolveTerminalJoin = () =>
       tournamentMatchId ? resolveArchivedTerminalJoin(roomCode, { tournamentMatchId }) : resolveArchivedTerminalJoin(roomCode);
+    // Defence in depth: an identity-less attach must never blank a verified identity this socket already holds
+    // (a verification outage must not turn an authenticated player into an anonymous attach).
+    if (!userId) {
+      const held = handlerDeps.normalizeUserId(socket.data?.userId);
+      if (held && !isGuestSeatIdentity(held)) throw new Error('auth_identity_required');
+    }
     clearSocketRematchReady((socket.data?.roomId as string | undefined) ?? undefined, socket.id);
     // Re-attaching to the room this socket already occupies is a reconnect —
     // leaving it first would forfeit the very match being rejoined.
@@ -600,6 +606,11 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
     const issuedGuestReconnectToken = roomKind(room) === 'private' && isGuestSeatIdentity(userId)
       ? issueGuestReconnectCapability(room.code, joinedPlayerSeatId, userId ?? '')
       : undefined;
+    // Defence in depth: an identity-less attach never writes over a seat that belongs to an identified player.
+    if (!userId) {
+      const seatOwner = getRoomRoster(room.code).find((player) => player.id === joinedPlayerSeatId)?.userId;
+      if (seatOwner) throw new Error('auth_identity_required');
+    }
     socket.join(room.code);
     socket.data.roomId = room.code;
     socket.data.username = username;
