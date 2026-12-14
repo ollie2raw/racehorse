@@ -217,7 +217,9 @@ export default function MatchmakingScreen(props: MatchmakingScreenProps) {
       } else {
         pendingAutoJoinRef.current = payload;
         onRetryConnect?.();
+        return false;
       }
+      return true;
     },
     [isConnected, onAutoJoinRoom, onRetryConnect],
   );
@@ -532,7 +534,7 @@ export default function MatchmakingScreen(props: MatchmakingScreenProps) {
                     <div className="mm-search-elapsed" aria-live="polite">
                       <SearchElapsedClock searchStartedAtMs={mm.searchStartedAtMs} />
                     </div>
-                    <div className="mm-search-status">Looking for opponent…</div>
+                    <div className="mm-search-status">{mm.error ?? 'Looking for opponent…'}</div>
                   </div>
                 </div>
               </>

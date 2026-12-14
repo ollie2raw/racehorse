@@ -81,6 +81,16 @@ export const GRANDFATHERED_DIRECT_SOCKET_ON: ReadonlyArray<{
   reason: string;
 }> = [];
 
+const mmEntry = (socketEvent: string, description: string): SocketEventRegistryEntry => ({
+  socketEvent,
+  owner: 'matchmaking.queue',
+  registrar: 'matchmaking/registerMatchmakingSocketHandlers.ts',
+  boundedContext: 'matchmaking',
+  registrationKind: 'raw',
+  enforced: true,
+  description,
+});
+
 /**
  * Canonical event catalog. Every enforced entry must appear exactly once in its declared registrar.
  */
@@ -187,33 +197,11 @@ export const SOCKET_EVENT_REGISTRY: readonly SocketEventRegistryEntry[] = [
     enforced: true,
     description: 'Socket disconnect — session teardown and recoverable TRANSPORT_FAIL',
   },
-  {
-    socketEvent: 'queue:online',
-    owner: 'matchmaking.queue',
-    registrar: 'matchmaking/registerMatchmakingSocketHandlers.ts',
-    boundedContext: 'matchmaking',
-    registrationKind: 'raw',
-    enforced: true,
-    description: 'Global online + queue depth — fan-out to matchmaking and queue-count delegates',
-  },
-  {
-    socketEvent: 'queue:matched',
-    owner: 'matchmaking.queue',
-    registrar: 'matchmaking/registerMatchmakingSocketHandlers.ts',
-    boundedContext: 'matchmaking',
-    registrationKind: 'raw',
-    enforced: true,
-    description: 'Queue match found — matchmaking delegate only',
-  },
-  {
-    socketEvent: 'queue:timeout',
-    owner: 'matchmaking.queue',
-    registrar: 'matchmaking/registerMatchmakingSocketHandlers.ts',
-    boundedContext: 'matchmaking',
-    registrationKind: 'raw',
-    enforced: true,
-    description: 'Queue search timeout — matchmaking delegate only',
-  },
+  mmEntry('queue:online', 'Online + queue depth fan-out'),
+  mmEntry('queue:matched', 'Queue match offer'),
+  mmEntry('queue:timeout', 'Queue search timeout'),
+  mmEntry('queue:offer_cancelled', 'Match offer void (seated player leaves room)'),
+  mmEntry('queue:ended', 'Search ended'),
   {
     socketEvent: 'connect_error',
     owner: 'connection.transport',
@@ -617,6 +605,8 @@ export const MATCHMAKING_SOCKET_EVENTS = {
   QUEUE_ONLINE: 'queue:online',
   QUEUE_MATCHED: 'queue:matched',
   QUEUE_TIMEOUT: 'queue:timeout',
+  QUEUE_OFFER_CANCELLED: 'queue:offer_cancelled',
+  QUEUE_ENDED: 'queue:ended',
 } as const;
 
 export const MATCHMAKING_SOCKET_EVENT_VALUES = Object.values(MATCHMAKING_SOCKET_EVENTS);
