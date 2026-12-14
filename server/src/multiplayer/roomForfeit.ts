@@ -12,7 +12,8 @@ import {
 } from './roomSession';
 import type { RealtimeRatingResult } from '../ranking/periodService';
 import { completeRatedForfeit } from './ratedForfeitCompletion';
-import { persistLiveRoomSessionNow } from './roomLivePersistence';
+import { getLiveRoomWriterEpoch, persistLiveRoomSessionNow } from './roomLivePersistence';
+import { ForfeitSupersededError, verifyForfeitOwnership } from './forfeitOwnershipGuard';
 import { markRoomDurabilityPending } from './roomDurability';
 import { childLogger } from '../logger';
 import {
@@ -381,6 +382,44 @@ async function applyActiveMatchForfeitOnce(
   const ratedForfeit =
     isPrivate && a.userId && b.userId && accountId(a.userId) && accountId(b.userId);
   if (ratedForfeit) {
+    // Stale-instance guard (not atomic; see forfeitOwnershipGuard.ts). A disconnect-timeout forfeit is the one
+    // path an old process can fire on its own timers after a newer process took the room over.
+    const guarded = forfeitReason !== 'manual';
+    const myEpoch = getLiveRoomWriterEpoch();
+    const unlatch = () => {
+      room.abandonedAt = undefined;
+      room.abandonedByUserId = null;
+      room.abandonedReason = undefined;
+      room.abandonedForfeitReason = undefined;
+      releaseTerminalOutcomeClaim(room, claim);
+    };
+    const abortSuperseded = (reason: string, phase: string) => {
+      unlatch();
+      log.error(
+        { roomCode: room.code, matchId: room.matchId, forfeitReason, reason, phase },
+        'forfeit aborted: the stored live session shows another writer or a terminal outcome owns this match',
+      );
+      emitMpAuthorityFunnel('private_forfeit_fenced_abort', {
+        roomCode: room.code,
+        failureCode: 'session_superseded',
+        sequence: room.state?.sequence ?? null,
+        extra: { matchId: room.matchId, forfeitReason, reason, phase },
+      });
+      return null;
+    };
+    if (guarded) {
+      const owner = await verifyForfeitOwnership(room, 'pre_intent', myEpoch);
+      if (owner.kind === 'superseded') return abortSuperseded(owner.reason, 'pre_intent');
+      if (owner.kind === 'unprovable') {
+        // Fail closed: never rate on an unproven claim. Nothing is written yet, so put the room back and throw:
+        // the disconnect-grace caller retries a thrown final forfeit with bounded backoff (10s, 30s, 60s x9),
+        // after which the next attach re-arms the seat. A wrong rated result is impossible; at worst the
+        // forfeit is late or (database down that long) never happens.
+        unlatch();
+        log.warn({ roomCode: room.code, matchId: room.matchId, error: owner.error }, 'forfeit deferred: live session unreadable, ownership unproven');
+        throw new Error(`forfeit_ownership_unproven: ${owner.error}`);
+      }
+    }
     // Write-ahead intent (terminal-completion R1): the abandoned snapshot, carrying
     // `completionPending` and the forfeit reason, is durable BEFORE any ranked row is
     // written, so a crash anywhere below leaves a replayable owner instead of a row that
@@ -431,11 +470,24 @@ async function applyActiveMatchForfeitOnce(
         playedAt: nowIso,
         matchmakingMatchId: room.matchmakingMatchId ?? null,
         winnerUserId,
+        beforeRankedInsert: guarded
+          ? async () => {
+              // Second look, after the intent write and the profile reads (both awaited): the last read
+              // before the ranked inserts. Still not atomic with them.
+              const owner = await verifyForfeitOwnership(room, 'pre_ranked', myEpoch);
+              if (owner.kind === 'superseded') throw new ForfeitSupersededError(owner.reason);
+              if (owner.kind === 'unprovable') throw new Error(`forfeit_ownership_unproven: ${owner.error}`);
+            }
+          : undefined,
       });
       ratingResult = completion.status === 'logged' ? completion.ratingResult : null;
       // Logged (or deliberately unrated): nothing is owed, so cleanup may delete the row.
       room.matchLogged = true;
     } catch (err) {
+      if (err instanceof ForfeitSupersededError) {
+        // Another writer's terminal outcome owns the match: write nothing more, no event, no archive.
+        return abortSuperseded(err.reason, 'pre_ranked');
+      }
       // Completion stays owed: matchLogged remains false, the abandoned row is retained at
       // cleanup, and the restart-time sweep replays it idempotently.
       log.error({ err }, 'forfeit rating update failed; completion left pending for replay');

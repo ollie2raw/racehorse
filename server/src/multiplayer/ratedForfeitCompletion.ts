@@ -27,6 +27,12 @@ export type RatedForfeitCompletionInput = {
   playedAt: string;
   matchmakingMatchId?: string | null;
   winnerUserId: string | null;
+  /**
+   * Awaited after the profiles are read and immediately before the first ranked_games insert; a throw aborts
+   * the completion with nothing written. The live forfeit uses it to re-check the stored room_live_sessions
+   * row (stale-instance guard). Replay/recovery does not pass it: it replays a durable row on purpose.
+   */
+  beforeRankedInsert?: () => Promise<void>;
 };
 
 export type RatedForfeitCompletionResult =
@@ -62,6 +68,8 @@ export async function completeRatedForfeit(
     await endMatchmakingMatch(input, null);
     return { status: 'unrated', reason: 'profile_missing' };
   }
+
+  await input.beforeRankedInsert?.();
 
   const [insertA, insertB] = await Promise.all([
     insertRankedGameIdempotent({
