@@ -10,6 +10,7 @@ import { BotMatchLiveHudLeft, BotMatchLiveHudRight } from './view/hud/BotMatchLi
 import { BotMatchLiveTurnHud } from './view/hud/BotMatchLiveTurnHud.tsx';
 import { BotMatchPreGameDrawHud } from './view/hud/BotMatchPreGameDrawHud.tsx';
 import { BotMatchJourneyChip } from './view/hud/BotMatchJourneyChip.tsx';
+import { BotMatchFirstGameHintsGate } from './view/hud/BotMatchFirstGameHintsGate.tsx';
 import { BotMatchInGameOverlays } from './view/overlays/BotMatchInGameOverlays.tsx';
 import { BotMatchModalLayer } from './view/overlays/BotMatchModalLayer.tsx';
 import { BotMatchScreenShell } from './view/shell/BotMatchScreenShell.tsx';
@@ -253,12 +254,13 @@ export function BotMatchScreenView({
           <BotMatchLiveLayoutSection
             boardStageRef={layout.boardStageRef}
             ghostBoardPulse={board.ghostBoardPulse}
-            boardStageInner={layout.journeyContext ? (
+            boardStageInner={(
               <>
-                <BotMatchJourneyChip context={layout.journeyContext} />
+                {layout.journeyContext ? <BotMatchJourneyChip context={layout.journeyContext} /> : null}
                 {boardStageInner}
+                <BotMatchFirstGameHintsGate match={match} layout={layout} hud={hud} board={board} hand={hand} coach={coach} />
               </>
-            ) : boardStageInner}
+            )}
             handTray={handTray}
             hudLeft={(
               <BotMatchLiveHudLeft
