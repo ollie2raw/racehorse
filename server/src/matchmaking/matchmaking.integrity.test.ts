@@ -325,7 +325,7 @@ describe('(7) abort marks the matchmaking_matches row abandoned', () => {
 });
 
 describe('(8) opponent never seats: bounded by the 30s deadline', () => {
-  it('nobody seated: sweep at the deadline requeues both with offer_cancelled seat_timeout; no rating write', async () => {
+  it('nobody seated: sweep at the deadline requeues NOBODY (no ghost re-pairing), both told requeued:false; no rating write', async () => {
     const { code } = await offered();
     vi.setSystemTime(T0 + 1000 + 30_000 - 1);
     await sweepTickets(io as never);
@@ -333,11 +333,10 @@ describe('(8) opponent never seats: bounded by the 30s deadline', () => {
     vi.setSystemTime(T0 + 1000 + 30_000);
     await sweepTickets(io as never);
     expect(rooms.peekRoom(code)).toBeUndefined();
-    expect(queued().map((p) => [p.userId, p.joinedAtMs]).sort()).toEqual([[UA, T0], [UB, T0 + 1000]]);
-    // Both requeued players keep a live 'queued' ticket (the sweep's stale snapshot must not end the second one).
-    expect(book().list().map((t) => [t.userId, t.state]).sort()).toEqual([[UA, 'queued'], [UB, 'queued']]);
+    expect(queue().size()).toBe(0);
+    expect(book().size()).toBe(0);
     for (const id of ['sa1', 'sb1']) {
-      expect(emitted(id, 'queue:offer_cancelled')).toEqual([{ roomCode: code, reason: 'seat_timeout', requeued: true }]);
+      expect(emitted(id, 'queue:offer_cancelled')).toEqual([{ roomCode: code, reason: 'seat_timeout', requeued: false }]);
     }
     expect(patches()).toHaveLength(1);
     const body = JSON.parse((patches()[0][1] as { body: string }).body);
@@ -345,7 +344,7 @@ describe('(8) opponent never seats: bounded by the 30s deadline', () => {
     expect(body.player_a_rating_change).toBeNull();
   });
 
-  it('seated player is told requeued:false and is NOT queued; the unseated one is requeued', async () => {
+  it('seat_timeout: seated player gets match_abandoned; the unseated (ghost) one is NOT requeued either', async () => {
     const { a, code } = await offered();
     seat(a, code);
     vi.setSystemTime(T0 + 1000 + 30_000);
@@ -354,9 +353,9 @@ describe('(8) opponent never seats: bounded by the 30s deadline', () => {
     expect(emitted('sa1', 'room:match_abandoned')).toEqual([{ roomCode: code, abandonedUserId: null, winnerId: null, neverDealt: true, message: NEVER_DEALT_MESSAGE, isTournament: false }]);
     expect(NEVER_DEALT_MESSAGE).not.toMatch(/win|forfeit|rating/i);
     expect(emitted('sb1', 'room:match_abandoned')).toEqual([]); // unseated: requeued, nothing to leave
-    expect(emitted('sb1', 'queue:offer_cancelled')).toEqual([{ roomCode: code, reason: 'seat_timeout', requeued: true }]);
-    expect(queued().map((p) => p.userId)).toEqual([UB]);
-    expect(book().get(UA)).toBeUndefined();
+    expect(emitted('sb1', 'queue:offer_cancelled')).toEqual([{ roomCode: code, reason: 'seat_timeout', requeued: false }]);
+    expect(queue().size()).toBe(0);
+    expect(book().size()).toBe(0);
     expect((a.data as { roomId?: string }).roomId).toBeUndefined();
     expect(a.leave).toHaveBeenCalledWith(code);
   });
@@ -499,8 +498,8 @@ describe('orderings', () => {
     vi.setSystemTime(deadline);
     await sweepTickets(io as never);
     expect(rooms.peekRoom(code)).toBeUndefined();
-    expect(queued().map((p) => p.userId)).toEqual([UB]); // the one who left is not requeued
-    expect(emitted('sb1', 'queue:offer_cancelled')).toEqual([{ roomCode: code, reason: 'seat_timeout', requeued: true }]);
+    expect(queue().size()).toBe(0); // the one who left is not requeued, and the unseated survivor is not either (seat_timeout)
+    expect(emitted('sb1', 'queue:offer_cancelled')).toEqual([{ roomCode: code, reason: 'seat_timeout', requeued: false }]);
   });
 
   it('disconnect at 5s, recovered on a new socket at 20s: the match proceeds', async () => {
@@ -575,7 +574,8 @@ describe('orderings', () => {
     vi.setSystemTime(T0 + 1000 + 30_000);
     await sweepTickets(io as never);
     expect(rooms.peekRoom(code)).toBeUndefined();
-    expect(queue().size()).toBe(2);
+    expect(queue().size()).toBe(0); // seat_timeout requeues nobody
+    expect(book().size()).toBe(0);
   });
 
   it('decline from a non-participant or with the wrong roomCode: not_participant, nothing changes', async () => {
@@ -852,5 +852,114 @@ describe('aborted room is never resurrected from its still-in_progress row', () 
     expect(await tryHydrateMatchmakingRoomShell(code, UA)).toEqual({ kind: 'not_found' });
     expect(supabaseFetchMock.mock.calls.some(([path]) => String(path).includes('room_code=eq.') && String(path).includes('status=eq.in_progress'))).toBe(true);
     noShell(code);
+  });
+});
+
+describe('ghost livelock: a never-seated offered player is not re-paired in a cycle', () => {
+  it('A seated, B a connected ghost: after seat_timeout nobody is queued; 3 more sweep cycles and a newcomer never see a re-offer', async () => {
+    const { a, code } = await offered();
+    seat(a, code);
+    for (let i = 1; i <= 3; i += 1) {
+      vi.setSystemTime(T0 + 1000 + 31_000 * i);
+      await sweepTickets(io as never);
+    }
+    expect(queue().size()).toBe(0);
+    expect(io.__emitted.filter((e) => e.event === 'queue:matched')).toHaveLength(2); // only the original two offers
+    const c = sock('sc1', UC);
+    await join(c);
+    await flush();
+    expect(emitted('sc1', 'queue:matched')).toEqual([]);
+    expect(queued().map((p) => p.userId)).toEqual([UC]);
+    expect(emitted('sb1', 'queue:offer_cancelled')).toEqual([{ roomCode: code, reason: 'seat_timeout', requeued: false }]);
+  });
+
+  it('decline / sync_failed / server_error still requeue an unseated offered survivor (requeued:true)', async () => {
+    for (const reason of ['match_sync_failed', 'server_error']) {
+      resetMatchmakingRuntimeForTests();
+      io = makeFakeIo();
+      const { code } = await offered();
+      await abortMatchmakingMatchAndRequeue(code, reason);
+      expect(queue().size()).toBe(2);
+      expect(emitted('sa1', 'queue:offer_cancelled')[0]).toMatchObject({ requeued: true });
+    }
+  });
+});
+
+describe('(#2) any start path ends the tickets', () => {
+  it('tryStartMatchIfReady alone ends both tickets, so a later join queues normally (no stale recovered re-offer)', async () => {
+    const { code } = await offered();
+    const { joinRoom } = rooms;
+    joinRoom(code, 'seat-a');
+    joinRoom(code, 'seat-b');
+    const { markMatchStartReady, tryStartMatchIfReady } = await import('../multiplayer/matchStartReady');
+    markMatchStartReady(code, 'seat-a');
+    markMatchStartReady(code, 'seat-b');
+    // The deal itself needs live persistence; only the start gate and its ticket hook are under test here.
+    vi.spyOn(rooms, 'initiatePregameDrawOrStartUnlocked').mockImplementation(async (c: string) => {
+      const r = rooms.peekRoom(c)!;
+      r.state = { gameOver: false } as never;
+      return r;
+    });
+    const res = await tryStartMatchIfReady(code, io as never, { broadcastStateUpdate: vi.fn() });
+    expect(res.started).toBe(true);
+    expect(book().size()).toBe(0);
+    const a2 = sock('sa2', UA);
+    const ack = await join(a2);
+    expect(ack.ok).toBe(true);
+    expect(ack.recovered).toBeUndefined();
+    expect(book().get(UA)!.state).toBe('queued');
+  });
+});
+
+describe('(#3) a replaced search keeps its place but gets a requeue timeout clock', () => {
+  it('replaced at 89s of waiting: joinedAtMs kept, not timed out ~1s later', async () => {
+    await join(sock('sa1', UA));
+    vi.setSystemTime(T0 + 89_000);
+    const a2 = sock('sa2', UA);
+    expect((await join(a2)).ok).toBe(true);
+    const p = queued()[0];
+    expect(p.joinedAtMs).toBe(T0);
+    expect(p.timeoutStartMs).toBe(requeueTimeoutStartMs(T0, T0 + 89_000));
+    vi.setSystemTime(T0 + 90_500);
+    queue().tick();
+    expect(io.__emittedTo('sa2', 'queue:timeout')).toEqual([]);
+    expect(queue().size()).toBe(1);
+    vi.setSystemTime(T0 + 89_000 + 30_000);
+    queue().tick();
+    expect(io.__emittedTo('sa2', 'queue:timeout')).toHaveLength(1);
+  });
+});
+
+describe('(#4) sweep ordering and independence', () => {
+  it('a room whose abort waits on a held gameplay lock does not delay another room', async () => {
+    const { withRoomGameplayLock } = await import('../multiplayer/roomGameplayLock');
+    const a = sock('sa1', UA); const b = sock('sb1', UB);
+    await join(a); await join(b); await flush();
+    const c = sock('sc1', UC); const d = sock('sd1', 'dddddddd-dddd-4ddd-8ddd-dddddddddddd');
+    await join(c); await join(d); await flush();
+    const code1 = book().get(UA)!.roomCode!;
+    const code2 = book().get(UC)!.roomCode!;
+    expect(code1).not.toBe(code2);
+    const hold = deferred<void>();
+    const held = withRoomGameplayLock(code1, () => hold.promise);
+    vi.setSystemTime(T0 + 31_000);
+    const sweep = sweepTickets(io as never);
+    await flush(50);
+    expect(rooms.peekRoom(code2)).toBeUndefined(); // room 2 aborted although room 1 is blocked
+    expect(rooms.peekRoom(code1)).toBeDefined();
+    hold.resolve();
+    await held;
+    await sweep;
+    expect(rooms.peekRoom(code1)).toBeUndefined();
+  });
+
+  it('overlapping sweeps never double-count an abandon retry', async () => {
+    const { code } = await offered();
+    patchFailures = 1000;
+    await abortMatchmakingMatchAndRequeue(code, 'match_sync_failed');
+    expect(patches()).toHaveLength(1);
+    vi.setSystemTime(Date.now() + 10_000);
+    await Promise.all([sweepTickets(io as never), sweepTickets(io as never)]);
+    expect(patches()).toHaveLength(2); // one retry, not two
   });
 });

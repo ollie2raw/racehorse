@@ -583,7 +583,7 @@ export default function MultiplayerModeController({
                       setAbandonedMatchNotice(null);
                     }}
                   >
-                    Search again
+                    Quick Match
                   </Button>
                 ) : null}
                 <Button

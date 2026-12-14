@@ -209,6 +209,8 @@ export function registerMatchmakingHandlers(
         rating,
         isSim: false,
         joinedAtMs: ticket.joinedAtMs,
+        // A replaced search keeps its place in line; its give-up clock has a fresh window of at least 30s.
+        timeoutStartMs: requeueTimeoutStartMs(ticket.joinedAtMs, Date.now()),
         ...(blockedUserIds && blockedUserIds.size > 0 ? { blockedUserIds } : {}),
       });
       if (!result.ok) {
@@ -391,9 +393,12 @@ function getOrCreateService(io: Server): QueueService {
 }
 
 /** Every ticket state has a bounded lifetime; this is what enforces it (and the 30s seat deadline after an offer). */
+let abandonRetryInFlight = false;
+
 export async function sweepTickets(io: Server): Promise<void> {
   const book = getTicketBook();
-  await retryPendingAbandons();
+  const aborts: Promise<unknown>[] = [];
+  const aborting = new Set<string>();
   for (const t of book.expired()) {
     // The list is a snapshot: an abort earlier in this loop may already have requeued or ended this ticket.
     if (!book.isExpired(t)) continue;
@@ -410,7 +415,18 @@ export async function sweepTickets(io: Server): Promise<void> {
       clearMatchedPair(code);
       continue;
     }
-    await abortOffer(io, code, t.state === 'offered' ? 'seat_timeout' : 'server_error');
+    if (aborting.has(code)) continue;
+    aborting.add(code);
+    // Rooms are torn down independently: one room waiting on its gameplay lock must not hold up every other deadline.
+    aborts.push(abortOffer(io, code, t.state === 'offered' ? 'seat_timeout' : 'server_error').catch((err) => {
+      log.warn({ roomCode: code, err: err instanceof Error ? err.message : err }, 'ticket sweep abort failed');
+    }));
+  }
+  await Promise.all(aborts);
+  // Deadlines first; the (slow, retried) abandon writes never delay them, and two sweeps never retry at once.
+  if (!abandonRetryInFlight) {
+    abandonRetryInFlight = true;
+    try { await retryPendingAbandons(); } finally { abandonRetryInFlight = false; }
   }
 }
 
@@ -541,6 +557,14 @@ async function abortOffer(
           message: NEVER_DEALT_MESSAGE,
           isTournament: false,
         });
+        continue;
+      }
+      if (reason === 'seat_timeout' && hadOffer) {
+        // They were offered a match 30s ago and never seated: the server cannot tell whether they are still on the search
+        // screen (a client that accepted and moved on listens to nothing). Requeueing them could pair a ghost over and over;
+        // they are told and search again if they are still here.
+        book.end(t, 'aborted');
+        io.to(t.socketId).emit('queue:offer_cancelled', { roomCode: code, reason, requeued: false });
         continue;
       }
       book.transition(t, 'queued');

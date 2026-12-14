@@ -111,12 +111,12 @@ describe('neverDealt abort notice (rendered)', () => {
     expect(dlg.textContent).not.toMatch(/win|forfeit|rating/i);
   });
 
-  it('lands on Quick Match (Find Match one tap away) and Search again dismisses the notice', async () => {
+  it('lands on Quick Match (Find Match one tap away) and Quick Match dismisses the notice', async () => {
     const { setAbandonedMatchNotice } = renderController(noticeFor(NEVER_DEALT));
     // The real MatchmakingScreen is what sits behind the notice, with a live Find Match entry.
     const find = await screen.findByRole('button', { name: /Find Match/ });
     expect((find as HTMLButtonElement).disabled).toBe(false);
-    fireEvent.click(screen.getByRole('button', { name: 'Search again' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Quick Match' }));
     expect(setMpSubView).toHaveBeenCalledWith('quick');
     expect(setAbandonedMatchNotice).toHaveBeenCalledWith(null);
   });
