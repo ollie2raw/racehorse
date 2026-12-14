@@ -41,7 +41,7 @@ describe('presence identify retry', () => {
     const a = setup([UNAVAILABLE]);
     a.send();
     await vi.advanceTimersByTimeAsync(0);
-    cancelPresenceIdentifyRetry(a.socket);
+    cancelPresenceIdentifyRetry();
     await vi.advanceTimersByTimeAsync(60_000);
     expect(a.emit).toHaveBeenCalledTimes(1);
 

@@ -83,18 +83,10 @@ export function registerMultiplayerConnectionSocketHandlers(options: {
         scope.ui.setIsConnecting(false);
         scope.ui.setServerWaking(false);
 
-        const userId = scope.auth.authUserRef.current?.id;
-        const username = publicPlayerName(scope.auth.authProfileRef.current?.username);
-        if (userId) {
-          const socket = scope.socket.socketRef.current;
-          if (socket?.connected) {
-            sendPresenceIdentify(
-              socket,
-              { userId, username, authToken: scope.auth.authAccessTokenRef.current },
-              scope.config.emitWithAck as never,
-              () => currentPresenceIdentity(getScope()),
-            );
-          }
+        const me = currentPresenceIdentity(scope);
+        const idSocket = scope.socket.socketRef.current;
+        if (me && idSocket?.connected) {
+          sendPresenceIdentify(idSocket, me, scope.config.emitWithAck as never, () => currentPresenceIdentity(getScope()));
         }
 
         if (scope.joinFlight.pendingCreateOnConnectRef.current) {
@@ -264,7 +256,7 @@ export function registerMultiplayerConnectionSocketHandlers(options: {
   );
 
   return () => {
-    cancelPresenceIdentifyRetry(getScope().socket.socketRef.current);
+    cancelPresenceIdentifyRetry();
     for (const unregister of unregisters) {
       unregister();
     }
