@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { PlayVsFritzResultOverlay } from './PlayVsFritzResultOverlay';
 import { buildPostGameReviewView } from './postGameReviewView';
+import { isFirstRegularGamePending, markFirstRegularGameDone } from '../home/firstRegularGamePolicy';
 import { formatRatingDelta } from '../modules/ghost/ghostMatchHelpers.ts';
 
 import type { SeriesTally } from '../match/seriesTally';
@@ -79,6 +80,15 @@ export const BotPostGameCard: React.FC<BotPostGameCardProps> = ({
   onSaveGuestGame,
   series,
 }) => {
+  // Decided once per card mount, before anything marks the flag. The overlay is only mounted for a regular Play vs Fritz
+  // game (not guided, Daily Fritz, ghost or authoring: see isPlayVsFritzGameOver); a Journey trial is excluded here.
+  const [pendingAtMount] = useState(() => isFirstRegularGamePending());
+  const isFirstRegularResult = pendingAtMount && !isJourneyTrial;
+  const countsAsRegularResult = showPlayVsFritzResultOverlay && !isJourneyTrial;
+  useEffect(() => {
+    if (countsAsRegularResult) markFirstRegularGameDone();
+  }, [countsAsRegularResult]);
+
   if (!showPlayVsFritzResultOverlay) return null;
 
   const review = isJourneyTrial
@@ -138,6 +148,7 @@ export const BotPostGameCard: React.FC<BotPostGameCardProps> = ({
       }
       review={review}
       series={isJourneyTrial ? undefined : series}
+      firstResult={isFirstRegularResult}
       onReviewGame={onReviewGame}
       onRetryReview={onRetryReview}
       savePrompt={

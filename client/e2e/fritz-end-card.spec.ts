@@ -198,5 +198,59 @@ for (const viewport of VIEWPORTS) {
       await expect(card.getByRole('status', { name: 'Series against Fritz: you 0, Fritz 1' })).toBeVisible();
       await expectReachableAndTall(page, ['Rematch', 'Change setup', 'Home']);
     });
+
+    for (const variant of [
+      { label: 'win', query: 'view=ready&rating=1&series=1-0&first=1', headline: 'Victory', hint: 'You lead 1–0. Rematch to extend it.' },
+      { label: 'loss', query: 'view=ready&lost=1&series=0-1&first=1', headline: 'Defeat', hint: 'Fritz leads 1–0. Rematch to level it.' },
+    ]) {
+      test(`first regular result (${variant.label}): kicker, series above review, Rematch primary and first, all reachable`, async ({ page }) => {
+        await open(page, variant.query);
+        const card = page.getByRole('dialog', { name: 'Play vs Fritz result' });
+        await expect(card.locator('.dfd__eyebrow')).toHaveText('Your first game vs Fritz');
+        await expect(card.locator('.dfd__headline')).toHaveText(variant.headline);
+        const strip = card.getByRole('status', { name: /Series against Fritz/ });
+        await expect(strip).toBeVisible();
+        const rematch = card.getByRole('button', { name: 'Rematch', exact: true });
+        const review = card.getByRole('button', { name: 'Review game', exact: true });
+        await expect(rematch).toHaveClass(/dfd__btn--primary/);
+        await expect(review).not.toHaveClass(/dfd__btn--primary/);
+        await expect(review).toBeEnabled();
+        const [stripBox, reviewPanelBox] = [await strip.boundingBox(), await card.locator('.pvr-review').boundingBox()];
+        expect(stripBox!.y, 'series strip is above the review panel').toBeLessThan(reviewPanelBox!.y);
+        const sideways = page.viewportSize()!.height < 500;
+        if (!sideways) {
+          expect((await rematch.boundingBox())!.y, 'Rematch is above Review').toBeLessThan((await review.boundingBox())!.y);
+          await expect(strip.getByText(variant.hint)).toBeVisible();
+        }
+        await expectReachableAndTall(page, ['Rematch', 'Review game', 'Change setup', 'Home']);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+        if (sideways) {
+          await page.evaluate(() => document.documentElement.classList.add('rh-native'));
+          const vp = page.viewportSize()!;
+          for (const name of ['Rematch', 'Review game', 'Change setup', 'Home']) {
+            const button = card.getByRole('button', { name, exact: true });
+            await button.scrollIntoViewIfNeeded();
+            const box = await button.boundingBox();
+            expect(box, `${name} has a box under .rh-native`).not.toBeNull();
+            expect(box!.height, `${name} is a usable target under .rh-native`).toBeGreaterThanOrEqual(36);
+            expect(box!.x + box!.width, `${name} does not overflow right under .rh-native`).toBeLessThanOrEqual(vp.width + 0.5);
+            expect(box!.y + box!.height, `${name} reachable under .rh-native`).toBeLessThanOrEqual(vp.height + 0.5);
+          }
+        }
+      });
+    }
+
+    test('first regular result without a series shows the one-line fallback, and the default harness is not the variant', async ({ page }) => {
+      await open(page, 'view=ready&first=1');
+      const card = page.getByRole('dialog', { name: 'Play vs Fritz result' });
+      await expect(card.getByText('Nice first win. Play again to see if you can repeat it.')).toBeVisible();
+      await expect(card.getByRole('button', { name: 'Rematch', exact: true })).toHaveClass(/dfd__btn--primary/);
+      await expectReachableAndTall(page, ['Rematch', 'Review game', 'Change setup', 'Home']);
+      await open(page, 'view=ready&lost=1&first=1');
+      await expect(card.getByText('That was a tough one to start with. Play again to level it.')).toBeVisible();
+      await open(page, 'view=ready&series=1-0');
+      await expect(card.locator('.dfd__eyebrow')).toHaveText('Play vs Fritz');
+      await expect(card.getByRole('button', { name: 'Review game', exact: true })).toHaveClass(/dfd__btn--primary/);
+    });
   });
 }

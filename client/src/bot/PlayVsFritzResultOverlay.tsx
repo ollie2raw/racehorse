@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { GameOverlayPortal } from '../components/GameOverlayPortal';
 import { SeriesStrip } from '../components/SeriesStrip';
-import type { SeriesTally } from '../match/seriesTally';
+import { summariseSeries, type SeriesTally } from '../match/seriesTally';
 import type { PostGameReviewView } from './postGameReviewView';
 import '../styles/dossierRecord.css';
 import './playVsFritzResult.css';
@@ -31,6 +31,8 @@ export type PlayVsFritzResultOverlayProps = {
   savePrompt?: { text: string; actionLabel: string; onAction: () => void };
   /** The running record against this opponent across rematches; nothing is shown until a game has been played. */
   series?: SeriesTally;
+  /** The player's first regular game vs Fritz: Rematch leads, the series sits under the header. Ignored with customActions. */
+  firstResult?: boolean;
 };
 
 function ReviewPanel({ review, onRetryReview }: { review: PostGameReviewView; onRetryReview?: () => void }) {
@@ -94,14 +96,39 @@ export function PlayVsFritzResultOverlay({
   onRetryReview,
   savePrompt,
   series,
+  firstResult = false,
 }: PlayVsFritzResultOverlayProps) {
+  const first = firstResult && !customActions;
+  const seriesStrip = series ? <SeriesStrip tally={series} opponentLabel={opponentLabel} /> : null;
+  const hasSeriesStrip = Boolean(series && summariseSeries(series, opponentLabel));
+  const reviewLeads = Boolean(review && onReviewGame) && !first;
+  const reviewButton = review && onReviewGame ? (
+    <button
+      type="button"
+      className={`dfd__btn pvr-action${reviewLeads ? ' dfd__btn--primary' : ''}`}
+      onClick={onReviewGame}
+      disabled={!review.canOpen}
+    >
+      Review game
+    </button>
+  ) : null;
+  const rematchButton = (
+    <button
+      type="button"
+      className={`dfd__btn pvr-action${reviewLeads ? '' : ' dfd__btn--primary'}`}
+      onClick={onRematch}
+    >
+      Rematch
+    </button>
+  );
+
   return (
     <GameOverlayPortal>
       <div className="game-over-overlay df-result-overlay" role="dialog" aria-label="Play vs Fritz result">
         <div className="dfd pvr-card" onClick={(event) => event.stopPropagation()}>
           <div className="dfd__body pvr-body">
             <header>
-              <span className="dfd__eyebrow">Play vs Fritz</span>
+              <span className="dfd__eyebrow">{first ? `Your first game vs ${opponentLabel}` : 'Play vs Fritz'}</span>
               <h2 className="dfd__headline">{won ? 'Victory' : 'Defeat'}</h2>
               <p className="dfd__sub">
                 {won
@@ -109,6 +136,15 @@ export function PlayVsFritzResultOverlay({
                   : `${opponentLabel} won, ${botScore}–${youScore}.`}
               </p>
             </header>
+
+            {first ? seriesStrip : null}
+            {first && !hasSeriesStrip ? (
+              <p className="dfd__note pvr-first-line">
+                {won
+                  ? 'Nice first win. Play again to see if you can repeat it.'
+                  : 'That was a tough one to start with. Play again to level it.'}
+              </p>
+            ) : null}
 
             {review ? <ReviewPanel review={review} onRetryReview={onRetryReview} /> : null}
 
@@ -123,7 +159,7 @@ export function PlayVsFritzResultOverlay({
               </>
             ) : null}
 
-            {series ? <SeriesStrip tally={series} opponentLabel={opponentLabel} /> : null}
+            {first ? null : seriesStrip}
 
             <div className="dfd__actions">
               {customActions ? (
@@ -152,23 +188,8 @@ export function PlayVsFritzResultOverlay({
                 </>
               ) : (
                 <>
-                  {review && onReviewGame ? (
-                    <button
-                      type="button"
-                      className="dfd__btn dfd__btn--primary pvr-action"
-                      onClick={onReviewGame}
-                      disabled={!review.canOpen}
-                    >
-                      Review game
-                    </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    className={`dfd__btn pvr-action${review && onReviewGame ? '' : ' dfd__btn--primary'}`}
-                    onClick={onRematch}
-                  >
-                    Rematch
-                  </button>
+                  {first ? rematchButton : reviewButton}
+                  {first ? reviewButton : rematchButton}
                   <div className="pvr-quiet-row">
                     <button type="button" className="pvr-quiet" onClick={onChangeSetup}>
                       Change setup
