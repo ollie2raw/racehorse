@@ -2,7 +2,8 @@
  * queue:join snapshots the player's blocks and Quick Match never pairs across
  * them. Driven through the real handler with only Supabase stubbed.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { makeFakeIo, makeFakeSocket } from './mmTestKit';
 
 const USER_A = '11111111-1111-4111-8111-111111111111';
 const USER_B = '22222222-2222-4222-8222-222222222222';
@@ -31,19 +32,10 @@ const {
   resetMatchmakingRuntimeForTests,
 } = await import('./index');
 
+let io = makeFakeIo();
 function makeSocket(id: string, userId: string) {
-  const handlers: Record<string, (...args: unknown[]) => unknown> = {};
-  return {
-    id,
-    data: { userId, username: `p-${id}` },
-    on(event: string, handler: (...args: unknown[]) => unknown) { handlers[event] = handler; },
-    emit: vi.fn(),
-    join: vi.fn(),
-    async trigger(event: string, ...args: unknown[]) { await handlers[event]?.(...args); },
-  };
+  return makeFakeSocket(io, id, userId);
 }
-
-const io = { sockets: { sockets: { size: 3, get: () => undefined } }, emit: vi.fn(), to: () => ({ emit: vi.fn() }) };
 
 async function join(socket: ReturnType<typeof makeSocket>) {
   registerMatchmakingHandlers(io as never, socket as never, vi.fn());
@@ -53,6 +45,7 @@ async function join(socket: ReturnType<typeof makeSocket>) {
 }
 
 describe('queue:join — blocks', () => {
+  beforeEach(() => { io = makeFakeIo(); });
   afterEach(() => {
     resetMatchmakingRuntimeForTests();
     blockRows = [];

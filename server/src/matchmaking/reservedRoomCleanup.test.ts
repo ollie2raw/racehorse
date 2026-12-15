@@ -17,6 +17,7 @@ import {
 import { handleMatched, resetMatchmakingRuntimeForTests } from './index';
 import * as persistence from './persistence';
 import type { QueuedPlayer } from './types';
+import { makeFakeIo } from './mmTestKit';
 
 vi.mock('./persistence', async (importOriginal) => {
   const actual = await importOriginal<typeof persistence>();
@@ -30,11 +31,7 @@ vi.mock('./persistence', async (importOriginal) => {
 const T0 = 1_000_000;
 
 function makeIo(): Server {
-  return {
-    sockets: { sockets: new Map() },
-    to: vi.fn(() => ({ emit: vi.fn() })),
-    emit: vi.fn(),
-  } as unknown as Server;
+  return makeFakeIo(['sock-a', 'sock-b']);
 }
 
 function player(suffix: string): QueuedPlayer {
@@ -44,7 +41,7 @@ function player(suffix: string): QueuedPlayer {
     username: `Player${suffix}`,
     rating: 800,
     isSim: false,
-    joinedAt: T0,
+    joinedAtMs: T0,
   } as QueuedPlayer;
 }
 

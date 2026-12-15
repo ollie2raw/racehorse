@@ -1,5 +1,7 @@
 import type { Request, Response } from 'express';
 import type { Socket } from 'socket.io';
+import { sendAuthUnavailable } from '../http/errors';
+import { AuthUnavailableError } from '../platform/auth/authTypes';
 import { isGuestBearerToken, verifyBearerToken } from '../platform/auth/supabaseAuth';
 import { fetchMatchById, fetchMatchByRoomCode, isValidUuid } from './persistence';
 import { isTournamentRoomCode } from './tournamentRoomCode';
@@ -35,17 +37,23 @@ export async function requireAuthUserId(
     res.status(401).json({ ok: false, error: 'not_authenticated' });
     return null;
   }
-  const userId = await getUserIdFromBearerToken(token);
-  if (!userId) {
-    if (opts.allowAnonymous) return null;
-    res.status(401).json({ ok: false, error: 'not_authenticated' });
-    return null;
+  try {
+    const userId = await getUserIdFromBearerToken(token);
+    if (!userId) {
+      if (opts.allowAnonymous) return null;
+      res.status(401).json({ ok: false, error: 'not_authenticated' });
+      return null;
+    }
+    if (opts.rejectGuests && (await isGuestBearerToken(token))) {
+      res.status(403).json({ ok: false, error: 'account_required' });
+      return null;
+    }
+    return userId;
+  } catch (error) {
+    // Verification unavailable is not "not signed in": never 401, never anonymous, even with allowAnonymous.
+    if (error instanceof AuthUnavailableError) { sendAuthUnavailable(res, error); return null; }
+    throw error;
   }
-  if (opts.rejectGuests && (await isGuestBearerToken(token))) {
-    res.status(403).json({ ok: false, error: 'account_required' });
-    return null;
-  }
-  return userId;
 }
 
 /** Verified identity from socket handshake / presence:identify. */

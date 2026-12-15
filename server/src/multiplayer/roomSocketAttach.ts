@@ -33,6 +33,7 @@ import {
   onPlayerSocketRejoined,
 } from './disconnectGrace';
 import { markMatchStartReady, tryStartMatchIfReady } from './matchStartReady';
+import { endTicketsForStartedRoom } from '../matchmaking/ticketBook';
 import { assertRoomDurabilityOperationAllowed } from './roomDurabilityPolicy';
 import { applyActiveMatchForfeit } from './roomForfeit';
 import { isRatingCutoverQuiescedError } from '../ranking/ratingCutoverGate';
@@ -261,6 +262,12 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
     // or archive under this code is never used; other calls are unchanged.
     const resolveTerminalJoin = () =>
       tournamentMatchId ? resolveArchivedTerminalJoin(roomCode, { tournamentMatchId }) : resolveArchivedTerminalJoin(roomCode);
+    // Defence in depth: an identity-less attach must never blank a verified identity this socket already holds
+    // (a verification outage must not turn an authenticated player into an anonymous attach).
+    if (!userId) {
+      const held = handlerDeps.normalizeUserId(socket.data?.userId);
+      if (held && !isGuestSeatIdentity(held)) throw new Error('auth_identity_required');
+    }
     clearSocketRematchReady((socket.data?.roomId as string | undefined) ?? undefined, socket.id);
     // Re-attaching to the room this socket already occupies is a reconnect —
     // leaving it first would forfeit the very match being rejoined.
@@ -600,6 +607,11 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
     const issuedGuestReconnectToken = roomKind(room) === 'private' && isGuestSeatIdentity(userId)
       ? issueGuestReconnectCapability(room.code, joinedPlayerSeatId, userId ?? '')
       : undefined;
+    // Defence in depth: an identity-less attach never writes over a seat that belongs to an identified player.
+    if (!userId) {
+      const seatOwner = getRoomRoster(room.code).find((player) => player.id === joinedPlayerSeatId)?.userId;
+      if (seatOwner) throw new Error('auth_identity_required');
+    }
     socket.join(room.code);
     socket.data.roomId = room.code;
     socket.data.username = username;
@@ -648,11 +660,15 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
             if (startResult.started) {
               room = getRoom(mmRoomCode);
               clearMatchedPair(mmRoomCode);
+              endTicketsForStartedRoom(mmRoomCode);
               log.info({ roomCode: mmRoomCode, socketId: socket.id, via }, 'matchmaking auto-started');
             }
           }
         } catch (startErr) {
           log.warn({ err: startErr, via }, 'matchmaking auto-start failed');
+          // The room was aborted (an M6 abort from the other seat, a decline, the seat deadline) while this attach waited
+          // for the start lock: it must not report a successful join to a room that no longer exists.
+          if (!peekRoom(mmRoomCode)) syncFailed = true;
         }
         if (syncFailed) {
           // Reuses the M1/M2 abort path: teardown + requeue both players. The
@@ -661,7 +677,7 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
             { roomCode: mmRoomCode, socketId: socket.id, via },
             'matchmaking start aborted: socket sync timed out',
           );
-          handlerDeps.abortMatchmakingMatchOnStartFailure?.(mmRoomCode, 'match_sync_failed');
+          await handlerDeps.abortMatchmakingMatchOnStartFailure?.(mmRoomCode, 'match_sync_failed');
           socket.leave(mmRoomCode);
           if (socket.data.roomId === mmRoomCode) {
             socket.data.roomId = undefined;

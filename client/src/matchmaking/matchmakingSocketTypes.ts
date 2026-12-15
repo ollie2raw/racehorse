@@ -1,10 +1,16 @@
-import type { MatchFoundPayload, OnlineCountEvent } from './types';
+import type {
+  MatchFoundPayload,
+  OnlineCountEvent,
+  QueueOfferCancelledEvent,
+} from './types';
 
 /** Queue search lifecycle — owned by useMatchmaking, invoked by the registrar only. */
 export type MatchmakingSocketDelegates = {
   onQueueOnline: (evt: OnlineCountEvent) => void;
   onQueueMatched: (payload: MatchFoundPayload) => void;
   onQueueTimeout: () => void;
+  onQueueOfferCancelled: (evt: QueueOfferCancelledEvent) => void;
+  onQueueEnded: () => void;
   onConnect: () => void;
   onDisconnect: () => void;
 };

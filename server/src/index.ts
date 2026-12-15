@@ -312,6 +312,7 @@ import {
   queryRankedGameForMatch,
   registerPrivateMatchResultRoutes,
 } from './http/routes/privateMatchResult';
+import { resolveSocketIdentityFromConfig } from './multiplayer/socketIdentity';
 import type { BotMatchPendingRow } from './supabaseTypes';
 import {
   listDailyFritzHomeDatesForUser,
@@ -691,18 +692,9 @@ function normalizeAuthToken(value: unknown): string | null {
   return raw || null;
 }
 
+/** Throws AuthUnavailableError when a present token could not be verified right now (see multiplayer/socketIdentity.ts). */
 async function resolveSocketIdentity(config: RoomJoinConfig): Promise<{ username: string; userId: string | null }> {
-  const username = normalizeUsername(config.username);
-  const claimedUserId = normalizeUserId(config.userId);
-  const authToken = normalizeAuthToken(config.authToken);
-  if (!authToken) {
-    // Do not trust client-claimed production UUIDs without a verified token.
-    // Non-UUID ids are kept for local smoke tests and legacy guest-style flows.
-    return { username, userId: claimedUserId && !isUuidLike(claimedUserId) ? claimedUserId : null };
-  }
-
-  const verifiedUserId = await getAuthenticatedUserIdFromToken(authToken);
-  return { username, userId: verifiedUserId };
+  return resolveSocketIdentityFromConfig(config, { normalizeUsername, normalizeUserId, normalizeAuthToken, isUuidLike });
 }
 
 function isUuidLike(value: string | null | undefined): boolean {
@@ -740,9 +732,7 @@ initRoomSession(io, {
   normalizeUserId,
   tryHydrateMatchmakingRoomShell,
   waitUntilMatchmakingRoomSocketsReady,
-  abortMatchmakingMatchOnStartFailure: (roomCode, reason) => {
-    abortMatchmakingMatchAndRequeue(roomCode, reason);
-  },
+  abortMatchmakingMatchOnStartFailure: (roomCode, reason) => abortMatchmakingMatchAndRequeue(roomCode, reason),
   onAfterMatchStarted,
   notifyRoomPlayersInGame,
 });

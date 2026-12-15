@@ -35,7 +35,7 @@ function setup(authUserId = 'me') {
       onPrivateMatchAbandoned: onPrivate,
     }),
   );
-  return { fire: (p: object) => result.current.sessionSocketDelegatesRef.current.onMatchAbandoned(p), onPrivate, setAppMode };
+  return { fire: (p: object) => result.current.sessionSocketDelegatesRef.current.onMatchAbandoned(p), onPrivate, setAppMode, clear, reset };
 }
 
 describe('room:match_abandoned for ordinary rooms', () => {
@@ -55,6 +55,18 @@ describe('room:match_abandoned for ordinary rooms', () => {
       context: 'multiplayer',
       title: 'Opponent left the game',
       detail: 'Sam left the game. You win by forfeit.',
+    });
+  });
+  it('aborted-offer payload (roomCode + message only) clears the room, navigates and shows the message', () => {
+    const t = setup();
+    t.fire({ roomCode: 'ABCD', message: 'Your opponent did not arrive.' });
+    expect(t.clear).toHaveBeenCalled();
+    expect(t.reset).toHaveBeenCalled();
+    expect(t.setAppMode).toHaveBeenCalledWith('multiplayer');
+    expect(t.onPrivate).toHaveBeenCalledWith({
+      context: 'multiplayer',
+      title: 'Opponent left the game',
+      detail: 'Your opponent did not arrive.',
     });
   });
   it('ignores own-user abandoner', () => {

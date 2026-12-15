@@ -2,6 +2,7 @@ import { childLogger } from '../logger';
 import type { Server, Socket } from 'socket.io';
 import type { AckFn, RoomJoinConfig } from '../multiplayer/roomSession';
 import { supabaseFetch } from '../supabaseUtils';
+import { authUnavailableAckPayload, isAuthUnavailableError } from '../multiplayer/authUnavailableAck';
 import { addSocket, isOnline, removeSocket } from './presenceRegistry';
 
 const log = childLogger('presence');
@@ -112,8 +113,20 @@ export function registerPresenceHandlers(
           emitPresenceUpdateToFriends(deps, userId, 'online');
         }
         cb?.({ ok: true });
-      } catch {
-        // Verification itself failed (auth backend unreachable). A routine token rotation for the SAME account keeps
+      } catch (err: unknown) {
+        // Verification could not be completed (429/5xx/timeout). That is not a verdict about this player: keep the
+        // socket's existing identity and presence exactly as they are (no dropIdentity), and tell the client to retry.
+        if (isAuthUnavailableError(err)) {
+          // Same-account refresh keeps identity; a request claiming a DIFFERENT principal (account switch during an
+          // outage) drops the held identity first, the safe direction, so A never acts for B's browser.
+          if (socket.data.identifySequence === sequence) {
+            const claimed = deps.normalizeUserId((payload as { userId?: unknown } | undefined)?.userId);
+            if (claimed && claimed !== deps.normalizeUserId(socket.data?.userId)) dropIdentity();
+          }
+          cb?.(authUnavailableAckPayload(err));
+          return;
+        }
+        // Any other verification failure: a routine token rotation for the SAME account keeps
         // its identity; a request claiming a different principal than the one this socket holds drops it, so the
         // previous account never keeps receiving or acting for a browser that has moved on.
         if (socket.data.identifySequence === sequence) {

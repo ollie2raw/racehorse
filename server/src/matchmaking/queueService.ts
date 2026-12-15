@@ -11,9 +11,26 @@ export type QueueServiceOptions = {
   onTimeout: (socketId: string) => void;
   tickIntervalMs?: number;
   timeoutAfterMs?: number;
+  /** While true the process is shutting down: nobody is paired (a pair removed from the queue and then dropped would be silently lost). */
+  isClosing?: () => boolean;
 };
 
-export type JoinInput = Omit<QueuedPlayer, 'joinedAtMs'>;
+/** `joinedAtMs` lets a re-queue (an aborted match, a replaced search) keep the player's original wait. */
+export type JoinInput = Omit<QueuedPlayer, 'joinedAtMs'> & { joinedAtMs?: number };
+
+/** How long a search runs before queue:timeout (the offer to play a bot instead). */
+export const QUEUE_TIMEOUT_AFTER_MS = 90_000;
+/** A player put back after an aborted match always gets at least this much search time before queue:timeout. */
+export const REQUEUE_MIN_SEARCH_WINDOW_MS = 30_000;
+
+/**
+ * The two clocks stay separate. `joinedAtMs` is MATCH PRIORITY (how long they have waited: rating window, pairing order)
+ * and is never reset. `timeoutStartMs` only decides when the search gives up: a requeued player keeps their place in line
+ * but is not timed out the moment an aborted match returns them to the queue.
+ */
+export function requeueTimeoutStartMs(joinedAtMs: number, nowMs: number): number {
+  return Math.min(nowMs, Math.max(joinedAtMs, nowMs - (QUEUE_TIMEOUT_AFTER_MS - REQUEUE_MIN_SEARCH_WINDOW_MS)));
+}
 
 export type JoinResult =
   | { ok: true; player: QueuedPlayer }
@@ -37,8 +54,9 @@ export class QueueService {
 
   constructor(opts: QueueServiceOptions) {
     this.opts = {
+      isClosing: opts.isClosing ?? (() => false),
       tickIntervalMs: opts.tickIntervalMs ?? 2000,
-      timeoutAfterMs: opts.timeoutAfterMs ?? 90_000,
+      timeoutAfterMs: opts.timeoutAfterMs ?? QUEUE_TIMEOUT_AFTER_MS,
       onMatched: opts.onMatched,
       onTimeout: opts.onTimeout,
     };
@@ -71,7 +89,7 @@ export class QueueService {
     if (this.byUserId.has(input.userId)) {
       return { ok: false, reason: 'already_queued' };
     }
-    const player: QueuedPlayer = { ...input, joinedAtMs: Date.now() };
+    const player: QueuedPlayer = { ...input, joinedAtMs: input.joinedAtMs ?? Date.now() };
     this.players.set(player.socketId, player);
     this.byUserId.set(player.userId, player.socketId);
     return { ok: true, player };
@@ -83,6 +101,12 @@ export class QueueService {
     this.players.delete(socketId);
     this.byUserId.delete(p.userId);
     return true;
+  }
+
+  /** Drop whatever entry an account holds, whichever socket it is on (a replaced search, a half-open old socket). */
+  leaveUser(userId: string): boolean {
+    const socketId = this.byUserId.get(userId);
+    return socketId !== undefined && this.leave(socketId);
   }
 
   getStatus(socketId: string): QueueStatusEvent | null {
@@ -118,7 +142,7 @@ export class QueueService {
         })),
       }, '[debug] tick');
     }
-    const pairs: MatchedPair[] = findPairs(players, now);
+    const pairs: MatchedPair[] = this.opts.isClosing() ? [] : findPairs(players, now);
     for (const pair of pairs) {
       this.leave(pair.a.socketId);
       this.leave(pair.b.socketId);
@@ -127,7 +151,7 @@ export class QueueService {
     // Timeout players who have waited past the threshold and have not yet been matched.
     const stragglers = Array.from(this.players.values());
     for (const p of stragglers) {
-      if (now - p.joinedAtMs >= this.opts.timeoutAfterMs) {
+      if (now - (p.timeoutStartMs ?? p.joinedAtMs) >= this.opts.timeoutAfterMs) {
         this.leave(p.socketId);
         this.opts.onTimeout(p.socketId);
       }

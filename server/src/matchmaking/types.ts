@@ -6,7 +6,10 @@ export type QueuedPlayer = {
   userId: string;        // auth.users.id
   username: string;
   rating: number;        // glicko_rating snapshot at join time
+  /** Match priority: when this account first started waiting. Never reset by a requeue. */
   joinedAtMs: number;
+  /** When the search gives up (queue:timeout), if later than joinedAtMs: set on a requeue after an aborted match. */
+  timeoutStartMs?: number;
   isSim: boolean;
   /**
    * Accounts on the other side of a block with this player (either direction),
