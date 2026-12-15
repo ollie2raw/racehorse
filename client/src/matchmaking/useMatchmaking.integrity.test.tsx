@@ -132,7 +132,7 @@ describe('useMatchmaking integrity', () => {
   it('queue:ended replaced goes idle with a notice', () => {
     const t = setup();
     act(() => t.result.current.findMatch());
-    act(() => t.scope().onQueueEnded({ reason: 'replaced' }));
+    act(() => t.scope().onQueueEnded());
     expect(t.result.current.state).toBe('idle');
     expect(t.result.current.error).toMatch(/another device or tab/);
   });

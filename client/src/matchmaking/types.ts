@@ -37,5 +37,3 @@ export type QueueOfferCancelledEvent = {
   reason: 'opponent_declined' | 'opponent_left' | 'seat_timeout' | 'sync_failed' | 'server_error';
   requeued: boolean;
 };
-
-export type QueueEndedEvent = { reason: 'replaced' | 'expired' };

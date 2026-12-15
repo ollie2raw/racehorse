@@ -8,7 +8,6 @@ import type { MatchmakingSocketScope } from './matchmakingSocketTypes';
 import type {
   MatchFoundPayload,
   OnlineCountEvent,
-  QueueEndedEvent,
   QueueOfferCancelledEvent,
 } from './types';
 
@@ -41,7 +40,7 @@ export function registerMatchmakingSocketHandlers(
   register('queue:matched', (payload: MatchFoundPayload) => getScope().matchmaking?.onQueueMatched(payload));
   register('queue:timeout', () => getScope().matchmaking?.onQueueTimeout());
   register('queue:offer_cancelled', (evt: QueueOfferCancelledEvent) => getScope().matchmaking?.onQueueOfferCancelled(evt));
-  register('queue:ended', (evt: QueueEndedEvent) => getScope().matchmaking?.onQueueEnded(evt));
+  register('queue:ended', () => getScope().matchmaking?.onQueueEnded());
 
   register(SOCKET_EVENTS.CONNECT, () => {
     const scope = getScope();

@@ -5,7 +5,6 @@ import { matchmakingSocketScopeRef } from './matchmakingSocketScope';
 import type {
   MatchFoundPayload,
   OnlineCountEvent,
-  QueueEndedEvent,
   QueueOfferCancelledEvent,
   QueueUiState,
 } from './types';
@@ -147,9 +146,9 @@ export function useMatchmaking({ socket, identity, onMatchReady }: UseMatchmakin
             setError('Opponent left. Searching again…');
             setPhase('searching');
           },
-          onQueueEnded: (evt: QueueEndedEvent) => {
+          onQueueEnded: () => {
             if (queueUiStateRef.current === 'searching' || queueUiStateRef.current === 'matched') {
-              endSearch('idle', evt?.reason === 'replaced' ? 'Searching started on another device or tab' : 'Search ended.');
+              endSearch('idle', 'Searching started on another device or tab');
             }
           },
           onConnect: refreshOnlineCounts,
@@ -182,7 +181,7 @@ export function useMatchmaking({ socket, identity, onMatchReady }: UseMatchmakin
     }
     endSearch('searching');
     const gen = joinGenerationRef.current;
-    const searchId = (searchIdRef.current = makeSearchId());
+    const searchId = (searchIdRef.current = `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`);
     enteringRoomRef.current = false;
     setSearchStartedAtMs(Date.now());
     joinAckTimerRef.current = window.setTimeout(() => {
@@ -207,12 +206,6 @@ export function useMatchmaking({ socket, identity, onMatchReady }: UseMatchmakin
     send('queue:leave');
   }, [endSearch, send]);
 
-  const acceptTimeoutBotFallback = useCallback(() => {
-    clearJoinAckTimer();
-    setSearchStartedAtMs(null);
-    setPhase('idle');
-  }, [clearJoinAckTimer, setPhase]);
-
   const reset = useCallback(() => endSearch('idle'), [endSearch]);
   const markEntering = () => { enteringRoomRef.current = true; };
 
@@ -236,14 +229,12 @@ export function useMatchmaking({ socket, identity, onMatchReady }: UseMatchmakin
     error,
     findMatch,
     cancel,
-    acceptTimeoutBotFallback,
+    acceptTimeoutBotFallback: reset,
     reset,
     markEntering,
     refreshOnlineCounts,
   };
 }
-
-const makeSearchId = (): string => `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
 
 /**
  * Maps a queue:join ack code to player copy (joinErrorCopy, source 'queue'); raw codes are never

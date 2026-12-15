@@ -1,7 +1,6 @@
 import type {
   MatchFoundPayload,
   OnlineCountEvent,
-  QueueEndedEvent,
   QueueOfferCancelledEvent,
 } from './types';
 
@@ -11,7 +10,7 @@ export type MatchmakingSocketDelegates = {
   onQueueMatched: (payload: MatchFoundPayload) => void;
   onQueueTimeout: () => void;
   onQueueOfferCancelled: (evt: QueueOfferCancelledEvent) => void;
-  onQueueEnded: (evt: QueueEndedEvent) => void;
+  onQueueEnded: () => void;
   onConnect: () => void;
   onDisconnect: () => void;
 };

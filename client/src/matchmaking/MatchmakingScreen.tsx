@@ -212,14 +212,12 @@ export default function MatchmakingScreen(props: MatchmakingScreenProps) {
       playMatchFoundSound(mutePreference.get());
       // Join the match room immediately so both players are seated before the
       // countdown ends — server can deal as soon as the room is full.
-      if (isConnected) {
-        onAutoJoinRoom(payload);
-      } else {
+      if (isConnected) onAutoJoinRoom(payload);
+      else {
         pendingAutoJoinRef.current = payload;
         onRetryConnect?.();
-        return false;
       }
-      return true;
+      return isConnected;
     },
     [isConnected, onAutoJoinRoom, onRetryConnect],
   );

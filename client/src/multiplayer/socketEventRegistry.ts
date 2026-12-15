@@ -197,10 +197,10 @@ export const SOCKET_EVENT_REGISTRY: readonly SocketEventRegistryEntry[] = [
     enforced: true,
     description: 'Socket disconnect — session teardown and recoverable TRANSPORT_FAIL',
   },
-  mmEntry('queue:online', 'Online + queue depth fan-out'),
+  mmEntry('queue:online', 'Queue depth'),
   mmEntry('queue:matched', 'Queue match offer'),
   mmEntry('queue:timeout', 'Queue search timeout'),
-  mmEntry('queue:offer_cancelled', 'Match offer void (seated player leaves room)'),
+  mmEntry('queue:offer_cancelled', 'Offer void'),
   mmEntry('queue:ended', 'Search ended'),
   {
     socketEvent: 'connect_error',

@@ -81,7 +81,7 @@ describe('MatchmakingScreen deferred join after a reconnect', () => {
 
   it.each([
     ['offer_cancelled (requeued)', (s: ReturnType<typeof setup>) => s.scope().onQueueOfferCancelled({ roomCode: 'ROOM1', requeued: true } as never)],
-    ['queue:ended', (s: ReturnType<typeof setup>) => s.scope().onQueueEnded({ reason: 'replaced' } as never)],
+    ['queue:ended', (s: ReturnType<typeof setup>) => s.scope().onQueueEnded()],
     ['disconnect', (s: ReturnType<typeof setup>) => s.scope().onDisconnect()],
   ])('a voided offer (%s) never fires its deferred join after the reconnect', (_n, void_) => {
     const t = setup();
