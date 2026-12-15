@@ -1026,7 +1026,8 @@ describe('terminal arbitration for forfeits', () => {
     async function withSupabaseFailing<T>(error: Error, run: () => Promise<T>): Promise<T> {
       const original = vi.mocked(supabaseFetch).getMockImplementation()!;
       vi.mocked(supabaseFetch).mockImplementation(async (path: string, init?: any) => {
-        if (String(path).includes('room_live_session') || String(path).includes('persist_room_live_session')) {
+        // Writes only: the stale-instance ownership read (GET) is not what this fence test fails.
+        if ((String(path).includes('room_live_session') || String(path).includes('persist_room_live_session')) && (init?.method ?? 'GET') !== 'GET') {
           throw error;
         }
         return original(path, init);

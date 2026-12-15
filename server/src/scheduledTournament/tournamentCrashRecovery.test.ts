@@ -50,11 +50,29 @@ vi.mock('../supabaseUtils', () => ({
     }
     if (path.startsWith('/rest/v1/room_match_logs')) {
       if (method === 'POST') {
+        // PostgREST semantics the archive writer relies on: ignore-duplicates answers [] on a conflict,
+        // otherwise the row is inserted (merge-duplicates replaces).
+        const ignore = String((init as any)?.headers?.Prefer ?? '').includes('ignore-duplicates');
+        const inserted: Array<Record<string, any>> = [];
         for (const row of JSON.parse(init!.body!) as Array<Record<string, any>>) {
+          const exists = h.matchLogs.some((r) => r.match_id === row.match_id);
+          if (exists && ignore) continue;
           h.matchLogs = h.matchLogs.filter((r) => r.match_id !== row.match_id);
           h.matchLogs.push(structuredClone(row));
+          inserted.push(structuredClone(row));
         }
-        return [];
+        return inserted;
+      }
+      if (method === 'PATCH') {
+        // Same-kind replace: PATCH ?match_id=eq.X&status=eq.Y updates only a row whose status matches.
+        const matchId = decodeURIComponent(/match_id=eq\.([^&]+)/.exec(path)?.[1] ?? '');
+        const eq = /status=eq\.([^&]+)/.exec(path)?.[1];
+        const inList = /status=in\.\(([^)]*)\)/.exec(path)?.[1]?.split(',');
+        const allowed = (st: string) => (eq ? st === eq : inList ? inList.includes(st) : true);
+        const idx = h.matchLogs.findIndex((r) => r.match_id === matchId && allowed(r.status));
+        if (idx < 0) return [];
+        h.matchLogs[idx] = structuredClone(JSON.parse(init!.body!));
+        return [structuredClone(h.matchLogs[idx])];
       }
       const code = decodeURIComponent(/room_code=eq\.([^&]+)/.exec(path)?.[1] ?? '');
       return h.matchLogs

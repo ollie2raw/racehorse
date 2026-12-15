@@ -133,7 +133,8 @@ function makeIo() {
 const eventsOf = (name: string) => roomEmit.mock.calls.filter((c) => c[0] === name);
 const abandons = () => eventsOf('room:match_abandoned');
 const liveSessionCalls = () =>
-  vi.mocked(supabaseFetch).mock.calls.filter(([p]) => String(p).includes('room_live_session') || String(p).includes('persist_room_live_session'));
+  vi.mocked(supabaseFetch).mock.calls.filter(([p, init]) =>
+    (String(p).includes('room_live_session') || String(p).includes('persist_room_live_session')) && ((init as RequestInit | undefined)?.method ?? 'GET') !== 'GET');
 
 function expectNoRating() {
   expect(insertRankedGameIdempotent).not.toHaveBeenCalled();
@@ -551,7 +552,7 @@ describe('disconnect forfeit, end to end (real disconnectGrace + real roomForfei
     live.add('seat-b');
     const original = vi.mocked(supabaseFetch).getMockImplementation()!;
     vi.mocked(supabaseFetch).mockImplementation(async (path: string, init?: any) => {
-      if (String(path).includes('room_live_session') || String(path).includes('persist_room_live_session')) {
+      if ((String(path).includes('room_live_session') || String(path).includes('persist_room_live_session')) && (init?.method ?? 'GET') !== 'GET') {
         throw new Error('room_live_session_stale_writer');
       }
       return original(path, init);

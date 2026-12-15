@@ -520,6 +520,11 @@ export function setLiveRoomWriterEpochForTests(epoch: number | null): void {
   writerEpochInit = Promise.resolve();
 }
 
+/** This process's boot-fixed writer epoch (0 = legacy/unallocated). Read-only; used by stale-instance guards. */
+export function getLiveRoomWriterEpoch(): number {
+  return writerEpoch ?? 0;
+}
+
 /** Resolves once this process's writer-order identity has been fixed (boot initialization finished), successfully or as legacy 0. */
 export async function settleLiveRoomWriterEpoch(): Promise<void> {
   await writerEpochInit;

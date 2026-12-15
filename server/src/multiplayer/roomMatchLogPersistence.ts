@@ -166,16 +166,44 @@ export async function persistRoomMatchLog(
   if (persistentRoomMatchLogsAvailable === false) return;
 
   try {
-    await supabaseFetch<PersistedRoomMatchLogRow[]>(
+    const row = toPersistedRoomMatchLogRow(room, status);
+    // Monotonic, atomic per statement (no read-modify-write): 'completed' beats 'abandoned', never the reverse.
+    // Two processes (deploy overlap) can archive the same match, or one process archives 'abandoned' at room
+    // cleanup and a reconnect then finishes the game ('completed' later). Step 1 inserts only if no row exists
+    // (ignore-duplicates answers [] on a conflict). Step 2, only on a conflict, is a PATCH filtered on the stored
+    // status: a 'completed' writer may replace 'abandoned' or 'completed' (enrichment); an 'abandoned' writer may
+    // replace only 'abandoned'. A refused write matches zero rows and the stored row is left untouched.
+    const inserted = await supabaseFetch<PersistedRoomMatchLogRow[]>(
       '/rest/v1/room_match_logs?on_conflict=match_id',
       {
         method: 'POST',
-        headers: {
-          Prefer: 'return=minimal,resolution=merge-duplicates',
-        },
-        body: JSON.stringify([toPersistedRoomMatchLogRow(room, status)]),
+        headers: { Prefer: 'return=representation,resolution=ignore-duplicates' },
+        body: JSON.stringify([row]),
       },
     );
+    if (Array.isArray(inserted) && inserted.length === 0) {
+      const replaced = await supabaseFetch<PersistedRoomMatchLogRow[]>(
+        `/rest/v1/room_match_logs?match_id=eq.${encodeURIComponent(row.match_id)}&status=${status === 'completed' ? 'in.(abandoned,completed)' : 'eq.abandoned'}`,
+        {
+          method: 'PATCH',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify(row),
+        },
+      );
+      if (Array.isArray(replaced) && replaced.length === 0) {
+        // Only an 'abandoned' writer can be refused here: 'completed' is already archived. Keep it, and do not
+        // write 'abandoned' over the live row. Nothing is left stuck: the completed writer (same process after a
+        // reconnect, or the other instance) runs finalizeAndDeleteLiveRoomSession for the shared room_code row
+        // itself, and a retained terminal row is replayed/cleaned by terminalCompletionRecovery.
+        persistentRoomMatchLogsAvailable = true;
+        emitMpAuthorityFunnel('private_terminal_claim_refused', {
+          roomCode: room.code,
+          sourceType: resolveMpAuthoritySourceType(room),
+          extra: { why: 'archive_kept_first_terminal', refusedStatus: status, matchId: room.matchId },
+        });
+        return;
+      }
+    }
     persistentRoomMatchLogsAvailable = true;
     emitMpAuthorityFunnel('private_match_archived', {
       roomCode: room.code,
