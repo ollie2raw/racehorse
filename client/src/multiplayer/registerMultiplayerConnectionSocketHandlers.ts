@@ -21,6 +21,18 @@ import {
 } from './session/sessionStateMachine';
 import { invalidateRoomOperations } from './roomOperationEpoch';
 import { publicPlayerName } from '../identity/publicPlayerName';
+import { cancelPresenceIdentifyRetry, sendPresenceIdentify } from './authUnavailableRetry';
+
+export function currentPresenceIdentity(scope: MultiplayerConnectionScope) {
+  const userId = scope.auth.authUserRef.current?.id;
+  if (!userId) return null;
+  return {
+    userId,
+    username: publicPlayerName(scope.auth.authProfileRef.current?.username),
+    authToken: scope.auth.authAccessTokenRef.current,
+  };
+}
+
 export function registerMultiplayerConnectionSocketHandlers(options: {
   getScope: () => MultiplayerConnectionScope;
   recoveryMachineRef: RefBox<RecoveryMachine | null>;
@@ -71,25 +83,10 @@ export function registerMultiplayerConnectionSocketHandlers(options: {
         scope.ui.setIsConnecting(false);
         scope.ui.setServerWaking(false);
 
-        const userId = scope.auth.authUserRef.current?.id;
-        const username = publicPlayerName(scope.auth.authProfileRef.current?.username);
-        if (userId) {
-          const socket = scope.socket.socketRef.current;
-          if (socket?.connected) {
-            void scope.config
-              .emitWithAck(socket, 'presence:identify', {
-                userId,
-                username,
-                authToken: scope.auth.authAccessTokenRef.current,
-              })
-              .catch((error) => {
-                if (import.meta.env.DEV) {
-                  logger.operational('presence', 'identify failed', {
-                    error: error instanceof Error ? error.message : error,
-                  });
-                }
-              });
-          }
+        const me = currentPresenceIdentity(scope);
+        const idSocket = scope.socket.socketRef.current;
+        if (me && idSocket?.connected) {
+          sendPresenceIdentify(idSocket, me, scope.config.emitWithAck as never, () => currentPresenceIdentity(getScope()));
         }
 
         if (scope.joinFlight.pendingCreateOnConnectRef.current) {
@@ -259,6 +256,7 @@ export function registerMultiplayerConnectionSocketHandlers(options: {
   );
 
   return () => {
+    cancelPresenceIdentifyRetry();
     for (const unregister of unregisters) {
       unregister();
     }

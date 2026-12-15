@@ -70,7 +70,7 @@ describe('getAuthenticatedUserIdFromToken', () => {
 
   it('caches a rejection briefly and returns null', async () => {
     fetchMock.mockReset();
-    fetchMock.mockResolvedValue({ ok: false, text: async () => 'nope' });
+    fetchMock.mockResolvedValue({ ok: false, status: 401, text: async () => 'nope' });
 
     expect(await getAuthenticatedUserIdFromToken('bad')).toBeNull();
     expect(await getAuthenticatedUserIdFromToken('bad')).toBeNull();

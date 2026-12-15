@@ -11,6 +11,7 @@ import {
   type RoomSessionHandlerDeps,
 } from './roomSession';
 import { failedRoomLookupLimiter, socketRateLimitKey } from '../rateLimit';
+import { authUnavailableAckPayload, isAuthUnavailableError } from './authUnavailableAck';
 import { roomKind } from './roomKind';
 import type { LeaveExistingSocketRoomsFn } from './registerRoomLifecycleHandlers';
 
@@ -114,6 +115,7 @@ export function registerRoomSpectateHandlers(
         matchStarted: Boolean(room.state),
       });
     } catch (e) {
+      if (isAuthUnavailableError(e)) return cb?.(authUnavailableAckPayload(e));
       cb?.({ ok: false, error: 'spectate_failed' });
     }
   });

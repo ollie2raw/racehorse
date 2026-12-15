@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import * as Sentry from '@sentry/node';
 import type { ErrorRequestHandler, RequestHandler, Response } from 'express';
 import { childLogger } from '../logger';
+import { AuthUnavailableError } from '../platform/auth/authTypes';
 
 /**
  * One way for the HTTP API to fail.
@@ -60,12 +61,32 @@ export function sendServerError(
   res.status(500).json({ error: publicErrorMessage(error, fallback), requestId });
 }
 
+/**
+ * Identity verification could not be completed (provider rate-limited / down / overloaded). This is NOT "not signed in":
+ * 503 + Retry-After (whole seconds, rounded up) tells the client to retry rather than sign the player out.
+ */
+export function sendAuthUnavailable(res: Response, error: { retryAfterMs: number; reason?: string }): void {
+  if (res.headersSent) return;
+  const seconds = Math.max(1, Math.ceil(error.retryAfterMs / 1000));
+  res.setHeader('Retry-After', String(seconds));
+  res.status(503).json({
+    error: 'auth_unavailable',
+    retryable: true,
+    retryAfterMs: error.retryAfterMs,
+    requestId: requestIdOf(res),
+  });
+}
+
 type HttpishError = { type?: unknown; status?: unknown; statusCode?: unknown };
 
 /** Registered after every route. Turns an error nothing else handled into JSON with a request id. */
 export const errorHandler: ErrorRequestHandler = (error: unknown, _req, res, next) => {
   if (res.headersSent) {
     next(error);
+    return;
+  }
+  if (error instanceof AuthUnavailableError) {
+    sendAuthUnavailable(res, error);
     return;
   }
   const requestId = requestIdOf(res);

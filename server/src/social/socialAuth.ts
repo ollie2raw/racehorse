@@ -1,5 +1,7 @@
 import type { Request, Response } from 'express';
 import { supabaseFetch } from '../supabaseUtils';
+import { sendAuthUnavailable } from '../http/errors';
+import { AuthUnavailableError } from '../platform/auth/authTypes';
 import { verifyBearerToken } from '../platform/auth/supabaseAuth';
 
 /**
@@ -11,7 +13,13 @@ import { verifyBearerToken } from '../platform/auth/supabaseAuth';
 export async function requireAuth(req: Request, res: Response): Promise<string | null> {
   const authHeader = req.headers.authorization;
   const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null;
-  const userId = await verifyBearerToken(token);
+  let userId: string | null;
+  try {
+    userId = await verifyBearerToken(token);
+  } catch (error) {
+    if (error instanceof AuthUnavailableError) { sendAuthUnavailable(res, error); return null; }
+    throw error;
+  }
   if (!userId) { res.status(401).json({ error: 'Unauthorized' }); return null; }
   return userId;
 }

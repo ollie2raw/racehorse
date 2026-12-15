@@ -39,7 +39,7 @@ describe('isGuestBearerToken', () => {
   });
 
   it('is false, never true, for a token that does not verify, or no token at all', async () => {
-    fetchMock.mockResolvedValue({ ok: false, json: async () => ({ id: 'x', is_anonymous: true }) });
+    fetchMock.mockResolvedValue({ ok: false, status: 401, json: async () => ({ id: 'x', is_anonymous: true }) });
     expect(await isGuestBearerToken('tok-bad')).toBe(false);
     expect(await isGuestBearerToken(null)).toBe(false);
     expect(await isGuestBearerToken(undefined)).toBe(false);

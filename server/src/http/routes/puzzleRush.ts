@@ -1,5 +1,7 @@
 import * as Sentry from '@sentry/node';
 import type { Application } from 'express';
+import { sendAuthUnavailable } from '../errors';
+import { AuthUnavailableError } from '../../platform/auth/authTypes';
 import { getAuthenticatedUserId } from '../../platform/auth/supabaseAuth';
 import { childLogger } from '../../logger';
 import { PUZZLE_RUSH_CONFIG, isPuzzleRushStageKey } from '../../puzzleRush/config';
@@ -337,7 +339,9 @@ export function registerPuzzleRushRoutes(app: Application): void {
       let userId: string | null = null;
       try {
         userId = await getAuthenticatedUserId(req);
-      } catch {
+      } catch (error) {
+        // Unavailable verification is not "signed out": let it reach the central handler (503 + Retry-After).
+        if (error instanceof AuthUnavailableError) throw error;
         /* hub renders for signed-out visitors too */
       }
 
@@ -371,6 +375,7 @@ export function registerPuzzleRushRoutes(app: Application): void {
         officialRunStatus,
       });
     } catch (error) {
+      if (error instanceof AuthUnavailableError) { sendAuthUnavailable(res, error); return; }
       capture500(error, { route: 'puzzle-rush/today' });
       res.status(500).json({ error: prodSafeError(error, 'Failed to load Puzzle Rush status.') });
     }
@@ -416,7 +421,8 @@ export function registerPuzzleRushRoutes(app: Application): void {
       let userId: string | null = null;
       try {
         userId = await getAuthenticatedUserId(req);
-      } catch {
+      } catch (error) {
+        if (error instanceof AuthUnavailableError) throw error;
         /* leaderboard is readable without auth */
       }
 
@@ -453,6 +459,7 @@ export function registerPuzzleRushRoutes(app: Application): void {
 
       res.json({ ok: true, runDate, leaderboard, daily, personalBest, offset: ranked ? offset : 0, limit, totalPlayers, selfRank });
     } catch (error) {
+      if (error instanceof AuthUnavailableError) { sendAuthUnavailable(res, error); return; }
       capture500(error, { route: 'puzzle-rush/leaderboard' });
       res.status(500).json({ error: prodSafeError(error, 'Failed to load Puzzle Rush leaderboard.') });
     }

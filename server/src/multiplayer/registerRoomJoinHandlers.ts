@@ -8,6 +8,7 @@ import {
 } from './roomSession';
 import { beginSeatAttachInFlight } from './disconnectGrace';
 import type { AttachSocketToTrackedRoomFn } from './roomSocketAttach';
+import { authUnavailableAckPayload, isAuthUnavailableError } from './authUnavailableAck';
 import { MatchTerminalJoinError } from './matchTerminalJoin';
 import { emitMpAuthorityFunnel } from './mpAuthorityTelemetry';
 import { failedRoomLookupLimiter, socketRateLimitKey } from '../rateLimit';
@@ -56,6 +57,7 @@ export function registerRoomJoinHandlers(
     const attachMark = beginSeatAttachInFlight(roomCode, socket.id, { guestReconnectToken: config.guestReconnectToken });
     try {
       const { username, userId } = await handlerDeps.resolveSocketIdentity(config);
+      // Identify only after verification succeeded: an unavailable verification throws above and never marks null.
       attachMark.identify(userId ?? null);
       log.info(`[room:join] identity user=${username} (${userId})`);
       const attached = await attachSocketToTrackedRoom({
@@ -83,6 +85,12 @@ export function registerRoomJoinHandlers(
         scheduledTournamentMatchId: attached.room.scheduledTournamentMatchId ?? null,
       });
     } catch (err: unknown) {
+      if (isAuthUnavailableError(err)) {
+        // Nothing about the room, seat, old socket or this socket has changed: the client retries.
+        log.info(`[room:join] auth_unavailable (${err.retryAfterMs}ms)`);
+        cb?.(authUnavailableAckPayload(err));
+        return;
+      }
       if (err instanceof MatchTerminalJoinError) {
         log.info(
           `[room:join] TERMINAL: code=${roomCode} matchId=${err.terminal.matchId} status=${err.terminal.status}`,
