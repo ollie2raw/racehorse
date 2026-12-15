@@ -87,21 +87,41 @@ revoke all on public.match_abort_markers from public, anon, authenticated;
 
 create or replace function public.abort_match(
   p_matchmaking_match_id uuid, p_room_code text, p_reason text
-) returns boolean                       -- true when THIS call created the marker
+) returns text
+-- 'aborted'              this call created the marker (and removed the never-dealt row, if any)
+-- 'already_aborted'      the marker already existed; nothing further changed
+-- 'refused_dealt'        a live row exists that is playing, in hand_over, or is a lobby that holds game state
+-- 'refused_terminal'     a live row exists that is game_over or abandoned (including one still owing its completion)
+-- 'refused_match_ended'  the matchmaking row already finished (completed / forfeit)
+-- A refusal changes NOTHING: no marker, no delete, no status update.
 language plpgsql security definer set search_path = public, pg_temp as $$
-declare n integer;
+declare
+  n integer;
+  v_row public.room_live_sessions;
+  v_mm text;
 begin
-  -- Same lock the trigger takes, so an upsert of this match either commits before us (and the delete below sees it)
+  -- Same lock the trigger takes, so an upsert of this match either commits before us (and we judge the row it wrote)
   -- or waits for us and then finds the marker.
   perform pg_advisory_xact_lock(hashtextextended('match_abort:' || p_matchmaking_match_id::text, 0));
+
+  select * into v_row from public.room_live_sessions where matchmaking_match_id = p_matchmaking_match_id for update;
+  if found then
+    if v_row.status in ('game_over', 'abandoned') then return 'refused_terminal'; end if;
+    if v_row.status <> 'lobby' or v_row.game_state is not null then return 'refused_dealt'; end if;
+  end if;
+
+  select status into v_mm from public.matchmaking_matches where id = p_matchmaking_match_id;
+  if v_mm in ('completed', 'forfeit') then return 'refused_match_ended'; end if;
+
   insert into public.match_abort_markers (matchmaking_match_id, room_code, reason)
   values (p_matchmaking_match_id, p_room_code, p_reason)
   on conflict (matchmaking_match_id) do nothing;
   get diagnostics n = row_count;        -- immediately after the insert: 1 = created, 0 = already existed
+
   delete from public.room_live_sessions where matchmaking_match_id = p_matchmaking_match_id;
   update public.matchmaking_matches set status = 'abandoned'
    where id = p_matchmaking_match_id and status = 'in_progress';
-  return n = 1;
+  return case when n = 1 then 'aborted' else 'already_aborted' end;
 end $$;
 revoke execute on function public.abort_match(uuid, text, text) from public, anon, authenticated;
 grant execute on function public.abort_match(uuid, text, text) to service_role;
@@ -123,6 +143,23 @@ drop trigger if exists room_live_sessions_abort_marker_guard on public.room_live
 create trigger room_live_sessions_abort_marker_guard before insert or update on public.room_live_sessions
   for each row execute function public.guard_room_live_session_aborted();
 ```
+
+**`abort_match` only ever aborts a match that never dealt.** It looks at the live row first and refuses, changing nothing
+(no marker, no delete, no matchmaking update), unless the row is a lobby with no game state. It returns a distinct result:
+
+| Result | Meaning | Changes anything? |
+|---|---|---|
+| `aborted` | this call created the marker (and removed the never-dealt row, if there was one) | yes |
+| `already_aborted` | the marker already existed | no |
+| `refused_dealt` | a row exists that is `playing`, `hand_over`, or a `lobby` that already holds game state | no |
+| `refused_terminal` | a row exists that is `game_over` or `abandoned`, including one still owing its completion | no |
+| `refused_match_ended` | the matchmaking row is already `completed` or `forfeit` | no |
+
+The server treats any `refused_*` as an invariant alarm (error log, telemetry) and keeps the room: it must not delete it,
+tombstone it, or tell players it was cancelled. A match with **no** live row at all is aborted (nothing to protect, and a
+marker stops a late first save); the database cannot tell whether a game is being played in memory but never saved, so the
+caller must only invoke `abort_match` from the offer-abort path, where nothing was dealt. The recovery sweep must call
+`abort_match` too, never a raw delete, so it gets the same refusals.
 
 **Why the advisory lock.** Both `abort_match` and the trigger take the same transaction-scoped advisory lock keyed on the
 matchmaking id. Without it, an upsert that has already passed its marker check but not yet committed could land after
@@ -238,7 +275,7 @@ The application must never depend on the migration being present.
 `terminalCompletionRecovery.ts` scans `room_live_sessions` oldest first at boot and replays unlogged terminal
 completions. With this change:
 
-1. **Skip and clean aborted rows.** Any scanned row whose `matchmaking_match_id` has a marker is deleted and never materialized.
+1. **Skip and clean aborted rows.** Any scanned row whose `matchmaking_match_id` has a marker is cleaned up by calling `abort_match` (never a raw delete, so a dealt or terminal row is refused and kept, and the refusal is alarmed), and is never materialized.
    This closes the restart-resurrection gap even when the abort-time delete failed.
 2. **Replay from the claim.** For a scanned terminal row with a claim, the winner and kind come from
    `room_terminal_outcomes`, not from whichever process happened to write last. A claim whose writer died before
@@ -281,15 +318,35 @@ The SQL in this document was then applied unchanged.
 |---|---|---|
 | 1 | Apply the SQL after the real migrations | no errors. Triggers on `room_live_sessions`: `abort_marker_guard`, `generation_guard`, `monotonic_fence`, `retire_generation` |
 | 2 | 20 concurrent `claim_room_terminal` calls for one match, alternating `game_over`/`forfeit` with different winners | all 20 returned the **same** row (`forfeit`, one winner); 1 row in the table |
-| 3 | `abort_match` on a live row that has an entries row | marker created, `room_live_sessions` row removed, `room_live_session_entries` removed (cascade), `matchmaking_matches.status` = `abandoned`. First call returned `true`, second call returned `false` |
+| 3 | `abort_match` on a never-dealt row (lobby, no game state) that has an entries row | `aborted`: marker created, row and entries removed, `matchmaking_matches.status` = `abandoned`. A second call returned `already_aborted` |
 | 4 | Late `persist_room_live_session` (with an entries write) for the aborted match | refused: `room_live_session_match_aborted: room ABC001 matchmaking match ... was aborted`. Zero rows, zero entries |
 | 5 | Late plain upsert (the PostgREST path) for the aborted match | refused with the same error. Zero rows |
 | 6 | `abort_match` holds its transaction open for 3 s while an upsert for the same match arrives | the upsert **waited** about 2 s, then failed with `room_live_session_match_aborted`. Zero rows left |
-| 7 | An upsert holds its transaction open for 3 s while `abort_match` arrives | `abort_match` **waited** about 2 s, then deleted the just-committed row. Zero rows left, marker present, matchmaking row `abandoned` |
+| 7 | A never-dealt upsert holds its transaction open for 3 s while `abort_match` arrives | `abort_match` **waited** about 2 s, then removed the just-committed row. Zero rows left, marker present, matchmaking row `abandoned` |
 | 8 | Private room (null `matchmaking_match_id`) | written normally (1 row) |
 | 9 | Unaborted matchmaking room: insert at sequence 5, update at 6, stale write at 2 | insert and update succeed; the stale write is still refused by the existing fence (`room_live_session_stale_write`). One row at sequence 6 |
 
+Refusal tests for the guarded `abort_match` (fresh scratch cluster, unique room per case; every refused case left the
+row, its entries, the matchmaking status and the marker table exactly as they were):
+
+| # | Existing state | Result | Row survives | Marker | Matchmaking status |
+|---|---|---|---|---|---|
+| R1 | lobby, no game state | `aborted` | removed | yes | `abandoned` |
+| R2 | live game (`playing`, has game state) | `refused_dealt` | yes | no | `in_progress` |
+| R3 | `hand_over` | `refused_dealt` | yes | no | `in_progress` |
+| R4 | `lobby` that already holds game state | `refused_dealt` | yes | no | `in_progress` |
+| R5 | `game_over` **owing completion** (`completionPending` true, not logged) | `refused_terminal` | yes | no | `in_progress` |
+| R6 | `game_over`, completion logged | `refused_terminal` | yes | no | `completed` |
+| R7 | live-session status `abandoned` | `refused_terminal` | yes | no | `in_progress` |
+| R8 | no row, matchmaking already `completed` | `refused_match_ended` | n/a | no | `completed` |
+| R9 | no row, matchmaking `in_progress` | `aborted` | n/a | yes | `abandoned` |
+| R10 | after R2's refusal, the live game writes sequence 2 | write succeeds, row at sequence 2 | yes | no | unchanged |
+| R11 | `abort_match` arrives while a dealt `playing` write is mid-transaction | waited, then `refused_dealt`; the committed game survives | yes | no | `in_progress` |
+| R12 | `abort_match` holds its transaction; a late lobby upsert arrives | the upsert waited about 2 s, then failed with `room_live_session_match_aborted`; zero rows, zero entries | no | yes | `abandoned` |
+
 SQL errors found and fixed while testing:
+- The first run of these refusal tests reused one room code across cases and produced misleading errors. That was a
+  test-harness slip, not a defect in the SQL; the numbers above are from a clean rerun with a unique room per case.
 - The first draft did `get diagnostics created = row_count` into a **boolean**. `ROW_COUNT` is an integer, so it is now read
   into an `integer` and compared (`n = 1`). Test 3 confirms both return values.
 - The first draft keyed the marker on `room_live_sessions.match_id`, which is the room's own id, not the matchmaking id.
