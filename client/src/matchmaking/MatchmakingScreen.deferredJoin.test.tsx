@@ -94,6 +94,40 @@ describe('MatchmakingScreen deferred join after a reconnect', () => {
   });
 });
 
+describe('MatchmakingScreen offer_cancelled requeued=false', () => {
+  beforeEach(() => {
+    matchmakingSocketScopeRef.current.matchmaking = null;
+  });
+
+  it('shows the notice with Find Match enabled and starts a fresh search with exactly one join', () => {
+    const t = setup();
+    const id = t.search();
+    act(() => { t.scope().onQueueMatched(offer('ROOM1', id)); });
+    const before = t.emit.mock.calls.length;
+    act(() => { t.scope().onQueueOfferCancelled({ roomCode: 'ROOM1', reason: 'seat_timeout', requeued: false } as never); });
+    expect(t.emit.mock.calls).toHaveLength(before);
+    expect(screen.getByText('Match cancelled')).toBeTruthy();
+    const btn = screen.getByRole('button', { name: /Find Match/ }) as HTMLButtonElement;
+    expect(btn.disabled).toBe(false);
+    fireEvent.click(btn);
+    expect(t.events('queue:join')).toHaveLength(2);
+    expect((t.events('queue:join')[1][1] as { searchId: string }).searchId).not.toBe(id);
+  });
+
+  it('a deferred join never fires after the cancel and the reconnect', () => {
+    const t = setup();
+    const id = t.search();
+    t.rerender(t.el(false));
+    act(() => { t.scope().onQueueMatched(offer('ROOM1', id)); });
+    expect(t.onAutoJoinRoom).not.toHaveBeenCalled();
+    act(() => { t.scope().onQueueOfferCancelled({ roomCode: 'ROOM1', reason: 'seat_timeout', requeued: false } as never); });
+    t.rerender(t.el(true));
+    expect(t.onAutoJoinRoom).not.toHaveBeenCalled();
+    expect(t.events('queue:decline')).toHaveLength(0);
+    expect(t.events('queue:leave')).toHaveLength(0);
+  });
+});
+
 describe('MatchmakingScreen effect identity stability (React Compiler on)', () => {
   beforeEach(() => {
     matchmakingSocketScopeRef.current.matchmaking = null;

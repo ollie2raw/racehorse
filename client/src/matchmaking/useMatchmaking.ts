@@ -139,9 +139,10 @@ export function useMatchmaking({ socket, identity, onMatchReady }: UseMatchmakin
             setPhase('timeout');
           },
           onQueueOfferCancelled: (evt: QueueOfferCancelledEvent) => {
-            if (!evt.requeued || evt.roomCode !== acceptedRoomRef.current || queueUiStateRef.current !== 'matched') return;
-            acceptedRoomRef.current = null;
+            if (evt.roomCode !== acceptedRoomRef.current || queueUiStateRef.current !== 'matched') return;
             enteringRoomRef.current = false;
+            if (!evt.requeued) return endSearch('idle', 'Match cancelled');
+            acceptedRoomRef.current = null;
             setMatched(null);
             setError('Opponent left. Searching again…');
             setPhase('searching');

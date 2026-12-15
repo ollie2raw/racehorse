@@ -179,4 +179,52 @@ describe('useMatchmaking integrity', () => {
     act(() => t.scope().onQueueTimeout());
     expect(t.result.current.state).toBe('timeout');
   });
+
+  describe('offer_cancelled requeued=false on the accepted room', () => {
+    const cancel = { roomCode: 'R1', reason: 'seat_timeout', requeued: false } as const;
+    function accepted() {
+      const t = setup();
+      act(() => t.result.current.findMatch());
+      const oldId = t.joinId();
+      act(() => t.scope().onQueueMatched(offer('R1', oldId)));
+      return { t, oldId };
+    }
+
+    it('ends the search: idle + notice, sends nothing, a new search gets a new searchId', () => {
+      const { t, oldId } = accepted();
+      const before = t.emit.mock.calls.length;
+      act(() => t.scope().onQueueOfferCancelled(cancel));
+      expect(t.result.current.state).toBe('idle');
+      expect(t.result.current.error).toBe('Match cancelled');
+      expect(t.result.current.matched).toBeNull();
+      expect(t.emit.mock.calls).toHaveLength(before);
+      act(() => t.result.current.findMatch());
+      expect(t.events('queue:join')).toHaveLength(2);
+      expect(t.joinId()).not.toBe(oldId);
+      expect(t.result.current.state).toBe('searching');
+    });
+
+    it('ignores wrong room, idle phase, and a second delivery', () => {
+      const { t } = accepted();
+      act(() => t.scope().onQueueOfferCancelled({ ...cancel, roomCode: 'OTHER' }));
+      expect(t.result.current.state).toBe('matched');
+      act(() => t.scope().onQueueOfferCancelled(cancel));
+      act(() => t.result.current.findMatch());
+      act(() => t.scope().onQueueOfferCancelled(cancel));
+      expect(t.result.current.state).toBe('searching');
+      expect(t.result.current.error).toBeNull();
+      const idle = setup();
+      act(() => idle.scope().onQueueOfferCancelled(cancel));
+      expect(idle.result.current.state).toBe('idle');
+      expect(idle.result.current.error).toBeNull();
+    });
+
+    it('declines a late offer for the old search after the cancel', () => {
+      const { t, oldId } = accepted();
+      act(() => t.scope().onQueueOfferCancelled(cancel));
+      act(() => t.scope().onQueueMatched(offer('R2', oldId)));
+      expect(t.events('queue:decline')).toEqual([['queue:decline', { roomCode: 'R2' }, expect.any(Function)]]);
+      expect(t.result.current.state).toBe('idle');
+    });
+  });
 });
