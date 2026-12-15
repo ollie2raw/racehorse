@@ -4,6 +4,7 @@ import { resetRoomRuntimeForTests, getRoom } from '../rooms';
 import * as telemetry from '../multiplayer/mpAuthorityTelemetry';
 import { handleMatched } from './index';
 import type { QueuedPlayer } from './types';
+import { makeFakeIo } from './mmTestKit';
 
 vi.mock('./persistence', () => ({
   recordMatchStart: vi.fn(async () => ({
@@ -42,9 +43,7 @@ describe('quick-match lobby funnel', () => {
 
   it('emits private_lobby_created with sourceType quick after matchmaking records the match', async () => {
     const emit = vi.spyOn(telemetry, 'emitMpAuthorityFunnel');
-    const io = {
-      to: vi.fn(() => ({ emit: vi.fn() })),
-    } as unknown as Server;
+    const io = makeFakeIo(['sock-a', 'sock-b']) as unknown as Server;
 
     await handleMatched(
       io,

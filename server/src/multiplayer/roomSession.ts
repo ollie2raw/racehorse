@@ -125,7 +125,7 @@ export type RoomSessionHandlerDeps = {
    * Optional so non-matchmaking test harnesses need not supply it; when absent
    * the match is simply not started.
    */
-  abortMatchmakingMatchOnStartFailure?: (roomCode: string, reason: string) => void;
+  abortMatchmakingMatchOnStartFailure?: (roomCode: string, reason: string) => void | Promise<unknown>;
   onAfterMatchStarted: (room: Room) => Promise<void>;
   notifyRoomPlayersInGame: (roomCode: string) => void;
   maybeFinalizeTournamentMatch?: (room: Room) => void;

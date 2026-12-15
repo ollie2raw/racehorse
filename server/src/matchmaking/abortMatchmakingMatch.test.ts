@@ -31,12 +31,11 @@ vi.mock('./persistence', async (importOriginal) => {
 
 const T0 = 1_000_000;
 
+import { makeFakeIo } from './mmTestKit';
+
+/** Both players' sockets are connected: a match is only offered to / requeued on a live socket. */
 function makeIo(): Server {
-  return {
-    sockets: { sockets: new Map() },
-    to: vi.fn(() => ({ emit: vi.fn() })),
-    emit: vi.fn(),
-  } as unknown as Server;
+  return makeFakeIo(['sock-a', 'sock-b']);
 }
 
 function player(suffix: string, rating: number): QueuedPlayer {
@@ -46,7 +45,7 @@ function player(suffix: string, rating: number): QueuedPlayer {
     username: `Player${suffix}`,
     rating,
     isSim: false,
-    joinedAt: T0,
+    joinedAtMs: T0,
   } as QueuedPlayer;
 }
 
@@ -107,7 +106,7 @@ describe('abortMatchmakingMatchAndRequeue (M6)', () => {
     const code = await createMatchedRoom(io);
     expect(rooms.peekRoom(code)).toBeDefined();
 
-    const outcome = abortMatchmakingMatchAndRequeue(code, 'match_sync_failed');
+    const outcome = await abortMatchmakingMatchAndRequeue(code, 'match_sync_failed');
 
     expect(outcome).toBe('requeued');
     // No orphan room, no leaked M5 reservation, no leaked pair entry.
@@ -119,6 +118,11 @@ describe('abortMatchmakingMatchAndRequeue (M6)', () => {
     expect(service.size()).toBe(2);
     expect(service.getStatus('sock-a')).toBeTruthy();
     expect(service.getStatus('sock-b')).toBeTruthy();
+    // Requeued at their real ratings and with their ORIGINAL wait, not a reset clock.
+    expect(service.list().map((p) => [p.userId, p.rating, p.joinedAtMs]).sort()).toEqual([
+      ['user-a', 1200, T0],
+      ['user-b', 1150, T0],
+    ]);
   });
 
   it('refuses to requeue a match the M3 start lock already dealt', async () => {
@@ -126,7 +130,7 @@ describe('abortMatchmakingMatchAndRequeue (M6)', () => {
     const code = await createMatchedRoom(io);
     rooms.peekRoom(code)!.state = { gameOver: false } as any;
 
-    const outcome = abortMatchmakingMatchAndRequeue(code, 'match_sync_failed');
+    const outcome = await abortMatchmakingMatchAndRequeue(code, 'match_sync_failed');
 
     expect(outcome).toBe('already_started');
     // Two players in a live game are not pulled back into the queue.
@@ -134,10 +138,10 @@ describe('abortMatchmakingMatchAndRequeue (M6)', () => {
     expect(getMatchmakingQueueServiceForTests()!.size()).toBe(0);
   });
 
-  it('leaves a room with no recorded pair (hydrated shell) to the normal lifecycle', () => {
+  it('leaves a room with no recorded pair (hydrated shell) to the normal lifecycle', async () => {
     rooms.createReservedRoom('MMSHELLX', { winningScore: 60 });
 
-    const outcome = abortMatchmakingMatchAndRequeue('MMSHELLX', 'match_sync_failed');
+    const outcome = await abortMatchmakingMatchAndRequeue('MMSHELLX', 'match_sync_failed');
 
     expect(outcome).toBe('no_pair_recorded');
     expect(rooms.peekRoom('MMSHELLX')).toBeDefined();
@@ -149,8 +153,8 @@ describe('abortMatchmakingMatchAndRequeue (M6)', () => {
     const code = await createMatchedRoom(io);
     const deleteSpy = vi.spyOn(rooms, 'deleteRoom');
 
-    expect(abortMatchmakingMatchAndRequeue(code, 'match_sync_failed')).toBe('requeued');
-    expect(abortMatchmakingMatchAndRequeue(code, 'match_sync_failed')).toBe('no_pair_recorded');
+    expect(await abortMatchmakingMatchAndRequeue(code, 'match_sync_failed')).toBe('requeued');
+    expect(await abortMatchmakingMatchAndRequeue(code, 'match_sync_failed')).toBe('no_pair_recorded');
     expect(deleteSpy).toHaveBeenCalledTimes(1);
   });
 });

@@ -39,6 +39,8 @@ function setup(extra: Record<string, unknown> = {}) {
 }
 
 function enterTimeout() {
+  // A queue:timeout only applies to a live search.
+  fireEvent.click(screen.getByRole('button', { name: /Find Match/i }));
   act(() => {
     matchmakingSocketScopeRef.current.matchmaking?.onQueueTimeout();
   });
@@ -90,7 +92,7 @@ describe('MatchmakingScreen: queue timeout', () => {
     fireEvent.click(screen.getByRole('button', { name: /Search again/i }));
     const joins = queueJoinCalls(emit);
     expect(joins).toHaveLength(1);
-    expect(joins[0][1]).toEqual({ userId: 'u1', username: 'me' });
+    expect(joins[0][1]).toMatchObject({ userId: 'u1', username: 'me', searchId: expect.any(String) });
     expect(screen.queryByRole('heading', { name: /No opponent found/i })).toBeNull();
     expect(screen.getByRole('button', { name: /Cancel Search/i })).toBeInTheDocument();
     expect(onNavigate).not.toHaveBeenCalled();

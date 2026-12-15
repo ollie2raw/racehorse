@@ -46,6 +46,8 @@ export type TournamentSessionSocketDelegates = {
     isTournament?: boolean;
     /** Additive: 'disconnect_timeout' | 'manual' | 'missed_turns' | …; absent on older servers. */
     abandonedForfeitReason?: string | null;
+    /** Aborted before the first deal; nothing was played or recorded. */
+    neverDealt?: boolean;
   }) => void;
 };
 

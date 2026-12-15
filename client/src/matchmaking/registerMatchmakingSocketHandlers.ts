@@ -3,9 +3,13 @@ import {
   registerRawSocketEventHandler,
   type RawSocketHandler,
 } from '../multiplayer/socketEventBus';
-import { MATCHMAKING_SOCKET_EVENTS, SOCKET_EVENTS } from '../multiplayer/socketEventRegistry';
+import { SOCKET_EVENTS } from '../multiplayer/socketEventRegistry';
 import type { MatchmakingSocketScope } from './matchmakingSocketTypes';
-import type { MatchFoundPayload, OnlineCountEvent } from './types';
+import type {
+  MatchFoundPayload,
+  OnlineCountEvent,
+  QueueOfferCancelledEvent,
+} from './types';
 
 export type RegisterMatchmakingSocketHandlersOptions = {
   getScope: () => MatchmakingSocketScope;
@@ -21,54 +25,29 @@ export function registerMatchmakingSocketHandlers(
   const { getScope } = options;
   const unregisters: Array<() => void> = [];
 
-  const register = (eventName: string, handler: (...args: never[]) => void) => {
-    unregisters.push(registerRawSocketEventHandler(eventName, handler as RawSocketHandler));
+  const register = <T>(eventName: string, handler: (evt: T) => void) => {
+    unregisters.push(
+      registerRawSocketEventHandler(eventName, wrapSocketHandler(eventName, handler) as RawSocketHandler),
+    );
   };
 
-  register(
-    MATCHMAKING_SOCKET_EVENTS.QUEUE_ONLINE,
-    wrapSocketHandler(
-      MATCHMAKING_SOCKET_EVENTS.QUEUE_ONLINE,
-      (evt: OnlineCountEvent) => {
-        const scope = getScope();
-        scope.matchmaking?.onQueueOnline(evt);
-        scope.queueCounts?.onQueueOnline(evt);
-      },
-    ),
-  );
 
-  register(
-    MATCHMAKING_SOCKET_EVENTS.QUEUE_MATCHED,
-    wrapSocketHandler(
-      MATCHMAKING_SOCKET_EVENTS.QUEUE_MATCHED,
-      (payload: MatchFoundPayload) => {
-        getScope().matchmaking?.onQueueMatched(payload);
-      },
-    ),
-  );
+  register('queue:online', (evt: OnlineCountEvent) => {
+    const scope = getScope();
+    scope.matchmaking?.onQueueOnline(evt);
+    scope.queueCounts?.onQueueOnline(evt);
+  });
+  register('queue:matched', (payload: MatchFoundPayload) => getScope().matchmaking?.onQueueMatched(payload));
+  register('queue:timeout', () => getScope().matchmaking?.onQueueTimeout());
+  register('queue:offer_cancelled', (evt: QueueOfferCancelledEvent) => getScope().matchmaking?.onQueueOfferCancelled(evt));
+  register('queue:ended', () => getScope().matchmaking?.onQueueEnded());
 
-  register(
-    MATCHMAKING_SOCKET_EVENTS.QUEUE_TIMEOUT,
-    wrapSocketHandler(MATCHMAKING_SOCKET_EVENTS.QUEUE_TIMEOUT, () => {
-      getScope().matchmaking?.onQueueTimeout();
-    }),
-  );
-
-  register(
-    SOCKET_EVENTS.CONNECT,
-    wrapSocketHandler(SOCKET_EVENTS.CONNECT, () => {
-      const scope = getScope();
-      scope.matchmaking?.onConnect();
-      scope.queueCounts?.onConnect();
-    }),
-  );
-
-  register(
-    SOCKET_EVENTS.DISCONNECT,
-    wrapSocketHandler(SOCKET_EVENTS.DISCONNECT, () => {
-      getScope().matchmaking?.onDisconnect();
-    }),
-  );
+  register(SOCKET_EVENTS.CONNECT, () => {
+    const scope = getScope();
+    scope.matchmaking?.onConnect();
+    scope.queueCounts?.onConnect();
+  });
+  register(SOCKET_EVENTS.DISCONNECT, () => getScope().matchmaking?.onDisconnect());
 
   return () => {
     for (const unregister of unregisters) {

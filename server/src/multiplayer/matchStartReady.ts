@@ -4,6 +4,7 @@ import type { Room } from '../rooms';
 import { withRoomGameplayLock } from './roomGameplayLock';
 import { tournamentStartingSeatId } from '../scheduledTournament/tournamentStarter';
 import { emitMpAuthorityFunnel, resolveMpAuthoritySourceType } from './mpAuthorityTelemetry';
+import { endTicketsForStartedRoom } from '../matchmaking/ticketBook';
 
 export type MatchStartDeps = {
   broadcastStateUpdate: (roomCode: string) => void;
@@ -56,6 +57,8 @@ export async function tryStartMatchIfReady(
       roomCode: startedRoom.code,
       sourceType: resolveMpAuthoritySourceType(startedRoom),
     });
+    // The one place a room deals: a matchmaking match's tickets are done whichever path started it.
+    endTicketsForStartedRoom(startedRoom.code);
     return { started: true };
   });
 }

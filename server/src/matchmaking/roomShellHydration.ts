@@ -4,6 +4,7 @@ import type { Server } from 'socket.io';
 import { createReservedRoom, peekRoom, type Room } from '../rooms';
 import { supabaseFetch } from '../supabaseUtils';
 import { markMatchmakingReservation } from './reservedRoomCleanup';
+import { isMatchmakingRoomAborted } from './abortedMatches';
 
 const log = childLogger('matchmaking:hydration');
 
@@ -75,6 +76,11 @@ export async function tryHydrateMatchmakingRoomShell(
   if (!code.startsWith('MM')) return { kind: 'skipped' };
   const existing = peekRoom(code);
   if (existing) return { kind: 'already_in_memory', room: existing };
+  // An aborted match never comes back, even while its row still says in_progress (the abandon write lags or failed).
+  if (isMatchmakingRoomAborted(code)) {
+    log.info({ roomCode: code }, 'matchmaking shell hydrate refused: the match was aborted before it started');
+    return { kind: 'not_found' };
+  }
   try {
     const rows = await supabaseFetch<
       Array<{ id: string; player_a_id?: string | null; player_b_id?: string | null }>

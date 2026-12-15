@@ -2,14 +2,20 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import type { Socket } from 'socket.io-client';
 import { describeJoinError } from '../multiplayer/joinErrorCopy';
 import { matchmakingSocketScopeRef } from './matchmakingSocketScope';
-import type { MatchFoundPayload, OnlineCountEvent, QueueUiState } from './types';
+import type {
+  MatchFoundPayload,
+  OnlineCountEvent,
+  QueueOfferCancelledEvent,
+  QueueUiState,
+} from './types';
 
 type Identity = { userId: string; username: string } | null;
 
 export type UseMatchmakingArgs = {
   socket: Socket | null;
   identity: Identity;
-  onMatchReady: (payload: MatchFoundPayload) => void;
+  /** Return false when the room hand-off did NOT start (so leaving the screen still declines the offer). */
+  onMatchReady: (payload: MatchFoundPayload) => void | boolean;
 };
 
 export type UseMatchmakingReturn = {
@@ -23,6 +29,8 @@ export type UseMatchmakingReturn = {
   cancel: () => void;
   acceptTimeoutBotFallback: () => void;
   reset: () => void;
+  /** The room hand-off started later than the offer (deferred join): leaving must not decline. */
+  markEntering: () => void;
   /** Ask the server for current online / queue counts (also used on socket connect). */
   refreshOnlineCounts: () => void;
 };
@@ -49,12 +57,25 @@ export function useMatchmaking({ socket, identity, onMatchReady }: UseMatchmakin
   /** Guards stale queue:join ack / timeout after cancel or disconnect */
   const joinGenerationRef = useRef(0);
   const joinAckTimerRef = useRef<number | null>(null);
-  const queueUiStateRef = useRef<QueueUiState>(state);
+  const queueUiStateRef = useRef<QueueUiState>('idle');
+  const socketRef = useRef(socket);
+  useLayoutEffect(() => { socketRef.current = socket; }, [socket]);
+  /** Current search attempt id; null = no live search. Late offers from older searches fail the match. */
+  const searchIdRef = useRef<string | null>(null);
+  const acceptedRoomRef = useRef<string | null>(null);
+  const enteringRoomRef = useRef(false);
+
+  const setPhase = useCallback((next: QueueUiState) => {
+    queueUiStateRef.current = next;
+    setState(next);
+  }, []);
+
+  const send = useCallback((event: string, payload: object = {}) => {
+    const s = socketRef.current;
+    if (s?.connected) s.emit(event, payload, () => undefined);
+  }, []);
 
   useEffect(() => { onMatchReadyRef.current = onMatchReady; }, [onMatchReady]);
-  useEffect(() => {
-    queueUiStateRef.current = state;
-  }, [state]);
 
   const clearJoinAckTimer = useCallback(() => {
     if (joinAckTimerRef.current != null) {
@@ -62,6 +83,18 @@ export function useMatchmaking({ socket, identity, onMatchReady }: UseMatchmakin
       joinAckTimerRef.current = null;
     }
   }, []);
+
+  /** Ends the current search generation: later acks/offers for it are ignored. */
+  const endSearch = useCallback((next: QueueUiState, msg: string | null = null) => {
+    joinGenerationRef.current += 1;
+    searchIdRef.current = null;
+    acceptedRoomRef.current = null;
+    clearJoinAckTimer();
+    setSearchStartedAtMs(null);
+    setMatched(null);
+    setError(msg);
+    setPhase(next);
+  }, [clearJoinAckTimer, setPhase]);
 
   const applyOnlineAck = useCallback((resp: { online?: number; queued?: number } | undefined) => {
     if (typeof resp?.online === 'number') setOnline(resp.online);
@@ -75,63 +108,62 @@ export function useMatchmaking({ socket, identity, onMatchReady }: UseMatchmakin
     });
   }, [socket, applyOnlineAck]);
 
-  const handleQueueOnline = useCallback((evt: OnlineCountEvent) => {
-    setOnline(evt?.online ?? 0);
-    setQueued(evt?.queued ?? 0);
-  }, []);
-
-  const handleQueueMatched = useCallback((payload: MatchFoundPayload) => {
-    clearJoinAckTimer();
-    setMatched(payload);
-    setState('matched');
-    onMatchReadyRef.current(payload);
-  }, [clearJoinAckTimer]);
-
-  const handleQueueTimeout = useCallback(() => {
-    clearJoinAckTimer();
-    setState('timeout');
-  }, [clearJoinAckTimer]);
-
-  const handleDisconnect = useCallback(() => {
-    clearJoinAckTimer();
-    joinGenerationRef.current += 1;
-    setOnline(0);
-    setQueued(0);
-    const prev = queueUiStateRef.current;
-    if (prev === 'searching' || prev === 'matched') {
-      setSearchStartedAtMs(null);
-      setError('Lost connection to the game server.');
-      setState('idle');
-    }
-  }, [clearJoinAckTimer]);
-
-  const handleConnect = useCallback(() => {
-    if (!socket?.connected) return;
-    socket.emit('queue:online', {}, (resp: { online?: number; queued?: number } | undefined) => {
-      applyOnlineAck(resp);
-    });
-  }, [socket, applyOnlineAck]);
-
+  // Delegates are re-assigned every render (handlers close over fresh state), so no deps array.
   useLayoutEffect(() => {
-    if (socket) {
-      matchmakingSocketScopeRef.current.matchmaking = {
-        onQueueOnline: handleQueueOnline,
-        onQueueMatched: handleQueueMatched,
-        onQueueTimeout: handleQueueTimeout,
-        onConnect: handleConnect,
-        onDisconnect: handleDisconnect,
-      };
-    } else {
-      matchmakingSocketScopeRef.current.matchmaking = null;
-    }
-  }, [
-    socket,
-    handleQueueOnline,
-    handleQueueMatched,
-    handleQueueTimeout,
-    handleConnect,
-    handleDisconnect,
-  ]);
+    matchmakingSocketScopeRef.current.matchmaking = socket
+      ? {
+          onQueueOnline: (evt: OnlineCountEvent) => {
+            setOnline(evt?.online ?? 0);
+            setQueued(evt?.queued ?? 0);
+          },
+          onQueueMatched: (payload: MatchFoundPayload) => {
+            if (acceptedRoomRef.current === payload.roomCode) return;
+            if (
+              queueUiStateRef.current !== 'searching'
+              || (payload.searchId != null && payload.searchId !== searchIdRef.current)
+            ) {
+              send('queue:decline', { roomCode: payload.roomCode });
+              return;
+            }
+            clearJoinAckTimer();
+            acceptedRoomRef.current = payload.roomCode;
+            setError(null);
+            setMatched(payload);
+            setPhase('matched');
+            enteringRoomRef.current = onMatchReadyRef.current(payload) !== false;
+          },
+          onQueueTimeout: () => {
+            if (queueUiStateRef.current !== 'searching') return;
+            clearJoinAckTimer();
+            searchIdRef.current = null;
+            setPhase('timeout');
+          },
+          onQueueOfferCancelled: (evt: QueueOfferCancelledEvent) => {
+            if (evt.roomCode !== acceptedRoomRef.current || queueUiStateRef.current !== 'matched') return;
+            enteringRoomRef.current = false;
+            if (!evt.requeued) return endSearch('idle', 'Match cancelled');
+            acceptedRoomRef.current = null;
+            setMatched(null);
+            setError('Opponent left. Searching again…');
+            setPhase('searching');
+          },
+          onQueueEnded: () => {
+            if (queueUiStateRef.current === 'searching' || queueUiStateRef.current === 'matched') {
+              endSearch('idle', 'Searching started on another device or tab');
+            }
+          },
+          onConnect: refreshOnlineCounts,
+          onDisconnect: () => {
+            setOnline(0);
+            setQueued(0);
+            if (queueUiStateRef.current === 'searching' || queueUiStateRef.current === 'matched') {
+              endSearch('idle', 'Lost connection to the game server.');
+            }
+          },
+        }
+      : null;
+  });
+
 
   useEffect(() => {
     return () => {
@@ -148,62 +180,46 @@ export function useMatchmaking({ socket, identity, onMatchReady }: UseMatchmakin
       setError('Sign in to find a match.');
       return;
     }
-    setError(null);
-    setMatched(null);
-    clearJoinAckTimer();
-    const gen = (joinGenerationRef.current += 1);
-    setState('searching');
+    endSearch('searching');
+    const gen = joinGenerationRef.current;
+    const searchId = (searchIdRef.current = `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`);
+    enteringRoomRef.current = false;
     setSearchStartedAtMs(Date.now());
     joinAckTimerRef.current = window.setTimeout(() => {
       joinAckTimerRef.current = null;
       if (joinGenerationRef.current !== gen) return;
-      setError(
+      endSearch(
+        'idle',
         'Matchmaking did not respond. The socket may be disconnected (try leaving Multiplayer and returning) or the server is slow to wake (Render free tier).',
       );
-      setState('idle');
-      setSearchStartedAtMs(null);
+      send('queue:leave');
     }, 22_000);
-    socket.emit('queue:join', identity, (resp: { ok: boolean; error?: string; online?: number; queued?: number } | undefined) => {
+    socket.emit('queue:join', { ...identity, searchId }, (resp: { ok: boolean; error?: string; online?: number; queued?: number } | undefined) => {
       if (joinGenerationRef.current !== gen) return;
       clearJoinAckTimer();
       applyOnlineAck(resp);
-      if (!resp?.ok) {
-        setError(queueJoinErrorMessage(resp?.error));
-        setState('idle');
-        setSearchStartedAtMs(null);
-      }
+      if (!resp?.ok && resp?.error !== 'cancelled') endSearch('idle', queueJoinErrorMessage(resp?.error));
     });
-  }, [socket, identity, clearJoinAckTimer, applyOnlineAck]);
+  }, [socket, identity, clearJoinAckTimer, applyOnlineAck, endSearch, send]);
 
   const cancel = useCallback(() => {
-    joinGenerationRef.current += 1;
-    clearJoinAckTimer();
-    setSearchStartedAtMs(null);
-    setState('idle');
-    setError(null);
-    if (socket?.connected) {
-      socket.emit('queue:leave', {}, () => undefined);
-    }
-  }, [socket, clearJoinAckTimer]);
+    endSearch('idle');
+    send('queue:leave');
+  }, [endSearch, send]);
 
-  const acceptTimeoutBotFallback = useCallback(() => {
-    clearJoinAckTimer();
-    setSearchStartedAtMs(null);
-    setState('idle');
-  }, [clearJoinAckTimer]);
+  const reset = useCallback(() => endSearch('idle'), [endSearch]);
+  const markEntering = () => { enteringRoomRef.current = true; };
 
-  const reset = useCallback(() => {
-    joinGenerationRef.current += 1;
-    clearJoinAckTimer();
-    setSearchStartedAtMs(null);
-    setMatched(null);
-    setError(null);
-    setState('idle');
-  }, [clearJoinAckTimer]);
-
+  // Leaving the screen must not leave a live ticket. Entering the matched room (the success path)
+  // sets enteringRoomRef and sends nothing: the server ignores leave after an offer and a
+  // decline would abort a valid match.
   useEffect(() => () => {
     clearJoinAckTimer();
-  }, [clearJoinAckTimer]);
+    if (enteringRoomRef.current) return;
+    const phase = queueUiStateRef.current;
+    if (phase === 'searching') send('queue:leave');
+    else if (phase === 'matched') send('queue:decline', { roomCode: acceptedRoomRef.current });
+  }, [clearJoinAckTimer, send]);
 
   return {
     state,
@@ -214,8 +230,9 @@ export function useMatchmaking({ socket, identity, onMatchReady }: UseMatchmakin
     error,
     findMatch,
     cancel,
-    acceptTimeoutBotFallback,
+    acceptTimeoutBotFallback: reset,
     reset,
+    markEntering,
     refreshOnlineCounts,
   };
 }
