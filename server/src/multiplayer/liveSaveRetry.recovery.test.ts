@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameState } from '../game/types';
-import type { Room } from '../rooms';
+import { createReservedRoom, resetRoomRuntimeForTests, type Room } from '../rooms';
 import { supabaseFetch } from '../supabaseUtils';
 import { createInitialRoomDurabilityState, markRoomDurabilityPending } from './roomDurability';
 import { evaluateRoomDurabilityOperation } from './roomDurabilityPolicy';
@@ -37,13 +37,15 @@ function mkState(sequence: number): GameState {
 }
 
 function mkRoom(code: string, sequence = 14): Room {
-  const room = {
+  // Registered like a production room: an unregistered (deleted) room is never retried.
+  const room = createReservedRoom(code);
+  Object.assign(room, {
     code, players: ['seat-a', 'seat-b'], state: mkState(sequence), config: { winningScore: 60 },
     asyncStateVersion: 3, nextHandReady: new Set(), rematchReady: new Set(), matchStartReady: new Set(),
     lastHandEndedNotifiedHand: null, lastHandEndedAtMs: null, lastBroadcastScores: {}, ghostMoveLogs: {},
     ghostTurnIndex: 0, matchId: '11111111-1111-4111-8111-111111111111', matchLogged: false, leadTracker: null,
     eventLogVersion: 1, eventSequence: 0, events: [],
-  } as unknown as Room;
+  });
   room.durability = createInitialRoomDurabilityState(room);
   return room;
 }
@@ -76,6 +78,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  resetRoomRuntimeForTests();
   resetLiveRoomPersistenceForTests();
   vi.useRealTimers();
 });

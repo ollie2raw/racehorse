@@ -53,6 +53,17 @@ type RetryState = {
 };
 
 const stateByRoomCode = new Map<string, RetryState>();
+/** Room objects removed from the registry (deleteRoom). A write for one must never land, mark durability or retry. */
+const disposedRooms = new WeakSet<Room>();
+
+export function markLiveRoomDisposed(room: Room): void {
+  disposedRooms.add(room);
+  cancelLiveSaveRetry(room.code);
+}
+
+export function isLiveRoomDisposed(room: Room): boolean {
+  return disposedRooms.has(room);
+}
 let random: () => number = Math.random;
 
 export function setLiveSaveRetryRandomForTests(fn: (() => number) | null): void {
@@ -106,6 +117,7 @@ async function run(key: string, state: RetryState, delayMs: number): Promise<voi
     state.deps.isShuttingDown() ||
     room.durability.status === 'failed' ||
     room.matchId !== state.matchId ||
+    disposedRooms.has(room) ||
     !state.deps.isRoomCurrent(room)
   ) {
     if (stillOurs()) cancelLiveSaveRetry(key);
@@ -157,6 +169,7 @@ async function run(key: string, state: RetryState, delayMs: number): Promise<voi
 export function scheduleLiveSaveRetry(room: Room, deps: LiveSaveRetryDeps): void {
   const key = keyOf(room.code);
   if (deps.isShuttingDown() || room.durability.status !== 'degraded') return;
+  if (disposedRooms.has(room) || !deps.isRoomCurrent(room)) return;
   const existing = stateByRoomCode.get(key);
   if (existing) {
     if (existing.room === room && existing.matchId === room.matchId) return; // timer or in flight: never a second

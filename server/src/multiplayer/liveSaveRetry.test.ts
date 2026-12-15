@@ -1,7 +1,7 @@
 /** Live save retry: backoff, single flight, supersession, disposal, exhaustion. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameState } from '../game/types';
-import type { Room } from '../rooms';
+import { createReservedRoom, type Room } from '../rooms';
 import { supabaseFetch } from '../supabaseUtils';
 import { createInitialRoomDurabilityState } from './roomDurability';
 import { recordOperationalFailure } from '../operationalTelemetry';
@@ -46,13 +46,15 @@ function mkState(sequence: number): GameState {
 }
 
 function mkRoom(code: string, sequence = 14): Room {
-  const room = {
+  // Registered like a production room: an unregistered (deleted) room is never retried.
+  const room = createReservedRoom(code);
+  Object.assign(room, {
     code, players: ['seat-a', 'seat-b'], state: mkState(sequence), config: { winningScore: 60 },
     asyncStateVersion: 3, nextHandReady: new Set(), rematchReady: new Set(), matchStartReady: new Set(),
     lastHandEndedNotifiedHand: null, lastHandEndedAtMs: null, lastBroadcastScores: {}, ghostMoveLogs: {},
     ghostTurnIndex: 0, matchId: '11111111-1111-4111-8111-111111111111', matchLogged: false, leadTracker: null,
     eventLogVersion: 1, eventSequence: 0, events: [],
-  } as unknown as Room;
+  });
   room.durability = createInitialRoomDurabilityState(room);
   return room;
 }
@@ -235,16 +237,27 @@ describe('disposal', () => {
     await quiet();
   });
 
-  it('(g) a replacement room object for the same code is not retried through the old one', async () => {
+  it('(g) a replacement room object for the same code inherits nothing', async () => {
     const old = await degraded('DISP04');
+    deleteRoom('DISP04');
+    expect(vi.getTimerCount()).toBe(0);
     const fresh = mkRoom('DISP04');
     defaultOutcome = fail();
-    await persistLiveRoomSessionNow(fresh, roster); // replaces the retry state, never two
+    await persistLiveRoomSessionNow(fresh, roster);
     expect(vi.getTimerCount()).toBe(1);
     defaultOutcome = 'ok';
     await vi.advanceTimersByTimeAsync(5000);
     expect(fresh.durability.status).toBe('healthy');
     expect(old.durability.status).toBe('degraded');
+  });
+
+  it('(A) an unregistered (deleted) room is not current: its failure schedules no retry', async () => {
+    const room = mkRoom('DISP07');
+    deleteRoom('DISP07');
+    defaultOutcome = fail();
+    await persistLiveRoomSessionNow(room, roster);
+    expect(posts()).toBe(0); // a disposed room is never written
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('(g) persistenceShuttingDown cancels at attempt time and blocks new scheduling', async () => {

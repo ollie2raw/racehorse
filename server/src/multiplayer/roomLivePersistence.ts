@@ -41,6 +41,7 @@ import { emitMpAuthorityFunnel, emitMpAuthorityHydrationResult } from './mpAutho
 import {
   cancelAllLiveSaveRetries,
   cancelLiveSaveRetry,
+  isLiveRoomDisposed,
   noteLiveSaveSuccess,
   scheduleLiveSaveRetry,
 } from './liveSaveRetry';
@@ -1195,8 +1196,16 @@ export async function persistLiveRoomSessionNow(
 
   const persistPromise = (async () => {
     while (true) {
+      // A room removed from the registry (aborted matchmaking room, cleanup) must never be written back.
+      if (isLiveRoomDisposed(room)) return false;
       const commitFence = captureRoomDurabilityFence(room, room.durability.targetFence.commitId);
       const result = await persistLiveSessionForRoom(room, roster, commitFence);
+      if (isLiveRoomDisposed(room)) {
+        // The room was deleted while this write was in flight: do not mark durability or schedule a retry. A never-dealt
+        // room's row is not a replay source (a dealt/terminal one may owe its completion), so drop what just landed.
+        if (result.ok && !room.state && peekRoom(roomCode) === undefined) void deleteLiveRoomSession(roomCode);
+        return false;
+      }
       if (result.ok) {
         if (markRoomDurabilityPersistSuccess(room, commitFence)) {
           noteLiveSaveSuccess(roomCode);
@@ -1225,8 +1234,7 @@ export async function persistLiveRoomSessionNow(
           attempt: () => persistLiveRoomSessionNow(room, resolveRosterForPersist(room)),
           isShuttingDown: () => persistenceShuttingDown,
           isRoomCurrent: (r) => {
-            const registered = peekRoom(r.code);
-            return registered === undefined || registered === r;
+            return peekRoom(r.code) === r;
           },
         });
       }

@@ -32,7 +32,7 @@ import {
   type RoomDurabilityState,
 } from './multiplayer/roomDurability';
 import { flushScheduledLiveRoomPersistence, isLiveRoomDurablyRecoverable } from './multiplayer/roomLivePersistence';
-import { cancelAllLiveSaveRetries, cancelLiveSaveRetry } from './multiplayer/liveSaveRetry';
+import { cancelAllLiveSaveRetries, cancelLiveSaveRetry, markLiveRoomDisposed } from './multiplayer/liveSaveRetry';
 import { assertRoomDurabilityOperationAllowed } from './multiplayer/roomDurabilityPolicy';
 import { emitMpAuthorityFunnel, resolveMpAuthoritySourceType } from './multiplayer/mpAuthorityTelemetry';
 import type { RankingOutcome } from './multiplayer/rankingOutcome';
@@ -627,6 +627,8 @@ export function listRoomCodes(): string[] {
 }
 
 export function deleteRoom(code: string): boolean {
+  const existing = rooms.get(code);
+  if (existing) markLiveRoomDisposed(existing);
   cancelLiveSaveRetry(code);
   return rooms.delete(code);
 }

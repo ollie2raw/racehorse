@@ -10,6 +10,7 @@ import { recordMatchEnd, recordMatchStart } from './persistence';
 import { markMatchmakingRoomAborted, resetAbortedMatchmakingRoomsForTests } from './abortedMatches';
 import { withRoomGameplayLock } from '../multiplayer/roomGameplayLock';
 import { clearRoomMetadata, getRoomRoster } from '../multiplayer/roomSession';
+import { cancelScheduledLiveRoomPersistence, deleteLiveRoomSession } from '../multiplayer/roomLivePersistence';
 import {
   OFFER_SEAT_DEADLINE_MS,
   endTicketsForStartedRoom,
@@ -567,7 +568,13 @@ async function abortOffer(
     // Drop the M5 tracking entry first: once the room is deleted the sweeper must never act on this code again.
     clearMatchmakingReservation(code);
     clearMatchedPair(code);
-    if (room) rooms.deleteRoom(code);
+    if (room) {
+      rooms.deleteRoom(code);
+      // The room never dealt: drop its pending debounce and any row an earlier persist left, so a restart-time hydration can't
+      // resurrect it. (A write already in flight cleans up after itself: see persistLiveRoomSessionNow.)
+      cancelScheduledLiveRoomPersistence(code);
+      void deleteLiveRoomSession(code);
+    }
     clearRoomMetadata(code);
 
     const told = new Set<string>();
