@@ -38,6 +38,13 @@ import {
   type PersistedGameActionReceipt,
 } from './gameActionIdempotency';
 import { emitMpAuthorityFunnel, emitMpAuthorityHydrationResult } from './mpAuthorityTelemetry';
+import {
+  cancelAllLiveSaveRetries,
+  cancelLiveSaveRetry,
+  isLiveRoomDisposed,
+  noteLiveSaveSuccess,
+  scheduleLiveSaveRetry,
+} from './liveSaveRetry';
 import { loadRoomCommandReceiptsForRoom } from './roomCommandReceiptStore';
 
 const LIVE_PERSIST_DEBOUNCE_MS = 75;
@@ -1189,10 +1196,21 @@ export async function persistLiveRoomSessionNow(
 
   const persistPromise = (async () => {
     while (true) {
+      // A room removed from the registry (aborted matchmaking room, cleanup) must never be written back.
+      if (isLiveRoomDisposed(room)) return false;
       const commitFence = captureRoomDurabilityFence(room, room.durability.targetFence.commitId);
       const result = await persistLiveSessionForRoom(room, roster, commitFence);
+      if (isLiveRoomDisposed(room)) {
+        // The room was deleted while this write was in flight: do not mark durability or schedule a retry. A never-dealt
+        // room's row is not a replay source (a dealt/terminal one may owe its completion), so drop what just landed.
+        if (result.ok && !room.state && peekRoom(roomCode) === undefined) void deleteLiveRoomSession(roomCode);
+        return false;
+      }
       if (result.ok) {
-        if (markRoomDurabilityPersistSuccess(room, commitFence)) return true;
+        if (markRoomDurabilityPersistSuccess(room, commitFence)) {
+          noteLiveSaveSuccess(roomCode);
+          return true;
+        }
         // The room changed while this write was in flight. Persist the newer
         // fence before reporting success to gameplay callers. Refresh the
         // target explicitly so an event appended after a scheduling hook can
@@ -1200,7 +1218,7 @@ export async function persistLiveRoomSessionNow(
         markRoomDurabilityPending(room);
         continue;
       }
-      markRoomDurabilityPersistFailure(
+      const marked = markRoomDurabilityPersistFailure(
         room,
         {
           status: result.status,
@@ -1208,6 +1226,18 @@ export async function persistLiveRoomSessionNow(
         },
         commitFence,
       );
+      if (result.status === 'failed') {
+        // A DB fence refusal is terminal for this process: never retry it.
+        cancelLiveSaveRetry(roomCode);
+      } else if (marked) {
+        scheduleLiveSaveRetry(room, {
+          attempt: () => persistLiveRoomSessionNow(room, resolveRosterForPersist(room)),
+          isShuttingDown: () => persistenceShuttingDown,
+          isRoomCurrent: (r) => {
+            return peekRoom(r.code) === r;
+          },
+        });
+      }
       return false;
     }
   })().finally(() => {
@@ -1265,6 +1295,7 @@ export function cancelScheduledLiveRoomPersistence(roomCode: string): void {
     flushTimersByRoomCode.delete(code);
   }
   pendingPersistByRoomCode.delete(code);
+  cancelLiveSaveRetry(code);
 }
 
 /**
@@ -1645,6 +1676,7 @@ export function resetLiveRoomPersistenceForTests(): void {
     clearTimeout(timer);
   }
   flushTimersByRoomCode.clear();
+  cancelAllLiveSaveRetries();
   pendingPersistByRoomCode.clear();
   inFlightPersistByRoomCode.clear();
   inFlightHydrationByRoomCode.clear();

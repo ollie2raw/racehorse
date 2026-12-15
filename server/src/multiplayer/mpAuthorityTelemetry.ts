@@ -22,6 +22,7 @@ export type MpAuthorityFunnelEvent =
   | 'private_match_archived'
   | 'private_durability_degraded'
   | 'private_durability_failed'
+  | 'private_durability_retry_attempt'
   | 'private_move_log_verification_failed'
   | 'private_terminal_recovery'
   | 'private_disconnect_auto_act_deferred'
