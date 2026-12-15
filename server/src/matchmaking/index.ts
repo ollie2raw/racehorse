@@ -9,7 +9,7 @@ import type { MatchFoundPayload, QueuedPlayer } from './types';
 import { recordMatchEnd, recordMatchStart } from './persistence';
 import { markMatchmakingRoomAborted, resetAbortedMatchmakingRoomsForTests } from './abortedMatches';
 import { withRoomGameplayLock } from '../multiplayer/roomGameplayLock';
-import { clearRoomMetadata } from '../multiplayer/roomSession';
+import { clearRoomMetadata, getRoomRoster } from '../multiplayer/roomSession';
 import {
   OFFER_SEAT_DEADLINE_MS,
   endTicketsForStartedRoom,
@@ -306,7 +306,7 @@ export function registerMatchmakingHandlers(
       // The decliner may already be seated: they are out of that room now.
       socket.leave(code);
       if (socket.data.roomId === code) socket.data.roomId = undefined;
-      const outcome = await abortOffer(io, code, 'opponent_declined');
+      const outcome = await abortOffer(io, code, 'opponent_declined', { skipSocketId: socket.id });
       callable(ack)?.({ ok: outcome !== 'already_started', ...(outcome === 'already_started' ? { error: 'already_started' } : {}) });
       refreshOnline();
     } catch (err) {
@@ -481,6 +481,44 @@ export type MatchmakingMatchAbortOutcome =
   | 'no_pair_recorded';
 
 /**
+ * Every live socket of each member that is seated in `code`: in the room channel (with the member's verified userId), named
+ * by the room roster for that member, or the member's own ticket socket when it carries the room. A socket that belongs to
+ * someone else is never returned.
+ */
+function collectSeatedSockets(
+  io: Server,
+  code: string,
+  memberIds: ReadonlySet<string>,
+  tickets: ReadonlyMap<string, Ticket>,
+  skipSocketId?: string,
+): Map<string, Socket[]> {
+  const out = new Map<string, Map<string, Socket>>();
+  const add = (userId: string, id: string | undefined): void => {
+    if (!id || id === skipSocketId) return;
+    const sk = io.sockets.sockets.get(id) as Socket | undefined;
+    if (!sk || sk.connected === false) return;
+    const m = out.get(userId) ?? new Map<string, Socket>();
+    m.set(sk.id, sk);
+    out.set(userId, m);
+  };
+  const channel = io.sockets.adapter?.rooms?.get(code);
+  if (channel) {
+    for (const id of channel) {
+      const owner = (io.sockets.sockets.get(id) as Socket | undefined)?.data?.userId;
+      if (typeof owner === 'string' && memberIds.has(owner)) add(owner, id);
+    }
+  }
+  for (const seat of getRoomRoster(code)) {
+    if (seat.userId && memberIds.has(seat.userId)) add(seat.userId, seat.socketId);
+  }
+  for (const [userId, t] of tickets) {
+    const sk = io.sockets.sockets.get(t.socketId) as Socket | undefined;
+    if (sk && sk.data?.roomId === code && (sk.data?.userId === undefined || sk.data.userId === userId)) add(userId, sk.id);
+  }
+  return new Map([...out].map(([u, m]) => [u, [...m.values()]]));
+}
+
+/**
  * The one teardown for a match that was reserved but must not deal: the reserved room is deleted, the
  * matchmaking_matches row is marked abandoned (no winner, no rating change: nothing was dealt), and every player of the
  * pair whose ticket is still live, on a socket that is still connected, goes back in the queue with their ORIGINAL wait
@@ -495,6 +533,7 @@ async function abortOffer(
   io: Server,
   roomCode: string,
   reason: AbortReason,
+  opts: { skipSocketId?: string } = {},
 ): Promise<MatchmakingMatchAbortOutcome> {
   const code = roomCode.trim().toUpperCase();
   return withRoomGameplayLock(code, async () => {
@@ -515,6 +554,14 @@ async function abortOffer(
       return 'no_pair_recorded';
     }
     const matchId = room?.matchmakingMatchId;
+    // Who is seated, found BEFORE the teardown clears the roster: a player who reconnected on a new socket and took the seat
+    // through room:join never re-sent queue:join, so the ticket may still name a dead socket.
+    const memberIds = new Set<string>([
+      ...tickets.keys(),
+      ...(pair ? [pair[0].userId, pair[1].userId] : []),
+      ...(room?.matchmakingParticipantUserIds ?? []),
+    ]);
+    const seatedSockets = collectSeatedSockets(io, code, memberIds, tickets, opts.skipSocketId);
     // From here on the room must never be rebuilt from its (possibly still in_progress) row by a late room:join.
     markMatchmakingRoomAborted(code);
     // Drop the M5 tracking entry first: once the room is deleted the sweeper must never act on this code again.
@@ -523,31 +570,21 @@ async function abortOffer(
     if (room) rooms.deleteRoom(code);
     clearRoomMetadata(code);
 
-    const members = new Set<string>([...tickets.keys(), ...(pair ? [pair[0].userId, pair[1].userId] : [])]);
-    for (const userId of members) {
-      const t = book.get(userId);
-      if (!t || t.roomCode !== code) continue;
-      const hadOffer = t.offer !== undefined;
-      const sk = io.sockets.sockets.get(t.socketId);
-      // A player who already took their seat has left the search screen for the room: nothing on their screen listens to
-      // the queue any more, so a silent requeue would strand them. They are told the match is void and are NOT requeued
-      // (they search again from the lobby). Either way the socket leaves the deleted room's channel.
-      const seated = sk?.data?.roomId === code;
-      if (sk) {
+    const told = new Set<string>();
+    // Every seated socket of every member: leave the deleted room, forget the seat, and say the match is void. A socket is
+    // told once however many rules matched it, and only ever for the account it belongs to.
+    for (const sockets of seatedSockets.values()) {
+      for (const sk of sockets) {
         sk.leave(code);
-        if (seated) sk.data.roomId = undefined;
-      }
-      if (t.state === 'ended' || !t.player || t.socketGone || !sk) {
-        book.end(t, 'aborted');
-        continue;
-      }
-      if (seated) {
-        book.end(t, 'aborted');
-        io.to(t.socketId).emit('queue:offer_cancelled', { roomCode: code, reason, requeued: false });
+        if (sk.data?.roomId === code) sk.data.roomId = undefined;
+        if (sk.data) sk.data.playerId = undefined;
+        if (told.has(sk.id)) continue;
+        told.add(sk.id);
+        io.to(sk.id).emit('queue:offer_cancelled', { roomCode: code, reason, requeued: false });
         // The live match screen already knows how to leave a room whose match is over (clear the saved room, go back to the
         // multiplayer lobby, show a notice), old clients included: it is the existing abandoned-match event, sent for a
         // match that never dealt, so no winner, forfeit or rating is implied.
-        io.to(t.socketId).emit('room:match_abandoned', {
+        io.to(sk.id).emit('room:match_abandoned', {
           roomCode: code,
           abandonedUserId: null,
           winnerId: null,
@@ -557,6 +594,27 @@ async function abortOffer(
           message: NEVER_DEALT_MESSAGE,
           isTournament: false,
         });
+      }
+    }
+    for (const userId of memberIds) {
+      const t = book.get(userId);
+      if (!t || t.roomCode !== code) continue;
+      const hadOffer = t.offer !== undefined;
+      const sk = io.sockets.sockets.get(t.socketId);
+      // A player with a seated socket has left the search screen for the room and is NOT requeued (they search again from
+      // the lobby); their ticket socket, if it is a different live one, is only told the offer is over.
+      if ((seatedSockets.get(userId)?.length ?? 0) > 0) {
+        book.end(t, 'aborted');
+        if (sk && !told.has(sk.id)) {
+          told.add(sk.id);
+          sk.leave(code);
+          io.to(sk.id).emit('queue:offer_cancelled', { roomCode: code, reason, requeued: false });
+        }
+        continue;
+      }
+      if (sk) sk.leave(code);
+      if (t.state === 'ended' || !t.player || t.socketGone || !sk) {
+        book.end(t, 'aborted');
         continue;
       }
       if (reason === 'seat_timeout' && hadOffer) {
