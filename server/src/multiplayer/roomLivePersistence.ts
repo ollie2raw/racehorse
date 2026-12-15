@@ -38,6 +38,12 @@ import {
   type PersistedGameActionReceipt,
 } from './gameActionIdempotency';
 import { emitMpAuthorityFunnel, emitMpAuthorityHydrationResult } from './mpAuthorityTelemetry';
+import {
+  cancelAllLiveSaveRetries,
+  cancelLiveSaveRetry,
+  noteLiveSaveSuccess,
+  scheduleLiveSaveRetry,
+} from './liveSaveRetry';
 import { loadRoomCommandReceiptsForRoom } from './roomCommandReceiptStore';
 
 const LIVE_PERSIST_DEBOUNCE_MS = 75;
@@ -1192,7 +1198,10 @@ export async function persistLiveRoomSessionNow(
       const commitFence = captureRoomDurabilityFence(room, room.durability.targetFence.commitId);
       const result = await persistLiveSessionForRoom(room, roster, commitFence);
       if (result.ok) {
-        if (markRoomDurabilityPersistSuccess(room, commitFence)) return true;
+        if (markRoomDurabilityPersistSuccess(room, commitFence)) {
+          noteLiveSaveSuccess(roomCode);
+          return true;
+        }
         // The room changed while this write was in flight. Persist the newer
         // fence before reporting success to gameplay callers. Refresh the
         // target explicitly so an event appended after a scheduling hook can
@@ -1200,7 +1209,7 @@ export async function persistLiveRoomSessionNow(
         markRoomDurabilityPending(room);
         continue;
       }
-      markRoomDurabilityPersistFailure(
+      const marked = markRoomDurabilityPersistFailure(
         room,
         {
           status: result.status,
@@ -1208,6 +1217,19 @@ export async function persistLiveRoomSessionNow(
         },
         commitFence,
       );
+      if (result.status === 'failed') {
+        // A DB fence refusal is terminal for this process: never retry it.
+        cancelLiveSaveRetry(roomCode);
+      } else if (marked) {
+        scheduleLiveSaveRetry(room, {
+          attempt: () => persistLiveRoomSessionNow(room, resolveRosterForPersist(room)),
+          isShuttingDown: () => persistenceShuttingDown,
+          isRoomCurrent: (r) => {
+            const registered = peekRoom(r.code);
+            return registered === undefined || registered === r;
+          },
+        });
+      }
       return false;
     }
   })().finally(() => {
@@ -1265,6 +1287,7 @@ export function cancelScheduledLiveRoomPersistence(roomCode: string): void {
     flushTimersByRoomCode.delete(code);
   }
   pendingPersistByRoomCode.delete(code);
+  cancelLiveSaveRetry(code);
 }
 
 /**
@@ -1645,6 +1668,7 @@ export function resetLiveRoomPersistenceForTests(): void {
     clearTimeout(timer);
   }
   flushTimersByRoomCode.clear();
+  cancelAllLiveSaveRetries();
   pendingPersistByRoomCode.clear();
   inFlightPersistByRoomCode.clear();
   inFlightHydrationByRoomCode.clear();
