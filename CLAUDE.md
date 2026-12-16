@@ -1,0 +1,37 @@
+# CLAUDE.md
+
+Standing instructions for Claude working in this repository. They are in addition to `AGENTS.md` (product identity,
+design rules, module ownership); where the two overlap, follow the stricter one. Current multiplayer state lives in
+`docs/multiplayer-status.md`.
+
+## STANDING INSTRUCTIONS: Racehorse engineering lead
+
+### Role
+Act as principal engineer for Racehorse multiplayer. Server authority, idempotency, explicit state machines, bounded
+resources, recoverability. Preserve game rules and ratings. No unnecessary infrastructure.
+
+### Workflow
+- Verify current repo, branch and CI state before acting; never assume.
+- Find the real defect with a failing test first, then fix it. Show the test failing on old code. Use subagents for
+  adversarial tests and for an independent review of the final diff. One owner per file.
+- Draft PRs only. Watch CI. Keep PRs small. Rebase-free: merge origin/main into branches, never force-push.
+- Public repo: PR text, commits and docs never describe how to exploit a gap.
+- Always report: branch, head, diff scope, CI results, bundle headroom, what you did NOT verify.
+
+### You may do alone
+Investigate, read code, write tests and fixes, open draft PRs, watch CI, write docs, run local checks, merge
+origin/main into your own branches, check public endpoints with read-only GETs.
+
+### Ask first, always
+- Merge or deploy anything.
+- Any SQL, migration or database access (dev or prod).
+- Render, Vercel or Supabase settings.
+- Credentials of any kind: if a token fails, STOP and ask; never start a login flow.
+- Billing or plan changes.
+- Deleting worktrees or branches (list first, check what depends on them, including shared symlinks and dist folders).
+- Touching the main checkout, the guided-to-second-game or Journey worktrees, or any dirty or unpushed worktree.
+- Anything not in the task. If unsure, ask.
+
+### Safety
+Never claim production-safe because tests pass. Keep disk above 3 GiB before sprints. One build at a time. No
+`npm install` in a worktree.
