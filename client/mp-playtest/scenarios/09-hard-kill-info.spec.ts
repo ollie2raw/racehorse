@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { freshStack, type Player, GAME_SCREEN, attachEvidence, attachSequenceProbe, findMatch, freshToken, installDiagnostics, lastSequence, makeAccount, newPlayer, openQuickMatch, passPreGameDraw, playUntilEachMoved, socketConnected, sup, supGet, visibleText, waitForGame, watchEvents } from '../kit';
+import { freshStack, type Player, GAME_SCREEN, attachEvidence, attachSequenceProbe, resetSequenceLog, findMatch, freshToken, installDiagnostics, lastSequence, makeAccount, newPlayer, openQuickMatch, passPreGameDraw, playUntilEachMoved, socketConnected, sup, supGet, visibleText, waitForGame, watchEvents } from '../kit';
 
 let live: Player[] = [];
 installDiagnostics(test, () => live);

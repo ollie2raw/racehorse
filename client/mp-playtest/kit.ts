@@ -197,6 +197,7 @@ export async function playOneMove(page: Page, timeout = 90_000): Promise<{ seq: 
   for (let pass = 0; pass < 2 && !(await advanced()); pass += 1) {
     const count = await tiles.count();
     for (let i = 0; i < count && !(await advanced()); i += 1) {
+      await page.keyboard.press('Escape').catch(() => {}); // drop any half-selected tile before trying the next
       await tiles.nth(i).click({ timeout: 5_000 }).catch(() => {});
       const end = page.locator('button.placement-zone.active').first();
       if (await end.isVisible({ timeout: 1_000 }).catch(() => false)) await end.click().catch(() => {});
@@ -224,11 +225,14 @@ export async function playUntilEachMoved(players: Player[], eachMoves: number, t
   const log: MoveLog = [];
   const deadline = Date.now() + timeout;
   while ([...counts.values()].some((n) => n < eachMoves)) {
-    if (Date.now() > deadline) throw new Error(`timed out playing; counts=${JSON.stringify(players.map((p) => [p.name, counts.get(p)]))}`);
+    if (Date.now() > deadline) throw new Error(`timed out playing; counts=${JSON.stringify(players.map((p) => [p.name, counts.get(p)]))} log=${JSON.stringify(log)}`);
     let mover: Player | null = null;
     await expect.poll(async () => {
-      for (const p of players) if (await yourTurn(p.page).isVisible().catch(() => false)) { mover = p; return true; }
-      return false;
+      const on: Player[] = [];
+      for (const p of players) if (await yourTurn(p.page).isVisible().catch(() => false)) on.push(p);
+      if (on.length !== 1) return false; // both or neither showing the pill: a transition, wait for it to settle
+      mover = on[0];
+      return true;
     }, { timeout: 60_000, message: 'neither player ever got the turn' }).toBeTruthy();
     const p = mover as Player | null;
     if (!p) continue;

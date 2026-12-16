@@ -54,13 +54,13 @@ test('8. auth outage (503): a signed-in player who reconnects is never shown as 
   const findEnabledDuringOutage = await p.page.getByRole('button', { name: /Find Match/i }).isEnabled().catch(() => false);
   let searchDuringOutage = 'button-disabled';
   if (findEnabledDuringOutage) {
-    await p.page.getByRole('button', { name: /Find Match/i }).click();
+    await p.page.getByRole('button', { name: /Find Match/i }).click({ timeout: 5_000 });
     searchDuringOutage = await expect.poll(async () => {
       if (await p.page.getByRole('button', { name: /Cancel Search/i }).isVisible().catch(() => false)) return 'searching';
       const t = await visibleText(p.page);
       return /try again|unavailable|couldn.t|sign in|error|connection/i.test(t) ? 'told-to-retry' : null;
     }, { timeout: 30_000, message: 'no outcome for a search during the outage' }).not.toBeNull().then(async () => ((await p.page.getByRole('button', { name: /Cancel Search/i }).isVisible().catch(() => false)) ? 'searching' : 'told-to-retry'), () => 'no-outcome');
-    if (searchDuringOutage === 'searching') await p.page.getByRole('button', { name: /Cancel Search/i }).click();
+    if (searchDuringOutage === 'searching') await p.page.getByRole('button', { name: /Cancel Search/i }).click({ timeout: 3_000 }).catch(() => {}); // the search may already have ended with the sign-in message
   }
   const duringOutage = await visibleText(p.page);
   const sightingsDuring = await p.page.evaluate(() => (window as unknown as { __guestSightings?: string[] }).__guestSightings ?? []);
@@ -69,7 +69,7 @@ test('8. auth outage (503): a signed-in player who reconnects is never shown as 
   const rec = await expect.poll(async () => {
     if (await p.page.getByRole('button', { name: /Cancel Search/i }).isVisible().catch(() => false)) return true;
     const find = p.page.getByRole('button', { name: /Find Match/i });
-    if (await find.isEnabled().catch(() => false)) await find.click().catch(() => {});
+    if (await find.isEnabled().catch(() => false)) await find.click({ timeout: 3_000 }).catch(() => {});
     return false;
   }, { timeout: 90_000, message: 'player did not recover after auth returned' }).toBe(true).then(() => true);
   const sightingsAfter = await p.page.evaluate(() => (window as unknown as { __guestSightings?: string[] }).__guestSightings ?? []);
