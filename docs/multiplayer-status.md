@@ -101,6 +101,15 @@ Use two real devices or two browser profiles on two accounts.
 - **Vercel projects:** `racehorsedoms` is production (`playracehorse.com`, `www`). `racehorsedominoes` has no domain,
   its last production deploy is months old, and it only builds previews. Both show up as PR checks.
 - Run `vitest` from `client/` and `server/`, not the repo root. Use `tsc -b` for the client typecheck.
-- Worktrees: never run `npm install` in one; the shared `.claude/worktrees/node_modules` is reused, and
-  `packages/*/dist` are copied in. Disk gates: 3 GiB for a sprint, 1.5 GiB before a build, one build at a time.
+- Worktrees: never run `npm install` in one. `.claude/worktrees/node_modules` is a symlink to
+  `.claude/worktrees/_shared/node_modules` (a copy-on-write clone of the main checkout's install, lockfile and react-dom
+  / vitest versions verified identical). Do not delete `_shared`, and check shared symlinks and dist folders before
+  removing any worktree: removing the worktree the link pointed at once broke every other worktree.
+- Workspace packages: `@racehorse/*` resolve through `_shared/node_modules` to `_shared/packages/*`, not to a worktree's
+  own `packages/`. `packages/*/dist` is gitignored. It is built by `npm run build -w @racehorse/game-core` and
+  `npm run build -w @racehorse/review-engine` (`tsc -p tsconfig.build.json`, the same steps CI runs); `match-protocol`
+  and `capacitor-keychain-storage` have no dist. A fresh worktree needs no build for typechecks or tests: copy
+  `_shared/packages/*/dist` in if a tool wants a local one, and if `packages/` sources change, rebuild those two in
+  `_shared/packages` (or ask) so every worktree sees the change.
+- Disk gates: 3 GiB for a sprint, 1.5 GiB before a build, one build at a time.
 - Merge `origin/main` into stacked branches; never rebase or force-push shared branches (squash merges).
