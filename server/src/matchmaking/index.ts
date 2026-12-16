@@ -178,9 +178,7 @@ export function registerMatchmakingHandlers(
           io.to(opened.replaced.socketId).emit('queue:ended', { reason: 'replaced' });
         }
       }
-      let rating: number;
-      let blockedUserIds: ReadonlySet<string> | null | undefined;
-      [rating, blockedUserIds] = identity.authenticated
+      const [rating, blockedUserIds]: [number, ReadonlySet<string> | null | undefined] = identity.authenticated
         ? await Promise.all([
             fetchPlayerRating(identity.userId),
             listBlockCounterpartiesOrNull(identity.userId, 'queue:join'),
