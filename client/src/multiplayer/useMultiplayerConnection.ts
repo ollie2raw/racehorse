@@ -1,3 +1,4 @@
+import { nextSeatPresenceAction, type SeatPresenceMark } from './seatPresence';
 import { logger } from '../utils/logger';
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import type { MutableRefObject } from 'react';
@@ -688,6 +689,24 @@ export function useMultiplayerConnection(params: UseMultiplayerConnectionParams)
   useEffect(() => {
     scopeRef.current.socket.connectRef.current = connect;
   }, [connect]);
+
+  // Leaving the match screen in-app keeps the socket and the seat; tell the server so the opponent is not left waiting on a
+  // ghost (the server starts the ordinary disconnect grace). Returning, or a rejoin, cancels it.
+  const seatAwayMarkRef = useRef<SeatPresenceMark>(null);
+  useEffect(() => {
+    const scope = scopeRef.current;
+    const socket = scope.socket.socketRef.current;
+    const step = nextSeatPresenceAction({
+      appMode: scope.state.appMode,
+      joinedRoomCode: selectJoinedRoomCode(scope.session.sessionRef.current),
+      socketId: socket?.id ?? null,
+      socketConnected: Boolean(socket?.connected),
+      intentionalDisconnect: selectIntentionalDisconnect(scope.session.sessionRef.current),
+      mark: seatAwayMarkRef.current,
+    });
+    seatAwayMarkRef.current = step.nextMark;
+    if (step.emit && socket) socket.emit(step.emit === 'away' ? 'room:seat_away' : 'room:seat_present', step.roomCode);
+  }, [connectionState.appMode, connectionState.socket, connectionState.isConnected, connectionState.roomCode]);
 
   useEffect(() => {
     const scope = scopeRef.current;
