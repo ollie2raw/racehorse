@@ -207,9 +207,14 @@ export async function playOneMove(page: Page, timeout = 90_000): Promise<{ seq: 
   }
   if (!(await advanced())) {
     kind = 'drew-or-passed';
-    for (const name of [/draw/i, /^pass/i, /boneyard/i]) {
-      const b = page.getByRole('button', { name }).first();
-      if (await b.isVisible().catch(() => false)) { await b.click().catch(() => {}); break; }
+    // No playable tile: the game asks the player to tap the boneyard ("Tap a tile to draw"), or offers Pass.
+    const boneyard = page.locator('[class*="boneyard"]').first();
+    const pass = page.getByRole('button', { name: /^pass/i }).first();
+    if (await pass.isVisible().catch(() => false)) await pass.click({ timeout: 3_000 }).catch(() => {});
+    else if (await boneyard.isVisible().catch(() => false)) await boneyard.click({ force: true, timeout: 3_000 }).catch(() => {});
+    else {
+      const b = page.getByRole('button', { name: /draw|boneyard/i }).first();
+      if (await b.isVisible().catch(() => false)) await b.click({ timeout: 3_000 }).catch(() => {});
     }
   }
   const buttons = async () => (await page.getByRole('button').allInnerTexts().catch(() => [])).map((t) => t.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 14).join(' | ');
@@ -220,7 +225,7 @@ export async function playOneMove(page: Page, timeout = 90_000): Promise<{ seq: 
 export type MoveLog = Array<{ player: string; seq: number; kind: string; ms: number }>;
 
 /** Alternate by whoever is on turn (draws can hand the turn back), until each player has made `eachMoves` moves. */
-export async function playUntilEachMoved(players: Player[], eachMoves: number, timeout = 120_000): Promise<MoveLog> {
+export async function playUntilEachMoved(players: Player[], eachMoves: number, timeout = 180_000): Promise<MoveLog> {
   const counts = new Map(players.map((p) => [p, 0] as const)) as Map<Player, number>;
   const log: MoveLog = [];
   const deadline = Date.now() + timeout;

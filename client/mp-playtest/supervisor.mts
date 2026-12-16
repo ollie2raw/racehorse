@@ -10,7 +10,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startFakeSupabase } from './fakeSupabase.ts';
-import { CLIENT_PORT, GAME_PORT, GAME_URL, STUB_PORT, STUB_URL, SUPERVISOR_PORT } from './ports.ts';
+import { CLIENT_PORT, PROBE_PORT, GAME_PORT, GAME_URL, STUB_PORT, STUB_URL, SUPERVISOR_PORT } from './ports.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const serverDir = path.resolve(here, '../../server');
@@ -30,6 +30,7 @@ function cleanEnv(): NodeJS.ProcessEnv {
   return {
     ...env,
     PORT: String(GAME_PORT),
+    MP_PLAYTEST_PROBE_PORT: String(PROBE_PORT),
     NODE_ENV: 'development',
     SUPABASE_URL: STUB_URL,
     SUPABASE_SERVICE_KEY: 'local-playtest-fake-key',
@@ -66,7 +67,7 @@ async function start(): Promise<void> {
   if (child) return;
   assertLoopback();
   log = [];
-  const c = spawn(process.execPath, ['--import', 'tsx', 'src/index.ts'], { cwd: serverDir, env: cleanEnv(), stdio: ['ignore', 'pipe', 'pipe'] });
+  const c = spawn(process.execPath, ['--import', 'tsx', '--import', path.resolve(here, 'serverProbe.mts'), 'src/index.ts'], { cwd: serverDir, env: cleanEnv(), stdio: ['ignore', 'pipe', 'pipe'] });
   const keep = (b: Buffer) => { log.push(...b.toString().split('\n').filter(Boolean)); if (log.length > 400) log = log.slice(-400); };
   c.stdout?.on('data', keep); c.stderr?.on('data', keep);
   c.on('exit', () => { if (child === c) child = null; });
@@ -102,6 +103,7 @@ const api = http.createServer(async (req, res) => {
     if (url.pathname === '/seed') { stub.seed(String(body.table), body.rows as Array<Record<string, unknown>>); return ok(); }
     if (url.pathname === '/reset') { stub.reset(); return ok(); }
     if (url.pathname === '/state') return ok({ auth: stub.authCalls(), uptimeMs: child ? Date.now() - startedAt : 0, liveRows: stub.rows('room_live_sessions').length, liveSessions: stub.rows('room_live_sessions').map((r) => ({ room: r.room_code, status: r.status, seq: r.game_state_sequence, evSeq: r.last_event_sequence })) });
+    if (url.pathname === '/probe') { try { const r = await fetch(`http://127.0.0.1:${PROBE_PORT}/probe`); return ok({ probe: await r.json() }); } catch (e) { return ok({ probe: { error: String(e) } }); } }
     if (url.pathname === '/log') return ok({ log: log.slice(-Number(url.searchParams.get('n') ?? 60)) });
     res.writeHead(404); res.end();
   } catch (e) {

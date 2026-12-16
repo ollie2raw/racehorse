@@ -28,10 +28,14 @@ test('4. A leaves the matchmaking screen right after the offer: B ends in a usab
   if (await pb.page.locator('.game-screen').isVisible({ timeout: 10_000 }).catch(() => false)) await rotateToLandscape(pb.page);
   // B must reach a usable end state: either a clear cancellation notice, or back to searching/idle with a button.
   // B must be told: a terminal server event for the offer/room, then a visible notice and a specific way out.
+  // Server-side truth (read-only probe): rooms, seats, tickets and disconnect timers shortly after the 30 s seat deadline.
+  const probeAt35 = await new Promise<unknown>((r) => setTimeout(async () => r(await supGet('/probe').catch((e) => ({ error: String(e) }))), Math.max(0, 35_000 - (Date.now() - leftAt))));
   const terminal = await Promise.race([
     waitEvent(pb.page, 'room:match_abandoned', 75_000).then((e) => ({ via: 'room:match_abandoned', ...e })),
     waitEvent(pb.page, 'queue:offer_cancelled', 75_000).then((e) => ({ via: 'queue:offer_cancelled', ...e })),
   ]).catch(() => null);
+  const probeAtEnd = await supGet('/probe').catch((e) => ({ error: String(e) }));
+  await attachEvidence(info, 'server-state-probe', { offerToEndMs: Date.now() - offer.at, probeAt35, probeAtEnd });
   const reached = terminal !== null;
   const text = await visibleText(pb.page);
   const aEvents = (await events(pa.page)).map((e) => e.name);
