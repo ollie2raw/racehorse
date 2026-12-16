@@ -55,6 +55,32 @@ level security, the database triggers and fences from `supabase/migrations`, or 
 answer `null`). Findings about durability are therefore findings about what the server asks the database to store, not
 about the database's own fences. Treat a durability result as a lead to confirm against a real local Postgres.
 
+## First 10x run (local, fake database)
+
+Each scenario run 10 times in one boot. Pass counts: 1: 9/10, 2: 8/10, 3: 10/10, 4: 0/10, 5: 10/10, 6: 10/10,
+7: 0/10, 8: 10/10, 9: 10/10 (informational). Medians: 3 about 7 s, 5 and 6 about 36 s, 8 about 10 s, 1 and 2 about
+100 s, 7 about 175 s.
+
+**Flaky (harness, not product):** scenarios 1 and 2 each failed on the same pattern: the move-playing helper timed out
+because one player's tile placement did not register (one move took about 125 s). The helper, not the game, is the
+suspect; do not gate on 1 and 2 until it is fixed.
+
+**Candidate product bugs (unconfirmed; the stub database has no fences, so durability results are leads):**
+
+1. *Server restart mid-game (scenario 7).* After a restart both clients show "Connection restored. Match recovered"
+   but no state update arrives, and the client does not re-send `room:join`. In `useMultiplayerConnection.ts`,
+   `trySavedRoomAutoJoin` returns early while the session still holds a joined room code. Reproduce:
+   `npx playwright test -c playwright.mp-playtest.config.ts 07`. Note: in the 10x run scenario 7 also hit the
+   flaky helper during game setup, so its 0/10 mixes both causes; the "no state after restart" failure was seen in
+   isolated runs.
+2. *A leaves the matchmaking screen right after the offer (scenario 4).* B is seated in a dealt game, A never seats,
+   and B receives no `room:match_abandoned` notice within 75 s (scenario 5, where A never joins at all, cancels at
+   about 30 s). Caveat: the scenario 4 phone was still portrait, so B's text shows "Rotate to Play"; the missing
+   cancel event is the evidence, not the text. Reproduce: `... 04`.
+
+Nothing in product code was changed. Nightly CI: not enabled; scenarios 3, 5, 6, 8 are stable (10/10) and could gate
+first.
+
 ## Adding a scenario
 
 Put `NN-name.spec.ts` in `mp-playtest/scenarios/`, use `kit.ts` (`makeAccount`, `newPlayer`, `openQuickMatch`,
