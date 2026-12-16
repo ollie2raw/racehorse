@@ -1,0 +1,106 @@
+# Multiplayer status (for future sessions)
+
+Written 2026-12-15 at `main` = `5f92fd78`. Read this before touching multiplayer, matchmaking, auth or live-room
+persistence. It records what is merged, what is still risky, and how to check health. It deliberately contains no
+step-by-step detail on how any gap could be abused.
+
+## 1. What shipped, and where
+
+| PR | What | Notes |
+|---|---|---|
+| #565 | First regular Play vs Fritz continuation | client only |
+| #566 | Sprint 1: seat-attach race fix; archive "completed beats abandoned"; rated disconnect forfeit ownership guard | also added `docs/design/terminal-outcome-fence.md` |
+| #567 | Sprint 2: a temporary Supabase auth failure never turns a signed-in player into a guest | `auth_unavailable` is never cached or an identity; `AUTH_UPSTREAM_*` env knobs |
+| #568 | Sprint 3: matchmaking integrity (one ticket per account, abort, decline, 30 s seat deadline, abort tombstone, "match cancelled" copy) | server `matchmaking/`, client `matchmaking/` |
+| #569 | Bounded per-room retry for failed live-session saves; an aborted room cancels its pending save | `liveSaveRetry.ts` |
+| #570 | Design only: atomic terminal claim + durable abort marker | SQL is text in the doc, **not applied anywhere** |
+| #571 | Housekeeping: two `prefer-const` errors, two dead npm scripts | no behaviour change |
+| #572 | `docs/ops/multiplayer-health-queries.sql` | read-only queries, see section 4 |
+
+Not pushed: local branch `feat/journey-loss-review` (Journey loss review), kept in its own worktree.
+
+## 2. Remaining risks, and what should trigger work on each
+
+1. **Split ranked rows when two server versions overlap in a deploy.** Trigger: query 4a returns any row. Fix: the claim
+   in `docs/design/terminal-claim-and-abort-marker.md` (needs an approved migration).
+2. **Moves are acknowledged before they are durable.** A crash can lose the last move. Trigger: reports of a move
+   "undoing" after a reconnect, or repeated degraded-save logs.
+3. **A rated room in progress that nobody returns to after a restart is never resolved.** Trigger: query 4c returns
+   rows older than a day on rated rooms.
+4. **An aborted matchmaking room can come back after a restart** if the best-effort row delete failed. Only the
+   in-memory tombstone protects it today. Trigger: a "cancelled" match reappearing, or query 4b rows. Fix: the abort
+   marker in the same design doc.
+5. **A distributed flood of auth checks could delay reconnects.** Single-flight, a concurrency cap and a 429 cool-down
+   limit the damage. Trigger: spikes in `auth_unavailable` logs.
+6. **Half-open or ghost matchmaking entries.** Trigger: queue sizes that do not match the connected players.
+7. **Security posture workflow fails weekly** (since late September): `review_completion_jobs.user_id` is
+   `ON DELETE SET NULL`, the check wants `CASCADE` or an allow-list entry. Fix needs an approved migration or an
+   allow-list entry with a reason. It is not a multiplayer defect.
+
+## 3. Release and rollback
+
+- Merging to `main` auto-deploys the server on Render and the client on Vercel. A "Smoke Test: Production" workflow
+  runs after each push.
+- Confirm a release: `https://racehorse.onrender.com/healthz`, `/ready` and `/health` return 200 and report the new
+  commit in `release`. Then check the site (`https://playracehorse.com/`) and that the daily endpoints answer
+  (`/api/daily-fritz/today` returns 401 when unauthenticated, as the smoke test expects; `/api/puzzle-rush/today` 200).
+- Rollback: Render dashboard rollback to the previous deploy, and promote the previous deployment in the Vercel project
+  `racehorsedoms`. Migrations are **forward-only**: never plan a rollback that depends on dropping a column or table.
+- A new migration goes through its own PR, dev database first, with the new code behind a flag that defaults off.
+- Never edit `client/bundle-ratchet-baseline.json`. Make the code smaller instead.
+- Old and new server processes overlap during a deploy; any change to shared persistence must be safe in both.
+
+## 4. Health queries (`docs/ops/multiplayer-health-queries.sql`)
+
+Read-only `SELECT`s for the Supabase SQL editor. They were written from the migrations and had not been run when
+merged, so sanity-check each first result.
+
+- **4a** mismatched `ranked_games` pairs: zero rows is healthy. Any row is a split outcome to investigate.
+- **4b** `matchmaking_matches` still `in_progress` after an hour: a few from a restart are normal; a growing list means
+  abandon writes are failing. Cross-check the room code in 4c.
+- **4c** saved rooms `playing` / `hand_over` untouched for 24 h: stale saved games. Rated ones are risk 3.
+- **4d** abandoned per day: watch for a jump right after a deploy.
+
+## 5. Two-device playtest checklist
+
+Use two real devices or two browser profiles on two accounts.
+
+1. Quick Match: both players are offered, both seat, play a full game; ratings change once, equally and oppositely.
+2. One player declines the offer: the other returns to searching and is not left on a dead screen.
+3. One player lets the 30 s seat deadline pass: the other sees "Match cancelled", nothing is recorded.
+4. Cancel a search while an offer is arriving, and reconnect mid-search.
+5. Private room: create, join by code, play, rematch.
+6. Drop one device's network mid-hand for 10 s and for 60 s; it resumes at the same state, no duplicate moves.
+7. Leave mid-match on a rated game: the opponent is credited the win once.
+8. Sign out and back in during a search; refresh the tab mid-match.
+9. Check the health queries afterwards (4a and 4b should stay empty).
+
+## 6. Plans and cost notes (details in `docs/ops/hosting-cost-plan.md`)
+
+- Render: the server runs on the free-tier approach decided for pre-launch; the free tier sleeps, so a `/ping` monitor
+  keeps it awake. Confirm the current plan in the Render dashboard before relying on always-on behaviour.
+- Supabase: the audits found no backup/restore playbook. Whether automated backups exist **has not been verified**
+  (needs the dashboard: Database, Backups). Free projects normally have none; daily backups need a paid plan, and
+  point-in-time recovery is a paid add-on. A scheduled `pg_dump` is the free fallback (pattern in
+  `docs/ops/dev-supabase-project.md`).
+- The dev Supabase project is separate. Production data and credentials are never used by agents or tests.
+- Vercel is on Hobby (non-commercial); the upgrade is item C1 in the cost plan.
+
+## 7. Known quirks
+
+- **Bundle headroom is thin.** CI builds with a 40-character `VITE_APP_VERSION`, which inflates the `index` chunk.
+  Reproduce CI locally with a 40-hex version plus the inert `VITE_LEGAL_*` values from `ci.yml`
+  (`VITE_LEGAL_LEGAL_ENTITY_NAME`, `..._SUPPORT_EMAIL`, `..._MINIMUM_AGE`, `..._POLICY_EFFECTIVE_DATE`,
+  `..._POSTHOG_LOCATION`), then run `node scripts/checkBundleRatchet.mjs`. The limit is baseline + 1000 B per chunk
+  and for the total. Lazy-loading candidates found: journey chapters 2 to 6 data, `MultiplayerGameShell`.
+- **CI version string trap:** a build that passes locally without the 40-char version can still fail CI.
+- **Flaky camera spec:** `board-camera-ends.spec.ts` measured 30.23 px against a limit of 30 once; it passed on rerun.
+  Other known flakes: `mid-match-scrubber.spec.ts:66`, `journey-premium-open-end-discipline.spec.ts:105`. Rerun, do
+  not debug, unless it fails twice.
+- **Local-only failure:** `reviewBoundedExactFlag.test.ts` fails on unchanged `main` locally and passes in CI.
+- **Vercel projects:** `racehorsedoms` is production (`playracehorse.com`, `www`). `racehorsedominoes` has no domain,
+  its last production deploy is months old, and it only builds previews. Both show up as PR checks.
+- Run `vitest` from `client/` and `server/`, not the repo root. Use `tsc -b` for the client typecheck.
+- Worktrees: never run `npm install` in one; the shared `.claude/worktrees/node_modules` is reused, and
+  `packages/*/dist` are copied in. Disk gates: 3 GiB for a sprint, 1.5 GiB before a build, one build at a time.
+- Merge `origin/main` into stacked branches; never rebase or force-push shared branches (squash merges).
