@@ -10,7 +10,7 @@
  */
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { isTerminalJoinError, recoveryBackoffMs, type RecoveryEvent, type RecoveryMachineSnapshot } from './recoveryMachine';
+import { isTerminalJoinError, MAX_TRANSPORT_RECOVERY_ATTEMPTS, recoveryBackoffMs, type RecoveryEvent, type RecoveryMachineSnapshot } from './recoveryMachine';
 import { useMultiplayerConnection, type UseMultiplayerConnectionParams } from './useMultiplayerConnection';
 
 const mocks = vi.hoisted(() => ({
@@ -335,7 +335,7 @@ describe('useMultiplayerConnection join recovery (transport up)', () => {
         await h.socketLost();
         if (state === 'failed') {
           // reconnect exhaustion: socket.io gave up and the machine ran out of transport attempts
-          for (let i = 0; i < 5; i += 1) await act(async () => void h.dispatch({ type: 'TRANSPORT_FAIL', reason: 'down' }));
+          for (let i = 0; i < MAX_TRANSPORT_RECOVERY_ATTEMPTS; i += 1) await act(async () => void h.dispatch({ type: 'TRANSPORT_FAIL', reason: 'down' }));
           expect(h.snap().state).toBe('failed');
         } else {
           expect(h.snap().state).toBe('connecting');

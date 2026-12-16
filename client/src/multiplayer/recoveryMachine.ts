@@ -10,11 +10,17 @@
  * Any other derived state is invalid for recovery authority.
  */
 
+import { SOCKET_RECONNECT_OPTIONS } from './socketReconnectPolicy';
 import { recordRecoveryTransition } from './mpTelemetry';
 import { clearAllIngressState } from './socketEventBus';
 import { RECOVERY_AUTHORITY_CONTRACT } from './recoveryAuthorityContract';
 
 export const MAX_RECOVERY_ATTEMPTS = 5;
+/**
+ * Failed reconnects (no transport at all) get a longer allowance than failed room joins: a deploy or restart can keep
+ * the server away for minutes, and each socket.io retry is cheap (one refused request, at most every 5 s).
+ */
+export const MAX_TRANSPORT_RECOVERY_ATTEMPTS = SOCKET_RECONNECT_OPTIONS.reconnectionAttempts;
 
 export type RecoveryState = 'idle' | 'connecting' | 'joining' | 'resyncing' | 'failed';
 export type RecoveryPolicy = 'auto' | 'manual_only' | 'disabled';
@@ -32,6 +38,8 @@ export type RecoveryMachineSnapshot = {
   episodeId: number;
   manualRetry: boolean;
   lastMessage: string;
+  /** True once this episode has tried a room join; connect-phase failures only get the longer allowance before that. */
+  joinTried?: boolean;
   /** Set when an episode closes; blocks post-success pending flush (Phase J). */
   lastEpisodeClosedAt?: number;
   /** Internal reducer re-entry guard (Phase I). */
@@ -189,6 +197,7 @@ function nextEpisode(snapshot: RecoveryMachineSnapshot): RecoveryMachineSnapshot
     episodeId: snapshot.episodeId + 1,
     attempt: 1,
     manualRetry: false,
+    joinTried: undefined,
   };
 }
 
@@ -198,6 +207,7 @@ function resetEpisode(snapshot: RecoveryMachineSnapshot): RecoveryMachineSnapsho
     attempt: 0,
     manualRetry: false,
     lastMessage: '',
+    joinTried: undefined,
   };
 }
 
@@ -345,8 +355,9 @@ function bumpAttemptOrFail(
   snapshot: RecoveryMachineSnapshot,
   retryMessage: string,
   exhaustedMessage: string,
+  maxAttempts: number = MAX_RECOVERY_ATTEMPTS,
 ): { snapshot: RecoveryMachineSnapshot; effects: RecoveryEffect[] } {
-  if (snapshot.attempt >= MAX_RECOVERY_ATTEMPTS) {
+  if (snapshot.attempt >= maxAttempts) {
     return failExhausted(snapshot, exhaustedMessage);
   }
   const nextAttempt = snapshot.attempt + 1;
@@ -484,7 +495,8 @@ function reduceRecoveryCore(
       const roomCode = snapshot.targetRoom!;
       return {
         snapshot: withMessage(
-          { ...snapshot, state: 'joining' },
+          // Connect failures may have used many attempts; the room join keeps its own allowance.
+          { ...snapshot, state: 'joining', joinTried: true, attempt: snapshot.joinTried ? snapshot.attempt : Math.min(snapshot.attempt, MAX_RECOVERY_ATTEMPTS - 1) },
           'Rejoining room…',
         ),
         effects: [
@@ -503,7 +515,12 @@ function reduceRecoveryCore(
           ? 'Room reconnect timed out. Retrying…'
           : 'Connection unstable. Retrying…';
       const exhausted = 'Reconnect failed after multiple attempts.';
-      const result = bumpAttemptOrFail(snapshot, message, exhausted);
+      const result = bumpAttemptOrFail(
+        snapshot,
+        message,
+        exhausted,
+        snapshot.state === 'connecting' && !snapshot.joinTried ? MAX_TRANSPORT_RECOVERY_ATTEMPTS : MAX_RECOVERY_ATTEMPTS,
+      );
       return {
         ...result,
         snapshot: clearStalePendingResyncOnBoundary(result.snapshot, event),
