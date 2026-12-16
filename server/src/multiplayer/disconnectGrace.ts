@@ -139,6 +139,7 @@ export function listActiveDisconnectGraceSeats(roomCode: string): string[] {
 
 /** Test-only reset between vitest cases. */
 export function resetDisconnectGraceForTests(): void {
+  awaySocketIds.clear();
   for (const entry of graceTimersByRoomSeat.values()) {
     cancelProcessTimeout(entry.timer);
   }
@@ -260,10 +261,28 @@ function seatAttachInFlight(roomCode: string, playerSeatId: string): boolean {
   return false;
 }
 
-/** Connected socket resolved for the seat (does NOT include attach-in-flight). */
+/**
+ * Sockets whose player left the match screen in-app (room:seat_away): still connected, but the seat counts as absent so
+ * the ordinary disconnect grace can run and expire. Keyed by socket id; cleared on return, rejoin or disconnect.
+ */
+const awaySocketIds = new Set<string>();
+
+export function markSeatSocketAway(socketId: string): void {
+  awaySocketIds.add(socketId);
+}
+
+export function clearSeatSocketAway(socketId: string): boolean {
+  return awaySocketIds.delete(socketId);
+}
+
+export function isSeatSocketAway(socketId: string): boolean {
+  return awaySocketIds.has(socketId);
+}
+
+/** Connected socket resolved for the seat (does NOT include attach-in-flight). An away socket does not count. */
 function seatHasConnectedSocket(io: Server, roomCode: string, playerSeatId: string): boolean {
   const connectionId = resolveSeatSocket(roomCode, playerSeatId);
-  if (!connectionId) return false;
+  if (!connectionId || awaySocketIds.has(connectionId)) return false;
   return Boolean(io.sockets.sockets.get(connectionId)?.connected);
 }
 
@@ -285,7 +304,7 @@ function hasAuthenticatedPresence(io: Server, seatUserId: string | null | undefi
   if (!ids || ids.size === 0) return false;
   for (const socketId of ids) {
     const s = io.sockets.sockets.get(socketId);
-    if (s?.connected === true && norm(s.data?.userId) === wanted) return true;
+    if (s?.connected === true && !awaySocketIds.has(socketId) && norm(s.data?.userId) === wanted) return true;
   }
   return false;
 }

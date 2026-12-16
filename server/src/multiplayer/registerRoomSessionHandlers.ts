@@ -1,6 +1,7 @@
 import type { Server, Socket } from 'socket.io';
 import { getRoom } from '../rooms';
 import {
+  clearSeatSocketAway,
   onActivePlayerSocketDisconnect,
 } from './disconnectGrace';
 import {
@@ -16,6 +17,7 @@ import { registerRematchPregameHandlers } from './registerRematchPregameHandlers
 import { registerRoomAbandonHandlers } from './registerRoomAbandonHandlers';
 import { registerRoomJoinHandlers } from './registerRoomJoinHandlers';
 import { registerRoomLifecycleHandlers } from './registerRoomLifecycleHandlers';
+import { registerSeatPresenceHandlers } from './registerSeatPresenceHandlers';
 import { registerRoomSpectateHandlers } from './registerRoomSpectateHandlers';
 import { registerRoomUtilityHandlers } from './registerRoomUtilityHandlers';
 import { registerTournamentAttachHandlers } from './registerTournamentAttachHandlers';
@@ -45,6 +47,7 @@ export function registerRoomSessionHandlers(io: Server, socket: Socket): void {
     handlerDeps,
     leaveTrackedRoom,
   });
+  registerSeatPresenceHandlers(io, socket);
   registerGameplayActionHandlers(io, socket, {
     handlerDeps,
   });
@@ -66,6 +69,7 @@ export function handleRoomPlayerDisconnect(
   socket: Socket,
 ): { wasActiveRoomPlayer: boolean; roomCode?: string } {
   const roomCode = (socket.data?.roomId as string | undefined) ?? undefined;
+  clearSeatSocketAway(socket.id);
   let wasActiveRoomPlayer = false;
   if (roomCode) {
     try {
