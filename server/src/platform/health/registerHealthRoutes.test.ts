@@ -11,13 +11,15 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { captureExceptionMock, supabaseFetchMock } = vi.hoisted(() => ({
+const { captureExceptionMock, captureMessageMock, supabaseFetchMock } = vi.hoisted(() => ({
   captureExceptionMock: vi.fn(),
+  captureMessageMock: vi.fn(),
   supabaseFetchMock: vi.fn(),
 }));
 
 vi.mock('@sentry/node', () => ({
   captureException: captureExceptionMock,
+  captureMessage: captureMessageMock,
 }));
 vi.mock('../../supabaseUtils', () => ({
   supabaseFetch: supabaseFetchMock,
@@ -30,6 +32,12 @@ vi.mock('../gameCoreConsistency', () => ({
 }));
 
 import { registerHealthRoutes, type HealthRouteDeps } from './registerHealthRoutes';
+import {
+  configureLiveRoomPersistence,
+  resetLiveRoomPersistenceForTests,
+  settleLiveRoomWriterEpoch,
+  WRITER_EPOCH_BOOT_BACKOFF_MS,
+} from '../../multiplayer/roomLivePersistence';
 import type { Application } from 'express';
 
 type Handler = (req: unknown, res: unknown) => unknown | Promise<unknown>;
@@ -263,5 +271,71 @@ describe('GET /health — reviewSweep', () => {
     // null off Linux or outside a container, an object of counters inside one
     expect(body.reviewSweepStatus).toHaveProperty('cpuThrottle');
     resetReviewDecisionCostForTests();
+  });
+});
+
+describe('GET /ready — the writer epoch', () => {
+  const ALL_BACKOFF_MS = WRITER_EPOCH_BOOT_BACKOFF_MS.reduce((a, b) => a + b, 0);
+  const epochRpc = (impl: () => Promise<unknown>) =>
+    supabaseFetchMock.mockReset().mockImplementation(async (path: string) => (String(path).includes('next_room_writer_epoch') ? impl() : undefined));
+
+  beforeEach(() => {
+    process.env.SUPABASE_URL = 'https://test.supabase.co';
+    process.env.SUPABASE_SERVICE_KEY = 'test-key';
+    vi.useFakeTimers();
+    resetLiveRoomPersistenceForTests();
+    captureExceptionMock.mockReset();
+    captureMessageMock.mockReset();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    resetLiveRoomPersistenceForTests();
+    delete process.env.SUPABASE_URL;
+    delete process.env.SUPABASE_SERVICE_KEY;
+  });
+
+  it('is 200 with an allocated epoch, and reports it', async () => {
+    epochRpc(async () => 31);
+    configureLiveRoomPersistence({ resolveRoster: () => [] });
+    await settleLiveRoomWriterEpoch();
+    const { status, body } = await makeHarness()('GET', '/ready');
+    expect(status).toBe(200);
+    expect((body.checks as Record<string, unknown>).writerEpoch).toMatchObject({ ok: true, state: 'allocated', epoch: 31 });
+  });
+
+  it('is 503 while the boot allocation is still retrying: an instance with no identity yet must not take traffic', async () => {
+    epochRpc(() => new Promise(() => undefined));
+    configureLiveRoomPersistence({ resolveRoster: () => [] });
+    const { status, body } = await makeHarness()('GET', '/ready');
+    expect(status).toBe(503);
+    expect((body.checks as Record<string, unknown>).writerEpoch).toMatchObject({ ok: false, state: 'pending' });
+  });
+
+  it('is 503 once the allocation failed for good (legacy epoch 0 against a database that has epochs): the instance is replaced', async () => {
+    epochRpc(async () => { throw new Error('Supabase request timed out'); });
+    configureLiveRoomPersistence({ resolveRoster: () => [] });
+    await vi.advanceTimersByTimeAsync(ALL_BACKOFF_MS);
+    await settleLiveRoomWriterEpoch();
+    const { status, body } = await makeHarness()('GET', '/ready');
+    expect(status).toBe(503);
+    expect(body.ok).toBe(false);
+    expect((body.checks as Record<string, unknown>).writerEpoch).toMatchObject({ ok: false, state: 'failed', epoch: 0 });
+    expect(captureMessageMock).toHaveBeenCalledTimes(1); // and someone is told, once, when it gives up
+  });
+
+  it('stays 200 for a database that has no fence migration (function missing): legacy by design, not a fault', async () => {
+    epochRpc(async () => { throw new Error('Supabase request failed: 404 {"code":"PGRST202"}'); });
+    configureLiveRoomPersistence({ resolveRoster: () => [] });
+    await settleLiveRoomWriterEpoch();
+    const { status, body } = await makeHarness()('GET', '/ready');
+    expect(status).toBe(200);
+    expect((body.checks as Record<string, unknown>).writerEpoch).toMatchObject({ ok: true, state: 'legacy_fence_absent' });
+  });
+
+  it('says nothing when persistence was never configured in this process (tests, tools)', async () => {
+    supabaseFetchMock.mockReset().mockResolvedValue(undefined);
+    const { status, body } = await makeHarness()('GET', '/ready');
+    expect(status).toBe(200);
+    expect((body.checks as Record<string, unknown>).writerEpoch).toMatchObject({ ok: true, state: 'uninitialized' });
   });
 });

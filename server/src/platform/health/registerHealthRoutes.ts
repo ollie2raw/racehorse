@@ -11,7 +11,7 @@ import { isReviewSweepEnabled } from '../../reviewCompletion/reviewSweepFlag';
 import { isReviewBoundedExactEnabled } from '../../reviewCompletion/reviewBoundedExactFlag';
 import { isReviewCutHonestyEnabled } from '../../reviewCompletion/reviewCutHonestyFlag';
 import { getReviewYieldStatus } from '../../reviewCompletion/reviewLivePlayYield';
-import { isLiveSessionLogEntriesEnabled } from '../../multiplayer/roomLivePersistence';
+import { getLiveRoomWriterEpochStatus, isLiveSessionLogEntriesEnabled } from '../../multiplayer/roomLivePersistence';
 import { getReviewSweepStatus } from '../../reviewCompletion/reviewSweepStatus';
 import {
   assessDailyPuzzleGenerationHealth,
@@ -237,13 +237,19 @@ export function registerHealthRoutes(deps: HealthRouteDeps): void {
       log.error(getProcessErrorLogPayload(error), 'daily-puzzle generation health probe failed');
     }
 
+    // A process that is still allocating its writer epoch has no identity yet, and one that gave up is a legacy epoch-0 writer
+    // the database fence refuses for every room a real epoch has touched: neither should take traffic (a deploy keeps the old
+    // instance serving and replaces this one). A database without the fence migration is legacy by design and stays ready.
+    const epochStatus = getLiveRoomWriterEpochStatus();
+    const writerEpochCheck = { ok: epochStatus.state !== 'pending' && epochStatus.state !== 'failed', ...epochStatus };
+
     const shuttingDown = isGracefulShutdownInProgress();
     // `dailyPuzzleGeneration` is intentionally NOT in this gate (§CQ9.1.6.4): it
     // tracks a background content pipeline for a mode that reads a separate table
     // (`puzzle_pool`), not this server's ability to serve traffic. A stalled cron
     // must not 503 /ready. It stays in `checks` below for visibility + alerting.
     const ok = !shuttingDown && requiredEnvOk && supabase.ok
-      && dailyFritzEvents.ok && dailyFritzAuthority.ok;
+      && dailyFritzEvents.ok && dailyFritzAuthority.ok && writerEpochCheck.ok;
 
     res.status(ok ? 200 : 503).json({
       ...getRuntimeStatusPayload(),
@@ -257,6 +263,7 @@ export function registerHealthRoutes(deps: HealthRouteDeps): void {
         dailyFritzEvents,
         dailyFritzAuthority,
         dailyPuzzleGeneration,
+        writerEpoch: writerEpochCheck,
       },
       gameCore: gameCoreReadyReport(),
     });
