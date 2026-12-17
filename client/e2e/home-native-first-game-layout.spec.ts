@@ -11,12 +11,17 @@ import { waitForMobileVisualStability } from './fixtures/mobile/visualHarness';
 test.describe.configure({ timeout: 90_000 });
 
 const SIZES = [
+  { width: 667, height: 375 }, // iPhone SE / 8, the tightest supported landscape
+  { width: 736, height: 414 }, // iPhone 8 Plus
+  { width: 812, height: 375 }, // iPhone X / 11 Pro / 12 mini
   { width: 844, height: 390 }, // iPhone 14 / 15
   { width: 874, height: 402 }, // iPhone 16 / 17 / 18 Pro (the simulator size)
   { width: 932, height: 430 }, // iPhone 14 / 15 Pro Max
 ] as const;
 
-async function openNativeHome(page: Page, firstGameCard: 'visible' | 'dismissed') {
+type CardState = 'visible' | 'regular' | 'dismissed';
+
+async function openNativeHome(page: Page, firstGameCard: CardState) {
   await installMobileFixture(page, 'home/not-played');
   // A brand-new player: no streak, no week of dailies (the shared fixture is a returning player).
   await page.route((url) => url.pathname === '/api/home/daily-summary', (route) =>
@@ -32,7 +37,11 @@ async function openNativeHome(page: Page, firstGameCard: 'visible' | 'dismissed'
       }),
     }));
   await page.addInitScript((state) => {
-    try { if (state === 'dismissed') window.localStorage.setItem('rh_first_game_card_done_v1', '1'); } catch { /* storage blocked */ }
+    try {
+      if (state === 'dismissed') window.localStorage.setItem('rh_first_game_card_done_v1', '1');
+      // The follow-up card after Guided Match shares the strip layout.
+      if (state === 'regular') window.localStorage.setItem('rh_first_regular_game_v1', 'offered');
+    } catch { /* storage blocked */ }
   }, firstGameCard);
   await page.goto('/');
   await waitForMobileVisualStability(page);
@@ -54,7 +63,7 @@ async function openNativeHome(page: Page, firstGameCard: 'visible' | 'dismissed'
       shell.appendChild(footer);
     }
   });
-  await page.waitForTimeout(300);
+  await expect(page.locator('.home-legal-footer')).toBeVisible();
 }
 
 type Box = { x: number; y: number; width: number; height: number };
@@ -65,21 +74,21 @@ const box = async (loc: ReturnType<Page['locator']>): Promise<Box> => {
 };
 
 for (const size of SIZES) {
-  for (const state of ['visible', 'dismissed'] as const) {
+  for (const state of ['visible', 'regular', 'dismissed'] as const) {
     test.describe(`${size.width}x${size.height}, first-game card ${state}`, () => {
       test.use({ viewport: size, hasTouch: true });
 
       test('the daily cards keep their size, nothing overlaps, and every Play button is reachable', async ({ page }) => {
         await openNativeHome(page, state);
-        const card = page.getByRole('region', { name: 'New to Racehorse' });
-        if (state === 'visible') await expect(card).toBeVisible();
+        const card = page.getByRole('region', { name: state === 'regular' ? 'Ready for a real game' : 'New to Racehorse' });
+        if (state !== 'dismissed') await expect(card).toBeVisible();
         else await expect(card).toHaveCount(0);
 
         const sections = page.locator('.home-daily-grid > section');
         await expect(sections).toHaveCount(2);
         // The streak strip is hidden while the first-game card shows (a new player has no streak); then the mode bar is the floor.
         const stripLoc = page.locator('.streak-strip');
-        if (state === 'visible') await expect(stripLoc).toBeHidden();
+        if (state !== 'dismissed') await expect(stripLoc).toBeHidden();
         else await expect(stripLoc).toBeVisible();
         const strip = state === 'dismissed' ? await box(stripLoc) : null;
         const tabs = await box(page.locator('.home-mode-tabs'));
@@ -111,14 +120,16 @@ for (const size of SIZES) {
         if (strip) expect(strip.y + strip.height, 'streak strip ends above the mode bar').toBeLessThanOrEqual(tabs.y + 1);
         expect(tabs.y + tabs.height, 'mode bar on screen').toBeLessThanOrEqual(size.height);
 
-        if (state === 'visible') {
+        if (state !== 'dismissed') {
           const c = await box(card);
           expect(c.y + c.height, 'first-game card ends above the daily cards').toBeLessThanOrEqual(gridTop + 1);
           expect(c.height, 'first-game card is compact in landscape').toBeLessThanOrEqual(110);
-          const cta = await box(card.getByRole('button', { name: 'Play a guided game' }));
-          expect(cta.height, 'guided CTA height').toBeGreaterThanOrEqual(44);
-          expect(cta.y + cta.height, 'guided CTA on screen').toBeLessThanOrEqual(size.height);
-          await expect(card.getByRole('button', { name: 'Not now' })).toBeVisible();
+          const cta = await box(card.getByRole('button', { name: state === 'regular' ? 'Play Fritz' : 'Play a guided game' }));
+          expect(cta.height, 'CTA height').toBeGreaterThanOrEqual(44);
+          expect(cta.y + cta.height, 'CTA on screen').toBeLessThanOrEqual(size.height);
+          const notNow = await box(card.getByRole('button', { name: 'Not now' }));
+          expect(notNow.height, '"Not now" is a full 44pt target').toBeGreaterThanOrEqual(44);
+          expect(notNow.y + notNow.height, '"Not now" on screen').toBeLessThanOrEqual(size.height);
         }
       });
     });
