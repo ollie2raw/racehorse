@@ -1,0 +1,84 @@
+# Owner checklist: review-jobs cascade, moderation migrations, live moderation check
+
+One ordered list for the owner (launch items O7 and E2 in `docs/LAUNCH_V1.md`). **Nothing here has been applied to production.**
+Run it in order. Every SQL step is run by you in the Supabase SQL editor of the production project; engineering never touches it.
+For each step: what to do, how to verify it, and what to do if it is wrong. Stop at the first thing that does not match.
+
+Files: moderation SQL in `docs/ops/moderation-rollout/` (`preflight.sql`, `verify.sql`, `smoke.sql`, `README.md`); the cascade
+migration `supabase/migrations/2026-12-17_review_completion_jobs_user_cascade.sql` and its rollback
+`supabase/rollbacks/2026-12-17_review_completion_jobs_user_cascade.sql`; the live check `docs/ops/app-store-candidate/production-test-accounts.md`.
+
+## Before you start
+
+| # | Do | Verify |
+|---|---|---|
+| 0.1 | Pick a quiet time (no tournament event running; the next event times are in `docs/ops/tournament-launch/launch-day-checklist.md`). Have the Supabase project's **backups** page open and note the latest backup time (this also settles launch item O5: if there is no backup, say so before going on) | A dated backup is listed, or you have written down that there is none |
+| 0.2 | Keep a text file for the outputs below (timestamps and fingerprints are needed twice) | |
+
+## Part 1: moderation migrations (database first, code second)
+
+Full reasoning is in `docs/ops/moderation-rollout/README.md`. The new server fails closed if the tables are missing, so the
+database must go first.
+
+| # | Do | Verify | If it is wrong |
+|---|---|---|---|
+| 1.1 | Run `moderation-rollout/preflight.sql` (read-only). Save the output | P1 all null or 0; P2 all true. Save the P0 timestamp and the P4 fingerprint. P3 lists existing usernames the new policy would refuse: read it, nothing changes them | If P1 is not null/0, something is already applied: stop and ask engineering |
+| 1.2 | Run `supabase/migrations/2026-10-12_username_policy.sql` as its own run | The editor reports success | Re-running is safe (idempotent); a hard error: stop |
+| 1.3 | Run `supabase/migrations/2026-10-12_user_reports_and_blocks.sql` as its own run | The editor reports success | Same |
+| 1.4 | Run `moderation-rollout/verify.sql` with P0's timestamp pasted into V2 | V1 all true; V2 fingerprint equals P4; V3 `reserved / prohibited / null / syntax`; V4 two rows, RLS on, 0 policies; V5 no rows; V6 the listed constraints and indexes; V7 four foreign keys to `auth.users` with `confdeltype = c`; V8 all false; V9 `hard_fail_count = 0`; V10 equals P5 | Any mismatch: stop. Rollback before the code deploy is in the README ("Rollback") |
+| 1.5 | Run `moderation-rollout/smoke.sql` | It ends with `moderation smoke passed (rolling back)` (it writes inside a transaction and rolls back) | Any other result: stop |
+
+## Part 2: review jobs cascade (launch item E2)
+
+What it fixes: deleting an account currently leaves that user's `review_completion_jobs` rows behind (with the reviewed game's
+data) because the foreign key is `ON DELETE SET NULL`; the weekly Security posture check flags it. Tested on a scratch database
+built from the real migrations, with rollback (PR "fix(db): review_completion_jobs.user_id cascades on account deletion").
+
+| # | Do | Verify | If it is wrong |
+|---|---|---|---|
+| 2.1 | Read-only. Current state: `select conname, confdeltype from pg_constraint where conrelid = 'public.review_completion_jobs'::regclass and contype = 'f';` | One row, `review_completion_jobs_user_id_fkey`, `confdeltype = n` | If it is already `c`, skip to 2.4 |
+| 2.2 | Read-only. How many already-orphaned rows: `select count(*), min(created_at), max(created_at) from public.review_completion_jobs where user_id is null;` | Write the count down. The migration does **not** touch these rows | Just record it; see 2.5 |
+| 2.3 | Run `supabase/migrations/2026-12-17_review_completion_jobs_user_cascade.sql` | Success, in well under a second (one small table) | Hard error: stop. To undo at any time: run the file in `supabase/rollbacks/` (restores `SET NULL`, changes no rows) |
+| 2.4 | Re-run the query in 2.1 | `confdeltype = c` | If still `n`, run 2.3 again (it is safe to repeat), then stop and ask |
+| 2.5 | **Decision (yours):** the orphaned rows from 2.2 hold game data from accounts that were already deleted. Deleting them is `delete from public.review_completion_jobs where user_id is null;`. Do it only if 2.2 shows rows and you agree; engineering has not run or tested that statement against production | After it: the 2.2 query returns 0 | It cannot be undone: take the 0.1 backup note into account first |
+| 2.6 | Later, when the weekly **Security posture** workflow next runs (or run it by hand from the GitHub Actions tab) | It no longer reports `review_completion_jobs` | If it still does, send engineering the run link |
+
+## Part 3: deploy the code (not part of this checklist's SQL)
+
+The moderation code goes out only after Part 1 passes. This needs your explicit go-ahead to engineering (merging and deploying are
+yours to approve; engineering does not do either on its own). Wait for the deploy to finish and the health check to be green.
+
+| # | Do | Verify |
+|---|---|---|
+| 3.1 | Approve the merge and deploy of the moderation code (README step 5, branch noted there) | `https://racehorse.onrender.com/health` answers 200; the app loads and a Quick Match still starts |
+
+## Part 4: the 14-item live moderation check
+
+Use `docs/ops/app-store-candidate/production-test-accounts.md`. Two throwaway accounts you control (handles `racehorse_qa_a` and
+`racehorse_qa_b` or similar; passwords only in your password manager). Two devices, or one phone plus the website in a private window.
+
+| # | Do | Verify |
+|---|---|---|
+| 4.0 | Before creating anything, read-only: `select (select count(*) from public.user_reports) as reports, (select count(*) from public.user_blocks) as blocks;`. Write both numbers down | Two numbers recorded |
+| 4.1 | Create accounts A and B and confirm both can sign in | Both reach Home |
+| 4.2 | Work through items 1 to 14 of the table in `production-test-accounts.md`, in order, writing PASS or FAIL beside each | 14 PASS. Items 6, 8 and 9 (friend request refused, never paired in Quick Match, "Room not found.") are the ones Apple's reviewers would hit |
+| 4.3 | In the SQL editor (read-only): `select count(*) from public.user_reports;` | Two more than the 4.0 number (the reports from items 1 and 14) |
+| 4.4 | Any FAIL: stop, do not submit to Apple, send engineering the item number and what you saw | |
+
+## Part 5: clean up
+
+| # | Do | Verify |
+|---|---|---|
+| 5.1 | A unblocks B if still blocked; remove the friendship | Friends lists are empty |
+| 5.2 | Delete both accounts in the app: Settings, Delete account, type the username, confirm. **This is also the first production test of account deletion (App Review guideline 5.1.1(v))** | Signing in with each email now fails |
+| 5.3 | Read-only, the 4.0 query again | The same two numbers as at 4.0: the test reports and blocks went with the accounts (cascade from `auth.users`, verified in Part 1 as V7). If higher, delete the leftover test rows by hand per the moderation runbook |
+| 5.4 | Read-only: `select count(*) from public.review_completion_jobs where user_id is null;` | Same number as step 2.2 (or 0 if you ran 2.5). Deleting the test accounts must not add to it: any review jobs they had are deleted with them (only provable if A or B finished a reviewable game, which this check does not require) |
+
+Record: run date, build, who ran it, and each result, in the table in `production-test-accounts.md`.
+
+## What this checklist does not cover
+
+Turning on the review service flags, the Render plan, backups beyond step 0.1, and the Apple steps (see `docs/LAUNCH_V1.md`).
+The scratch-database test harness (`server/scripts/setupIdentityAuditDb.sh`) needed two local workarounds when this was written
+(byte-order globbing `LC_ALL=C`, and an `auth.users.is_anonymous` column the repo's auth fixture lacks); that is a test-harness
+issue, not a production one.
