@@ -57,6 +57,14 @@ export function configureIdleForfeitClock(next: Deps): void {
 
 const isHumanSeat = (seatId: string): boolean => !seatId.startsWith('bot:') && !seatId.startsWith('ghost:');
 
+/**
+ * Kill switch: on unless IDLE_FORFEIT_ENABLED is exactly "false" (read on every call, so changing it and restarting, or the
+ * next turn, takes effect; a turn already being timed stops at its next check). Off means nothing is warned or forfeited.
+ */
+export function isIdleForfeitEnabled(): boolean {
+  return process.env.IDLE_FORFEIT_ENABLED !== 'false';
+}
+
 /** True only for a rated Quick Match: matchmaking room, two human seats, both real accounts. */
 export function isIdleForfeitRoom(room: Room | undefined, roster: RosterEntry[]): room is Room {
   if (!room || roomKind(room) !== 'matchmaking' || room.players.length !== 2) return false;
@@ -74,7 +82,7 @@ function turnKeyOf(room: Room, seatId: string): string {
 
 /** The human decision this room is waiting on, if the idle clock should time it. */
 function awaitedSeat(room: Room | undefined, roomCode: string): { seatId: string; turnKey: string } | null {
-  if (!deps) return null;
+  if (!deps || !isIdleForfeitEnabled()) return null;
   if (!isIdleForfeitRoom(room, deps.getRoster(roomCode))) return null;
   const state = room.state;
   if (!state || state.gameOver || state.handOver || room.preGameDraw || room.abandonedAt) return null;

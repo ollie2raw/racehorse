@@ -94,6 +94,7 @@ export const ENV_SPECS: readonly EnvSpec[] = [
   runtime('LIVE_SESSION_LOG_ENTRIES', 'Incremental live-session log writes. Needs the persist_room_live_session migration.', { kind: 'flagTrue' }),
   runtime('ENABLE_REQUEST_PUZZLE_GENERATION', 'Allows puzzle generation on request.', { kind: 'flagBool' }),
   runtime('ENABLE_STARTUP_FRITZ_WARMUP', 'Warms the Daily Fritz engine on boot.', { kind: 'flagTruthy' }),
+  runtime('IDLE_FORFEIT_ENABLED', 'Idle forfeit for rated Quick Match (a connected player who makes no move is warned at 2:00 and forfeits at 3:00). On unless exactly false; false stops warnings and forfeits at once, including turns already being timed.', { kind: 'flagUnlessFalse' }),
   runtime('GHOST_DEFERRED_DRAIN_ENABLED', 'The deferred ghost-completion drain. On unless exactly false.', { kind: 'flagUnlessFalse' }),
   runtime('ROOM_RETENTION_REAPER_ENABLED', 'The room retention reaper. On unless exactly false.', { kind: 'flagUnlessFalse' }),
   runtime('TERMINAL_COMPLETION_RECOVERY_ENABLED', 'Boot recovery of terminal rows. On unless exactly false.', { kind: 'flagUnlessFalse' }),

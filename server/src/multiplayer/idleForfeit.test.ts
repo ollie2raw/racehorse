@@ -290,6 +290,40 @@ describe('idle forfeit is idempotent and survives a failed apply', () => {
   }, TEST_TIMEOUT);
 });
 
+describe('IDLE_FORFEIT_ENABLED kill switch', () => {
+  afterEach(() => { delete process.env.IDLE_FORFEIT_ENABLED; });
+
+  it('exactly "false" turns it off: no warning, no forfeit, the match stays open', async () => {
+    process.env.IDLE_FORFEIT_ENABLED = 'false';
+    const { a, b, code } = await dealt();
+    await advance(FORFEIT_MS + 120_000);
+    for (const c of [a, b]) {
+      expect(events(c, 'idle:warning')).toHaveLength(0);
+      expect(events(c, 'room:match_abandoned')).toHaveLength(0);
+    }
+    expect(rooms.getRoom(code).abandonedAt).toBeFalsy();
+  }, TEST_TIMEOUT);
+
+  it.each(['true', '1', '0', 'off', 'no', 'FALSE', ' false', ''])('%j leaves it ON (only exactly "false" disables)', async (value) => {
+    process.env.IDLE_FORFEIT_ENABLED = value;
+    const { a } = await dealt();
+    await advance(FORFEIT_MS + 1_000);
+    expect(events(a, 'room:match_abandoned')).toHaveLength(1);
+  }, TEST_TIMEOUT);
+
+  it('flipping it off while a turn is already being timed stops that turn too (no restart needed)', async () => {
+    const { a, b, code } = await dealt();
+    await advance(WARN_MS - 10_000);
+    process.env.IDLE_FORFEIT_ENABLED = 'false';
+    await advance(FORFEIT_MS);
+    for (const c of [a, b]) {
+      expect(events(c, 'idle:warning')).toHaveLength(0);
+      expect(events(c, 'room:match_abandoned')).toHaveLength(0);
+    }
+    expect(rooms.getRoom(code).abandonedAt).toBeFalsy();
+  }, TEST_TIMEOUT);
+});
+
 describe('idle forfeit never applies outside rated Quick Match', () => {
   it('private rooms: no warning, no forfeit', async () => {
     const { a, b } = await dealt({ matchmaking: false });
