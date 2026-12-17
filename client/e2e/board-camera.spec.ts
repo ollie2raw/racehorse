@@ -27,8 +27,11 @@ async function readCamera(page: Page): Promise<Camera> {
   return page.evaluate(() => {
     const canvas = document.querySelector('.board-canvas') as HTMLElement | null;
     const t = canvas?.style.transform ?? '';
-    const translate = /translate\(\s*(-?[\d.]+)px\s*,\s*(-?[\d.]+)px\s*\)/.exec(t);
-    const scale = /scale\(\s*(-?[\d.]+)\s*\)/.exec(t);
+    // Chromium writes a tiny float residue back in exponent form (translate(-1.42109e-14px, ...)); accept it, or a camera
+    // that is centred to within rounding reads as NaN and the pan assertion compares against NaN.
+    const num = '(-?(?:\\d+\\.?\\d*|\\.\\d+)(?:e[-+]?\\d+)?)';
+    const translate = new RegExp(`translate\\(\\s*${num}px\\s*,\\s*${num}px\\s*\\)`).exec(t);
+    const scale = new RegExp(`scale\\(\\s*${num}\\s*\\)`).exec(t);
     return {
       x: translate ? parseFloat(translate[1]) : NaN,
       y: translate ? parseFloat(translate[2]) : NaN,
