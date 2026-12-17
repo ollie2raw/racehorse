@@ -1,5 +1,6 @@
 import {
   MAX_RECOVERY_ATTEMPTS,
+  MAX_TRANSPORT_RECOVERY_ATTEMPTS,
   canEnterJoinOrResync,
   createRecoveryMachine,
   deriveLegacyRoomRecoveryState,
@@ -181,7 +182,7 @@ function testTransportFailRetriesUntilMax(): void {
     attempt: 1,
     episodeId: 1,
   });
-  for (let i = 1; i < MAX_RECOVERY_ATTEMPTS; i += 1) {
+  for (let i = 1; i < MAX_TRANSPORT_RECOVERY_ATTEMPTS; i += 1) {
     const result = reduceRecovery(snapshot, { type: 'TRANSPORT_FAIL' });
     snapshot = result.snapshot;
     assertEqual(snapshot.state, 'connecting', `still connecting after fail ${i}`);

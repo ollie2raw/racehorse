@@ -219,6 +219,21 @@ export function isRoomLifecyclePersistUncertainError(
 }
 
 /** Registered from `initRoomSession` to avoid a static import cycle with live persistence. */
+/** Called once a game state has been created for a room (the pre-game draw, or the deal). Wired by initRoomSession. */
+let gameStateCreatedHook: ((room: Room, io: Server) => void) | null = null;
+
+export function registerGameStateCreatedHook(hook: ((room: Room, io: Server) => void) | null): void {
+  gameStateCreatedHook = hook;
+}
+
+function notifyGameStateCreated(room: Room, io: Server): void {
+  try {
+    gameStateCreatedHook?.(room, io);
+  } catch (err) {
+    log.warn({ roomCode: room.code, err: err instanceof Error ? err.message : err }, 'game-state-created hook failed');
+  }
+}
+
 export function registerLiveRoomPersistHook(hook: (room: Room) => void): void {
   liveRoomPersistHook = hook;
 }
@@ -807,6 +822,7 @@ export async function initiatePregameDrawOrStartUnlocked(
     room.nextHandReady.clear();
 
     await commitLifecycleAfterMutate(room, snapshot);
+    notifyGameStateCreated(room, io);
     return room;
   } catch (err) {
     if (!isRoomLifecyclePersistUncertainError(err)) {
@@ -902,6 +918,7 @@ export async function startGameUnlocked(
       room.state.playerIds.map((pid) => [pid, room.state!.players[pid]?.score ?? 0]),
     );
     await commitLifecycleAfterMutate(room, snapshot);
+    notifyGameStateCreated(room, io);
     return room;
   } catch (err) {
     if (!isRoomLifecyclePersistUncertainError(err)) {

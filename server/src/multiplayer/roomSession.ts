@@ -13,6 +13,7 @@ import {
   getRoomLegalMoves,
   getRoomMatchEventMeta,
   readyForNextHand,
+  registerGameStateCreatedHook,
   registerLiveRoomPersistHook,
   type ActionPayload,
   type ActStateAfter,
@@ -22,7 +23,7 @@ import {
 } from '../rooms';
 import { chooseBotMoveServer, type ServerBotTier } from '../bot/serverBot';
 import { clearGameActionIdempotencyForRoom } from './gameActionIdempotency';
-import { configureDisconnectGraceSeatResolver, clearDisconnectGrace } from './disconnectGrace';
+import { armGraceForAbsentSeats, configureDisconnectGraceSeatResolver, clearDisconnectGrace } from './disconnectGrace';
 import { disarmTournamentTurnClock, getTournamentClockState, syncTournamentTurnClock } from './tournamentTurnClock';
 import { serverNow } from '../scheduledTournament/serverNow';
 import {
@@ -163,6 +164,9 @@ export function initRoomSession(io: Server, deps: RoomSessionDeps): void {
   });
   registerLiveRoomPersistHook((room) => {
     schedulePersistLiveRoomSessionForRoom(room);
+  });
+  registerGameStateCreatedHook((room, hookIo) => {
+    armGraceForAbsentSeats(room.code, hookIo, (code) => broadcastStateUpdate(code));
   });
   configureDisconnectGraceSeatResolver((roomCode, playerSeatId) => {
     const roster = roomPlayersByCode.get(roomCode) ?? [];
