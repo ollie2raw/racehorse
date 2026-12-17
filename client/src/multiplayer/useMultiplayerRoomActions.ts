@@ -492,11 +492,15 @@ export function useMultiplayerRoomActions(inputParams: UseMultiplayerRoomActions
     // socket), then act when this effect runs again with the socket connected. Entering multiplayer mode instead would
     // rewrite the URL and drop the link.
     if (!scope.transport.socket) {
-      if (!linkConnectRequestedRef.current) {
+      // Deferred one tick: the connection host assigns connectRef in an effect that runs after this one in the same commit,
+      // so calling now would hit its no-op default. The flag is set when the request is made, so a re-run cannot open a
+      // second socket; the cleanup cancels a request made by a discarded (StrictMode) first run.
+      const timer = window.setTimeout(() => {
+        if (linkConnectRequestedRef.current || scopeRef.current.transport.socket) return;
         linkConnectRequestedRef.current = true;
-        scope.transport.connectRef.current();
-      }
-      return;
+        scopeRef.current.transport.connectRef.current();
+      }, 0);
+      return () => window.clearTimeout(timer);
     }
     if (!scope.transport.socket.connected) return;
 
