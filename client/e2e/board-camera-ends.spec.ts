@@ -61,6 +61,9 @@ async function installProbe(page: Page): Promise<void> {
       await new Promise<void>((resolve) => {
         const tick = () => {
           const now = performance.now();
+          // A callback that fires very soon after the previous one (a catch-up after a long frame) would divide that frame's
+          // displacement by a tiny interval and read as a teleport. Measure across at least half a 60 Hz frame instead.
+          if (now - prevT < 8 && now - t0 <= 3000) { requestAnimationFrame(tick); return; }
           const cur = snap();
           const dt = Math.max(1, now - prevT);
           maxPxPer16ms = Math.max(maxPxPer16ms, (maxMove(prev, cur) * 16.7) / dt);
