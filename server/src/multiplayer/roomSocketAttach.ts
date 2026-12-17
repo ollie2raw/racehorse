@@ -777,7 +777,7 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
 
     onPlayerSocketRejoined(room.code, io, joinedPlayerSeatId, (code) => broadcastStateUpdate(code));
     // A reconnect restarts the idle forfeit clock from now.
-    resetIdleForfeitClock(room.code);
+    resetIdleForfeitClock(room.code, joinedPlayerSeatId);
     evaluateRoomLifecycle(room.code);
 
     const hydrationOutcome =

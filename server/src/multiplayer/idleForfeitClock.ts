@@ -5,6 +5,7 @@ import { roomKind } from './roomKind';
 import { withRoomGameplayLock } from './roomGameplayLock';
 import { accountIdOrNull } from './terminalCompletion';
 import { isSeatConnected } from './disconnectGrace';
+import { cancelProcessTimeout, processTimeout } from '../platform/processLifecycle';
 
 const log = childLogger('mp:idle-forfeit');
 
@@ -41,13 +42,12 @@ type Entry = {
   roomCode: string;
   seatId: string;
   turnKey: string;
-  warnTimer: ReturnType<typeof setTimeout> | null;
-  forfeitTimer: ReturnType<typeof setTimeout> | null;
+  warnTimer: ReturnType<typeof processTimeout> | null;
+  forfeitTimer: ReturnType<typeof processTimeout> | null;
   retries: number;
 };
 
 const entriesByRoom = new Map<string, Entry>();
-const inFlight = new Set<Promise<void>>();
 let nextToken = 1;
 
 /** Called once from initRoomSession. */
@@ -93,8 +93,8 @@ function awaitedSeat(room: Room | undefined, roomCode: string): { seatId: string
 }
 
 function clearEntry(entry: Entry): void {
-  if (entry.warnTimer) clearTimeout(entry.warnTimer);
-  if (entry.forfeitTimer) clearTimeout(entry.forfeitTimer);
+  if (entry.warnTimer) cancelProcessTimeout(entry.warnTimer);
+  if (entry.forfeitTimer) cancelProcessTimeout(entry.forfeitTimer);
   if (entriesByRoom.get(entry.roomCode) === entry) entriesByRoom.delete(entry.roomCode);
 }
 
@@ -115,16 +115,21 @@ export function syncIdleForfeitClock(roomCode: string): void {
     forfeitTimer: null,
     retries: 0,
   };
-  entry.warnTimer = setTimeout(() => track(onWarn(code, entry.token)), timings.warnMs);
-  entry.forfeitTimer = setTimeout(() => track(onForfeit(code, entry.token)), timings.forfeitMs);
+  // Process timers: not started once the server is closing, cancelled when it starts to close, and the work they run is
+  // tracked so a shutdown drain waits for a forfeit that is already in flight (server replacement must not manufacture forfeits).
+  entry.warnTimer = processTimeout('idle-forfeit-warn', () => onWarn(code, entry.token), timings.warnMs);
+  entry.forfeitTimer = processTimeout('idle-forfeit', () => onForfeit(code, entry.token), timings.forfeitMs);
   entriesByRoom.set(code, entry);
 }
 
-/** The seat reconnected: whatever was counting restarts from now. */
-export function resetIdleForfeitClock(roomCode: string): void {
+/**
+ * A seat (re)attached. If it is the seat being timed, its clock restarts from now. Another seat attaching (the opponent's flaky
+ * connection) never touches it, so an opponent cannot keep restarting someone else's clock.
+ */
+export function resetIdleForfeitClock(roomCode: string, seatId: string): void {
   const code = roomCode.trim().toUpperCase();
   const existing = entriesByRoom.get(code);
-  if (existing) clearEntry(existing);
+  if (existing && existing.seatId === seatId) clearEntry(existing);
   syncIdleForfeitClock(code);
 }
 
@@ -132,13 +137,6 @@ export function resetIdleForfeitClock(roomCode: string): void {
 export function disarmIdleForfeitClock(roomCode: string): void {
   const existing = entriesByRoom.get(roomCode.trim().toUpperCase());
   if (existing) clearEntry(existing);
-}
-
-function track(run: Promise<void>): void {
-  const p = run
-    .catch((err) => log.error({ err }, 'idle forfeit handling failed'))
-    .finally(() => inFlight.delete(p));
-  inFlight.add(p);
 }
 
 /** Still the decision this timer was armed for? (Same entry, same room object, same turn, still eligible.) */
@@ -186,7 +184,10 @@ async function onForfeit(roomCode: string, token: number): Promise<void> {
   await withRoomGameplayLock(roomCode, async () => {
     if (!stillCurrent(roomCode, token) || peekRoom(roomCode) !== room) return;
     clearEntry(entry);
-    forfeit = applyActiveMatchForfeit(requireIo(), actingSocket, roomCode, player, 'missed_turns');
+    // The guard is re-checked at the terminal claim, after any await inside the forfeit (the rating-cutover fence), so a move
+    // that was queued behind this lock cannot be followed by a forfeit of the player who made it.
+    const sameTurn = () => peekRoom(roomCode) === room && awaitedSeat(room, roomCode)?.turnKey === entry.turnKey;
+    forfeit = applyActiveMatchForfeit(requireIo(), actingSocket, roomCode, player, 'missed_turns', sameTurn);
   });
   if (!forfeit) {
     log.info({ roomCode, seatId: entry.seatId }, 'idle forfeit superseded before it started; no forfeit');
@@ -200,17 +201,14 @@ async function onForfeit(roomCode: string, token: number): Promise<void> {
     log.warn({ err, roomCode, seatId: entry.seatId, retries: entry.retries }, 'idle forfeit could not be applied');
     if (entry.retries < FORFEIT_MAX_RETRIES && peekRoom(roomCode) === room && !room.abandonedAt) {
       const retry: Entry = { ...entry, token: nextToken++, retries: entry.retries + 1, warnTimer: null, forfeitTimer: null };
-      retry.forfeitTimer = setTimeout(() => track(onForfeit(roomCode, retry.token)), timings.retryMs);
+      retry.forfeitTimer = processTimeout('idle-forfeit-retry', () => onForfeit(roomCode, retry.token), timings.retryMs);
+      const stale = entriesByRoom.get(roomCode);
+      if (stale && stale !== entry) clearEntry(stale);
       entriesByRoom.set(roomCode, retry);
     }
     return;
   }
   if (peekRoom(roomCode)?.state) broadcastStateUpdate(roomCode);
-}
-
-/** Test seam: wait for timeout handlers already running to finish. */
-export async function settleIdleForfeitClockForTests(): Promise<void> {
-  while (inFlight.size > 0) await Promise.all([...inFlight]);
 }
 
 /** Test-only: shorter timings. */
@@ -221,10 +219,9 @@ export function setIdleForfeitTimingsForTests(next: Partial<Timings> | null): vo
 /** Test-only. */
 export function resetIdleForfeitClockForTests(): void {
   for (const entry of entriesByRoom.values()) {
-    if (entry.warnTimer) clearTimeout(entry.warnTimer);
-    if (entry.forfeitTimer) clearTimeout(entry.forfeitTimer);
+    if (entry.warnTimer) cancelProcessTimeout(entry.warnTimer);
+    if (entry.forfeitTimer) cancelProcessTimeout(entry.forfeitTimer);
   }
   entriesByRoom.clear();
-  inFlight.clear();
   timings = { warnMs: IDLE_WARN_MS, forfeitMs: IDLE_FORFEIT_MS, retryMs: FORFEIT_RETRY_MS };
 }

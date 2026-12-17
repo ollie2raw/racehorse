@@ -34,7 +34,7 @@ const subscribe = (fn: () => void) => {
 export function IdleForfeitBanner({ you }: { you: string }) {
   const s = useSyncExternalStore(subscribe, () => (warning?.seat === you ? Math.ceil((warning.at - Date.now()) / 1000) : 0));
   return s > 0 ? (
-    <div className="rh-opp-disconnect" role="status">
+    <div className="rh-opp-disconnect" role="timer">
       <span className="rh-opp-disconnect__text">
         Make your move or you forfeit in {Math.floor(s / 60)}:{String(s % 60).padStart(2, '0')}
       </span>

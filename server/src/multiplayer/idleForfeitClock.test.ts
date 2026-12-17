@@ -5,7 +5,6 @@ import {
   configureIdleForfeitClock,
   isIdleForfeitRoom,
   resetIdleForfeitClockForTests,
-  settleIdleForfeitClockForTests,
   setIdleForfeitTimingsForTests,
   syncIdleForfeitClock,
 } from './idleForfeitClock';
@@ -62,10 +61,9 @@ describe('arming is idempotent and bounded', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it('timings can be shortened for tests and restored', async () => {
+  it('timings can be shortened for tests and restored', () => {
     setIdleForfeitTimingsForTests({ warnMs: 10, forfeitMs: 20 });
     resetIdleForfeitClockForTests();
-    await settleIdleForfeitClockForTests();
     expect(vi.getTimerCount()).toBe(0);
   });
 });

@@ -15,6 +15,7 @@ import { resetRoomSessionStoresForTests, initRoomSession } from './roomSession';
 import { handleRoomPlayerDisconnect, registerRoomSessionHandlers } from './registerRoomSessionHandlers';
 import * as livePersistence from './roomLivePersistence';
 import { resetDisconnectGraceForTests } from './disconnectGrace';
+import { closeProcessAdmission, resetProcessLifecycleForTests } from '../platform/processLifecycle';
 import { syncIdleForfeitClock } from './idleForfeitClock';
 import * as roomForfeit from './roomForfeit';
 import { resetRatingCutoverGateForTests } from '../ranking/ratingCutoverGate';
@@ -112,6 +113,7 @@ afterEach(async () => {
   await new Promise<void>((r) => { ioServer.close(() => r()); });
   await new Promise<void>((r) => { httpServer.listening ? httpServer.close(() => r()) : r(); });
   resetDisconnectGraceForTests();
+  resetProcessLifecycleForTests();
   resetRoomSessionStoresForTests();
   rooms.resetRoomRuntimeForTests();
   livePersistence.resetLiveRoomPersistenceForTests();
@@ -238,6 +240,53 @@ describe('idle forfeit, rated Quick Match', () => {
     idle.close();
     await advance(100_000);
     expect(events(other, 'idle:warning')).toHaveLength(0);
+  }, TEST_TIMEOUT);
+});
+
+describe('idle forfeit: who can restart whose clock, and what follows a move', () => {
+  it('the OPPONENT reconnecting does not restart the idle player\'s clock', async () => {
+    const { idle, other, a, b, code, otherUser } = await dealt();
+    const otherName = other === a ? 'A' : 'B';
+    await advance(100_000);
+    other.close();
+    await advance(5_000);
+    const back = await mkClient();
+    let done = false;
+    const pending = ack(back, 'room:join', code, { username: otherName, userId: otherUser }).then((v) => { done = true; return v; });
+    for (let i = 0; i < 100 && !done; i += 1) await advance(200);
+    expect((await pending).ok).toBe(true);
+    // 100s + 5s + the join loop is about 106s in; the original 3:00 is still about 74s away. A restart would put it at about 180s.
+    await advance(FORFEIT_MS - 106_000 + 5_000);
+    expect(events(idle, 'room:match_abandoned')).toHaveLength(1);
+    expect(events(idle, 'room:match_abandoned')[0]!.args[0].abandonedForfeitReason).toBe('missed_turns');
+    expect(events(idle, 'room:match_abandoned')[0]!.args[0].winnerId).toBe(otherUser);
+    void b;
+  }, TEST_TIMEOUT);
+
+  it('after the idle player moves, the clock runs for whoever is to move next and forfeits THEM', async () => {
+    const { idle, a, b, code, idleSeat, seatA } = await dealt();
+    const moved = await moveFor(idle, code, idleSeat);
+    expect(moved.ok, JSON.stringify(moved)).toBe(true);
+    const st = rooms.getRoom(code).state!;
+    const toMove = st.playerIds[st.currentPlayerIndex]!; // the same seat again after a scoring play or double, else the opponent
+    const winnerUser = toMove === seatA ? UB : UA;
+    await advance(FORFEIT_MS + 2_000);
+    const abandoned = events(a, 'room:match_abandoned');
+    expect(abandoned).toHaveLength(1);
+    expect(abandoned[0]!.args[0].winnerId).toBe(winnerUser);
+    expect(events(b, 'room:match_abandoned')).toHaveLength(1);
+  }, TEST_TIMEOUT);
+
+  it('a server that is closing forfeits nobody: the timers are process timers and stop with admission', async () => {
+    const { a, b, code } = await dealt();
+    await advance(60_000);
+    closeProcessAdmission();
+    await advance(FORFEIT_MS + 60_000);
+    for (const c of [a, b]) {
+      expect(events(c, 'idle:warning')).toHaveLength(0);
+      expect(events(c, 'room:match_abandoned')).toHaveLength(0);
+    }
+    expect(rooms.getRoom(code).abandonedAt).toBeFalsy();
   }, TEST_TIMEOUT);
 });
 

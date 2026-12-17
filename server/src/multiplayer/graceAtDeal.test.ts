@@ -200,10 +200,11 @@ describe('grace at the deal', () => {
     expect(r.ok).toBe(true);
     expect(r.you).toBe(joined.you);
     expect(listActiveDisconnectGraceSeats(code)).toHaveLength(0);
-    // Past the whole grace window (150s) but short of the idle forfeit (180s from the reconnect): this test is about the
-    // grace being cancelled, not about two connected players sitting idle (see idleForfeit.test.ts).
-    await advance(TOTAL_MS + 10_000);
-    expect(events(a, 'room:match_abandoned')).toHaveLength(0);
+    // Long past the whole grace window. Two connected players sitting idle are ended by the idle forfeit after 3:00 (see
+    // idleForfeit.test.ts), so this test asserts what it is about: the disconnect grace never fires.
+    await advance(400_000);
+    const disconnectForfeits = events(a, 'room:match_abandoned').filter((e) => e.args[0].abandonedForfeitReason === 'disconnect_timeout');
+    expect(disconnectForfeits).toHaveLength(0);
   }, 20_000);
 
   it('arms nothing when both players are connected at the deal', async () => {

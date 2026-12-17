@@ -149,7 +149,7 @@ async function applyActiveMatchForfeitOnce(
   abandoningPlayer: ForfeitLeavingPlayer,
   forfeitReason: 'manual' | 'disconnect_timeout' | 'missed_turns' = 'manual',
   /**
-   * Optional liveness re-check for 'disconnect_timeout' callers (ignored for other reasons and
+   * Optional liveness re-check for 'disconnect_timeout' and (non-tournament) 'missed_turns' callers (ignored for manual and
    * tournaments). Called synchronously, no await, immediately before the terminal claim and the
    * non-tournament abandon latch; false means the premise of the forfeit no longer holds (e.g.
    * the seat reconnected during the rating-cutover fence await) and nothing is claimed/latched.
@@ -178,7 +178,7 @@ async function applyActiveMatchForfeitOnce(
   }
   if (
     guard &&
-    forfeitReason === 'disconnect_timeout' &&
+    (forfeitReason === 'disconnect_timeout' || forfeitReason === 'missed_turns') &&
     !room.scheduledTournamentMatchId &&
     !guard()
   ) {
