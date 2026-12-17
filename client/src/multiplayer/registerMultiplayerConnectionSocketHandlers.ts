@@ -244,11 +244,9 @@ export function registerMultiplayerConnectionSocketHandlers(options: {
     SOCKET_EVENTS.SERVER_SHUTDOWN,
     wrapSocketHandler(SOCKET_EVENTS.SERVER_SHUTDOWN, (payload: { reason?: string } | undefined) => {
       const scope = getScope();
-      dispatchRecovery({ type: 'SET_POLICY', policy: 'disabled' });
-      scope.config.showToast(
-        'Server is updating. You may need to rejoin your match from the lobby.',
-        4000,
-      );
+      // Do not disable recovery here: the server rebuilds the room from its saved row, so once it is back the normal
+      // reconnect path should re-take the seat. A disabled policy is never re-enabled and left the client in a dead room.
+      scope.config.showToast('Server is updating. Reconnecting you to your match…', 4000);
       if (import.meta.env.DEV) {
         console.warn('[socket] server:shutdown', payload);
       }
