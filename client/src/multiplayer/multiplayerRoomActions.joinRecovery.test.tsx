@@ -69,7 +69,8 @@ function makeSource(opts: {
       reconnectShouldJoinRef: ref(false),
       preventAutoRejoinRef: ref(false),
     } as never,
-    navigationRuntime: { appModeRef: ref('home'), setAppMode: vi.fn() } as never,
+    // The invite-link join happens on the multiplayer screen (a link first hops there; see useMultiplayerRoomActions).
+    navigationRuntime: { appModeRef: ref('multiplayer'), setAppMode: vi.fn() } as never,
     roomOperationEpochRef: ref(0),
     transport: {
       normalizeRoomCode: (v: unknown) => String(v ?? '').trim().toUpperCase(),
