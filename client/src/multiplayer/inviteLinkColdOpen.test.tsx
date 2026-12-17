@@ -4,8 +4,8 @@
  * created first and connects a moment later is the normal case, so the join must happen once it connects (not only if it
  * happened to be connected on the first render), and a visitor with no socket at all (a guest on Home) must get one.
  */
-import { render, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { act, render, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useMultiplayerRoomActions } from './useMultiplayerRoomActions';
 import type { FriendInvitePayload } from './friendChallenge';
 
@@ -107,39 +107,81 @@ function mkSrc(socket: FakeSocket | null, connect: () => void, emitWithAck: Retu
   return src;
 }
 
-describe('cold-open invite link', () => {
+function setAppMode(src: Src): ReturnType<typeof vi.fn> {
+  return (src.navigationRuntime as unknown as { setAppMode: ReturnType<typeof vi.fn> }).setAppMode;
+}
+
+function setMode(src: Src, mode: string): void {
+  (src.navigationRuntime as unknown as { appModeRef: { current: string } }).appModeRef.current = mode;
+}
+
+type AuthRefs = { authUserIdRef: { current: string | null }; authUserId: string | null };
+function setIdentity(src: Src, userId: string | null): void {
+  const auth = src.auth as unknown as AuthRefs;
+  auth.authUserIdRef.current = userId;
+  auth.authUserId = userId;
+}
+
+describe('cold-open invite link (one owner: hop to the multiplayer screen, then join)', () => {
+  beforeEach(() => { window.localStorage.clear(); });
+  afterEach(() => { vi.useRealTimers(); window.history.replaceState({}, '', '/'); });
+
   it('joins once the socket connects, even though it was not connected on the first render', async () => {
     window.history.replaceState({}, '', '/?room=ROOM1');
-    try {
-      const socket = mkSocket(false);
-      const emitWithAck = vi.fn(async (..._args: unknown[]) => ({ ok: true, roomCode: 'ROOM1' }));
-      const src = mkSrc(socket, vi.fn(), emitWithAck);
-      const view = render(<LinkHarness src={src} tick={0} />);
-      expect(emitWithAck).not.toHaveBeenCalled();
-      socket.connected = true; // the transport connects; the app re-renders on its isConnected state
-      view.rerender(<LinkHarness src={src} tick={1} />);
-      await waitFor(() => expect(emitWithAck).toHaveBeenCalledTimes(1));
-      expect(emitWithAck.mock.calls[0].slice(1, 3)).toEqual(['room:join', 'ROOM1']);
-      expect(emitWithAck.mock.calls[0][3]).toMatchObject({ userId: 'uid-me', authToken: 't' });
-      view.rerender(<LinkHarness src={src} tick={2} />);
-      expect(emitWithAck).toHaveBeenCalledTimes(1);
-    } finally {
-      window.history.replaceState({}, '', '/');
-    }
+    const socket = mkSocket(false);
+    const emitWithAck = vi.fn(async (..._args: unknown[]) => ({ ok: true, roomCode: 'ROOM1' }));
+    const src = mkSrc(socket, vi.fn(), emitWithAck);
+    setMode(src, 'multiplayer');
+    const view = render(<LinkHarness src={src} tick={0} />);
+    expect(emitWithAck).not.toHaveBeenCalled();
+    socket.connected = true; // the transport connects; the app re-renders on its isConnected state
+    view.rerender(<LinkHarness src={src} tick={1} />);
+    await waitFor(() => expect(emitWithAck).toHaveBeenCalledTimes(1));
+    expect(emitWithAck.mock.calls[0].slice(1, 3)).toEqual(['room:join', 'ROOM1']);
+    expect(emitWithAck.mock.calls[0][3]).toMatchObject({ userId: 'uid-me', authToken: 't' });
+    view.rerender(<LinkHarness src={src} tick={2} />);
+    expect(emitWithAck).toHaveBeenCalledTimes(1);
   });
 
-  it('asks for exactly one connection when a link is present and there is no socket yet', async () => {
+  it('on Home with a link it enters the multiplayer screen first (its own connect path), and neither joins nor connects itself', async () => {
     window.history.replaceState({}, '', '/?room=ROOM1');
-    try {
-      const connect = vi.fn();
-      const src = mkSrc(null, connect, vi.fn());
-      const view = render(<LinkHarness src={src} tick={0} />);
-      await waitFor(() => expect(connect).toHaveBeenCalledTimes(1));
-      view.rerender(<LinkHarness src={src} tick={1} />);
-      view.rerender(<LinkHarness src={src} tick={2} />);
-      expect(connect).toHaveBeenCalledTimes(1);
-    } finally {
-      window.history.replaceState({}, '', '/');
-    }
+    const emitWithAck = vi.fn();
+    const connect = vi.fn();
+    const src = mkSrc(null, connect, emitWithAck);
+    render(<LinkHarness src={src} tick={0} />);
+    await waitFor(() => expect(setAppMode(src)).toHaveBeenCalledWith('multiplayer'));
+    expect(emitWithAck).not.toHaveBeenCalled();
+    expect(connect).not.toHaveBeenCalled();
+  });
+
+  it('a stored sign-in that has not loaded yet is waited for: the join carries the account, not a guest identity', async () => {
+    window.history.replaceState({}, '', '/?room=ROOM1');
+    window.localStorage.setItem('sb-127-auth-token', '{}');
+    const emitWithAck = vi.fn(async (..._args: unknown[]) => ({ ok: true, roomCode: 'ROOM1' }));
+    const src = mkSrc(mkSocket(true), vi.fn(), emitWithAck);
+    setMode(src, 'multiplayer');
+    setIdentity(src, null);
+    const view = render(<LinkHarness src={src} tick={0} />);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(emitWithAck).not.toHaveBeenCalled(); // waiting for the account
+    setIdentity(src, 'uid-me');
+    view.rerender(<LinkHarness src={src} tick={1} />);
+    await waitFor(() => expect(emitWithAck).toHaveBeenCalledTimes(1));
+    expect(emitWithAck.mock.calls[0][3]).toMatchObject({ userId: 'uid-me' });
+  });
+
+  it('if the stored sign-in never loads, the join still happens after the bounded wait', async () => {
+    window.history.replaceState({}, '', '/?room=ROOM1');
+    window.localStorage.setItem('sb-127-auth-token', '{}');
+    vi.useFakeTimers();
+    const emitWithAck = vi.fn(async (..._args: unknown[]) => ({ ok: true, roomCode: 'ROOM1' }));
+    const src = mkSrc(mkSocket(true), vi.fn(), emitWithAck);
+    setMode(src, 'multiplayer');
+    setIdentity(src, null);
+    render(<LinkHarness src={src} tick={0} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(4_900); });
+    expect(emitWithAck).not.toHaveBeenCalled();
+    await act(async () => { await vi.advanceTimersByTimeAsync(200); });
+    expect(emitWithAck).toHaveBeenCalledTimes(1);
   });
 });

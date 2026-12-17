@@ -74,6 +74,14 @@ function setPathname(pathname: string) {
   });
 }
 
+function setLocation(pathname: string, search: string) {
+  Object.defineProperty(window, 'location', {
+    value: { ...window.location, pathname, search },
+    writable: true,
+    configurable: true,
+  });
+}
+
 function firePopstate() {
   window.dispatchEvent(new PopStateEvent('popstate'));
 }
@@ -337,6 +345,7 @@ describe('useAppRouteState — URL sync', () => {
 
   afterEach(() => {
     pushStateSpy.mockRestore();
+    setLocation('/', '');
   });
 
   it('calls pushState when appMode prop changes and routeReady is true', () => {
@@ -347,6 +356,18 @@ describe('useAppRouteState — URL sync', () => {
     rerender(defaultParams({ appMode: 'stats' }));
 
     expect(pushStateSpy).toHaveBeenCalled();
+  });
+
+  it('keeps an invite link\'s ?room= when the mode changes, and adds nothing when there is no link', () => {
+    setLocation('/', '?room=ABCD');
+    const { rerender } = renderHook((p: Params) => useAppRouteState(p), { initialProps: defaultParams({ appMode: 'home' }) });
+    rerender(defaultParams({ appMode: 'multiplayer' }));
+    expect(pushStateSpy.mock.calls.at(-1)?.[2]).toBe('/multiplayer?room=ABCD');
+
+    pushStateSpy.mockClear();
+    setLocation('/', '');
+    rerender(defaultParams({ appMode: 'stats' }));
+    expect(pushStateSpy.mock.calls.at(-1)?.[2]).toBe('/stats');
   });
 
   it('setRouteReady(false) suppresses pushState until re-enabled', () => {
