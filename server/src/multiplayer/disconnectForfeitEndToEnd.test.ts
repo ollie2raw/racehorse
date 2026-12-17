@@ -11,7 +11,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameState } from '../game/types';
 import * as engine from '../game/engine';
 import * as rooms from '../rooms';
-import { createReservedRoom, getRoom, joinRoom, resetRoomRuntimeForTests } from '../rooms';
+import { createPreGameDrawShellMatch, createReservedRoom, getRoom, joinRoom, resetRoomRuntimeForTests } from '../rooms';
+import { initMultiplayerPregameDraw } from './preGameDraw';
 import { createHydratedRoomDurabilityState, captureRoomDurabilityFence } from './roomDurability';
 import * as livePersistence from './roomLivePersistence';
 import { initRoomSession, resetRoomSessionStoresForTests, setRoomRoster } from './roomSession';
@@ -19,6 +20,7 @@ import { withRoomGameplayLock } from './roomGameplayLock';
 import { applyActiveMatchForfeit } from './roomForfeit';
 import { claimTerminalOutcome, getTerminalOutcomeClaim } from './terminalOutcomeClaim';
 import {
+  armGraceForAbsentSeats,
   configureDisconnectGraceSeatResolver,
   DISCONNECT_FINAL_GRACE_MS,
   DISCONNECT_GRACE_MS,
@@ -641,5 +643,71 @@ describe('disconnect forfeit, end to end (real disconnectGrace + real roomForfei
     await vi.advanceTimersByTimeAsync(TEN_MIN);
     expect(abandons()).toHaveLength(1);
     expect(insertRankedGameIdempotent).toHaveBeenCalledTimes(2);
+  });
+
+  describe('(13) disconnect during the pre-game draw, no hand played', () => {
+    /** A room in the pre-game draw: the placeholder state (handOver) plus the draw, nobody has seen a hand. */
+    function seedPregameDraw(code: string) {
+      const room = seed(code, 0);
+      room.state = createPreGameDrawShellMatch(room.players, room.config);
+      room.preGameDraw = initMultiplayerPregameDraw(room.players);
+      return room;
+    }
+
+    it('rated: armed at creation for the absent seat, no auto-act, one rated forfeit at 150s with 0-0 scores, archive written once', async () => {
+      const room = seedPregameDraw('E2E13');
+      live.add('seat-b'); // seat-a never connected before the draw opened
+      armGraceForAbsentSeats('E2E13', io, broadcast);
+      expect(eventsOf('player:disconnected')).toHaveLength(1);
+
+      await vi.advanceTimersByTimeAsync(DISCONNECT_GRACE_MS);
+      expect(actSpy).not.toHaveBeenCalled(); // nobody is on turn in the draw: nothing is played for the absent seat
+      expect(abandons()).toHaveLength(0);
+
+      await vi.advanceTimersByTimeAsync(DISCONNECT_FINAL_GRACE_MS);
+      await waitForAbandon();
+      expect(abandons()[0][1]).toMatchObject({ roomCode: 'E2E13', winnerId: UB, abandonedUserId: UA, abandonedForfeitReason: 'disconnect_timeout' });
+      expectOneRatedDisconnectForfeit('E2E13');
+      // What the rating rows record: no hand was played, so both scores are zero and the cause is the disconnect.
+      const rows = vi.mocked(insertRankedGameIdempotent).mock.calls.map((c) => c[0] as Record<string, any>);
+      const byPlayer = new Map(rows.map((r) => [r.playerId, r]));
+      expect([...byPlayer.keys()].sort()).toEqual([UA, UB].sort());
+      expect(byPlayer.get(UA)).toMatchObject({ outcome: 'loss', opponentId: UB, playerScore: 0, opponentScore: 0, ratingTreatment: 'disconnect_forfeit', completionCause: 'disconnect_timeout' });
+      expect(byPlayer.get(UB)).toMatchObject({ outcome: 'win', opponentId: UA, playerScore: 0, opponentScore: 0, ratingTreatment: 'disconnect_forfeit', completionCause: 'disconnect_timeout' });
+      expect(new Set(rows.map((r) => r.source.sourceMatchId)).size).toBe(1); // both rows belong to the one match
+      expect(room.abandonedAt).toBeTruthy();
+      expect(room.abandonedWinnerUserId).toBe(UB);
+      expect(getTerminalOutcomeClaim(room)).toMatchObject({ kind: 'forfeit', reason: 'disconnect_timeout' });
+      expect(persistRoomMatchLogMock).toHaveBeenCalledTimes(1); // the archive row
+      await vi.advanceTimersByTimeAsync(TEN_MIN);
+      expect(abandons()).toHaveLength(1);
+      expect(insertRankedGameIdempotent).toHaveBeenCalledTimes(2);
+      expect(processRealtimeMultiplayerGame).toHaveBeenCalledTimes(1);
+    });
+
+    it('the absent player re-attaches during the draw: nothing is forfeited or rated', async () => {
+      seedPregameDraw('E2E13B');
+      live.add('seat-b');
+      armGraceForAbsentSeats('E2E13B', io, broadcast);
+      await vi.advanceTimersByTimeAsync(DISCONNECT_GRACE_MS + 20_000);
+      reconnect('E2E13B', 'seat-a');
+      await vi.advanceTimersByTimeAsync(TEN_MIN);
+      expect(abandons()).toHaveLength(0);
+      expectNoRating();
+      expect(hasActiveDisconnectGrace('E2E13B')).toBe(false);
+    });
+
+    it('unrated (a guest seat): the same forfeit ends the match with no rating rows', async () => {
+      const room = seed('E2E13C', 0, { userIds: [null, UB] });
+      room.state = createPreGameDrawShellMatch(room.players, room.config);
+      room.preGameDraw = initMultiplayerPregameDraw(room.players);
+      live.add('seat-b');
+      armGraceForAbsentSeats('E2E13C', io, broadcast);
+      await vi.advanceTimersByTimeAsync(DISCONNECT_GRACE_MS + DISCONNECT_FINAL_GRACE_MS);
+      await waitForAbandon();
+      expect(abandons()[0][1]).toMatchObject({ roomCode: 'E2E13C', abandonedForfeitReason: 'disconnect_timeout' });
+      expectNoRating();
+      expect(room.abandonedAt).toBeTruthy();
+    });
   });
 });
