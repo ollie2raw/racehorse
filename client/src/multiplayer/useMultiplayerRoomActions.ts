@@ -44,6 +44,11 @@ function stripRoomParamFromUrl(): void {
   }
 }
 
+/** A sign-in is stored in this browser (the auth client may not have finished loading it yet). */
+const hasStoredSession = (): boolean => {
+  try { return Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i) ?? '').some((k) => /^sb-.+-auth-token$/.test(k)); } catch { return false; }
+};
+
 export function useMultiplayerRoomActions(inputParams: UseMultiplayerRoomActionsParams) {
   const scopeRef = useRef<MultiplayerRoomActionsScope>(null!);
   useLayoutEffect(() => {
@@ -472,11 +477,13 @@ export function useMultiplayerRoomActions(inputParams: UseMultiplayerRoomActions
     }
   }, [roomJoinConfig]);
 
+  // The ONE owner of an invite-link join. A link opens on Home; entering multiplayer mode (what tapping Multi does) remounts the
+  // connection host and replaces its socket, so the join happens after that hop, on the socket the multiplayer screen made
+  // (the route sync keeps `?room=` until the join settles): enter multiplayer mode, join once that socket is connected, and for a
+  // stored sign-in wait (bounded) until the account has loaded so the player is seated as themselves, not as a guest.
   useEffect(() => {
     const scope = scopeRef.current;
     if (
-      !scope.transport.socket ||
-      !scope.transport.socket.connected ||
       selectJoinedRoomCode(scope.session.sessionRef.current) ||
       scope.joinFlight.autoJoinAttemptedRef.current
     ) {
@@ -488,47 +495,69 @@ export function useMultiplayerRoomActions(inputParams: UseMultiplayerRoomActions
         ? scope.transport.normalizeRoomCode(new URLSearchParams(window.location.search).get('room'))
         : '';
     if (!linkedCode) return;
+    if (scope.navigation.appModeRef.current !== 'multiplayer') {
+      scope.navigation.setAppMode('multiplayer');
+      return;
+    }
+    if (!scope.transport.socket?.connected) return;
 
-    scope.joinFlight.autoJoinAttemptedRef.current = true;
-    scope.ui.setRoomCode(linkedCode);
-    const operationToken = beginRoomOperation(scope.roomOperationEpochRef);
-    const reportLinkFailure = (raw: unknown): string => {
-      const failure = describeJoinFailure(raw, { source: 'link' });
-      if (!failure.retryable) stripRoomParamFromUrl();
-      scope.ui.showToast(failure.message, 4500);
-      return failure.message;
-    };
-    void (async () => {
-      try {
-        const resp = await scope.transport.emitWithAck<RoomAckResponse>(
-          scope.transport.socket!,
-          'room:join',
-          linkedCode,
-          roomJoinConfig(),
-        );
-        if (!isCurrentRoomOperation(scope.roomOperationEpochRef, operationToken)) {
-          return;
-        }
-        if (!resp?.ok) {
-          // The app lands on Home after a link open, where the lobby error banner is not
-          // rendered, so the failure also has to be a toast the player can see. A dead link is
-          // removed from the URL; a hiccup keeps it so a refresh can retry.
-          scope.ui.setError(reportLinkFailure(resp?.error));
-          return;
-        }
-        stripRoomParamFromUrl();
-        scope.room.applyJoinedRoomResponse(resp);
-        scope.navigation.setAppMode('multiplayer');
-        scope.ui.setMpSubView('private');
-      } catch (error) {
-        if (!isCurrentRoomOperation(scope.roomOperationEpochRef, operationToken)) {
-          return;
-        }
-        reportLinkFailure(error);
+    const startJoin = () => {
+      const live = scopeRef.current;
+      if (
+        selectJoinedRoomCode(live.session.sessionRef.current) ||
+        live.joinFlight.autoJoinAttemptedRef.current ||
+        live.joinFlight.inviteJoinInFlightRef.current ||
+        !live.transport.socket?.connected
+      ) {
+        return;
       }
-    })();
+      live.joinFlight.autoJoinAttemptedRef.current = true;
+      live.ui.setRoomCode(linkedCode);
+      const operationToken = beginRoomOperation(live.roomOperationEpochRef);
+      const reportLinkFailure = (raw: unknown): string => {
+        const failure = describeJoinFailure(raw, { source: 'link' });
+        if (!failure.retryable) stripRoomParamFromUrl();
+        live.ui.showToast(failure.message, 4500);
+        return failure.message;
+      };
+      void (async () => {
+        try {
+          const resp = await live.transport.emitWithAck<RoomAckResponse>(
+            live.transport.socket!,
+            'room:join',
+            linkedCode,
+            roomJoinConfig(),
+          );
+          if (!isCurrentRoomOperation(live.roomOperationEpochRef, operationToken)) {
+            return;
+          }
+          if (!resp?.ok) {
+            // The failure is also a toast: it must be visible wherever the player is. A dead link is removed from the URL
+            // and forgotten; a hiccup keeps it so a refresh can retry.
+            live.ui.setError(reportLinkFailure(resp?.error));
+            return;
+          }
+          stripRoomParamFromUrl();
+          live.room.applyJoinedRoomResponse(resp);
+          live.navigation.setAppMode('multiplayer');
+          live.ui.setMpSubView('private');
+        } catch (error) {
+          if (!isCurrentRoomOperation(live.roomOperationEpochRef, operationToken)) {
+            return;
+          }
+          reportLinkFailure(error);
+        }
+      })();
+    };
+
+    if (!scope.auth.authUserIdRef.current && hasStoredSession()) {
+      const timer = window.setTimeout(startJoin, 5_000); // bounded wait for the stored sign-in to load; then join anyway
+      return () => window.clearTimeout(timer);
+    }
+    startJoin();
   }, [
     inputParams.socket,
+    inputParams.socket?.connected,
     inputParams.sessionRuntime.sessionRef,
     inputParams.joinFlightRuntime.autoJoinAttemptedRef,
     inputParams.joinFlightRuntime.inviteJoinInFlightRef,
@@ -538,6 +567,7 @@ export function useMultiplayerRoomActions(inputParams: UseMultiplayerRoomActions
     inputParams.ui.setError,
     inputParams.applyJoinedRoomResponse,
     inputParams.ui.showToast,
+    inputParams.auth.authUserId,
     roomJoinConfig,
   ]);
 

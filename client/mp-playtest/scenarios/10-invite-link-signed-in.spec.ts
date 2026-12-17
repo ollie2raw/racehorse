@@ -79,6 +79,7 @@ for (const kind of ['signed-in', 'guest'] as const) {
     expect(joinLines.length, 'exactly one room:join reached the server').toBe(1);
     if (kind === 'signed-in') expect(hostSeesAccount, 'the host sees the invited player under their own account name, not as a guest').toBe(true);
     expect(movesError).toBeNull();
-    expect(moves).toHaveLength(2);
+    expect(moves.some((m) => m.startsWith('host:')), 'the host played a move').toBe(true);
+    expect(moves.some((m) => m.startsWith('joiner:')), 'the invited player played a move').toBe(true);
   });
 }

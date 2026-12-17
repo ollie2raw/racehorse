@@ -169,7 +169,8 @@ export function useAppRouteState(params: UseAppRouteStateParams): UseAppRouteSta
       window.history.pushState(
         { ...(priorState && typeof priorState === 'object' ? priorState : {}), rhAppEntry: true, rhPreviousPath: currentPath },
         '',
-        nextPath,
+        // An invite link's `?room=` rides along until its join settles (the join strips it), so hopping to the multiplayer screen does not lose the link.
+        nextPath + (/[?&]room=/.test(window.location.search) ? `?room=${new URLSearchParams(window.location.search).get('room') ?? ''}` : ''),
       );
     }
   }, [
