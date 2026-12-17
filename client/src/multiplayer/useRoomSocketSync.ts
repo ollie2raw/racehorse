@@ -508,10 +508,8 @@ export function useRoomSocketSync(inputParams: UseRoomSocketSyncParams) {
       },
     );
 
-    const onIdleWarning = wrapSocketHandler('idle:warning', (payload: { playerId?: string; forfeitInMs?: number }) => {
-      if (payload?.playerId && payload.playerId === scope.dom.youRef.current && typeof payload.forfeitInMs === 'number') {
-        recordIdleWarning(payload.playerId, payload.forfeitInMs);
-      }
+    const onIdleWarning = wrapSocketHandler('idle:warning', (p: { playerId?: string; forfeitInMs?: number }) => {
+      if (p?.playerId === scope.dom.youRef.current && typeof p?.forfeitInMs === 'number') recordIdleWarning(p.playerId, p.forfeitInMs);
     });
 
     const onPlayerReconnected = wrapSocketHandler('player:reconnected', (payload?: { playerId?: string }) => {

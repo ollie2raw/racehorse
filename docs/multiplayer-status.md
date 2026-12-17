@@ -116,11 +116,22 @@ Use two real devices or two browser profiles on two accounts.
 
 ## Idle forfeit, rated Quick Match (2026-12-17)
 
-A connected player to move who makes no move is warned at 2:00 (`idle:warning` to the room) and forfeits at 3:00 through the
-existing forfeit path (reason `missed_turns`, a standard rated loss, the same stale-writer guard). Server clock only; nothing plays
-a move for the idle player. Quick Match rooms with two human account seats only: never private, guest, bot, ghost or tournament rooms,
-and never for a disconnected seat (the disconnect grace owns that). Any move or a reconnect restarts it. Code:
-`server/src/multiplayer/idleForfeitClock.ts`; tests: `idleForfeit.test.ts`, `idleForfeitClock.test.ts`, playtest scenario 11.
-Not done: the client does not yet show the warning (no bundle headroom), so today a player sees nothing until the forfeit.
-Rollback: revert the PR (there is no runtime flag). A failed apply is retried 3 times, 30 s apart.
+A connected player to move who makes no move is warned at 2:00 (`idle:warning` to the room, shown as a countdown banner to that
+player only) and forfeits at 3:00 through the existing forfeit path (reason `missed_turns`, a standard rated loss, the same
+stale-writer guard). Server clock only; nothing plays a move for the idle player. Quick Match rooms with two human account seats
+only: never private, guest, bot, ghost or tournament rooms, and never for a disconnected seat (the disconnect grace owns that). Any
+move or a reconnect restarts the server clock. Code: `server/src/multiplayer/idleForfeitClock.ts`, `client/src/match/IdleForfeitBanner.tsx`;
+tests: `idleForfeit.test.ts`, `idleForfeitClock.test.ts`, `IdleForfeitBanner.test.tsx`, playtest scenario 11.
+
+**Kill switch:** `IDLE_FORFEIT_ENABLED` (server env, on unless exactly `false`). Setting it to `false` stops warnings and forfeits
+immediately, including for a turn already being timed (the timers still fire, find the switch off and do nothing). A failed apply
+(live-session ownership unproven, store down) is retried 3 times, 30 s apart.
+
+**Known limitation, reconnect reset (client banner).** The server restarts the idle clock when the idle player reconnects, but it
+does not tell the client. The banner clears when the next game state is applied on the client (a move, or the state sent after
+a reconnect) or when its own countdown runs out, whichever comes first. If a reconnect does not deliver a fresh state before the
+banner's countdown ends, the banner can show a stale countdown for up to the rest of that minute, even though the server has
+already restarted the clock (the server is right; the banner is only a display). Also: the warning event is sent once at 2:00 and
+is not replayed to a client that attaches after it, so a player who reconnects between 2:00 and 3:00 sees no banner (the clock
+they are on was restarted at the reconnect, so they have a full 3:00).
 

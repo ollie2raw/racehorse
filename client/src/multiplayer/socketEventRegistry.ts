@@ -353,7 +353,7 @@ export const SOCKET_EVENT_REGISTRY: readonly SocketEventRegistryEntry[] = [
     boundedContext: 'connection',
     registrationKind: 'raw',
     enforced: true,
-    description: 'Idle forfeit warning: the seat to move has a minute left (display only)',
+    description: 'Idle forfeit warning (display only)',
   },
   {
     socketEvent: 'player:disconnected',

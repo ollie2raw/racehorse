@@ -34,6 +34,9 @@ test('11. rated quick match: a connected player who makes no move is warned at 2
   expect(warnedAfterMs).toBeGreaterThan(100_000);
   expect(warnedAfterMs).toBeLessThan(135_000);
   expect((await events(pb.page, 'idle:warning')).length).toBe(1);
+  // The idle player sees the countdown; the other player does not.
+  await expect(idle.p.page.getByText(/Make your move or you forfeit in \d+:\d{2}/)).toBeVisible({ timeout: 10_000 });
+  await expect((idle.p === pa ? pb : pa).page.getByText(/you forfeit in/)).toHaveCount(0);
   expect((await events(pa.page, 'room:match_abandoned')).length).toBe(0);
 
   const abandoned = await waitEvent(pa.page, 'room:match_abandoned', 90_000);
