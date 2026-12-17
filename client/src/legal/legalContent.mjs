@@ -266,8 +266,9 @@ export const TERMS_OF_USE = {
       id: 'conduct',
       heading: 'How to treat other players',
       blocks: [
+        'Racehorse has no tolerance for objectionable content or abusive behaviour. That includes harassment, threats, hateful or sexual usernames, and anything else that makes the game unsafe or unwelcome for other players.',
         'Racehorse is a competitive game; keep the competition in the game. Do not harass, threaten, abuse or target other players, including through usernames, reactions or repeated unwanted friend requests or invites.',
-        'If someone makes the game worse for you, use Report or Block on their profile, or Report from the reactions menu during a match. Blocking stops friend requests and invites between you, ends any friendship, keeps you out of each other’s matches, and hides them from your activity feed. We review reports, but we cannot promise a particular outcome or response time.',
+        'If someone makes the game worse for you, use Report or Block on their profile, or Report from the reactions menu during a match. Blocking stops friend requests and invites between you, ends any friendship, keeps you out of each other’s matches, and hides them from your activity feed. We review every report and aim to act on it within 24 hours. You will see a confirmation that your report was sent, but we do not tell you what action we took against another player, and we cannot promise a particular outcome.',
       ],
     },
     {
@@ -286,7 +287,7 @@ export const TERMS_OF_USE = {
       id: 'enforcement',
       heading: 'Suspension and termination',
       blocks: [
-        'If you break these terms, we may remove results, reset ratings, change your username, limit features, or suspend or close your account. We will act in proportion to what happened where we can. You can stop using Racehorse and delete your account at any time.',
+        'If you break these terms, we may remove results, reset ratings, change your username, limit features, or suspend or close your account. We will act in proportion to what happened where we can. In severe cases, such as threats, targeted harassment or hateful or sexual usernames, we may remove content or suspend or close an account without warning to protect other players. A player who seriously or repeatedly breaks the conduct rules can lose their account permanently. You can stop using Racehorse and delete your account at any time.',
       ],
     },
     {
@@ -346,7 +347,7 @@ export const SUPPORT_PAGE = {
       heading: 'Contact us',
       blocks: [
         `Email ${supportEmail}. Tell us your username, whether you are on the website or the iOS app, and what happened. Please never send your password.`,
-        'We reply as soon as we can, but we cannot offer a guaranteed response time.',
+        'We reply to questions as soon as we can, but we cannot offer a guaranteed response time. Reports about players are handled separately; see Reporting and blocking below.',
       ],
     },
     {
@@ -389,7 +390,7 @@ export const SUPPORT_PAGE = {
           'On a player’s profile: use Report to choose a reason, or Block to stop friend requests, invites and matches between you and hide them from your feed. You can unblock from the same place.',
           'During a match: open the reactions menu and choose Report.',
         ],
-        'Reports use a fixed list of reasons and never include text you type. The player is not told who reported them.',
+        'Reports use a fixed list of reasons and never include text you type. The player is not told who reported them. We review every report and aim to act on it within 24 hours. You will see a confirmation that your report was sent, but we do not tell you what action we took against another player.',
       ],
     },
     {
