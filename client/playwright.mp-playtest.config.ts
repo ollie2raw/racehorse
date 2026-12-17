@@ -9,6 +9,9 @@ import { CLIENT_PORT, GAME_URL, STUB_URL } from './mp-playtest/ports';
  *   npm run e2e:mp-playtest --prefix client
  */
 const clientDir = path.dirname(fileURLToPath(import.meta.url));
+// Set MP_PLAYTEST_CLIENT_DIST to a directory built with `vite build` to serve that production bundle (no StrictMode, no dev
+// transforms) with `vite preview` instead of the dev server. The build itself must bake in the same local VITE_* values below.
+const prodDist = process.env.MP_PLAYTEST_CLIENT_DIST;
 
 export default defineConfig({
   testDir: './mp-playtest',
@@ -29,7 +32,7 @@ export default defineConfig({
       timeout: 120_000,
     },
     {
-      command: `npm run dev -- --port ${CLIENT_PORT} --strictPort`,
+      command: prodDist ? `npx vite preview --outDir ${prodDist} --port ${CLIENT_PORT} --strictPort` : `npm run dev -- --port ${CLIENT_PORT} --strictPort`,
       cwd: clientDir,
       url: `http://localhost:${CLIENT_PORT}`,
       reuseExistingServer: false,
