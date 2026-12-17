@@ -3921,6 +3921,33 @@
     padding-top: 2px;
   }
 
+  /* The first-game card is a one-row strip here; the phone stack is too tall for a screen with no scroll. */
+  .rh-native .today-home .rh-first-game {
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 16px;
+    padding: 6px 14px;
+  }
+
+  /* The strip needs the room these take; the daily cards must keep their Play button on screen. The card only shows to
+     a brand-new player, whose streak strip is just a sign-in prompt. */
+  .rh-native .today-home .home-main:has(.rh-first-game) .home-subtitle,
+  .rh-native .today-home .home-main:has(.rh-first-game) .streak-strip {
+    display: none;
+  }
+
+  .rh-native .today-home .rh-first-game__text {
+    font-size: 13px;
+    line-height: 1.25;
+  }
+
+  .rh-native .today-home .rh-first-game__actions {
+    flex-shrink: 0;
+  }
+
   .rh-native .today-home .home-heading {
     min-height: 0;
   }
