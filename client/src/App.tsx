@@ -654,6 +654,7 @@ export default function App() {
     authProfileUsername: authProfile?.username ?? null,
     authAccessToken: multiplayerAuthToken,
     roomCode,
+    joinedRoom,
     socketRuntime,
     roomRuntime,
     sessionRuntime,

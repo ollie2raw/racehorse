@@ -123,6 +123,8 @@ export type MultiplayerConnectionState = {
   authProfileUsername?: string | null;
   authAccessToken?: string | null;
   roomCode: string;
+  /** The room this client currently holds a seat in (null when none); drives the seat-away signal. */
+  joinedRoom?: string | null;
 };
 
 /** Live connection surface for MultiplayerModeController — reuses hook connectionState + config. */

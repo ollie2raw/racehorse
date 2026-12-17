@@ -41,6 +41,7 @@ export type UseMultiplayerConnectionHostParamsSource = {
   authProfileUsername: string | null;
   authAccessToken: string | null;
   roomCode: string;
+  joinedRoom: string | null;
   socketRuntime: MultiplayerSocketRuntime;
   roomRuntime: MultiplayerConnectionRoomRuntime;
   sessionRuntime: MultiplayerSessionStateRuntime;
@@ -143,6 +144,7 @@ export function useMultiplayerConnectionHostParams(
       authProfileUsername: source.authProfileUsername,
       authAccessToken: source.authAccessToken,
       roomCode: source.roomCode,
+      joinedRoom: source.joinedRoom,
     }),
     [
       source.appMode,
@@ -152,6 +154,7 @@ export function useMultiplayerConnectionHostParams(
       source.authUserId,
       source.isConnected,
       source.isConnecting,
+      source.joinedRoom,
       source.roomCode,
       source.roomRecoveryState,
       source.socket,
