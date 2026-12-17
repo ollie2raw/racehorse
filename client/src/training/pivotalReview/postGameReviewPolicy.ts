@@ -1,4 +1,5 @@
 import { POST_GAME_REVIEW_VISIBLE, REVIEW_POSITIONAL_EXPLANATIONS_ENABLED } from '../../appRouteTypes';
+import { hidesReviewSurfaces } from '../../config/reviewSurface';
 
 /**
  * Post-game review eligibility (v1).
@@ -15,6 +16,7 @@ export const POST_GAME_REVIEW_DEFERRED_DAILY_FRITZ = true;
 
 /** Player review is available to ordinary authenticated accounts. Admin tools keep their own gates. */
 export function isPostGameReviewAudience(email: string | null | undefined): boolean {
+  if (hidesReviewSurfaces()) return false;
   return import.meta.env.DEV || Boolean(email);
 }
 

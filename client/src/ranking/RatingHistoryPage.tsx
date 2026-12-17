@@ -1,4 +1,5 @@
 import { HistoricalGameReviewPortal } from '../modules/review/HistoricalGameReviewPortal';
+import { hidesReviewSurfaces } from '../config/reviewSurface';
 import { useMemo } from 'react';
 import {
   Area,
@@ -390,7 +391,7 @@ export default function RatingHistoryPage({
           )}
         </div>
 
-        {userId ? <HistoricalGameReviewPortal enabled onOpenGamesPage={onOpenGames} /> : null}
+        {userId && !hidesReviewSurfaces() ? <HistoricalGameReviewPortal enabled onOpenGamesPage={onOpenGames} /> : null}
 
         <div className="rating-history-back" style={{ display: 'flex', justifyContent: 'flex-start' }}>
           <button className="mode-inline-btn rh-back-button" data-rh-parent-back onClick={onBack}>
