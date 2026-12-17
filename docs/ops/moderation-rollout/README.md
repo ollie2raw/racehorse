@@ -86,3 +86,23 @@ Before the code deploy, the migrations can be reverted by dropping the
 functions and the two tables, and restoring `handle_new_user()` from
 `2026-08-26_signup_profile_username_from_metadata.sql`. After the new code is
 live, keep the tables: the server refuses new social interactions without them.
+
+## Daily: read new reports
+
+New reports also arrive as one Sentry message each ("[moderation] new player report", carrying only the report id and the
+category; first report per category, then at most one per category every 10 minutes, so a burst is summarised by its first).
+The message is a prompt, not the record: once a day, read the table, because the rate limit can hide later reports in a burst.
+In the Supabase SQL editor (read-only):
+
+```sql
+select id, created_at, category, source, reporter_user_id, reported_user_id
+from public.user_reports
+where created_at > now() - interval '1 day'
+order by created_at desc;
+```
+
+For each row look up the reported player (`select username from public.profiles where id = '<reported_user_id>'`), open their
+profile, decide, and act within the response time promised in the Terms. A weekly count:
+`select category, count(*) from public.user_reports where created_at > now() - interval '7 days' group by 1;`.
+If no Sentry message arrives for a report you file yourself, the alert is not reaching you: check the Sentry project's alert rules
+and that `SENTRY_DSN` is set on the server.
