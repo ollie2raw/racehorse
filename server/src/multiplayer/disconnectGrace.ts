@@ -268,6 +268,11 @@ function seatHasConnectedSocket(io: Server, roomCode: string, playerSeatId: stri
   return Boolean(io.sockets.sockets.get(connectionId)?.connected);
 }
 
+/** True when the seat has a connected socket right now (an attach in flight does not count). */
+export function isSeatConnected(io: Server, roomCode: string, playerSeatId: string): boolean {
+  return seatHasConnectedSocket(io, roomCode, playerSeatId);
+}
+
 function seatHasLiveSocket(io: Server, roomCode: string, playerSeatId: string): boolean {
   return seatHasConnectedSocket(io, roomCode, playerSeatId) || seatAttachInFlight(roomCode, playerSeatId);
 }

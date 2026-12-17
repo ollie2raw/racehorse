@@ -113,3 +113,14 @@ Use two real devices or two browser profiles on two accounts.
   `_shared/packages` (or ask) so every worktree sees the change.
 - Disk gates: 3 GiB for a sprint, 1.5 GiB before a build, one build at a time.
 - Merge `origin/main` into stacked branches; never rebase or force-push shared branches (squash merges).
+
+## Idle forfeit, rated Quick Match (2026-12-17)
+
+A connected player to move who makes no move is warned at 2:00 (`idle:warning` to the room) and forfeits at 3:00 through the
+existing forfeit path (reason `missed_turns`, a standard rated loss, the same stale-writer guard). Server clock only; nothing plays
+a move for the idle player. Quick Match rooms with two human account seats only: never private, guest, bot, ghost or tournament rooms,
+and never for a disconnected seat (the disconnect grace owns that). Any move or a reconnect restarts it. Code:
+`server/src/multiplayer/idleForfeitClock.ts`; tests: `idleForfeit.test.ts`, `idleForfeitClock.test.ts`, playtest scenario 11.
+Not done: the client does not yet show the warning (no bundle headroom), so today a player sees nothing until the forfeit.
+Rollback: revert the PR (there is no runtime flag). A failed apply is retried 3 times, 30 s apart.
+

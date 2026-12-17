@@ -25,6 +25,7 @@ import { chooseBotMoveServer, type ServerBotTier } from '../bot/serverBot';
 import { clearGameActionIdempotencyForRoom } from './gameActionIdempotency';
 import { armGraceForAbsentSeats, configureDisconnectGraceSeatResolver, clearDisconnectGrace } from './disconnectGrace';
 import { disarmTournamentTurnClock, getTournamentClockState, syncTournamentTurnClock } from './tournamentTurnClock';
+import { configureIdleForfeitClock, disarmIdleForfeitClock, resetIdleForfeitClockForTests, syncIdleForfeitClock } from './idleForfeitClock';
 import { serverNow } from '../scheduledTournament/serverNow';
 import {
   configureLiveRoomPersistence,
@@ -168,6 +169,7 @@ export function initRoomSession(io: Server, deps: RoomSessionDeps): void {
   registerGameStateCreatedHook((room, hookIo) => {
     armGraceForAbsentSeats(room.code, hookIo, (code) => broadcastStateUpdate(code));
   });
+  configureIdleForfeitClock({ io, getRoster: (roomCode) => getRoomRoster(roomCode) });
   configureDisconnectGraceSeatResolver((roomCode, playerSeatId) => {
     const roster = roomPlayersByCode.get(roomCode) ?? [];
     return roster.find((player) => player.id === playerSeatId)?.socketId ?? null;
@@ -186,6 +188,7 @@ export function resetRoomSessionStoresForTests(): void {
     cancelProcessTimeout(timer);
   }
   roomCleanupTimersByCode.clear();
+  resetIdleForfeitClockForTests();
 }
 
 export function requireIo(): Server {
@@ -297,6 +300,7 @@ export function clearRoomMetadata(roomCode: string): void {
   clearGameActionIdempotencyForRoom(roomCode);
   clearDisconnectGrace(roomCode);
   disarmTournamentTurnClock(roomCode);
+  disarmIdleForfeitClock(roomCode);
 }
 
 export function cancelRoomCleanup(roomCode: string): void {
@@ -1040,6 +1044,7 @@ export function broadcastStateUpdate(roomCode: string): void {
 
   scheduleBotTurn(room.code);
   syncTournamentTurnClock(room.code);
+  syncIdleForfeitClock(room.code);
 
   if (room.state.gameOver) {
     const finRoom = room;

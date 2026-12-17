@@ -1,4 +1,5 @@
 import { assertReservationNotExpiring } from '../matchmaking/reservationExpiryState';
+import { resetIdleForfeitClock } from './idleForfeitClock';
 import { shouldRefuseNewPrivateSeat } from '../moderation/privateRoomSeatBlocks';
 import { isGuestSeatIdentity, issueGuestReconnectCapability, verifyGuestReconnectCapability } from './guestReconnectCapability';
 import { roomKind } from './roomKind';
@@ -775,6 +776,8 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
     }
 
     onPlayerSocketRejoined(room.code, io, joinedPlayerSeatId, (code) => broadcastStateUpdate(code));
+    // A reconnect restarts the idle forfeit clock from now.
+    resetIdleForfeitClock(room.code);
     evaluateRoomLifecycle(room.code);
 
     const hydrationOutcome =
