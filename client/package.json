@@ -53,7 +53,9 @@
     "seed:reachability-qa": "node scripts/seedReachabilityQaData.mjs",
     "e2e:ui": "playwright test --ui",
     "e2e:headed": "playwright test --headed",
-    "size-check": "node scripts/check-bundle-size.mjs"
+    "size-check": "node scripts/check-bundle-size.mjs",
+    "e2e:mp-playtest": "playwright test -c playwright.mp-playtest.config.ts",
+    "e2e:mp-playtest:flaky": "node mp-playtest/runRepeated.mjs"
   },
   "dependencies": {
     "@capacitor/core": "^8.5.2",
