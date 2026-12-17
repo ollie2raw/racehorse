@@ -50,6 +50,7 @@ export function useMultiplayerRoomActions(inputParams: UseMultiplayerRoomActions
     scopeRef.current = createMultiplayerRoomActionsScope(inputParams);
   });
 
+  const linkConnectRequestedRef = useRef(false);
   const roomJoinConfig = useCallback((): RoomJoinConfig => {
     const scope = scopeRef.current;
     return (
@@ -475,8 +476,6 @@ export function useMultiplayerRoomActions(inputParams: UseMultiplayerRoomActions
   useEffect(() => {
     const scope = scopeRef.current;
     if (
-      !scope.transport.socket ||
-      !scope.transport.socket.connected ||
       selectJoinedRoomCode(scope.session.sessionRef.current) ||
       scope.joinFlight.autoJoinAttemptedRef.current
     ) {
@@ -488,6 +487,18 @@ export function useMultiplayerRoomActions(inputParams: UseMultiplayerRoomActions
         ? scope.transport.normalizeRoomCode(new URLSearchParams(window.location.search).get('room'))
         : '';
     if (!linkedCode) return;
+    // A link opens on Home, where a guest has no socket yet and a signed-in player's socket may still be connecting.
+    // Ask for a connection once (not on every run: a second request while the first is starting would open a second
+    // socket), then act when this effect runs again with the socket connected. Entering multiplayer mode instead would
+    // rewrite the URL and drop the link.
+    if (!scope.transport.socket) {
+      if (!linkConnectRequestedRef.current) {
+        linkConnectRequestedRef.current = true;
+        scope.transport.connectRef.current();
+      }
+      return;
+    }
+    if (!scope.transport.socket.connected) return;
 
     scope.joinFlight.autoJoinAttemptedRef.current = true;
     scope.ui.setRoomCode(linkedCode);
@@ -529,6 +540,7 @@ export function useMultiplayerRoomActions(inputParams: UseMultiplayerRoomActions
     })();
   }, [
     inputParams.socket,
+    inputParams.socket?.connected,
     inputParams.sessionRuntime.sessionRef,
     inputParams.joinFlightRuntime.autoJoinAttemptedRef,
     inputParams.joinFlightRuntime.inviteJoinInFlightRef,
