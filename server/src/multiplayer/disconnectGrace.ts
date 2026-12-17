@@ -5,6 +5,7 @@ import {
   captureRoomGameplaySnapshot,
   getRoom,
   rollbackRoomGameplayCommit,
+  type Room,
   type RoomGameplaySnapshot,
 } from '../rooms';
 import { canDraw, getLegalMoves } from '../game/engine';
@@ -421,6 +422,45 @@ function handleDurabilityStall(
   );
 }
 
+/**
+ * A game is in a state where an absent seat is held to the disconnect grace: a hand is in play, or the pre-game draw is
+ * running (its placeholder state reports handOver, but the match has begun and the opponent is waiting on this seat).
+ * Between hands (the hand-over screen) and after the game nothing is armed.
+ */
+function graceEligibleState(room: Room): boolean {
+  const state = room.state;
+  if (!state || state.gameOver) return false;
+  return !state.handOver || Boolean(room.preGameDraw);
+}
+
+/** Seats the grace never applies to: server-driven bot or ghost seats, and every tournament room (turn clock instead). */
+export function isGraceExemptSeat(room: Room, seatId: string): boolean {
+  return seatId.startsWith('bot:') || seatId.startsWith('ghost:') || isAnyTournamentRoom(room);
+}
+
+/**
+ * The game state was just created (the deal, or the pre-game draw): arm the ordinary disconnect grace for every seat that has
+ * no live socket. A socket can drop after its seat is taken but before this point; the disconnect handler then finds no game
+ * state and arms nothing. Idempotent (a seat with an armed grace is skipped), cancelled by a re-attach like any other grace,
+ * and only ever called when a state is created, never when a restart rehydrates one.
+ */
+export function armGraceForAbsentSeats(roomCode: string, io: Server, broadcast: (roomCode: string) => void): void {
+  let room: Room;
+  try {
+    room = getRoom(roomCode);
+  } catch {
+    return;
+  }
+  if (!graceEligibleState(room) || room.abandonedAt || room.players.length !== 2) return;
+  const code = normalizeRoomCode(roomCode);
+  for (const seatId of room.players) {
+    if (isGraceExemptSeat(room, seatId)) continue;
+    if (hasActiveDisconnectGraceForSeat(code, seatId)) continue;
+    if (seatHasLiveSocket(io, code, seatId)) continue;
+    onActivePlayerSocketDisconnect(code, seatId, io, broadcast);
+  }
+}
+
 export function onActivePlayerSocketDisconnect(
   roomCode: string,
   playerSeatId: string,
@@ -433,7 +473,7 @@ export function onActivePlayerSocketDisconnect(
   } catch {
     return;
   }
-  if (!room.state || room.state.gameOver || room.state.handOver) return;
+  if (!graceEligibleState(room)) return;
   if (!room.players.includes(playerSeatId)) return;
 
   // Tournament rooms: no reconnect grace timer. The tournament turn clock times
@@ -485,7 +525,7 @@ export function onPlayerSocketRejoined(
     io.to(roomCode).emit('player:reconnected', { playerId: playerSeatId });
   }
 
-  if (!broadcast || !room || !room.state || room.state.gameOver || room.state.handOver) return;
+  if (!broadcast || !room || !graceEligibleState(room)) return;
   if (room.abandonedAt || isAnyTournamentRoom(room) || room.players.length !== 2) return;
   const opponentSeatId = room.players.find((seatId) => seatId !== playerSeatId);
   if (!opponentSeatId) return;
