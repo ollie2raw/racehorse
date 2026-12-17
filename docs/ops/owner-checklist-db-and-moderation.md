@@ -1,6 +1,6 @@
 # Owner checklist: review-jobs cascade, moderation migrations, live moderation check
 
-One ordered list for the owner (launch items O7 and E2 in `docs/LAUNCH_V1.md`). **Nothing here has been applied to production.**
+One ordered list for the owner (launch items O7 and E2 in `docs/LAUNCH_V1.md`, which is in PR #584 and not on `main` yet). **Nothing here has been applied to production.**
 Run it in order. Every SQL step is run by you in the Supabase SQL editor of the production project; engineering never touches it.
 For each step: what to do, how to verify it, and what to do if it is wrong. Stop at the first thing that does not match.
 
@@ -38,10 +38,10 @@ built from the real migrations, with rollback (PR "fix(db): review_completion_jo
 |---|---|---|---|
 | 2.1 | Read-only. Current state: `select conname, confdeltype from pg_constraint where conrelid = 'public.review_completion_jobs'::regclass and contype = 'f';` | One row, `review_completion_jobs_user_id_fkey`, `confdeltype = n` | If it is already `c`, skip to 2.4 |
 | 2.2 | Read-only. How many already-orphaned rows: `select count(*), min(created_at), max(created_at) from public.review_completion_jobs where user_id is null;` | Write the count down. The migration does **not** touch these rows | Just record it; see 2.5 |
-| 2.3 | Run `supabase/migrations/2026-12-17_review_completion_jobs_user_cascade.sql` | Success, in well under a second (one small table) | Hard error: stop. To undo at any time: run the file in `supabase/rollbacks/` (restores `SET NULL`, changes no rows) |
+| 2.3 | Run `supabase/migrations/2026-12-17_review_completion_jobs_user_cascade.sql` | Success, in well under a second (one small table). It also briefly locks `auth.users`, so it gives up after 3 seconds rather than make sign-ins wait | An error mentioning a **lock timeout**: nothing changed; run it again in a minute. The error "must have exactly one foreign key": stop and send it to engineering (an unexpected extra foreign key exists). To undo at any time: run the file in `supabase/rollbacks/` (restores `SET NULL`, changes no rows) |
 | 2.4 | Re-run the query in 2.1 | `confdeltype = c` | If still `n`, run 2.3 again (it is safe to repeat), then stop and ask |
 | 2.5 | **Decision (yours):** the orphaned rows from 2.2 hold game data from accounts that were already deleted. Deleting them is `delete from public.review_completion_jobs where user_id is null;`. Do it only if 2.2 shows rows and you agree; engineering has not run or tested that statement against production | After it: the 2.2 query returns 0 | It cannot be undone: take the 0.1 backup note into account first |
-| 2.6 | Later, when the weekly **Security posture** workflow next runs (or run it by hand from the GitHub Actions tab) | It no longer reports `review_completion_jobs` | If it still does, send engineering the run link |
+| 2.6 | Later, when the weekly **Security posture** workflow next runs (or run it by hand from the GitHub Actions tab) | The `cascade-delete-completeness` job shows 0 findings. Its last run (2026-12-15) had exactly one, `review_completion_jobs(user_id)`, out of 38 foreign keys | If it still reports `review_completion_jobs`, send engineering the run link. If it reports a *different* table, that is a separate pre-existing finding (not caused by this migration): note its name and tell engineering |
 
 ## Part 3: deploy the code (not part of this checklist's SQL)
 
@@ -54,15 +54,15 @@ yours to approve; engineering does not do either on its own). Wait for the deplo
 
 ## Part 4: the 14-item live moderation check
 
-Use `docs/ops/app-store-candidate/production-test-accounts.md`. Two throwaway accounts you control (handles `racehorse_qa_a` and
-`racehorse_qa_b` or similar; passwords only in your password manager). Two devices, or one phone plus the website in a private window.
+Use `docs/ops/app-store-candidate/production-test-accounts.md`. Two throwaway accounts you control (handles `racehorse_test_a` and
+`racehorse_test_b` or similar; passwords only in your password manager). Two devices, or one phone plus the website in a private window.
 
 | # | Do | Verify |
 |---|---|---|
 | 4.0 | Before creating anything, read-only: `select (select count(*) from public.user_reports) as reports, (select count(*) from public.user_blocks) as blocks;`. Write both numbers down | Two numbers recorded |
 | 4.1 | Create accounts A and B and confirm both can sign in | Both reach Home |
 | 4.2 | Work through items 1 to 14 of the table in `production-test-accounts.md`, in order, writing PASS or FAIL beside each | 14 PASS. Items 6, 8 and 9 (friend request refused, never paired in Quick Match, "Room not found.") are the ones Apple's reviewers would hit |
-| 4.3 | In the SQL editor (read-only): `select count(*) from public.user_reports;` | Two more than the 4.0 number (the reports from items 1 and 14) |
+| 4.3 | In the SQL editor (read-only): `select count(*) from public.user_reports;` | Up to two more than the 4.0 number (the reports from items 1 and 14). Pick **different categories** for the two: a repeat of the same reporter, target and category is ignored by design, so the count rises by only one |
 | 4.4 | Any FAIL: stop, do not submit to Apple, send engineering the item number and what you saw | |
 
 ## Part 5: clean up
@@ -75,6 +75,26 @@ Use `docs/ops/app-store-candidate/production-test-accounts.md`. Two throwaway ac
 | 5.4 | Read-only: `select count(*) from public.review_completion_jobs where user_id is null;` | Same number as step 2.2 (or 0 if you ran 2.5). Deleting the test accounts must not add to it: any review jobs they had are deleted with them (only provable if A or B finished a reviewable game, which this check does not require) |
 
 Record: run date, build, who ran it, and each result, in the table in `production-test-accounts.md`.
+
+## Daily: read new reports
+
+New reports also arrive as one Sentry message each (PR "feat(moderation): one rate-limited Sentry message per new player report":
+"[moderation] new player report", only the report id and category; the first report per category, then at most one per category
+every 10 minutes). The message is a prompt, not the record: once a day, read the table, because the rate limit can hide later reports in a burst.
+In the Supabase SQL editor (read-only):
+
+```sql
+select id, created_at, category, source, reporter_user_id, reported_user_id
+from public.user_reports
+where created_at > now() - interval '1 day'
+order by created_at desc;
+```
+
+For each row look up the reported player (`select username from public.profiles where id = '<reported_user_id>'`), open their profile,
+decide, and act within the response time in the Terms (24 hours aim). A weekly count:
+`select category, count(*) from public.user_reports where created_at > now() - interval '7 days' group by 1;`.
+If no Sentry message arrives for a report you file yourself in step 4.2, the alert is not reaching you: check the Sentry project's
+alert rules and that `SENTRY_DSN` is set on the server.
 
 ## What this checklist does not cover
 

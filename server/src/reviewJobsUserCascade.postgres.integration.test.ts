@@ -86,6 +86,19 @@ d('review_completion_jobs.user_id account-deletion behaviour', () => {
     expect(deleteAccountScenario().left).toEqual(['j3', 'j4']);
   });
 
+  it('refuses (and changes nothing) when a hand-made second foreign key on user_id exists', () => {
+    psql('alter table public.review_completion_jobs add constraint rcj_extra_fk foreign key (user_id) references auth.users (id) on delete set null');
+    try {
+      expect(() => applyFile(MIGRATION)).toThrow(/exactly one foreign key/);
+      // the transaction rolled back: the named FK is exactly as it was (still cascading)
+      expect(fkAction()).toBe('c');
+    } finally {
+      psql('alter table public.review_completion_jobs drop constraint if exists rcj_extra_fk');
+      applyFile(MIGRATION);
+    }
+    expect(fkAction()).toBe('c');
+  });
+
   it('the CI cascade-completeness check: no finding for this table when migrated, the "missing_cascade" finding when rolled back', () => {
     const allowlist = JSON.parse(readFileSync(join(SUPABASE, 'cascade-delete-allowlist.json'), 'utf8')) as CascadeAllowlist;
     const manifest = () => JSON.parse(psql('select coalesce(json_agg(m), \'[]\'::json) from public.list_cascade_delete_manifest() m') || '[]') as LiveConstraintRow[];
