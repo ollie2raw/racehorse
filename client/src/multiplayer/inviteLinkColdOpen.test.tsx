@@ -4,8 +4,7 @@
  * created first and connects a moment later is the normal case, so the join must happen once it connects (not only if it
  * happened to be connected on the first render), and a visitor with no socket at all (a guest on Home) must get one.
  */
-import { act, render, waitFor } from '@testing-library/react';
-import { useRef, useState } from 'react';
+import { render, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { useMultiplayerRoomActions } from './useMultiplayerRoomActions';
 import type { FriendInvitePayload } from './friendChallenge';
@@ -88,27 +87,25 @@ function makeSource(opts: {
 
 
 type FakeSocket = { connected: boolean; emit: ReturnType<typeof vi.fn>; connect: ReturnType<typeof vi.fn>; once: ReturnType<typeof vi.fn>; on: ReturnType<typeof vi.fn> };
+type Src = ReturnType<typeof makeSource>;
 
-function LinkHarness({ socket, connectRef, emitWithAck, bump, probe }: { socket: FakeSocket | null; connectRef: { current: () => void }; emitWithAck: ReturnType<typeof vi.fn>; bump: { fn: () => void }; probe?: { src: unknown } }) {
-  const [, setN] = useState(0);
-  bump.fn = () => setN((n) => n + 1);
-  // Built once, like the real app's stable callbacks: only the socket object (and its `connected` flag) can differ.
-  const srcRef = useRef<ReturnType<typeof makeSource> | null>(null);
-  if (!srcRef.current) {
-    const channels: Channels = { messages: [] };
-    srcRef.current = makeSource({ ack: { ok: true, roomCode: 'ROOM1' }, friendInvite: null as FriendInvitePayload | null, setFriendInvite: () => undefined, channels });
-    (srcRef.current.socketRuntime as { connectRef: { current: () => void } }).connectRef = connectRef;
-    (srcRef.current.transport as { emitWithAck: unknown }).emitWithAck = emitWithAck;
-  }
-  const src = srcRef.current;
-  if (probe) probe.src = src;
-  (src as { socket: unknown }).socket = socket as never;
-  (src.socketRuntime as { socketRef: { current: unknown } }).socketRef.current = socket;
+// The source is built by the test (not during render) and passed in; `tick` only forces a re-render.
+function LinkHarness({ src }: { src: Src; tick: number }) {
   useMultiplayerRoomActions(src);
   return null;
 }
 
 const mkSocket = (connected: boolean): FakeSocket => ({ connected, emit: vi.fn(), connect: vi.fn(), once: vi.fn(), on: vi.fn() });
+
+function mkSrc(socket: FakeSocket | null, connect: () => void, emitWithAck: ReturnType<typeof vi.fn>): Src {
+  const channels: Channels = { messages: [] };
+  const src = makeSource({ ack: { ok: true, roomCode: 'ROOM1' }, friendInvite: null as FriendInvitePayload | null, setFriendInvite: () => undefined, channels });
+  (src as { socket: unknown }).socket = socket as never;
+  (src.socketRuntime as unknown as { socketRef: { current: unknown }; connectRef: { current: () => void } }).socketRef.current = socket;
+  (src.socketRuntime as unknown as { connectRef: { current: () => void } }).connectRef = { current: connect };
+  (src.transport as unknown as { emitWithAck: unknown }).emitWithAck = emitWithAck;
+  return src;
+}
 
 describe('cold-open invite link', () => {
   it('joins once the socket connects, even though it was not connected on the first render', async () => {
@@ -116,15 +113,15 @@ describe('cold-open invite link', () => {
     try {
       const socket = mkSocket(false);
       const emitWithAck = vi.fn(async (..._args: unknown[]) => ({ ok: true, roomCode: 'ROOM1' }));
-      const bump = { fn: () => undefined as void };
-      render(<LinkHarness socket={socket} connectRef={{ current: vi.fn() }} emitWithAck={emitWithAck} bump={bump} />);
+      const src = mkSrc(socket, vi.fn(), emitWithAck);
+      const view = render(<LinkHarness src={src} tick={0} />);
       expect(emitWithAck).not.toHaveBeenCalled();
       socket.connected = true; // the transport connects; the app re-renders on its isConnected state
-      await act(async () => { bump.fn(); });
+      view.rerender(<LinkHarness src={src} tick={1} />);
       await waitFor(() => expect(emitWithAck).toHaveBeenCalledTimes(1));
       expect(emitWithAck.mock.calls[0].slice(1, 3)).toEqual(['room:join', 'ROOM1']);
       expect(emitWithAck.mock.calls[0][3]).toMatchObject({ userId: 'uid-me', authToken: 't' });
-      await act(async () => { bump.fn(); });
+      view.rerender(<LinkHarness src={src} tick={2} />);
       expect(emitWithAck).toHaveBeenCalledTimes(1);
     } finally {
       window.history.replaceState({}, '', '/');
@@ -135,10 +132,11 @@ describe('cold-open invite link', () => {
     window.history.replaceState({}, '', '/?room=ROOM1');
     try {
       const connect = vi.fn();
-      const bump = { fn: () => undefined as void };
-      render(<LinkHarness socket={null} connectRef={{ current: connect }} emitWithAck={vi.fn()} bump={bump} />);
+      const src = mkSrc(null, connect, vi.fn());
+      const view = render(<LinkHarness src={src} tick={0} />);
       await waitFor(() => expect(connect).toHaveBeenCalledTimes(1));
-      await act(async () => { bump.fn(); bump.fn(); });
+      view.rerender(<LinkHarness src={src} tick={1} />);
+      view.rerender(<LinkHarness src={src} tick={2} />);
       expect(connect).toHaveBeenCalledTimes(1);
     } finally {
       window.history.replaceState({}, '', '/');
