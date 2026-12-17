@@ -26,23 +26,15 @@ test('4. A leaves the matchmaking screen right after the offer: B ends in a usab
   const leftAt = Date.now();
   expect(await pa.page.evaluate(() => (window as unknown as { __leftOnOffer?: boolean }).__leftOnOffer)).toBe(true);
   if (await pb.page.locator('.game-screen').isVisible({ timeout: 10_000 }).catch(() => false)) await rotateToLandscape(pb.page);
-  // B must reach a usable end state: either a clear cancellation notice, or back to searching/idle with a button.
-  // B must be told: a terminal server event for the offer/room, then a visible notice and a specific way out.
-  // Server-side truth (read-only probe): rooms, seats, tickets and disconnect timers shortly after the 30 s seat deadline.
-  const probeAt35 = await new Promise<unknown>((r) => setTimeout(async () => r(await supGet('/probe').catch((e) => ({ error: String(e) }))), Math.max(0, 35_000 - (Date.now() - leftAt))));
-  const terminal = await Promise.race([
-    waitEvent(pb.page, 'room:match_abandoned', 75_000).then((e) => ({ via: 'room:match_abandoned', ...e })),
-    waitEvent(pb.page, 'queue:offer_cancelled', 75_000).then((e) => ({ via: 'queue:offer_cancelled', ...e })),
-  ]).catch(() => null);
-  const probeAtEnd = await supGet('/probe').catch((e) => ({ error: String(e) }));
-  await attachEvidence(info, 'server-state-probe', { offerToEndMs: Date.now() - offer.at, probeAt35, probeAtEnd });
-  const reached = terminal !== null;
-  const text = await visibleText(pb.page);
+  // Policy: A seated and then left the screen, so A's seat is "away" and the ordinary disconnect grace (30 s + 120 s,
+  // then a forfeit: proven with fake timers in the server tests) runs. B must be told straight away, with the existing
+  // opponent-disconnected banner, not left waiting on a ghost.
+  const told = await waitEvent(pb.page, 'player:disconnected', 30_000).then((e) => e, () => null);
+  const probeAfterTold = await supGet('/probe').catch((e) => ({ error: String(e) }));
+  const text = await expect.poll(async () => (await visibleText(pb.page)), { timeout: 15_000 }).toMatch(/Opponent disconnected/i).then(async () => visibleText(pb.page), async () => visibleText(pb.page));
+  const bannerShown = /Opponent disconnected/i.test(text);
   const aEvents = (await events(pa.page)).map((e) => e.name);
-  const clear = /match cancelled|cancelled before it started|opponent left/i.test(text);
-  const hasWayOut = await pb.page.getByRole('button', { name: /^Find Match$|Quick Match/i }).first().isVisible().catch(() => false);
-  await attachEvidence(info, 'leave-after-offer', { terminalEvent: terminal ? { via: terminal.via, afterOfferMs: terminal.at - offer.at } : null, offerAt: offer.at, msToUsable: Date.now() - leftAt, bText: text.slice(0, 300), clear, hasWayOut, bEvents: (await events(pb.page)).map((e) => e.name).slice(-12), aEvents: aEvents.slice(-14), aSeated: aEvents.includes('room:update') || aEvents.includes('state:update'), aEmitted: (await emitted(pa.page)).slice(-10), bEmitted: (await emitted(pb.page)).slice(-10) });
-  expect(reached, 'B must reach a clear end state after A leaves right after the offer').toBe(true);
-  expect(clear).toBe(true);
-  expect(hasWayOut).toBe(true);
+  await attachEvidence(info, 'leave-after-offer', { toldAfterOfferMs: told ? told.at - offer.at : null, graceMs: told ? (told as { args?: Array<{ graceMs?: number }> }).args?.[0]?.graceMs ?? null : null, bannerShown, bText: text.slice(0, 300), probeAfterTold, aEmitted: await emitted(pa.page), bEmitted: await emitted(pb.page), aEvents });
+  expect(told, 'B must be told the opponent is away (player:disconnected) shortly after A leaves').not.toBeNull();
+  expect(bannerShown, 'B sees the opponent-disconnected banner').toBe(true);
 });
