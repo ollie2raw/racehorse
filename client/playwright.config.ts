@@ -270,6 +270,10 @@ export default defineConfig({
             E2E_INSPECT: '1',
             // Explicit opt-in for the `Bearer e2e-daily-fritz` identity shim (refused on hosted runtimes and production Supabase).
             E2E_AUTH_SHIM: '1',
+            // Every spec and worker reaches this server from one IP, and the production limit (10 room:create per minute per IP) throttled
+            // the lobby specs: the server answered `rate_limited`, the client ignores that event, and no retry inside the window could help.
+            // No e2e spec asserts the limiter (it has server unit tests), so lift it for the server this config launches.
+            LIMIT_ROOM_CREATE_MAX: '1000',
             DAILY_FRITZ_MEMORY_STORE: '1',
             DAILY_FRITZ_TEST_FIXTURES_ENABLED: 'true',
             NODE_ENV: process.env.NODE_ENV === 'production' ? 'development' : (process.env.NODE_ENV ?? 'development'),
