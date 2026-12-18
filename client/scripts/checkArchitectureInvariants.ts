@@ -834,7 +834,7 @@ function checkDependencyCruiser(): void {
   const errors: string[] = [];
   const warnings: string[] = [];
 
-  const skipReason = dependencyCruiserSkipReason({ ci: Boolean(process.env.CI), repoRoot: REPO_ROOT, gameCoreDir: resolveGameCoreDir(CLIENT_ROOT) });
+  const skipReason = dependencyCruiserSkipReason({ ci: Boolean(process.env.CI), repoRoot: fs.realpathSync(REPO_ROOT), gameCoreDir: resolveGameCoreDir(CLIENT_ROOT) });
   if (skipReason) {
     addResult({
       id: 'INV-06b',
@@ -921,6 +921,7 @@ export const BUILD_ARTEFACT_PATTERNS: Array<{ label: string; test: RegExp }> = [
   { label: 'node_modules', test: /(^|\/)node_modules\// },
   { label: 'SwiftPM .build', test: /(^|\/)\.build\// },
   { label: 'build output (dist)', test: /(^|\/)dist(-ios)?\// },
+  { label: 'test or coverage output', test: /(^|\/)(?:coverage|playwright-report|test-results)\// },
   { label: 'log file', test: /\.log$/ },
   { label: '.DS_Store', test: /(^|\/)\.DS_Store$/ },
 ];
@@ -985,18 +986,27 @@ function checkNoBackupFiles(): void {
 // import of one fails with ERR_UNKNOWN_FILE_EXTENSION. It happened in #587: a socket hook imported a banner that imported its .css, and the
 // behaviour-test runner died twice in CI. Vitest and Vite handle assets, so only these entry points are affected.
 export const ASSET_SPECIFIER = /\.(?:css|scss|sass|less|svg|png|jpe?g|gif|webp|avif|woff2?|ttf|otf)(?:\?[^'"]*)?$/i;
-const RESOLVE_SUFFIXES = ['', '.ts', '.tsx', '.mts', '/index.ts', '/index.tsx'];
+const RESOLVE_SUFFIXES = ['', '.ts', '.tsx', '.mts', '.cts', '/index.ts', '/index.tsx'];
+/** `./x.js` in TypeScript source means `./x.ts` on disk; try those too. */
+export function candidateBases(base: string): string[] {
+  const m = /^(.*)\.(?:js|mjs|cjs|jsx)$/.exec(base);
+  return m ? [base, m[1]!] : [base];
+}
 
 /** Static, value-level specifiers of a module: `import ... from`, `import 'x'`, `export ... from`. Type-only imports are erased, so ignored. */
 export function staticImportSpecifiers(source: string): string[] {
+  // Block comments and whole-line comments are not code. (A trailing `// ...` cannot hide an import: the specifier ends at its quote.)
+  const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
   const out: string[] = [];
+  // A statement starts at the start of the text, after a newline, `;`, `{` or `}`, so several imports on one line, and imports with no spaces
+  // (`import{a}from'./a.css'`), are all seen.
   const patterns = [
-    /(?:^|\n)\s*import\s+(?!type\b)(?:[\w*${}\s,]+?\s+from\s+)?['"]([^'"]+)['"]/g,
-    /(?:^|\n)\s*export\s+(?!type\b)(?:\*|\{[^}]*\})(?:\s+as\s+\w+)?\s+from\s+['"]([^'"]+)['"]/g,
+    /(?:^|[;{}\n])\s*import(?!\s+type\b)(?:\s*[\w$*{}\s,]+?\s*from)?\s*['"]([^'"]+)['"]/g,
+    /(?:^|[;{}\n])\s*export(?!\s+type\b)\s*(?:\*(?:\s+as\s+[\w$]+)?|\{[^}]*\})\s*from\s*['"]([^'"]+)['"]/g,
   ];
   for (const pattern of patterns) {
     let match: RegExpExecArray | null;
-    while ((match = pattern.exec(source)) !== null) out.push(match[1]!);
+    while ((match = pattern.exec(code)) !== null) out.push(match[1]!);
   }
   return out;
 }
@@ -1058,9 +1068,11 @@ function checkPlainNodeTestsReachNoAssets(): void {
     },
     (fromFile, spec) => {
       const base = path.resolve(path.dirname(fromFile), spec);
-      for (const suffix of RESOLVE_SUFFIXES) {
-        const candidate = base + suffix;
-        if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) return candidate;
+      for (const b of candidateBases(base)) {
+        for (const suffix of RESOLVE_SUFFIXES) {
+          const candidate = b + suffix;
+          if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) return candidate;
+        }
       }
       return null;
     },

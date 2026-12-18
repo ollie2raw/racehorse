@@ -71,8 +71,8 @@ A change is done when all of these are true, and the PR says so item by item (wr
    must pass 10 times in a row with no retries; CI enforces this for specs a PR touches (`--repeat-each=10 --retries=0`).
 2. **CI Gate is green with no check skipped or overridden.** A failed job is re-run at most once; a second failure is read and
    explained, not re-run.
-3. **Bundle impact is stated.** If the ratchet fails, one commit labelled `BASELINE` raises only what was measured with the CI-equivalent
-   build, never more than 1.5 kB, with the before and after numbers.
+3. **Bundle impact is stated.** If the ratchet fails (it tolerates 1,000 B of growth before failing), one commit labelled `BASELINE` raises
+   only what was measured with the CI-equivalent build, never more than 1.5 kB per PR, with the before and after numbers.
 4. **Behaviour that touches rated games, money-like paths or persistence ships with a kill switch** (an env flag registered in
    `server/src/envSchema.ts`) and a stated rollback.
 5. **Rules changes** (anything in `packages/game-core`) update the golden digests deliberately
@@ -83,15 +83,16 @@ A change is done when all of these are true, and the PR says so item by item (wr
    checked on the new commit; anything unhealthy stops the queue.
 8. **Docs move with the code:** `docs/multiplayer-status.md` for multiplayer, `docs/LAUNCH_V1.md` for launch items, the owner checklist
    for anything the owner must do.
-9. **Nothing generated is committed** (builds, `.build/`, `dist/`, `node_modules/`, logs, screenshots outside `docs/`). `npm run
-   check:architecture` (INV-12) fails on tracked build artefacts.
+9. **Nothing generated is committed** (builds, `.build/`, `dist/`, `node_modules/`, coverage and Playwright output, logs, screenshots
+   outside `docs/`). `npm run check:architecture` (INV-12) fails on tracked build artefacts and test output; screenshots are a review rule.
 
 ## Flaky e2e specs
 
 A Playwright spec that fails on attempt 1 and passes on retry, or fails with no related change, in at least 2 of the last 20 runs is
 quarantined, not tolerated and not retried harder: tag it `{ tag: '@quarantine' }`. The blocking job skips it; the non-blocking
 `Playwright Quarantine` job runs it with retries 0 and lists failures in the run summary. Each quarantined spec has an owner and an expiry
-of 7 days: fix it, rewrite it, or delete it. Three quarantined specs at once block new feature PRs (only fixes merge). Never quarantine a
+of 7 days: fix it, rewrite it, or delete it. Three quarantined specs at once block new feature PRs (only fixes merge; this is a review rule,
+not machine-enforced). Never quarantine a
 deterministic gate (bundle ratchet, lint budget, type check, architecture, unit tests). New `waitForTimeout` calls in e2e are rejected by
 `npm run check:e2e-sleep-ratchet`: wait for the condition the test needs.
 

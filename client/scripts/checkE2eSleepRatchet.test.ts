@@ -16,6 +16,11 @@ describe('countSleeps', () => {
     expect(countSleeps(text)).toBe(0);
   });
 
+  it('is not fooled by // inside a string or template before a real sleep on the same line', () => {
+    expect(countSleeps("const u = `${base}//y`; await page.waitForTimeout(5);")).toBe(1);
+    expect(countSleeps("await page.goto('http://localhost:5173'); await page.waitForTimeout(5); // why")).toBe(1);
+  });
+
   it('does not match a different method that merely contains the word', () => {
     expect(countSleeps('await helper.myWaitForTimeoutThing(5)')).toBe(0);
   });

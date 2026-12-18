@@ -24,7 +24,7 @@ const SLEEP = /\bwaitForTimeout\s*\(/g;
 
 /** Sleeps in one file's text. Comments are ignored, so a comment that explains why a sleep was removed does not count. */
 export function countSleeps(text) {
-  const code = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
+  const code = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
   return (code.match(SLEEP) ?? []).length;
 }
 

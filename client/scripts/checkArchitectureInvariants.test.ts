@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ASSET_SPECIFIER,
+  candidateBases,
   dependencyCruiserSkipReason,
   findAssetImportsReachableFromEntries,
   findDriftedRatingConstants,
@@ -493,5 +494,33 @@ describe('INV-22 plain-Node behaviour tests reach no assets', () => {
   it('knows the asset extensions Node cannot load', () => {
     for (const spec of ['./a.css', './a.scss', './logo.svg', './a.png', './font.woff2', './a.css?inline']) expect(ASSET_SPECIFIER.test(spec)).toBe(true);
     for (const spec of ['./a.ts', './cssHelper', './svgPath', 'react']) expect(ASSET_SPECIFIER.test(spec)).toBe(false);
+  });
+});
+
+describe('INV-22 specifier extraction edge cases (found by review)', () => {
+  it('sees every import when several share a line, and imports written without spaces', () => {
+    expect(staticImportSpecifiers("import a from './a'; import './b.css';")).toEqual(['./a', './b.css']);
+    expect(staticImportSpecifiers("import './b.css';import './c.css'")).toEqual(['./b.css', './c.css']);
+    expect(staticImportSpecifiers("import{a}from'./a.css'")).toEqual(['./a.css']);
+    expect(staticImportSpecifiers("import def, { a as b } from './d';\nimport * as ns from './n';\nexport * as e from './e';")).toEqual(['./d', './n', './e']);
+  });
+
+  it('ignores imports that sit in block comments or whole-line comments', () => {
+    expect(staticImportSpecifiers("/*\nimport './x.css';\n*/\n// import './y.css';\nimport './z';")).toEqual(['./z']);
+  });
+
+  it('does not mistake an identifier that starts with import for an import', () => {
+    expect(staticImportSpecifiers("const importantThing = 'x.css';\nimportant('./a.css');")).toEqual([]);
+  });
+
+  it('maps a .js specifier to the .ts file it means', () => {
+    expect(candidateBases('/s/x.js')).toEqual(['/s/x.js', '/s/x']);
+    expect(candidateBases('/s/x')).toEqual(['/s/x']);
+  });
+});
+
+describe('INV-12 more build output', () => {
+  it('flags coverage, playwright-report and test-results directories', () => {
+    expect(findTrackedBuildArtefacts(['client/coverage/index.html', 'client/playwright-report/index.html', 'client/test-results/a/trace.zip'])).toHaveLength(3);
   });
 });
