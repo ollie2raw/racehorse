@@ -255,6 +255,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
+        with:
+          # Two commits: on a pull_request the checkout is the merge commit, so HEAD^1..HEAD is exactly the PR's own change
+          # (used to find new or changed specs for the repeat run below).
+          fetch-depth: 2
 
       - name: Setup Node
         uses: actions/setup-node@v6
@@ -293,12 +297,105 @@ jobs:
           npx playwright install chromium --with-deps
           npm run e2e --prefix client
 
+      # New or changed specs must be reliable, not merely passing once: 10 repeats, no retries (quarantine policy,
+      # docs/CODE_HEALTH_2026-12.md section 4c). A spec tagged @quarantine is excluded by playwright.config.ts, hence --pass-with-no-tests.
+      - name: Changed or new Playwright specs pass 10 times in a row with no retries
+        if: github.event_name == 'pull_request'
+        working-directory: client
+        env:
+          SUPABASE_URL: ${{ secrets.DEV_SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.DEV_SUPABASE_SERVICE_KEY }}
+          MP_PRIVATE_CERT_MODE: '1'
+        run: |
+          SPECS=$(git diff --name-only --no-renames --diff-filter=AM HEAD^1 HEAD | node scripts/e2eQuarantine.mjs changed-specs)
+          if [ -z "$SPECS" ]; then
+            echo "No Playwright spec changed in this PR; nothing to repeat."
+            exit 0
+          fi
+          echo "Repeating 10x with no retries:"
+          echo "$SPECS"
+          # State how many tests that is: --pass-with-no-tests below would otherwise pass silently for a spec that no project runs.
+          # shellcheck disable=SC2086
+          npx playwright test $SPECS --repeat-each=10 --list | tail -1
+          # shellcheck disable=SC2086
+          npx playwright test $SPECS --repeat-each=10 --retries=0 --pass-with-no-tests
+
       # Failure evidence (screenshots, traces, error context) so a CI-only e2e failure can be diagnosed without a rerun.
       - name: Upload Playwright failure artifacts
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-failure-artifacts
+          path: client/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  e2e-quarantine:
+    name: Playwright Quarantine (non-blocking)
+    needs: [changes]
+    if: needs.changes.outputs.e2e_required == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build game-core
+        run: npm run build -w @racehorse/game-core
+
+      - name: Build server (socket smoke + rematch E2E need dist scoring helpers)
+        run: npm run build --prefix server
+
+      - name: Get installed Playwright version
+        id: playwright-version
+        run: echo "version=$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+
+      # Not part of the CI Gate (ci-gate does not need this job): quarantined specs may fail without blocking a merge. Retries are 0 by
+      # config, so a flaky spec shows as a failure here, in the run summary and as a warning annotation.
+      - name: Playwright quarantined specs (retries 0)
+        continue-on-error: true
+        working-directory: client
+        env:
+          SUPABASE_URL: ${{ secrets.DEV_SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.DEV_SUPABASE_SERVICE_KEY }}
+          MP_PRIVATE_CERT_MODE: '1'
+          PLAYWRIGHT_JSON_OUTPUT_NAME: quarantine-report.json
+        run: |
+          npx playwright install chromium --with-deps
+          npm run e2e:quarantine -- --reporter=json,line --pass-with-no-tests
+
+      - name: Write quarantine results to the run summary
+        if: always()
+        working-directory: client
+        run: |
+          node scripts/e2eQuarantine.mjs summary quarantine-report.json > quarantine-summary.md 2> quarantine-warnings.txt || true
+          cat quarantine-summary.md >> "$GITHUB_STEP_SUMMARY"
+          cat quarantine-warnings.txt || true
+
+      # Failure evidence (screenshots, traces, error context) so a CI-only e2e failure can be diagnosed without a rerun.
+      - name: Upload Playwright failure artifacts
+        # always(): the test step is continue-on-error, so the job never reads as failed and failure() would never fire.
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-quarantine-artifacts
           path: client/test-results
           retention-days: 7
           if-no-files-found: ignore

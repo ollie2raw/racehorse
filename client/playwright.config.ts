@@ -38,6 +38,11 @@ const WELCOME_DISMISSED = {
 
 const CI = !!process.env.CI;
 
+// Quarantine policy (docs/CODE_HEALTH_2026-12.md section 4c). A spec whose describe or test carries `{ tag: '@quarantine' }` is
+// excluded from the blocking run, and `npm run e2e:quarantine` (E2E_QUARANTINE=only) runs only those, with retries 0, in the
+// non-blocking CI job. Quarantine lasts at most 7 days per spec.
+const QUARANTINE_ONLY = process.env.E2E_QUARANTINE === 'only';
+
 // CI_SPEED_SCOPING.md §4 (Playwright worker parallelization, 2026-09-18):
 // grouped by real, audited shared-state coupling on the CI runner -- not a
 // blind numeric split. Every file below was individually checked (an
@@ -83,7 +88,10 @@ export default defineConfig({
   globalSetup: './e2e/globalSetup.ts',
   fullyParallel: CI,
   forbidOnly: CI,
-  retries: CI ? 1 : 0,
+  // The quarantine run reports a flake as a failure: retrying would hide exactly what it exists to show.
+  retries: QUARANTINE_ONLY ? 0 : CI ? 1 : 0,
+  grep: QUARANTINE_ONLY ? /@quarantine/ : undefined,
+  grepInvert: QUARANTINE_ONLY ? undefined : /@quarantine/,
   // Total worker budget for CI; each project below caps itself under this
   // via its own `workers` (Playwright limits a project's workers to
   // min(project.workers, this total) — CI_SPEED_SCOPING.md §4).
