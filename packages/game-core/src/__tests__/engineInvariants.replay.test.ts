@@ -143,7 +143,7 @@ describe('invalid actions never mutate state', () => {
           }
           const hand = s.players[ids[s.currentPlayerIndex]!]!.hand[0];
           if (hand) expectRejected(`${seed}#${i} play after terminal`, s, () => applyMove(s, ids[s.currentPlayerIndex]!, { type: 'play', tile: hand, position: 'left' }));
-          if (s.gameOver) expectRejected(`${seed}#${i} new hand after game over`, s, () => startNewHand(s));
+          if (s.gameOver) expectRejected(`${seed}#${i} new hand after game over`, s, () => startNewHand(s, seededDeck(`${seed}#${i} after game over`, s.config.maxPips)));
           continue;
         }
         const actor = ids[s.currentPlayerIndex]!;

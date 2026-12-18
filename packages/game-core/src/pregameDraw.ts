@@ -14,7 +14,8 @@ export function generateDoubleSixSet(): Tile[] {
   return tiles;
 }
 
-export function shuffleTiles(deck: readonly Tile[], rng: () => number = Math.random): Tile[] {
+/** Fisher-Yates over a copy of `deck`. `rng` is required (a value in [0, 1)): pass Math.random explicitly where a real shuffle is wanted. */
+export function shuffleTiles(deck: readonly Tile[], rng: () => number): Tile[] {
   const out = deck.map((tile) => ({ low: tile.low, high: tile.high }));
   for (let i = out.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));

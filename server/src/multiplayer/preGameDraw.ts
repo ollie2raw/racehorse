@@ -49,7 +49,7 @@ export interface ClientPregameDrawState {
 export { comparePregameDrawTiles, generateDoubleSixSet, shuffleTiles };
 
 export function initMultiplayerPregameDraw(players: string[]): ServerPregameDrawState {
-  const deck = shuffleTiles(generateDoubleSixSet());
+  const deck = shuffleTiles(generateDoubleSixSet(), Math.random);
   const picks: Record<string, null> = {};
   for (const pid of players) {
     picks[pid] = null;

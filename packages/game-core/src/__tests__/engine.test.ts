@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { seededDeck } from './support/engineHarness';
 import {
   createInitialState,
   startNewHand,
@@ -53,7 +54,7 @@ describe('Racehorse Engine Core Rules', () => {
       deadTileCount: 2,
     });
 
-    state = startNewHand(state);
+    state = startNewHand(state, seededDeck('engine-test:starting-hand', state.config.maxPips));
 
     expect(state.players['A'].hand.length).toBe(7);
     expect(state.players['B'].hand.length).toBe(7);
@@ -884,7 +885,7 @@ describe('Dead tiles behavior', () => {
       tilesPerPlayer: 7,
       deadTileCount: 2,
     });
-    state = startNewHand(state);
+    state = startNewHand(state, seededDeck('engine-test:dead-tiles', state.config.maxPips));
 
     const deadTiles = state.deadTiles;
     expect(deadTiles.length).toBe(2);

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createInitialState, startNewHand } from '../game/engine';
+import { createInitialState, generateFullSet, startNewHand } from '../game/engine';
+
+/** A dealt 2-player state from the canonical deck: these tests are about masking, not about which tiles were dealt. */
+function dealtState() {
+  const initial = createInitialState(['playerA', 'playerB']);
+  return startNewHand(initial, generateFullSet(initial.config.maxPips));
+}
 import {
   assertTileCountInvariant,
   collectTileAccountingViolations,
@@ -8,7 +14,7 @@ import { getHandCounts, maskStateForRecipient } from './roomSession';
 
 describe('hand masking security', () => {
   it('masks opponent hands during active play', () => {
-    const state = startNewHand(createInitialState(['playerA', 'playerB']));
+    const state = dealtState();
     expect(state.handOver).toBe(false);
     expect(state.gameOver).toBe(false);
     expect(state.players.playerA.hand.length).toBeGreaterThan(0);
@@ -28,7 +34,7 @@ describe('hand masking security', () => {
   });
 
   it('masks boneyard and deadTiles during active play', () => {
-    const state = startNewHand(createInitialState(['playerA', 'playerB']));
+    const state = dealtState();
     expect(state.boneyard.length).toBeGreaterThan(0);
     expect(state.deadTiles.length).toBeGreaterThan(0);
 
@@ -42,7 +48,7 @@ describe('hand masking security', () => {
   });
 
   it('reveals all hands on handOver before gameOver ends', () => {
-    const state = startNewHand(createInitialState(['playerA', 'playerB']));
+    const state = dealtState();
     state.handOver = true;
     state.gameOver = false;
 
@@ -52,7 +58,7 @@ describe('hand masking security', () => {
   });
 
   it('reveals all hands on gameOver', () => {
-    const state = startNewHand(createInitialState(['playerA', 'playerB']));
+    const state = dealtState();
     state.handOver = true;
     state.gameOver = true;
     state.winnerId = 'playerA';
@@ -63,7 +69,7 @@ describe('hand masking security', () => {
   });
 
   it('spectator snapshot hides all hands during active play', () => {
-    const state = startNewHand(createInitialState(['playerA', 'playerB']));
+    const state = dealtState();
     const spectator = maskStateForRecipient(state, null);
     expect(spectator.players.playerA.hand).toEqual([]);
     expect(spectator.players.playerB.hand).toEqual([]);
@@ -72,7 +78,7 @@ describe('hand masking security', () => {
 
 describe('assertTileCountInvariant', () => {
   it('passes on a freshly dealt hand', () => {
-    const state = startNewHand(createInitialState(['playerA', 'playerB']));
+    const state = dealtState();
     expect(() => assertTileCountInvariant(state, 'test')).not.toThrow();
     expect(collectTileAccountingViolations(state)).toEqual([]);
   });

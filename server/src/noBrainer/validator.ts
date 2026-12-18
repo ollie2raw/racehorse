@@ -1,6 +1,7 @@
 import { applyMove, createInitialState, getLegalMoves, startNewHand } from '../game/engine';
 import type { Config, GameState, Move, PlayMove, Tile } from '../game/types';
 import { isDouble, tileEquals } from '../game/types';
+import { randomDeck } from '../multiplayer/randomDeck';
 
 export interface NoBrainerValidationResult {
   ok: boolean;
@@ -34,7 +35,7 @@ function removeTileOnce(tiles: Tile[], tile: Tile): boolean {
 
 function buildInjectedStartState(handTiles: Tile[], cfg?: Partial<Config>) {
   const initial = createInitialState([YOU_ID, OPP_ID], cfg);
-  const dealt = startNewHand(initial);
+  const dealt = startNewHand(initial, randomDeck(initial.config.maxPips));
   const config = dealt.config;
 
   const hand = handTiles.map((t) => ({ low: Math.min(t.low, t.high), high: Math.max(t.low, t.high) }));
