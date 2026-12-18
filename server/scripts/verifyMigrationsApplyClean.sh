@@ -16,6 +16,19 @@ DB="${1:-migrations_apply_clean}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 command -v psql >/dev/null || { echo "psql is required" >&2; exit 2; }
 
+# The setup script applies the top-level supabase/*.sql files from a fixed list. A new file that is not on the list would be skipped
+# silently and this job would claim more than it proves, so every top-level file must be accounted for (schema.sql is applied first).
+missing=""
+for f in "$HERE/../../supabase"/*.sql; do
+  name="$(basename "$f" .sql)"
+  [ "$name" = "schema" ] && continue
+  grep -Eq "(^|[[:space:]])${name}([[:space:]]|;)" "$HERE/setupIdentityAuditDb.sh" || missing="$missing $name.sql"
+done
+if [ -n "$missing" ]; then
+  echo "FAILED: top-level SQL not applied by setupIdentityAuditDb.sh (add it to its list):$missing" >&2
+  exit 1
+fi
+
 bash "$HERE/setupIdentityAuditDb.sh" "$DB"
 
 result="$(psql -X -q -At -d "$DB" -c "select (public.assert_security_posture()::jsonb)->>'hard_fail_count', (public.assert_security_posture()::jsonb)->>'advisory_count'")"
