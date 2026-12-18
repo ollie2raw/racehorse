@@ -35,3 +35,11 @@ origin/main into your own branches, check public endpoints with read-only GETs.
 ### Safety
 Never claim production-safe because tests pass. Keep disk above 3 GiB before sprints. One build at a time. No
 `npm install` in a worktree.
+
+### Shell: absolute paths, no cd chains
+Always use absolute paths, or `git -C <dir>`, `npm --prefix <dir>`, `npx vitest run --root <dir>` and similar flags. Never write
+`cd dir && command` chains: if the `cd` fails, the rest of the line runs in whatever directory the shell was left in (once, a
+`git merge` and `git push` ran in the main checkout this way). If a command truly needs a working directory, change into it with
+one `cd` that is checked (`cd <abs> || exit 1`) at the start of its own command, and if any `cd` fails, stop immediately and
+report it; do not carry on.
+
