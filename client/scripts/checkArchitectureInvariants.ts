@@ -801,9 +801,51 @@ function checkDocumentationDrift(manifest: ArchitectureManifest): void {
 // ---------------------------------------------------------------------------
 // Aggregate: dep-cruiser (existing CI boundaries)
 // ---------------------------------------------------------------------------
+/**
+ * Where `@racehorse/game-core` resolves, as a real path, found the way Node would: the first `node_modules/@racehorse/game-core` on the way up
+ * from `startDir`. Null when there is none.
+ */
+export function resolveGameCoreDir(startDir: string): string | null {
+  for (let dir = startDir; ; dir = path.dirname(dir)) {
+    const candidate = path.join(dir, 'node_modules', '@racehorse', 'game-core');
+    try {
+      return fs.realpathSync(candidate);
+    } catch {
+      /* not here: keep walking up */
+    }
+    if (path.dirname(dir) === dir) return null;
+  }
+}
+
+/**
+ * INV-06b reads game-core's built files through dependency-cruiser. In a git worktree that shares `node_modules` with other checkouts,
+ * `@racehorse/game-core` resolves to a directory OUTSIDE this checkout, where no build exists, so the tool fails with ENOENT and prints
+ * "NOT CERTIFIED" on every local run, which teaches people to ignore the gate. Returns the reason to skip, or null to run it.
+ * It never skips in CI (the whole point of CI is that it cannot be skipped) and never when it cannot tell (it then runs and fails loudly).
+ */
+export function dependencyCruiserSkipReason(input: { ci: boolean; repoRoot: string; gameCoreDir: string | null }): string | null {
+  if (input.ci || input.gameCoreDir === null) return null;
+  const root = input.repoRoot.endsWith(path.sep) ? input.repoRoot : input.repoRoot + path.sep;
+  if (input.gameCoreDir === input.repoRoot || input.gameCoreDir.startsWith(root)) return null;
+  return `@racehorse/game-core resolves to ${input.gameCoreDir}, outside this checkout (${input.repoRoot}); this looks like a git worktree sharing node_modules, so dependency-cruiser cannot read its build. CI runs INV-06b (it never skips there). To run it here, use a checkout with its own npm ci.`;
+}
+
 function checkDependencyCruiser(): void {
   const errors: string[] = [];
   const warnings: string[] = [];
+
+  const skipReason = dependencyCruiserSkipReason({ ci: Boolean(process.env.CI), repoRoot: fs.realpathSync(REPO_ROOT), gameCoreDir: resolveGameCoreDir(CLIENT_ROOT) });
+  if (skipReason) {
+    addResult({
+      id: 'INV-06b',
+      name: 'Dependency Cruiser Boundaries',
+      status: 'warn',
+      errors,
+      warnings: [`SKIPPED locally, not passed: ${skipReason}`],
+      metrics: { skipped: true },
+    });
+    return;
+  }
 
   const commands = [
     { label: 'multiplayer-arch', cmd: 'npx depcruise src/multiplayer --config .dependency-cruiser.multiplayer-arch.json --output-type err' },
@@ -874,9 +916,42 @@ function checkServerSocketRegistrarBoundary(): void {
 // ---------------------------------------------------------------------------
 // 12. No Backup Files
 // ---------------------------------------------------------------------------
+/** Paths that are build output or installed dependencies and must never be tracked. */
+export const BUILD_ARTEFACT_PATTERNS: Array<{ label: string; test: RegExp }> = [
+  { label: 'node_modules', test: /(^|\/)node_modules\// },
+  { label: 'SwiftPM .build', test: /(^|\/)\.build\// },
+  { label: 'build output (dist)', test: /(^|\/)dist(-ios)?\// },
+  { label: 'test or coverage output', test: /(^|\/)(?:coverage|playwright-report|test-results)\// },
+  { label: 'log file', test: /\.log$/ },
+  { label: '.DS_Store', test: /(^|\/)\.DS_Store$/ },
+];
+
+/** Tracked files that are build artefacts, each with why. Takes `git ls-files` output so it can be tested with an injected violation. */
+export function findTrackedBuildArtefacts(trackedFiles: string[]): string[] {
+  const found: string[] = [];
+  for (const file of trackedFiles) {
+    const hit = BUILD_ARTEFACT_PATTERNS.find((p) => p.test.test(file));
+    if (hit) found.push(`${file} (${hit.label})`);
+  }
+  return found;
+}
+
 function checkNoBackupFiles(): void {
   const errors: string[] = [];
   const warnings: string[] = [];
+
+  let trackedArtefacts: string[] = [];
+  let trackedChecked = false;
+  try {
+    const tracked = execSync('git ls-files -z', { cwd: REPO_ROOT, stdio: 'pipe', encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\0').filter(Boolean);
+    trackedArtefacts = findTrackedBuildArtefacts(tracked);
+    trackedChecked = true;
+  } catch {
+    warnings.push('git ls-files failed (not a git checkout?): the tracked build-artefact check was skipped');
+  }
+  for (const file of trackedArtefacts) {
+    errors.push(`Tracked build artefact: ${file}. Remove it from git (git rm --cached) and ignore it; it was committed by accident (see #593 for .build/, the first commit for node_modules/)`);
+  }
 
   let output = '';
   try {
@@ -896,11 +971,123 @@ function checkNoBackupFiles(): void {
 
   addResult({
     id: 'INV-12',
-    name: 'No Backup Files',
+    name: 'No Backup Files or Tracked Build Artefacts',
     status: errors.length === 0 ? 'pass' : 'fail',
     errors,
     warnings,
-    metrics: { bakFilesFound: bakFiles.length },
+    metrics: { bakFilesFound: bakFiles.length, trackedBuildArtefacts: trackedArtefacts.length, trackedArtefactCheckRan: trackedChecked },
+  });
+}
+
+// ---------------------------------------------------------------------------
+// INV-22 — Plain-Node behaviour tests must not reach assets
+// ---------------------------------------------------------------------------
+// `*.behaviorTests.ts` and `*.invariantTests.ts` run under plain Node (tsx), which cannot load a stylesheet or an image: the first static
+// import of one fails with ERR_UNKNOWN_FILE_EXTENSION. It happened in #587: a socket hook imported a banner that imported its .css, and the
+// behaviour-test runner died twice in CI. Vitest and Vite handle assets, so only these entry points are affected.
+export const ASSET_SPECIFIER = /\.(?:css|scss|sass|less|svg|png|jpe?g|gif|webp|avif|woff2?|ttf|otf)(?:\?[^'"]*)?$/i;
+const RESOLVE_SUFFIXES = ['', '.ts', '.tsx', '.mts', '.cts', '/index.ts', '/index.tsx'];
+/** `./x.js` in TypeScript source means `./x.ts` on disk; try those too. */
+export function candidateBases(base: string): string[] {
+  const m = /^(.*)\.(?:js|mjs|cjs|jsx)$/.exec(base);
+  return m ? [base, m[1]!] : [base];
+}
+
+/** Static, value-level specifiers of a module: `import ... from`, `import 'x'`, `export ... from`. Type-only imports are erased, so ignored. */
+export function staticImportSpecifiers(source: string): string[] {
+  // Block comments and whole-line comments are not code. (A trailing `// ...` cannot hide an import: the specifier ends at its quote.)
+  const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  const out: string[] = [];
+  // A statement starts at the start of the text, after a newline, `;`, `{` or `}`, so several imports on one line, and imports with no spaces
+  // (`import{a}from'./a.css'`), are all seen.
+  const patterns = [
+    /(?:^|[;{}\n])\s*import(?!\s+type\b)(?:\s*[\w$*{}\s,]+?\s*from)?\s*['"]([^'"]+)['"]/g,
+    /(?:^|[;{}\n])\s*export(?!\s+type\b)\s*(?:\*(?:\s+as\s+[\w$]+)?|\{[^}]*\})\s*from\s*['"]([^'"]+)['"]/g,
+  ];
+  for (const pattern of patterns) {
+    let match: RegExpExecArray | null;
+    while ((match = pattern.exec(code)) !== null) out.push(match[1]!);
+  }
+  return out;
+}
+
+export type AssetReach = { entry: string; asset: string; chain: string[] };
+
+/**
+ * For every entry file, follow its relative static imports and report the first path that reaches an asset specifier.
+ * `readSource` returns a module's text (null when it is not a file we can read); `resolveFile` maps (fromFile, specifier) to a file or null.
+ * Only relative specifiers are followed: packages are not ours to crawl.
+ */
+export function findAssetImportsReachableFromEntries(
+  entries: string[],
+  readSource: (file: string) => string | null,
+  resolveFile: (fromFile: string, specifier: string) => string | null,
+): AssetReach[] {
+  const reaches: AssetReach[] = [];
+  for (const entry of entries) {
+    const seen = new Set<string>([entry]);
+    const queue: Array<{ file: string; chain: string[] }> = [{ file: entry, chain: [entry] }];
+    let reported = false;
+    while (queue.length > 0 && !reported) {
+      const { file, chain } = queue.shift()!;
+      const source = readSource(file);
+      if (source === null) continue;
+      for (const spec of staticImportSpecifiers(source)) {
+        if (ASSET_SPECIFIER.test(spec)) {
+          reaches.push({ entry, asset: spec, chain: [...chain, spec] });
+          reported = true;
+          break;
+        }
+        if (!spec.startsWith('.')) continue;
+        const next = resolveFile(file, spec);
+        if (next && !seen.has(next)) {
+          seen.add(next);
+          queue.push({ file: next, chain: [...chain, next] });
+        }
+      }
+    }
+  }
+  return reaches;
+}
+
+function listBehaviourTestEntries(): string[] {
+  return walkTsFiles(CLIENT_SRC).filter((f) => /\.(?:behaviorTests|invariantTests)\.ts$/.test(f));
+}
+
+function checkPlainNodeTestsReachNoAssets(): void {
+  const errors: string[] = [];
+  const entries = listBehaviourTestEntries();
+  const reaches = findAssetImportsReachableFromEntries(
+    entries,
+    (file) => {
+      try {
+        return fs.readFileSync(file, 'utf8');
+      } catch {
+        return null;
+      }
+    },
+    (fromFile, spec) => {
+      const base = path.resolve(path.dirname(fromFile), spec);
+      for (const b of candidateBases(base)) {
+        for (const suffix of RESOLVE_SUFFIXES) {
+          const candidate = b + suffix;
+          if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) return candidate;
+        }
+      }
+      return null;
+    },
+  );
+  const rel = (f: string) => (path.isAbsolute(f) ? path.relative(REPO_ROOT, f).split(path.sep).join('/') : f);
+  for (const r of reaches) {
+    errors.push(`${rel(r.entry)} reaches ${r.asset} under plain Node, which cannot load it (ERR_UNKNOWN_FILE_EXTENSION): ${r.chain.map(rel).join(' -> ')}. Split the module so the code the test needs does not import the asset (see #587).`);
+  }
+  addResult({
+    id: 'INV-22',
+    name: 'Plain-Node Behaviour Tests Reach No Assets',
+    status: errors.length === 0 ? 'pass' : 'fail',
+    errors,
+    warnings: [],
+    metrics: { behaviourTestEntries: entries.length, assetReaches: reaches.length },
   });
 }
 
@@ -1529,7 +1716,7 @@ function printReport(manifest: ArchitectureManifest): void {
     ['React Boundary', 'Hook/value import scan', 'check:architecture'],
     ['Documentation Drift', 'Manifest vs source', 'check:architecture'],
     ['Server Socket Registrar Boundary', 'socket.on() scan + frozen grandfather list', 'check:architecture'],
-    ['No Backup Files', 'repo-wide *.bak* find', 'check:architecture'],
+    ['No Backup Files or Tracked Build Artefacts', 'repo-wide *.bak* find + git ls-files vs node_modules/.build/dist/*.log', 'check:architecture'],
     ['Daily Fritz Score Trust', 'req.body score/result heuristic (guardrail)', 'check:architecture'],
     ['Godfile LOC Caps', 'line count vs cap', 'check:architecture'],
     ['Shared Rating-Constant Parity', 'client vs server glicko2 export const diff', 'check:architecture'],
@@ -1538,6 +1725,7 @@ function printReport(manifest: ArchitectureManifest): void {
     ['Strict-by-Default Verifier Options', 'strict* default-value assertion on pinned verifiers', 'check:architecture'],
     ['Reuse-First Published-Challenge Writes', 'publishDailyFritzChallenge callers must reference the reuse check', 'check:architecture'],
     ['review-engine Node-Import Boundary', 'node: import scan outside packages/review-engine/src/devtools', 'check:architecture'],
+    ['Plain-Node Behaviour Tests Reach No Assets', 'static import walk from *.behaviorTests.ts / *.invariantTests.ts', 'check:architecture'],
   ];
   for (const [name, mech, script] of enforcement) {
     console.log(`| ${name} | ${mech} | ${script} |`);
@@ -1584,8 +1772,13 @@ function printReport(manifest: ArchitectureManifest): void {
   }
 
   console.log('\n## Principal Engineer Certification\n');
+  const skipped = results.filter((r) => r.metrics?.skipped === true).map((r) => r.id);
   if (failCount === 0) {
-    console.log(`  CERTIFIED — ${passCount}/${results.length} invariant checks passed.`);
+    if (skipped.length > 0) {
+      console.log(`  CERTIFIED LOCALLY — ${passCount}/${results.length} passed; ${skipped.join(', ')} SKIPPED here (see Warnings) and enforced by CI.`);
+    } else {
+      console.log(`  CERTIFIED — ${passCount}/${results.length} invariant checks passed.`);
+    }
     console.log('  Architecture enforcement active; regressions will fail CI before production.');
   } else {
     console.log(`  NOT CERTIFIED — ${failCount} invariant check(s) failed.`);
@@ -1623,6 +1816,7 @@ function main(): void {
   checkStrictDefaultVerifiers();
   checkReuseFirstPublishedChallengeWrites();
   checkReviewEngineNodeImportBoundary();
+  checkPlainNodeTestsReachNoAssets();
 
   printReport(manifest);
 }
