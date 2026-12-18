@@ -43,3 +43,9 @@ Always use absolute paths, or `git -C <dir>`, `npm --prefix <dir>`, `npx vitest 
 one `cd` that is checked (`cd <abs> || exit 1`) at the start of its own command, and if any `cd` fails, stop immediately and
 report it; do not carry on.
 
+### Keep the PR queue short
+- No more than 3 open PRs at once. Do not stack a fourth: merge or close one first.
+- Merge each PR as soon as it is green (and its deploy is healthy, for code), rather than letting green PRs wait.
+- A PR that cannot merge within a day is closed, or merged into its parent PR. Stale PRs rot: their baselines, ratchets and
+  base commit drift (the Journey, TestFlight-preflight and Chapter One PRs each sat for weeks and had to be abandoned).
+
