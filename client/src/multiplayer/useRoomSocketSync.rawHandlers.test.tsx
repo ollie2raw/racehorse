@@ -10,6 +10,7 @@
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearIdleWarning, idleWarningSecondsLeft } from '../match/idleWarningStore';
+import { logger } from '../utils/logger';
 
 const handlers = vi.hoisted(() => new Map<string, (payload: unknown, ...rest: unknown[]) => void>());
 const recordTournamentClock = vi.hoisted(() => vi.fn());
@@ -75,13 +76,21 @@ function setup({ you = 'me', joinedRoom = 'ABCD', phase = 'in_lobby' }: { you?: 
   return { ui, trySchedulePlayerReady, roomPlayersRef, setPlayers, dispatchSession, schedulePlayerReady };
 }
 
+/**
+ * wrapSocketHandler catches every handler exception and logs it through logger.error, so a handler that crashed on a payload would otherwise look
+ * like one that quietly ignored it. Every call here therefore also asserts that no handler error was logged.
+ */
+const handlerErrors = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+
 const fire = (event: string, payload?: unknown) => {
   const handler = handlers.get(event);
   expect(handler, `${event} handler is registered`).toBeTypeOf('function');
   handler!(payload);
+  expect(handlerErrors, `the ${event} handler crashed on ${JSON.stringify(payload)}`).not.toHaveBeenCalled();
 };
 
 beforeEach(() => {
+  handlerErrors.mockClear();
   handlers.clear();
   recordTournamentClock.mockClear();
   clearIdleWarning();
@@ -126,8 +135,10 @@ describe('room:update', () => {
   });
 
   it('treats a payload with no players as an empty roster instead of throwing', () => {
-    const { roomPlayersRef, trySchedulePlayerReady } = setup();
-    expect(() => fire('room:update', {})).not.toThrow();
+    const { roomPlayersRef, setPlayers, trySchedulePlayerReady } = setup();
+    roomPlayersRef.current = [{ id: 'stale' }];
+    fire('room:update', {}); // fire() fails the test if the handler logged an error
+    expect(setPlayers).toHaveBeenCalledWith([]);
     expect(roomPlayersRef.current).toEqual([]);
     expect(trySchedulePlayerReady).not.toHaveBeenCalled();
   });
