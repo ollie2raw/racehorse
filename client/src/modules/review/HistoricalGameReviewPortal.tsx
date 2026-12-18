@@ -19,11 +19,12 @@ import {
 import { AccuracyTrend } from './AccuracyTrend';
 import { fetchDailyFritzGames, fetchRecentGames, type SavedGameSummary } from './savedGames';
 import { retryableLazy } from '../../routes/retryableLazy';
+import { REVIEW_CODE_BUILT, notBuilt } from '../../config/buildSurface';
 import './HistoricalGameReviewPortal.css';
 
-const GameReviewer = retryableLazy(() => import('../../analyzer/GameReviewer'));
+const GameReviewer = retryableLazy(() => (REVIEW_CODE_BUILT ? import('../../analyzer/GameReviewer') : notBuilt('analyzer/GameReviewer')));
 // Replaying a saved game and running the review hook is only needed when a game is opened for analysis.
-const SavedGameReview = retryableLazy(() => import('./SavedGameReview'));
+const SavedGameReview = retryableLazy(() => (REVIEW_CODE_BUILT ? import('./SavedGameReview') : notBuilt('SavedGameReview')));
 
 type HistoricalGameReviewPortalProps = {
   /**

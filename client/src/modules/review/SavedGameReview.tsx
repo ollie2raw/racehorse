@@ -14,10 +14,11 @@ import type { SavedMultiplayerRecord } from './rebuildMultiplayerGameFromRecord'
 import { loadSavedGame, type LoadSavedGameResult } from './savedGames';
 import { usePostGamePivotalReview } from './usePostGamePivotalReview';
 import { retryableLazy } from '../../routes/retryableLazy';
+import { REVIEW_CODE_BUILT, notBuilt } from '../../config/buildSurface';
 import '../../styles/dossierRecord.css';
 import '../../training/pivotalReview/postGameReviewPrompt.css';
 
-const GameReviewer = retryableLazy(() => import('../../analyzer/GameReviewer'));
+const GameReviewer = retryableLazy(() => (REVIEW_CODE_BUILT ? import('../../analyzer/GameReviewer') : notBuilt('analyzer/GameReviewer')));
 
 const FRITZ_TIERS: readonly FritzTier[] = ['rookie', 'standard', 'elite', 'master'];
 const toFritzTier = (value: string | null): FritzTier => (FRITZ_TIERS as readonly string[]).includes(value ?? '') ? (value as FritzTier) : 'elite';

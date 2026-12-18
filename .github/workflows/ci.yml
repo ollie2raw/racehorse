@@ -495,6 +495,21 @@ jobs:
       - name: Bundle ratchet
         run: npm run check:bundle-ratchet --prefix client
 
+      # The native app bundle (Vite mode ios) must not carry the surfaces a v1 player cannot reach (tournaments, review, the authoring tools); the
+      # website must keep the ones it shows. They are compiled out by src/config/buildSurface.ts; this notices if an import brings a chunk back.
+      - name: iOS bundle excludes the hidden surfaces
+        env:
+          VITE_APP_VERSION: ${{ github.sha }}
+          VITE_LEGAL_LEGAL_ENTITY_NAME: CI Validation Only
+          VITE_LEGAL_SUPPORT_EMAIL: support@ci-validation.invalid
+          VITE_LEGAL_MINIMUM_AGE: '13'
+          VITE_LEGAL_POLICY_EFFECTIVE_DATE: '2026-01-01'
+          VITE_LEGAL_POSTHOG_LOCATION: discarded
+        run: |
+          npx vite build --mode ios --outDir dist-ios
+          node scripts/checkIosBundleSurfaces.mjs
+        working-directory: client
+
       - name: Upload source maps to Sentry
         if: github.ref == 'refs/heads/main' && env.SENTRY_AUTH_TOKEN != ''
         env:
