@@ -21,7 +21,9 @@ export function alertNewReport(reportId: string, category: string): void {
       scope.clear();
       Sentry.captureMessage('[moderation] new player report', {
         level: 'warning',
-        fingerprint: ['user-report', category],
+        // One issue per report: Sentry groups by fingerprint, and "a new issue is created" is what an email alert rule fires on,
+        // so grouping by category would alert only for the first report of each category, ever.
+        fingerprint: ['user-report', reportId],
         tags: { moderation_alert: 'new_report', category },
         extra: { reportId },
       });

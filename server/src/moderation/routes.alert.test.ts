@@ -78,6 +78,7 @@ describe('new report alert', () => {
     expect(options.level).toBe('warning');
     expect(options.tags).toEqual({ moderation_alert: 'new_report', category: 'harassment' });
     expect(options.extra).toEqual({ reportId: 'report-1' });
+    expect(options.fingerprint).toEqual(['user-report', 'report-1']); // one Sentry issue per report, so an alert rule on new issues emails each one
     const everything = JSON.stringify([message, options]);
     expect(everything).not.toContain(ME);
     expect(everything).not.toContain(THEM);
@@ -94,6 +95,14 @@ describe('new report alert', () => {
     stubDb({ duplicate: true });
     expect(await report('harassment')).toBe(200);
     expect(captureMessage).not.toHaveBeenCalled();
+  });
+
+  it('each report is its own Sentry issue (so a new-issue alert rule fires for every message that is sent)', async () => {
+    stubDb();
+    await report('harassment');
+    await report('cheating');
+    const prints = captureMessage.mock.calls.map(([, o]) => JSON.stringify(o.fingerprint));
+    expect(new Set(prints).size).toBe(2);
   });
 
   it('is rate limited per category: a second report of the same category within the window is not sent, another category is', async () => {
