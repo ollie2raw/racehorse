@@ -153,10 +153,13 @@ for (const profile of PROFILES) {
             // A teleport puts (nearly) the whole glide into one frame; a glide spreads it over many. So the limit is a SHARE of the glide, not a flat
             // 30 px: the flat limit failed on CI at 37.1 px for a legitimate 86 px glide (placement 1), because frame timing under load can double a
             // sampled step. Calibrated on 384 placements per mode (e2e probe): legitimate share max 0.24 normally, 0.37 under 4x CPU throttle,
-            // 0.43 in the CI failure; teleports (reduced motion, the camera snaps) min 0.61, none of 376 below 0.55. Glides under 20 px cannot
+            // 0.43 in the CI failure; teleports (reduced motion, the camera snaps) min 0.61, none of the 376 with a glide of 20 px or more below 0.55 (8 of the 384 had a smaller glide). Glides under 20 px cannot
             // be seen as a jump and keep the old flat limit.
             if (r.glidePx >= 20) {
               expect(r.maxPxPer16ms / r.glidePx, `${label}: share of the ${Math.round(r.glidePx)}px glide that moved in a single frame (${r.maxPxPer16ms.toFixed(1)}px)`).toBeLessThan(0.55);
+              // ...and never a big jump in absolute terms, so a long glide cannot hide one: legitimate steps peak at 17 px (23 px under 4x CPU
+              // throttle, 37 px in the one CI failure); teleports average 78 px.
+              expect(r.maxPxPer16ms, `${label}: single-frame move`).toBeLessThan(60);
             } else {
               expect(r.maxPxPer16ms, `${label}: single-frame move`).toBeLessThan(30);
             }
