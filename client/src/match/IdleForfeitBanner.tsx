@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { idleWarningSecondsLeft, subscribeIdleWarning } from './idleWarningStore';
 import './OpponentDisconnectBanner.css';
 
 /**
@@ -6,33 +7,8 @@ import './OpponentDisconnectBanner.css';
  * shows the minute left. Display only. Cleared by the next applied game state (a move, or the state sent after a reconnect) or
  * by its own countdown running out.
  */
-let warning: { seat: string; at: number } | null = null;
-const listeners = new Set<() => void>();
-const notify = () => listeners.forEach((fn) => fn());
-
-export const recordIdleWarning = (seat: string, ms: number) => {
-  warning = { seat, at: Date.now() + ms };
-  notify();
-};
-export const clearIdleWarning = () => {
-  if (warning) {
-    warning = null;
-    notify();
-  }
-};
-
-// One tick a second while anything is mounted; the snapshot is whole seconds left, so nothing re-renders unless it changes.
-const subscribe = (fn: () => void) => {
-  listeners.add(fn);
-  const tick = setInterval(fn, 1000);
-  return () => {
-    listeners.delete(fn);
-    clearInterval(tick);
-  };
-};
-
 export function IdleForfeitBanner({ you }: { you: string }) {
-  const s = useSyncExternalStore(subscribe, () => (warning?.seat === you ? Math.ceil((warning.at - Date.now()) / 1000) : 0));
+  const s = useSyncExternalStore(subscribeIdleWarning, () => idleWarningSecondsLeft(you));
   return s > 0 ? (
     <div className="rh-opp-disconnect" role="timer">
       <span className="rh-opp-disconnect__text">

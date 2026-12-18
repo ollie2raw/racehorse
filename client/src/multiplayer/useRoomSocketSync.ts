@@ -38,7 +38,7 @@ import { projectStateSpectate } from './projection/projectStateSpectate';
 import { projectStateUpdate } from './projection/projectStateUpdate';
 import { SOCKET_EVENTS } from './socketEventRegistry';
 import { recordTournamentClock, recordTournamentClockFromStateUpdate } from '../tournament/tournamentMatchClock';
-import { clearIdleWarning, recordIdleWarning } from '../match/IdleForfeitBanner';
+import { clearIdleWarning, recordIdleWarning } from '../match/idleWarningStore';
 import { opponentDisconnectCopy } from './opponentDisconnectCopy';
 import { handleOpponentReconnected, handleOpponentReconnectTimeout } from './opponentDisconnectEvents';
 import {
