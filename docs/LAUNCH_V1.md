@@ -1,6 +1,6 @@
 # Launch v1: the single gate
 
-Written 2026-12-17 against `origin/main` 2196a28d. This is the only launch list. It supersedes `LAUNCH_READINESS_CHECKLIST.md`
+Written 2026-12-17 against `origin/main` 2196a28d; **status updated 2026-12-18 after the merge queue** (section 0). This is the only launch list. It supersedes `LAUNCH_READINESS_CHECKLIST.md`
 (2026-09-08), `docs/launch-audit-2026-11-01.md` and its follow-up as the place to look; those stay as evidence. A thing is a
 launch blocker only if it is in section 2. Anything else is queued after launch (see the triage rule, section 6).
 
@@ -10,12 +10,37 @@ Sources read for this document: `docs/chesscom-parity-roadmap.md`, `LAUNCH_READI
 and the code where a claim needed checking. **Verified** means read in code or measured here; **Unverified** means from a document,
 from memory of Apple's rules, or an estimate, and needs a person or a device to confirm.
 
+## 0. Status 2026-12-18: what has merged
+
+Everything below is merged to `main` (squash). "Live" means the server or site was checked after the deploy: `/healthz` db ok, `/ready`,
+`/health`, `/api/daily-fritz/today` 401, `/api/puzzle-rush/today` 200, `playracehorse.com` 200, Vercel and the post-deploy smoke test
+green. The migration in #589 is **merged but not applied**: nothing runs migrations automatically.
+
+| Item | PR | Commit | State |
+|---|---|---|---|
+| [x] Launch gate document, triage rule | #584 | `5d522210` | merged |
+| [x] E3 native surface re-audit, store listing draft | #586 | `c1df2eee` | merged (code-read audit, no signed-in screen seen) |
+| [x] CLAUDE.md: shell rule, at most 3 open PRs | #594 | `b3fea603` | merged |
+| [x] E1 Home layout in native landscape | #585 | `f51b0d91` | merged; fixed in the simulator, not on a real device |
+| [x] Minimum iOS 15.0 to 16.4 | #593 | `59486b38` | merged |
+| [x] e2e: lift `room:create` limit for the Playwright server | #582 | `94486f4d` | merged (the lobby spec is still occasionally flaky) |
+| [x] Writer epoch retry at boot, `/ready` reports it | #583 | `ad2de601` | **live**; `/ready` shows `writerEpoch: allocated` |
+| [x] New player report: one Sentry message | #591 | `af3ffc6d` | **live**; the Sentry email rule is an owner step |
+| [x] E2 `review_completion_jobs.user_id` cascade | #589 | `10fc381c` | merged; **migration NOT applied** (owner, checklist part 2) |
+| [x] D1 idle forfeit for rated Quick Match, kill switch, banner | #587 | `b45dbbaf` | **live** (`IDLE_FORFEIT_ENABLED`, on unless `false`) |
+| [x] D3 iOS hides review unless `VITE_ENABLE_REVIEW=true` | #588 | `f2e095a5` | merged (client; takes effect in the next iOS build) |
+| [x] E4 Terms and Support wording for moderation | #592 | this PR | merged with this PR; the effective date comes from `VITE_LEGAL_POLICY_EFFECTIVE_DATE` (O9) |
+
+Closed without merging: #590 (the wording draft; superseded by #592), #352 (Journey Chapter One) and #353 (a merge into a stale
+release branch; every file it touched is on `main` already or has since changed). **Parked, open as a draft: #595** (Journey chapters
+2 to 6 loaded on demand: index chunk -34 kB, but total JS +1.8 kB, so it gives the per-chunk ratchet room and the total ratchet none).
+
 ## 1. v1 scope
 
 ### IN (what the iOS build exposes)
 
 Source: `docs/ops/app-store-candidate/native-surface-audit.md` (audited 2026-10-12; see the staleness note below). iPhone only,
-landscape only, iOS 15+, email and password sign-in only, internet required.
+landscape only, **iOS 16.4+** (raised from 15.0 in #593), email and password sign-in only, internet required.
 
 | Area | What a player can do | Needs an account |
 |---|---|---|
@@ -73,36 +98,27 @@ Only items that stop an honest submission or the first week of players. Lead tim
 
 ### 2b. Engineering blockers
 
-**Open pull requests (checked 2026-12-17).**
-
-| PR | State | v1 verdict |
-|---|---|---|
-| #583 writer epoch retry at boot; `/ready` reports an unallocated epoch | draft, server | **Blocker.** A server that booted as legacy epoch 0 cannot save most existing rooms and nothing flags it. Merge after CI, then watch `/ready` |
-| #582 e2e: lift the `room:create` limit for the Playwright server | draft, test only | **Blocker for a trustworthy gate.** It removes a flake that fails CI on `main` itself |
-| #352 Journey Chapter One (October) | open, ready | Journey is OUT. Close deliberately (the audit asked for a decision) |
-| #353 merge `main` into `release/testflight-preflight` | open, ready, merge state unstable | Decide: close, or merge once if the branch has release-only changes. Unverified what it contains beyond the title |
-
-(#577, #579, #580 and #581 are merged; #578 was closed on purpose.)
+**Pull requests.** All of the 2026-12-17 list is now merged or closed; see section 0.
 
 **Decisions (roadmap Phase 2).** Phase 2 has two rows literally labelled Decision (2.4, 2.5); guest play (2.7) and the review flags are
 the other open owner calls, so the four below are my reading of "the 4 open decisions". Unverified which four you meant.
 
 | # | Decision | Recommendation |
 |---|---|---|
-| D1 | 2.4 Turn clock or idle forfeit | A connected but idle player can stall a rated match forever (disconnects are handled). Minimum for v1: an idle-forfeit for rated Quick Match only; the full clock (3.5) waits |
+| D1 | 2.4 Turn clock or idle forfeit | **Done (#587, live).** A connected but idle player can stall a rated match forever (disconnects are handled). Minimum for v1: an idle-forfeit for rated Quick Match only; the full clock (3.5) waits |
 | D2 | 2.5 Node-budgeted Fritz | Leave off. Turn on only if the oldest iPhone in the device matrix shows slow Fritz moves |
-| D3 | Review service: `REVIEW_SWEEP_ENABLED`, bounded path, `MP_RECORDS_ENABLED` (Games and review are in the build) | Turn on and test on a phone, or hide review in native with a flag. Do not ship a review button that says "unavailable" |
+| D3 | Review service: `REVIEW_SWEEP_ENABLED`, bounded path, `MP_RECORDS_ENABLED` (Games and review are in the build) | **Flag done (#588): review is hidden on iOS by default.** Turning it on later means `VITE_ENABLE_REVIEW=true` in `.env.ios` after review has been checked on a phone against production. The three server flags are still your call |
 | D4 | 2.7 Guest play | Keep OUT for 1.0 (section 1) |
 
 **Defects and gaps.**
 
 | # | Item | Evidence |
 |---|---|---|
-| E1 | **Home layout in native landscape.** On a fresh install the "New here?" card squeezes the two daily cards to slivers and the streak strip overlaps their titles. This is the first screen a reviewer sees | Verified in the iPhone 18 Pro simulator, section 5, screenshot 1 |
-| E2 | `Security posture` workflow fails weekly on `main` (`review_completion_jobs.user_id` is `ON DELETE SET NULL`). A gate that is red every week trains people to ignore it. Fix: an allow-list entry with a reason, or an approved migration | `multiplayer-status.md` section 2.7 |
-| E3 | Re-run the native surface audit against the current build (review, Games, Daily Fritz review, Learn are newer than the audit) and update the store description to match | section 1 |
-| E4 | Moderation wording: the Terms have conduct rules and enforcement but no explicit statement that objectionable content and abusive users are not tolerated, and no stated response time for reports (R3) | `client/src/legal/legalContent.mjs` |
-| E5 | Bundle headroom is almost gone: 120 bytes of the index chunk and 47 bytes of total on current `main`. Every client fix must make code smaller or ship its own byte offset in a clearly labelled baseline commit | PR #577 and #579 measurements |
+| E1 | **FIXED (#585).** Home layout in native landscape. On a fresh install the "New here?" card squeezes the two daily cards to slivers and the streak strip overlaps their titles. This is the first screen a reviewer sees | Verified in the iPhone 18 Pro simulator, section 5, screenshot 1 |
+| E2 | **Merged (#589), migration NOT applied.** Apply `supabase/migrations/2026-12-17_review_completion_jobs_user_cascade.sql` using the owner checklist (`docs/ops/owner-checklist-db-and-moderation.md`), then the weekly check should show 0 findings. `Security posture` workflow fails weekly on `main` (`review_completion_jobs.user_id` is `ON DELETE SET NULL`). A gate that is red every week trains people to ignore it. Fix: an allow-list entry with a reason, or an approved migration | `multiplayer-status.md` section 2.7 |
+| E3 | **Done (#586).** Re-run the native surface audit against the current build (review, Games, Daily Fritz review, Learn are newer than the audit) and update the store description to match | section 1 |
+| E4 | **Done (#592), with owner follow-ups:** the 24-hour report aim needs someone to read `user_reports` daily and the Sentry email rule (`docs/ops/moderation-rollout/README.md`). Moderation wording: the Terms have conduct rules and enforcement but no explicit statement that objectionable content and abusive users are not tolerated, and no stated response time for reports (R3) | `client/src/legal/legalContent.mjs` |
+| E5 | Bundle headroom is almost gone (after the 2026-12-18 queue: total JS is 980 B over its baseline, inside the 1,000 B tolerance, so about 20 B of room; the index chunk has about 500 B). Parked #595 would free 34 kB of the index chunk only. Every client fix must make code smaller or ship its own byte offset in a clearly labelled baseline commit | PR #577 and #579 measurements |
 | E6 | Multiplayer residual risks stay accepted for 1.0 and monitored with the health queries: moves acknowledged before they are durable, an unreturned rated room after a restart, an aborted matchmaking room reappearing after a restart. Re-open only on the triggers in `multiplayer-status.md` section 2 | `docs/ops/multiplayer-health-queries.sql` |
 
 ### 2c. App Review risks
