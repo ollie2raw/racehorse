@@ -43,6 +43,7 @@ import { createRef, StrictMode, useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { createInitialState, startNewHand } from '@racehorse/game-core';
+import { randomDeck } from '../support/randomDeck';
 import type { GameState } from '../../src/types';
 import { AuthProvider } from '../../src/auth/useAuth';
 import { LiveMatchScreen } from '../../src/match/LiveMatchScreen';
@@ -117,7 +118,7 @@ function Harness() {
     (window as unknown as { __camHarness: unknown }).__camHarness = { length: scripted.length, show: (i: number) => flushSync(() => setStep(i)) };
   }, [scripted]);
   const board = scripted ? scripted[step] : fixtureBoard();
-  const [base] = useState(() => startNewHand(createInitialState([ME, OPP], { winningScore: 30 } as never), undefined, OPP));
+  const [base] = useState(() => startNewHand(createInitialState([ME, OPP], { winningScore: 30 } as never), randomDeck(), OPP));
   const state = { ...base, board, currentPlayerIndex: base.playerIds.indexOf(OPP) } as unknown as GameState;
   const noop = () => undefined;
   // hand=<1..7> varies the rack, score=<n> the HUD score: neither may move the routing.

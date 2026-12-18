@@ -3,6 +3,7 @@ import { usesFastHandBoundary } from './multiplayer/handBoundaryFast';
 import { GameState, Config, PlacementPosition, Move, Tile, BoardState } from './game/types';
 import type { RoomGameActionPayload } from '@racehorse/game-core';
 import { assertTileCountInvariant, assertValidGameState } from './game/invariants';
+import { randomDeck } from './multiplayer/randomDeck';
 import { withRoomGameplayLock } from './multiplayer/roomGameplayLock';
 import type { Server } from 'socket.io';
 import {
@@ -882,7 +883,7 @@ export async function startGameUnlocked(
     // Create fresh game state (either first start or restart after stale state)
     room.asyncStateVersion += 1;
     const state0 = createInitialState(room.players, room.config);
-    const state1 = startNewHand(state0, options.customDeck, options.startingPlayerId);
+    const state1 = startNewHand(state0, options.customDeck ?? randomDeck(state0.config.maxPips), options.startingPlayerId);
     room.state = state1;
     if (options.customDeck) {
       room.activeTileSetSize = options.customDeck.length;
@@ -960,7 +961,7 @@ export async function nextHand(code: string, io: Server): Promise<Room> {
       room.preGameDrawTimer = null;
     }
     room.asyncStateVersion += 1;
-    const state1 = startNewHand(room.state);
+    const state1 = startNewHand(room.state, randomDeck(room.state.config.maxPips));
     room.state = state1;
     assertTileCountInvariant(room.state, `nextHand:${code}`);
     assertValidGameState(room.state, `nextHand:${code}`);

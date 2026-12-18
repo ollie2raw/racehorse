@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createInitialState, startNewHand } from '../engine';
+import { seededDeck } from './support/engineHarness';
 import {
   collectGameStateViolations,
   assertValidGameState,
@@ -25,7 +26,8 @@ function pt(low: number, high: number): PlacedTile {
 
 /** Build a fresh, validly-dealt 2-player state. */
 function freshState(): GameState {
-  return startNewHand(createInitialState(['A', 'B']));
+  const initial = createInitialState(['A', 'B']);
+  return startNewHand(initial, seededDeck('invariants-test:fresh', initial.config.maxPips));
 }
 
 /**
@@ -187,7 +189,7 @@ describe('collectGameStateViolations', () => {
     let state = freshState();
     // Simulate hand over so we can call startNewHand again
     state = { ...state, handOver: true };
-    state = startNewHand(state);
+    state = startNewHand(state, seededDeck('invariants-test:second-hand', state.config.maxPips));
     expect(collectGameStateViolations(state)).toEqual([]);
   });
 

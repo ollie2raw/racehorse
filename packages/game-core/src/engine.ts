@@ -18,7 +18,6 @@ import {
   tileMatchesEnd,
   totalTilesInSet,
   parseBranchPosition,
-  generateFullSet,
 } from './types';
 import {
   simulatePlacement,
@@ -31,15 +30,6 @@ import {
 // ─── Internal helpers ─────────────────────────────────────
 
 export { generateFullSet } from './types';
-
-function shuffle<T>(arr: readonly T[]): T[] {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
 
 function removeTileFromArray(tiles: readonly Tile[], tile: Tile): Tile[] {
   const idx = tiles.findIndex((t) => tileEquals(t, tile));
@@ -277,9 +267,16 @@ export function createInitialState(players: string[], config?: Partial<Config>):
   };
 }
 
+/**
+ * Deals a new hand from `deck`, in order: tilesPerPlayer tiles to each player, the rest is the boneyard.
+ *
+ * The deck is required on purpose. The engine used to shuffle with `Math.random` when none was given, so a caller that forgot a seed got
+ * a deal nobody could reproduce or test. Randomness now lives at the call site: a production deal passes
+ * `shuffleTiles(generateFullSet(maxPips), Math.random)`, a test or a replay passes a seeded deck.
+ */
 export function startNewHand(
   state: GameState,
-  customDeck?: Tile[],
+  deck: readonly Tile[],
   startingPlayerId?: string,
 ): GameState {
   if (state.gameOver) {
@@ -288,9 +285,7 @@ export function startNewHand(
 
   const cfg = state.config;
   const handNumber = state.handNumber + 1;
-  const allTiles = customDeck
-    ? customDeck.map((t) => ({ low: t.low, high: t.high }))
-    : shuffle(generateFullSet(cfg.maxPips));
+  const allTiles = deck.map((t) => ({ low: t.low, high: t.high }));
 
   // Deal hands
   const players: Record<string, PlayerState> = {};

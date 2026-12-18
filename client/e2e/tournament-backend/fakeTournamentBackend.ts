@@ -34,6 +34,7 @@ import {
   type GameState,
   type Move,
 } from '@racehorse/game-core';
+import { randomDeck } from '../support/randomDeck';
 
 const PORT = Number(process.env.TOURNAMENT_E2E_BACKEND_PORT ?? 3277);
 const TURN_MS = 45_000;
@@ -239,7 +240,7 @@ function openRoom(m: Match): Room {
   const humanSeat = `seat-${userId}`;
   const oppSeat = isBot(opp) ? opp : `seat-${opp}`;
   let game = createInitialState([humanSeat, oppSeat], { winningScore: 30 } as never);
-  game = startNewHand(game, undefined, humanSeat);
+  game = startNewHand(game, randomDeck(), humanSeat);
   // The player opens (the server's opener rule is not what is under test here), unless a test asked for Fritz to open.
   const fritzOpens = realism.fritzOpens && isBot(oppSeat);
   game = { ...game, currentPlayerIndex: game.playerIds.indexOf(fritzOpens ? oppSeat : humanSeat) };
@@ -303,7 +304,7 @@ function dealNextHandAfterReady(room: Room): void {
   setTimeout(() => {
     if (!room.game.handOver || room.game.gameOver) return;
     const fritzOpens = realism.nextHandFritzOpens && isBot(room.oppSeat);
-    room.game = startNewHand(room.game, undefined, fritzOpens ? room.oppSeat : room.humanSeat);
+    room.game = startNewHand(room.game, randomDeck(), fritzOpens ? room.oppSeat : room.humanSeat);
     room.game = { ...room.game, currentPlayerIndex: room.game.playerIds.indexOf(fritzOpens ? room.oppSeat : room.humanSeat) };
     room.dealScheduled = false;
     armClock(room);
@@ -629,7 +630,7 @@ io.on('connection', (socket: Socket) => {
     if (room && room.game.handOver && !room.game.gameOver && realism.handDealMinMs !== null) {
       dealNextHandAfterReady(room);
     } else if (room && room.game.handOver && !room.game.gameOver) {
-      room.game = startNewHand(room.game, undefined, room.humanSeat);
+      room.game = startNewHand(room.game, randomDeck(), room.humanSeat);
       room.game = { ...room.game, currentPlayerIndex: room.game.playerIds.indexOf(room.humanSeat) };
       armClock(room);
       broadcast(room);

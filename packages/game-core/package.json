@@ -47,7 +47,8 @@
     "build": "tsc -p tsconfig.build.json",
     "postbuild": "node scripts/write-build-stamp.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:golden:update": "UPDATE_RULES_GOLDEN=1 vitest run rulesGolden"
   },
   "devDependencies": {
     "typescript": "6.0.3",

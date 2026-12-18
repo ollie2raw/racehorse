@@ -203,7 +203,8 @@ describe('state:update payload audit', () => {
     board = simulatePlacement(board, t(2, 2), 'right');
     board = simulatePlacement(board, t(2, 0), 'left');
 
-    const state = startNewHand(createInitialState(['A', 'B'], { winningScore: 60, tilesPerPlayer: 7 }));
+    const initial = createInitialState(['A', 'B'], { winningScore: 60, tilesPerPlayer: 7 });
+    const state = startNewHand(initial, generateFullSet(initial.config.maxPips));
     state.board = board;
     state.boneyard = Array.from({ length: 10 }, (_, i) => t(i % 6, (i + 2) % 6));
     state.players.A.hand = [t(6, 6), t(5, 5), t(4, 3), t(3, 0), t(2, 1), t(1, 1), t(0, 0)];

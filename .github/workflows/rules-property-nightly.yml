@@ -1,0 +1,87 @@
+name: Rules property (nightly)
+
+# Plays thousands of generated games against the independent rules oracle with a fresh seed every night.
+#
+# Pull-request CI runs the same generator with its default 4 games per cell and a fixed seed namespace, i.e. the same 160 games every time
+# (packages/game-core/src/__tests__/engineInvariants.property.test.ts). That catches a regression in those games, never a new one. This job
+# widens it: 8 variants x 5 policies x 100 games = 4,000 property games (about 2 minutes), plus 10 replay games per cell, seeded from the date.
+# The replay suite keeps every transition state in memory: at 100 games per cell it ran out of heap (2.2 GB resident, measured locally), so it
+# runs 10.
+#
+# No secrets, no database, no network: the game engine and its oracle are pure.
+#
+# A red run prints the failing seed. Reproduce it exactly with the command in the run summary (or with
+# `playGame(seed, variant, policy)` from packages/game-core/src/__tests__/support/engineHarness.ts), then fix the engine or the oracle.
+
+on:
+  schedule:
+    - cron: '23 4 * * *'   # 04:23 UTC daily
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: 'Seed namespace (default: nightly-<today, UTC>)'
+        required: false
+        default: ''
+      games:
+        description: 'Games per variant/policy cell (default 100)'
+        required: false
+        default: '100'
+
+permissions:
+  contents: read
+
+jobs:
+  property:
+    name: Generated games vs the rules oracle
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Play the generated games
+        working-directory: packages/game-core
+        env:
+          INPUT_SEED: ${{ github.event.inputs.seed }}
+          INPUT_GAMES: ${{ github.event.inputs.games }}
+        run: |
+          set -o pipefail
+          SEED="${INPUT_SEED:-nightly-$(date -u +%F)}"
+          GAMES="${INPUT_GAMES:-100}"
+          REPLAY_GAMES=10
+          echo "SEED=$SEED" >> "$GITHUB_ENV"
+          echo "GAMES=$GAMES" >> "$GITHUB_ENV"
+          echo "Seed namespace: $SEED, $GAMES games per cell"
+          ENGINE_PROPERTY_SEED="$SEED" ENGINE_PROPERTY_GAMES="$GAMES" ENGINE_REPLAY_GAMES="$REPLAY_GAMES" \
+            npx vitest run engineInvariants 2>&1 | tee ../../property-output.txt
+
+      - name: Say which seed failed and how to reproduce it
+        if: failure()
+        run: |
+          {
+            echo "## Rules property run FAILED"
+            echo
+            echo "Seed namespace: \`${SEED:-unknown}\`, games per cell: \`${GAMES:-unknown}\`"
+            echo
+            echo "Reproduce locally (the games are deterministic per seed):"
+            echo
+            echo '```'
+            echo "ENGINE_PROPERTY_SEED=${SEED:-nightly-$(date -u +%F)} ENGINE_PROPERTY_GAMES=${GAMES:-100} ENGINE_REPLAY_GAMES=10 npx vitest run engineInvariants --root packages/game-core"
+            echo '```'
+            echo
+            echo "Failing seeds and steps reported by the harness (each message carries seed, variant, policy and step):"
+            echo
+            echo '```'
+            grep -E "seed|Seed|variant|policy|step " property-output.txt | head -40 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          grep -E "seed" property-output.txt | head -10 | sed 's/^/::error::failing seed: /' || true

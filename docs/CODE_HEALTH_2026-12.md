@@ -148,8 +148,8 @@ doubles keep the turn; if nothing is playable afterward and drawable tiles remai
 
 1. **CI runs only 160 generated games, and the same 160 every time.** The property test defaults to `ENGINE_PROPERTY_GAMES=4` per cell (8 × 5 × 4 = 160 games) with a **fixed seed
    namespace** (`engine-invariants-v1`), and nothing in `.github/` or any `package.json` raises either. So CI never explores a new game; it re-checks one fixed corpus. The deeper run exists but is manual.
-2. **Two nondeterministic defaults remain in core** (11-01 audit P1 #3 still open): `engine.ts:38` (`shuffle` uses `Math.random`) and `pregameDraw.ts:17`
-   (`shuffleTiles(deck, rng = Math.random)`). A caller that forgets to pass a seed gets an untestable deal.
+2. **Two nondeterministic defaults remained in core** (11-01 audit P1 #3): `engine.ts:38` (`shuffle` used `Math.random`) and `pregameDraw.ts:17`
+   (`shuffleTiles(deck, rng = Math.random)`). A caller that forgot a seed got an untestable deal. **Removed in #598:** `startNewHand` requires a deck and `shuffleTiles` requires an rng.
 3. **`pregameDraw.ts` has 0% coverage from game-core's own tests** (it is exercised by the client's `test:pre-game-draw` behaviour tests and by `graceAtDeal.test.ts`, which are outside the package that owns it).
 4. **No frozen "golden" outputs.** Everything compares engine to oracle live. A change that moves *both* the same way (for example a deliberate rules edit) passes; there is no committed digest of
    canonical games that forces a reviewer to look at the diff.
@@ -431,7 +431,7 @@ After launch: the `index.ts` split (fix 4 part 2), the Fritz engine extraction (
 | 11-01 item | Status | Evidence |
 |---|---|---|
 | P1 #2 request ids and error handler | **Done** (request ids) | `server/src/http/errors.ts` (`requestIdMiddleware`); raw `console.*` in server source 55 → **11** |
-| P1 #3 remove `Math.random` defaults in core | **Open** | `engine.ts:38`, `pregameDraw.ts:17` |
+| P1 #3 remove `Math.random` defaults in core | **Done in #598** | `startNewHand(state, deck, ...)` and `shuffleTiles(deck, rng)` take required arguments; the server's randomness is `server/src/multiplayer/randomDeck.ts` |
 | P1 #4 client geometry copy → core | **Done** | `client/src/game/openEndsGeometry.ts` re-exports core |
 | P1 #6 Zod at the edges | **Barely started** | 3 files import `zod` |
 | P1 #7 typed, versioned wire protocol | **Partial** | `PROTOCOL_VERSION` handshake exists in `packages/game-core/src/protocolVersion.ts`, report-only mode |

@@ -1,0 +1,4156 @@
+{
+  "namespace": "rules-golden-v1",
+  "games": 400,
+  "entries": {
+    "rules-golden-v1:default-2p:random:0": {
+      "digest": "64bec569b1a4b56fe2b0547ed19ac89cfa1705e64becc5984885138ad5b5dcee",
+      "hands": 11,
+      "actions": 208,
+      "scores": {
+        "A": 54,
+        "B": 70
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:default-2p:random:1": {
+      "digest": "a291f0f252b3f1147153761e500e64cd2ec3b5da13904f0691775df6bd636dc7",
+      "hands": 9,
+      "actions": 178,
+      "scores": {
+        "A": 39,
+        "B": 69
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:default-2p:random:2": {
+      "digest": "e740c6e65ab7a3ea077d6fdb23d0b53b7330504e16cd442110501d6fff7a26c7",
+      "hands": 11,
+      "actions": 204,
+      "scores": {
+        "A": 76,
+        "B": 31
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:default-2p:random:3": {
+      "digest": "9f7393807b3423ca9db443ef272a6a09433275e8832310fd40de8248934964d1",
+      "hands": 10,
+      "actions": 167,
+      "scores": {
+        "A": 61,
+        "B": 27
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:default-2p:random:4": {
+      "digest": "7098a68ad901b0f6c177ee6e63ec0f286404046f150e26006f26684071e77308",
+      "hands": 13,
+      "actions": 207,
+      "scores": {
+        "A": 67,
+        "B": 38
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:default-2p:random:5": {
+      "digest": "c8cd9bb4c9682e35663974b865add2b4b2bfb291a0a88bcc7ad511b30cdfaf18",
+      "hands": 9,
+      "actions": 203,
+      "scores": {
+        "A": 61,
+        "B": 50
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:default-2p:random:6": {
+      "digest": "adc7ad23bf8d9064d014c22ab4b59c0ba6c8a2421ce0c7bdd04cab2fca2068b1",
+      "hands": 10,
+      "actions": 215,
+      "scores": {
+        "A": 57,
+        "B": 63
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:default-2p:random:7": {
+      "digest": "b6c33252bbfea3cff39400b2e60926e0afe69b4c92c98f8989ed0ebd55237bce",
+      "hands": 11,
+      "actions": 215,
+      "scores": {
+        "A": 63,
+        "B": 44
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:default-2p:random:8": {
+      "digest": "00114b10f00b8a8a15814b674e07e8eebbb101fbe6807f70d4ac3ca0758c3195",
+      "hands": 8,
+      "actions": 139,
+      "scores": {
+        "A": 62,
+        "B": 42
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:default-2p:random:9": {
+      "digest": "dfd3f5e135662866e1cc6f23f36dcf050589bb0638485507c7d5e37549dd02ba",
+      "hands": 10,
+      "actions": 195,
+      "scores": {
+        "A": 47,
+        "B": 63
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:default-2p:scoreGreedy:0": {
+      "digest": "6cf3c814f7f15d092aa09f6a01b22e8262d4caa74f07f56e5a37aadf33b4e5e9",
+      "hands": 6,
+      "actions": 88,
+      "scores": {
+        "A": 16,
+        "B": 60
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:default-2p:scoreGreedy:1": {
+      "digest": "9e7a54a22649a22fa93f12d4c9582e20063d67e0435c4d76368924c8acc6536b",
+      "hands": 7,
+      "actions": 150,
+      "scores": {
+        "A": 31,
+        "B": 64
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:default-2p:scoreGreedy:2": {
+      "digest": "617bf36020863a75f4395ee71187bbe89cfc179c3bffd05acf0261377c166069",
+      "hands": 6,
+      "actions": 114,
+      "scores": {
+        "A": 52,
+        "B": 60
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:default-2p:scoreGreedy:3": {
+      "digest": "f5fdd8c0f4dae0d4b2ca794a3f489b0918722de5513d2a67d2f8d471609e5171",
+      "hands": 7,
+      "actions": 122,
+      "scores": {
+        "A": 52,
+        "B": 61
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:default-2p:scoreGreedy:4": {
+      "digest": "76e027638fd8fa3d0f260c954c28e1c907af990b1460d548188a4646eb348bf6",
+      "hands": 10,
+      "actions": 143,
+      "scores": {
+        "A": 66,
+        "B": 42
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:default-2p:scoreGreedy:5": {
+      "digest": "c58002e3e6f99e12fe3b5a07e1999f7780cbd49e8b01fbf1f3c342208082ae9a",
+      "hands": 7,
+      "actions": 127,
+      "scores": {
+        "A": 64,
+        "B": 56
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:default-2p:scoreGreedy:6": {
+      "digest": "45bb962d6981d74ea9c29eda448d4a3a6b2a9ab04a47e8e4026768d0aa5c9499",
+      "hands": 8,
+      "actions": 157,
+      "scores": {
+        "A": 29,
+        "B": 60
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:default-2p:scoreGreedy:7": {
+      "digest": "ee609d2aae4147166b294fbecf3044ccf9d754fbd64a37c932015fb38fd950fb",
+      "hands": 8,
+      "actions": 144,
+      "scores": {
+        "A": 56,
+        "B": 64
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:default-2p:scoreGreedy:8": {
+      "digest": "f79a52f551c700312f3734791c07a49f19bc07340bf586f1a68b3530a624f17c",
+      "hands": 5,
+      "actions": 119,
+      "scores": {
+        "A": 62,
+        "B": 36
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:default-2p:scoreGreedy:9": {
+      "digest": "5c4ecf683383a23ef8f3641e12fac4f5bcf52e0ba4a69bb1f9f7cf4a7b63e3ef",
+      "hands": 7,
+      "actions": 140,
+      "scores": {
+        "A": 74,
+        "B": 51
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:default-2p:doubles:0": {
+      "digest": "0ea3eb14e13d23c9be6c2957caf712fae1ef11616b033996c5de116a8124c0b2",
+      "hands": 11,
+      "actions": 171,
+      "scores": {
+        "A": 44,
+        "B": 69
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:default-2p:doubles:1": {
+      "digest": "1a45bfbbd786c6e3e06fd061739b1e6273d2b084540f0a4f2d9fac3424bac2cb",
+      "hands": 13,
+      "actions": 189,
+      "scores": {
+        "A": 54,
+        "B": 61
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:default-2p:doubles:2": {
+      "digest": "ed5fe17930837ecd99de4587e83830d0b223a6ff638209fc7796c39211f1a6c5",
+      "hands": 13,
+      "actions": 203,
+      "scores": {
+        "A": 63,
+        "B": 36
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:default-2p:doubles:3": {
+      "digest": "317d5211d0e1b63ffefaf2fb2a06876fc2d58b1dd8c02ea5dbe080b81eabcc4c",
+      "hands": 12,
+      "actions": 193,
+      "scores": {
+        "A": 49,
+        "B": 61
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:default-2p:doubles:4": {
+      "digest": "eb9f8bea56dac2bd48452c886ac3018ec26865b85ede75d3bfbe22bf47047dc6",
+      "hands": 10,
+      "actions": 149,
+      "scores": {
+        "A": 47,
+        "B": 62
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:default-2p:doubles:5": {
+      "digest": "5ad5fa95bbf9ecf648edf13b62f03df54ca242f601780c1b887bb4f2004b3be6",
+      "hands": 11,
+      "actions": 180,
+      "scores": {
+        "A": 64,
+        "B": 32
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:default-2p:doubles:6": {
+      "digest": "eff6e72c664effa19242a1c28b561909868e2a935399938cc104f9eff46298ce",
+      "hands": 13,
+      "actions": 189,
+      "scores": {
+        "A": 44,
+        "B": 60
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:default-2p:doubles:7": {
+      "digest": "b9019d51aaed8a9c32fe778b2aa0078e2ce63a685369c111751d3c912b575f82",
+      "hands": 16,
+      "actions": 252,
+      "scores": {
+        "A": 62,
+        "B": 52
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:default-2p:doubles:8": {
+      "digest": "05216dbc179ad8608c675dbd0a960c6a4f607767af9ff1bec5c8e7f5a02bc39c",
+      "hands": 7,
+      "actions": 112,
+      "scores": {
+        "A": 70,
+        "B": 30
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:default-2p:doubles:9": {
+      "digest": "e188eb4664b27a26336ab2eccfab7ae517f2bcc0334ef244774c9bfe45d682b8",
+      "hands": 10,
+      "actions": 154,
+      "scores": {
+        "A": 60,
+        "B": 30
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:default-2p:branch:0": {
+      "digest": "bfe7c8a9ef2c60b41c76d50962b8bbf6f49f44cf8bd67ee0f54359ce9099dd5c",
+      "hands": 10,
+      "actions": 179,
+      "scores": {
+        "A": 61,
+        "B": 48
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:default-2p:branch:1": {
+      "digest": "2ecf9893ba23b3a7e7b02f5bc036df39c6d22abe5549b1fc5775250997ce8cef",
+      "hands": 9,
+      "actions": 181,
+      "scores": {
+        "A": 68,
+        "B": 50
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:default-2p:branch:2": {
+      "digest": "b561b5f2d34f907b519e49824abc9815bdc9cb7b56c307001831894eb71ef473",
+      "hands": 10,
+      "actions": 171,
+      "scores": {
+        "A": 42,
+        "B": 68
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:default-2p:branch:3": {
+      "digest": "1b31e57f38031792347fc9c21bc7ab206b95e8ad10083b21e24d9804b996edb1",
+      "hands": 9,
+      "actions": 208,
+      "scores": {
+        "A": 48,
+        "B": 61
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:default-2p:branch:4": {
+      "digest": "da3d5827be183bf087d6928b0de893b172ba8ae740c60326be9e19bb0aef9654",
+      "hands": 10,
+      "actions": 188,
+      "scores": {
+        "A": 34,
+        "B": 68
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:default-2p:branch:5": {
+      "digest": "a5a3f50e8d32f136daa3eeb5bfb45bc720951399a564e6a3a694c2f90fdd3c4e",
+      "hands": 9,
+      "actions": 204,
+      "scores": {
+        "A": 68,
+        "B": 42
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:default-2p:branch:6": {
+      "digest": "cd969c4dec4edd19ece1ed0d8c01be6f6a50ee0ee70e6ff865f303dbe17dc397",
+      "hands": 11,
+      "actions": 204,
+      "scores": {
+        "A": 65,
+        "B": 51
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:default-2p:branch:7": {
+      "digest": "702654b3e8c088f1f53adc23a7ffef3e30f5ea3d81e1f1d2e4e0563c094daf09",
+      "hands": 13,
+      "actions": 234,
+      "scores": {
+        "A": 53,
+        "B": 62
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:default-2p:branch:8": {
+      "digest": "abe77ce5599892e225ffd9af06610b7dca2078c2e3e32415a0addba5e988b86e",
+      "hands": 12,
+      "actions": 234,
+      "scores": {
+        "A": 68,
+        "B": 53
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:default-2p:branch:9": {
+      "digest": "0743a947bb87c5d97ddcc54e07839c1d7dfaa132eb99e965d97c1d4baaf11ff7",
+      "hands": 11,
+      "actions": 212,
+      "scores": {
+        "A": 68,
+        "B": 53
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:default-2p:lowScore:0": {
+      "digest": "9b46f57ef17729192f525cc4002513303dbfae9839b77eacb3b9b9b2be0b2d94",
+      "hands": 28,
+      "actions": 512,
+      "scores": {
+        "A": 64,
+        "B": 46
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:default-2p:lowScore:1": {
+      "digest": "7e943f7ba61392ae1fbdb92a71a227c320d6743995f80ce85ac4c05d8d67e420",
+      "hands": 24,
+      "actions": 436,
+      "scores": {
+        "A": 50,
+        "B": 64
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:default-2p:lowScore:2": {
+      "digest": "a175bbe52379bba642d1a314d8a5d9e5da59f58cd9928e221841c03814aff0f2",
+      "hands": 24,
+      "actions": 431,
+      "scores": {
+        "A": 52,
+        "B": 72
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:default-2p:lowScore:3": {
+      "digest": "5bda4a77e5a5ab7e4c22d54a6cca43fcaba5511ceac597f657983a3852a747b8",
+      "hands": 26,
+      "actions": 492,
+      "scores": {
+        "A": 52,
+        "B": 64
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:default-2p:lowScore:4": {
+      "digest": "871613be6d90c0bb024ff06510a58dad7e57f6d1e655ce0df244e17063cb57dd",
+      "hands": 20,
+      "actions": 433,
+      "scores": {
+        "A": 63,
+        "B": 46
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:default-2p:lowScore:5": {
+      "digest": "60dfc8f520fa3cbd7574e5da23937cd351172825eb34bd47d7d57b6c6ce68eec",
+      "hands": 19,
+      "actions": 315,
+      "scores": {
+        "A": 60,
+        "B": 17
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:default-2p:lowScore:6": {
+      "digest": "7665097ad330343274367f32d78eb4d09eb5361d3e9fe17444298a294425a231",
+      "hands": 22,
+      "actions": 406,
+      "scores": {
+        "A": 53,
+        "B": 62
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:default-2p:lowScore:7": {
+      "digest": "1385ee5ff7fd2930b104fc4cc2834266ed6cc0e8f268337c2515471f9831c24c",
+      "hands": 25,
+      "actions": 427,
+      "scores": {
+        "A": 57,
+        "B": 63
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:default-2p:lowScore:8": {
+      "digest": "7700a1fec1f1bd420e993d944312a0d05392832eeaa47f18b5c49e763b13d035",
+      "hands": 25,
+      "actions": 528,
+      "scores": {
+        "A": 60,
+        "B": 62
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:default-2p:lowScore:9": {
+      "digest": "927647127ded370111e7d0f38e811f9a0c03f254fbf599b9287ee18ff519ac31",
+      "hands": 22,
+      "actions": 427,
+      "scores": {
+        "A": 42,
+        "B": 61
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:short-2p:random:0": {
+      "digest": "66e236599491459add7fc620ba296157aa8891c3dcae6fed875363cafee18eab",
+      "hands": 4,
+      "actions": 77,
+      "scores": {
+        "A": 28,
+        "B": 19
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:short-2p:random:1": {
+      "digest": "e270690f6afcf840fb39fe85741fe47c7e9e032ce227535ba1212a6f777e5992",
+      "hands": 3,
+      "actions": 67,
+      "scores": {
+        "A": 31,
+        "B": 4
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:short-2p:random:2": {
+      "digest": "67ee30c6a0739007c9e4b178acfb98b0e53fca74c883341f4c620abe020a2f01",
+      "hands": 4,
+      "actions": 89,
+      "scores": {
+        "A": 20,
+        "B": 29
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:short-2p:random:3": {
+      "digest": "53dd779665ddfbafa399ea0e4b2428bee131ee59c1d54e9ddc82d232e3e879e9",
+      "hands": 6,
+      "actions": 114,
+      "scores": {
+        "A": 27,
+        "B": 17
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:short-2p:random:4": {
+      "digest": "d0b946abcb7e6cb2236091b86d1d84d1d16008390952f52edd53c8e19f45a152",
+      "hands": 5,
+      "actions": 109,
+      "scores": {
+        "A": 20,
+        "B": 27
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:short-2p:random:5": {
+      "digest": "28e949a4fd8697253840f6a3c9006dbe5834e15a46455e11ec13b75e69b5f284",
+      "hands": 7,
+      "actions": 138,
+      "scores": {
+        "A": 30,
+        "B": 25
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:short-2p:random:6": {
+      "digest": "d834de3ebce91b20f68aa8a9283817e58b8c1ea6aa6c61252a7f621ea829e719",
+      "hands": 3,
+      "actions": 51,
+      "scores": {
+        "A": 25,
+        "B": 12
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:short-2p:random:7": {
+      "digest": "9b023bf9340858ac88f1e01c5fcf6c724b494f5e8a844d917d87f1bc39d6b3d8",
+      "hands": 5,
+      "actions": 102,
+      "scores": {
+        "A": 19,
+        "B": 27
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:short-2p:random:8": {
+      "digest": "70ca6fa29c81135c8d1085a50fde418269990c692af58663676673d58ce0f95d",
+      "hands": 3,
+      "actions": 68,
+      "scores": {
+        "A": 25,
+        "B": 15
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:short-2p:random:9": {
+      "digest": "49b3a6d6fbd47306a33940e5a7a09e5842ecf286b3f4276e5ce8a71ff01a6233",
+      "hands": 5,
+      "actions": 101,
+      "scores": {
+        "A": 34,
+        "B": 27
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:short-2p:scoreGreedy:0": {
+      "digest": "c57d04732f92d3d1bdb6d3b0d6547165e2625c700801b3db8af626207c390b90",
+      "hands": 3,
+      "actions": 69,
+      "scores": {
+        "A": 30,
+        "B": 21
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:short-2p:scoreGreedy:1": {
+      "digest": "d28256d0a2b86b2bc496b096c6a56cbe6b64ab821f5a425e462515816b9649b5",
+      "hands": 2,
+      "actions": 34,
+      "scores": {
+        "A": 32,
+        "B": 14
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:short-2p:scoreGreedy:2": {
+      "digest": "3ea38ccad1a71bdc5c8bed1924e15737c51c71b50a04df02c1d1bfc45dc29c74",
+      "hands": 4,
+      "actions": 82,
+      "scores": {
+        "A": 14,
+        "B": 27
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:short-2p:scoreGreedy:3": {
+      "digest": "31c22b5b1cff9f79a6341a93747c24987b8ef3dedfbe67de0f028ccf22621f29",
+      "hands": 3,
+      "actions": 65,
+      "scores": {
+        "A": 31,
+        "B": 22
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:short-2p:scoreGreedy:4": {
+      "digest": "53db150190e4fd353470d36a815ffee61ec7f8d6cdad5990e6cb54b419b81e57",
+      "hands": 3,
+      "actions": 69,
+      "scores": {
+        "A": 31,
+        "B": 21
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:short-2p:scoreGreedy:5": {
+      "digest": "6fa72403bcf8fbcfd9154102ae279b57e88c3e8e13ae3420a157a8fd71e1e3c7",
+      "hands": 2,
+      "actions": 54,
+      "scores": {
+        "A": 26,
+        "B": 7
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:short-2p:scoreGreedy:6": {
+      "digest": "60958ec36e15734c9843f337146236c3e1ae30e0320320a380e95f5555f449e2",
+      "hands": 2,
+      "actions": 49,
+      "scores": {
+        "A": 25,
+        "B": 12
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:short-2p:scoreGreedy:7": {
+      "digest": "2151ede3a1fd7905310b309ed8885966cd69f4fbd8ce3c73016fb7524a048bbf",
+      "hands": 3,
+      "actions": 49,
+      "scores": {
+        "A": 51,
+        "B": 14
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:short-2p:scoreGreedy:8": {
+      "digest": "dc7b64fca43c9c9e8704d3ace0486378929156d6f3c8b6248ab67cd58ef0122e",
+      "hands": 3,
+      "actions": 60,
+      "scores": {
+        "A": 27,
+        "B": 20
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:short-2p:scoreGreedy:9": {
+      "digest": "e67b8e008be3838cf69ad7b7715c9ffe9b5205d104bbefa55da5da1815eb1b2a",
+      "hands": 3,
+      "actions": 54,
+      "scores": {
+        "A": 32,
+        "B": 22
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:short-2p:doubles:0": {
+      "digest": "c9af7be75f77e6ad2b405eff1f6d9126ac77910c2e5cafdd55e3d5d22dfe8e10",
+      "hands": 4,
+      "actions": 60,
+      "scores": {
+        "A": 19,
+        "B": 39
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:short-2p:doubles:1": {
+      "digest": "77401effb928f842cd6159a59bad373963d9f90ac7a676e1396412d157d8d981",
+      "hands": 4,
+      "actions": 84,
+      "scores": {
+        "A": 25,
+        "B": 17
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:short-2p:doubles:2": {
+      "digest": "a0334d2807bcc5e6766ef42056453959560d6f072f0f1808b41b96de3dac56e1",
+      "hands": 9,
+      "actions": 152,
+      "scores": {
+        "A": 22,
+        "B": 30
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:short-2p:doubles:3": {
+      "digest": "61f25676b5d35daff78333702178ca0a5ebb6135eb9b5369b796d5a97cd47a21",
+      "hands": 4,
+      "actions": 59,
+      "scores": {
+        "A": 30,
+        "B": 8
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:short-2p:doubles:4": {
+      "digest": "7fc107de5116155c7bec5ae77cdcd9816117be5f65a62f3b03261eca7191ed71",
+      "hands": 4,
+      "actions": 63,
+      "scores": {
+        "A": 25,
+        "B": 6
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:short-2p:doubles:5": {
+      "digest": "20194629b764ad748c85bcc73176776b30b846cc284f528d2b436e827a98e753",
+      "hands": 6,
+      "actions": 102,
+      "scores": {
+        "A": 30,
+        "B": 18
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:short-2p:doubles:6": {
+      "digest": "bfb8e0bbc543969ab3e30bc3b8a784d3c12546ab11312b228c17a304ad1a60e7",
+      "hands": 6,
+      "actions": 90,
+      "scores": {
+        "A": 30,
+        "B": 11
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:short-2p:doubles:7": {
+      "digest": "579e03ec69211a0ea41559d613afeb32e1c88c27dd41f7533e56f15234436042",
+      "hands": 5,
+      "actions": 102,
+      "scores": {
+        "A": 17,
+        "B": 30
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:short-2p:doubles:8": {
+      "digest": "93b7743fd37aca0571fe9e24d7d7fa533e889ca2312a222f006bd82acc0add03",
+      "hands": 6,
+      "actions": 99,
+      "scores": {
+        "A": 13,
+        "B": 27
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:short-2p:doubles:9": {
+      "digest": "6190264376ddb8aa7742bb020e158fc67da2741c270d6d5b5c71d2fe19855b2f",
+      "hands": 3,
+      "actions": 53,
+      "scores": {
+        "A": 26,
+        "B": 12
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:short-2p:branch:0": {
+      "digest": "5ee7d2106d05a196cea90fc3f51d0d4529cea86d21bae090061f5af210025b95",
+      "hands": 4,
+      "actions": 88,
+      "scores": {
+        "A": 30,
+        "B": 16
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:short-2p:branch:1": {
+      "digest": "dd71baad95fcd688d5f5469398db81e589b5ec8f0657c167ae388ac7765e70ed",
+      "hands": 4,
+      "actions": 95,
+      "scores": {
+        "A": 30,
+        "B": 10
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:short-2p:branch:2": {
+      "digest": "ae5f913be17911b61d4a78c5e3ea7fb0ca74d7d5cf4213ee8529e8fe00d40de4",
+      "hands": 3,
+      "actions": 58,
+      "scores": {
+        "A": 25,
+        "B": 11
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:short-2p:branch:3": {
+      "digest": "f0c4032f3da2734281ce43c0a6480f7fa24a48eb7b27465ed70e114f624d6ea0",
+      "hands": 6,
+      "actions": 116,
+      "scores": {
+        "A": 25,
+        "B": 19
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:short-2p:branch:4": {
+      "digest": "3a91b19b4ced454fce4538c600d0c20c9b37092d0a49195555a20b1190afbae3",
+      "hands": 5,
+      "actions": 78,
+      "scores": {
+        "A": 34,
+        "B": 24
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:short-2p:branch:5": {
+      "digest": "5e428e04e6a9b812aad5015c1b4f134b92b64137336dd2d8189ebfe1933edc88",
+      "hands": 5,
+      "actions": 73,
+      "scores": {
+        "A": 21,
+        "B": 26
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:short-2p:branch:6": {
+      "digest": "5de6a8c754ae6ffb93da26ca710de567de55da96fa2db240e2c99a8a154d49c1",
+      "hands": 5,
+      "actions": 100,
+      "scores": {
+        "A": 27,
+        "B": 17
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:short-2p:branch:7": {
+      "digest": "7eb3726ce0673dcc7da1ce1b0e234b6681354bb5b2b27acb4d291abc890b5143",
+      "hands": 6,
+      "actions": 172,
+      "scores": {
+        "A": 42,
+        "B": 48
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:short-2p:branch:8": {
+      "digest": "78a26e0084b8b1fa144170c1a05e7ca3d29701ed30afea6a43a06d8817c92ce6",
+      "hands": 5,
+      "actions": 103,
+      "scores": {
+        "A": 25,
+        "B": 16
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:short-2p:branch:9": {
+      "digest": "617fcc64cd868992da264bedad3a0df1a816810550fb5fb088dbefcb9155049e",
+      "hands": 5,
+      "actions": 87,
+      "scores": {
+        "A": 28,
+        "B": 34
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:short-2p:lowScore:0": {
+      "digest": "0c21cea0c3b4b39e48cba391e6023733a6f1791748942d46611f66b301fe56cd",
+      "hands": 9,
+      "actions": 182,
+      "scores": {
+        "A": 34,
+        "B": 25
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:short-2p:lowScore:1": {
+      "digest": "e1349b1502edb325022e251752911e8938e8f9d6229173779cd953e90a6c9d1e",
+      "hands": 9,
+      "actions": 157,
+      "scores": {
+        "A": 11,
+        "B": 28
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:short-2p:lowScore:2": {
+      "digest": "d2518eefb3fc07a60c8b9173ecaa2edecdff945c64a51a5a4a551a5807dda72a",
+      "hands": 12,
+      "actions": 210,
+      "scores": {
+        "A": 16,
+        "B": 25
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:short-2p:lowScore:3": {
+      "digest": "43c924db6905628473074c1970f217a7fa8417216a679a75e1109ced60f72633",
+      "hands": 8,
+      "actions": 163,
+      "scores": {
+        "A": 15,
+        "B": 26
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:short-2p:lowScore:4": {
+      "digest": "bc6c454062fce5cfb4770be0c4075496f7edda439c821a13dd7eca8d7dd5b5ab",
+      "hands": 5,
+      "actions": 103,
+      "scores": {
+        "A": 28,
+        "B": 14
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:short-2p:lowScore:5": {
+      "digest": "ab50fa1463e7617ecf75ab2f75c0a33d8f023478d54b8aac73202c28e5a77673",
+      "hands": 6,
+      "actions": 118,
+      "scores": {
+        "A": 25,
+        "B": 19
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:short-2p:lowScore:6": {
+      "digest": "905e488974337bb3cc7ebd965816a9a06698023410b2541684aaa8b036cf3e0e",
+      "hands": 8,
+      "actions": 167,
+      "scores": {
+        "A": 15,
+        "B": 26
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:short-2p:lowScore:7": {
+      "digest": "cd89fa5486dda2ddead8037fd54d4449977d6982292113698fdfe5a24a1e11c4",
+      "hands": 7,
+      "actions": 122,
+      "scores": {
+        "A": 27,
+        "B": 10
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:short-2p:lowScore:8": {
+      "digest": "306e9cd1542b45cda19451c0271378b3fff6a4eb3a512a71041d2470d3f4e8ea",
+      "hands": 7,
+      "actions": 137,
+      "scores": {
+        "A": 25,
+        "B": 14
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:short-2p:lowScore:9": {
+      "digest": "40b18cb661cdda0b1654b7a0edc4d28d853f1e6f13a67995ca19441436ea01b8",
+      "hands": 8,
+      "actions": 144,
+      "scores": {
+        "A": 18,
+        "B": 25
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:long-2p:random:0": {
+      "digest": "4a819eee8511f92e7a380fa935507681cff49de71e7875ea317920203b195b74",
+      "hands": 30,
+      "actions": 561,
+      "scores": {
+        "A": 135,
+        "B": 159
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:long-2p:random:1": {
+      "digest": "456c96e5e4b4099a2d7c94d9f273723b08f6d172410fa0df281d5d7841666154",
+      "hands": 27,
+      "actions": 562,
+      "scores": {
+        "A": 150,
+        "B": 119
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:long-2p:random:2": {
+      "digest": "add19e22742dbe16cc21351175ceb013e6d792f2c96f9dedd8b87f836be4a6a8",
+      "hands": 21,
+      "actions": 509,
+      "scores": {
+        "A": 151,
+        "B": 124
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:long-2p:random:3": {
+      "digest": "7ca85e6c0c02f8dd8b582b420c3230be275b23d54689fc82ed9aa637ff67685b",
+      "hands": 23,
+      "actions": 432,
+      "scores": {
+        "A": 155,
+        "B": 129
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:long-2p:random:4": {
+      "digest": "cbe3a24dfff66a2b6e5e31b7f238e7b0a178652911f0cde6c64bff22e18f768e",
+      "hands": 33,
+      "actions": 569,
+      "scores": {
+        "A": 151,
+        "B": 146
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:long-2p:random:5": {
+      "digest": "29398f335c2a1d87648f6865fff7dde4d191ac0d59128c9d5aa63b59bf85f8f1",
+      "hands": 26,
+      "actions": 501,
+      "scores": {
+        "A": 156,
+        "B": 93
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:long-2p:random:6": {
+      "digest": "8cc1a363530a3b9374b655d66cab02e1ac81d2ac4f86a9abd69659896e80b82d",
+      "hands": 25,
+      "actions": 482,
+      "scores": {
+        "A": 155,
+        "B": 121
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:long-2p:random:7": {
+      "digest": "3d418c26f6563261a65f0425efe1011a24bd92e80944d023135966149c776fc5",
+      "hands": 24,
+      "actions": 460,
+      "scores": {
+        "A": 151,
+        "B": 137
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:long-2p:random:8": {
+      "digest": "46930ec2105ca3cac5df3769304026a9dacba0531d501980fbd81b491167ebef",
+      "hands": 29,
+      "actions": 524,
+      "scores": {
+        "A": 150,
+        "B": 109
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:long-2p:random:9": {
+      "digest": "2105427ea74ce7852b193d75f9e3f0580c9cdaac0f2799bafc479cc210ae364f",
+      "hands": 29,
+      "actions": 508,
+      "scores": {
+        "A": 150,
+        "B": 100
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:long-2p:scoreGreedy:0": {
+      "digest": "e5155bb15e642b6cceb239f5de420dd9b6d4ddaebfe92acbe3d4e07b5b653f3f",
+      "hands": 20,
+      "actions": 426,
+      "scores": {
+        "A": 135,
+        "B": 157
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:long-2p:scoreGreedy:1": {
+      "digest": "c48b2e4b1238e628990f0eef7109e18eac98121439f9044b3c290845b3c5d07d",
+      "hands": 17,
+      "actions": 316,
+      "scores": {
+        "A": 111,
+        "B": 155
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:long-2p:scoreGreedy:2": {
+      "digest": "fe46e17bc3ebc635dcbdb6be8d6755918528f9bfc47036e1e5d4658b38fe879c",
+      "hands": 17,
+      "actions": 332,
+      "scores": {
+        "A": 151,
+        "B": 110
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:long-2p:scoreGreedy:3": {
+      "digest": "3ff57bc7fcbe58b0ea94ca5eec92ed7743e781fe457a0c6d48476ef556457e6d",
+      "hands": 17,
+      "actions": 318,
+      "scores": {
+        "A": 117,
+        "B": 152
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:long-2p:scoreGreedy:4": {
+      "digest": "6d3fdcc7c35411d07b010d285376b3bb9b9da9400a43a1cae05484a643186a46",
+      "hands": 21,
+      "actions": 407,
+      "scores": {
+        "A": 151,
+        "B": 146
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:long-2p:scoreGreedy:5": {
+      "digest": "e6301bf8739c95c1753a90b9e6904e547ed891ffd74c0a8a2dbccacad559dfd7",
+      "hands": 18,
+      "actions": 313,
+      "scores": {
+        "A": 111,
+        "B": 152
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:long-2p:scoreGreedy:6": {
+      "digest": "ddd3bd75af60d853787ea288b355d590463febac5705471d11b6c22846a78034",
+      "hands": 24,
+      "actions": 385,
+      "scores": {
+        "A": 157,
+        "B": 151
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:long-2p:scoreGreedy:7": {
+      "digest": "73565aa7f0177af15783ed5263d548efbaa2abf51f3152d17b6367404b3bba25",
+      "hands": 19,
+      "actions": 360,
+      "scores": {
+        "A": 118,
+        "B": 157
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:long-2p:scoreGreedy:8": {
+      "digest": "e1e7701f1455782de8b39ea901f912c739b841c990eb84cc1121122dfe860f04",
+      "hands": 18,
+      "actions": 337,
+      "scores": {
+        "A": 151,
+        "B": 165
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:long-2p:scoreGreedy:9": {
+      "digest": "068057fdc26e9dea8bae668da5086e1edc2c72bbb6734cdde7784114b7c9bf3b",
+      "hands": 17,
+      "actions": 339,
+      "scores": {
+        "A": 152,
+        "B": 134
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:long-2p:doubles:0": {
+      "digest": "3a4643bb8ae9137e1cd528288bf6dfaf2e3b0de327873a1eeddbc62b877e5e12",
+      "hands": 33,
+      "actions": 524,
+      "scores": {
+        "A": 150,
+        "B": 133
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:long-2p:doubles:1": {
+      "digest": "22a30eec5979e68b602d68a4e9d1b2b1daabc2acfc2eb4c0a50ec9a7f40773c0",
+      "hands": 26,
+      "actions": 459,
+      "scores": {
+        "A": 150,
+        "B": 102
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:long-2p:doubles:2": {
+      "digest": "d495453189866e342bbdea0342f419869d907f77ccdc667e228656258b130d0b",
+      "hands": 36,
+      "actions": 636,
+      "scores": {
+        "A": 153,
+        "B": 145
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:long-2p:doubles:3": {
+      "digest": "87517c680cdecd0b16bd8bece6f789f50d0272526aebb50c269a3cf31d4a7140",
+      "hands": 32,
+      "actions": 518,
+      "scores": {
+        "A": 154,
+        "B": 105
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:long-2p:doubles:4": {
+      "digest": "3ee987cd5ccb398d8cb74daf4d1cc459d910d5a1fc42deadfc693a71a8ad609c",
+      "hands": 27,
+      "actions": 407,
+      "scores": {
+        "A": 115,
+        "B": 152
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:long-2p:doubles:5": {
+      "digest": "526b7712728fad31f1d145eea90c75510650660e550c4195a9066b124f5dddc0",
+      "hands": 24,
+      "actions": 404,
+      "scores": {
+        "A": 104,
+        "B": 155
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:long-2p:doubles:6": {
+      "digest": "6d8c652338c8848f259b75bf5eb376ea07441a7d4acb6257ee937532a6ded9cc",
+      "hands": 32,
+      "actions": 521,
+      "scores": {
+        "A": 151,
+        "B": 107
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:long-2p:doubles:7": {
+      "digest": "7cb3e0140b86f0822e4a9c9ccef495f33ffae64bb5c9c90ce673eac19aa58add",
+      "hands": 33,
+      "actions": 562,
+      "scores": {
+        "A": 150,
+        "B": 126
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:long-2p:doubles:8": {
+      "digest": "acf379646da9aa0ff72d0913ff033caa6d5e6eaafe18a15d5ca2b345bfb9060c",
+      "hands": 27,
+      "actions": 439,
+      "scores": {
+        "A": 155,
+        "B": 98
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:long-2p:doubles:9": {
+      "digest": "5bdfd5190b7b462f0652746a0c039f3c1c648d34dac2e64438c39bd5f7930c7e",
+      "hands": 37,
+      "actions": 607,
+      "scores": {
+        "A": 153,
+        "B": 141
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:long-2p:branch:0": {
+      "digest": "3741a323446c5757404d39d13117d09cae84320587a4f985fb24b3b75b8de0e1",
+      "hands": 22,
+      "actions": 500,
+      "scores": {
+        "A": 134,
+        "B": 151
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:long-2p:branch:1": {
+      "digest": "85a3d9c1a329f2ad96e7115f4a1e088074bed940fbae02de01ff60184bce29cc",
+      "hands": 30,
+      "actions": 591,
+      "scores": {
+        "A": 154,
+        "B": 107
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:long-2p:branch:2": {
+      "digest": "c4559c89482a3d814738f82171d96f95775f3036c8a3a4fab09d3a1b68edd9d9",
+      "hands": 34,
+      "actions": 682,
+      "scores": {
+        "A": 156,
+        "B": 152
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:long-2p:branch:3": {
+      "digest": "20a7f30c6c9e59840beb380014c6fb24f36c22fa9c17df55a5204963146b0356",
+      "hands": 28,
+      "actions": 538,
+      "scores": {
+        "A": 145,
+        "B": 152
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:long-2p:branch:4": {
+      "digest": "b1b610651607aec7b42071e3ff90e2d4db2e75dc4e6abd4fc37fd0aab7e57b96",
+      "hands": 28,
+      "actions": 584,
+      "scores": {
+        "A": 155,
+        "B": 138
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:long-2p:branch:5": {
+      "digest": "e995388914477b76898992f1e97c7b476e7efc8a2d636e5770f5f5aab46d9c64",
+      "hands": 24,
+      "actions": 447,
+      "scores": {
+        "A": 133,
+        "B": 165
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:long-2p:branch:6": {
+      "digest": "91ed79385cda0b29a95a787564561ba5ffa3da85a4f742f14052a7ccb24f64e0",
+      "hands": 25,
+      "actions": 476,
+      "scores": {
+        "A": 156,
+        "B": 95
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:long-2p:branch:7": {
+      "digest": "f4219d7881d8da75012de9ce7e99f837139950ff286b49caed4333f89e34c20d",
+      "hands": 26,
+      "actions": 544,
+      "scores": {
+        "A": 148,
+        "B": 158
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:long-2p:branch:8": {
+      "digest": "3026ae566e256b97a987c8aadc11bf968755a42a20d98dc65a616e196f9af286",
+      "hands": 28,
+      "actions": 529,
+      "scores": {
+        "A": 139,
+        "B": 156
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:long-2p:branch:9": {
+      "digest": "a040cc81824e112cf0c8ff10bcd310dafc991a6d2947de883a040a98be37a232",
+      "hands": 22,
+      "actions": 382,
+      "scores": {
+        "A": 156,
+        "B": 60
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:long-2p:lowScore:0": {
+      "digest": "2839ead7fcf569feeffa34ebe9c39931b76361b7d8c3df25670e696b3f5871e3",
+      "hands": 58,
+      "actions": 1059,
+      "scores": {
+        "A": 116,
+        "B": 150
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:long-2p:lowScore:1": {
+      "digest": "d89c06008e09b6fe508c49238d58e8b9f18ca64c80c929793155d31039a3e146",
+      "hands": 61,
+      "actions": 1195,
+      "scores": {
+        "A": 155,
+        "B": 135
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:long-2p:lowScore:2": {
+      "digest": "3c855df65ca472976bc3d536080feb9dfe31085d10ae8617ec513494d5245f49",
+      "hands": 57,
+      "actions": 1133,
+      "scores": {
+        "A": 153,
+        "B": 141
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:long-2p:lowScore:3": {
+      "digest": "dcd23a99e306e67d7a974b769d1406dacdb548f4597fa4b27c9e7f7c5444c6b5",
+      "hands": 48,
+      "actions": 969,
+      "scores": {
+        "A": 97,
+        "B": 151
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:long-2p:lowScore:4": {
+      "digest": "dbdeda8bbf4d21af31ac24043515058a4ea18158ebb0d3191d2a0651c10b7255",
+      "hands": 62,
+      "actions": 1261,
+      "scores": {
+        "A": 150,
+        "B": 136
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:long-2p:lowScore:5": {
+      "digest": "c8393cd0f19523b2fc2dd8f5fa268750cef8c72103a6bc52b859c4295d9f0234",
+      "hands": 57,
+      "actions": 1174,
+      "scores": {
+        "A": 125,
+        "B": 153
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:long-2p:lowScore:6": {
+      "digest": "e34c2635739606fac4f70b54afd740800b7e7df4aebf96f9742abb0e48c08e91",
+      "hands": 48,
+      "actions": 883,
+      "scores": {
+        "A": 151,
+        "B": 72
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:long-2p:lowScore:7": {
+      "digest": "74c782501b407cb3ec490f69ba5e83d07811558169617ae4696274136562f1ce",
+      "hands": 63,
+      "actions": 1168,
+      "scores": {
+        "A": 152,
+        "B": 136
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:long-2p:lowScore:8": {
+      "digest": "c7a30787b2d77bcce52889853cf5b3d0369391b8b64255add3b3e585df933c44",
+      "hands": 72,
+      "actions": 1337,
+      "scores": {
+        "A": 149,
+        "B": 150
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:long-2p:lowScore:9": {
+      "digest": "222418c2b9a550bd0c2500d77ead20dc7e87387ce186075883b3106bc2f566bf",
+      "hands": 66,
+      "actions": 1224,
+      "scores": {
+        "A": 150,
+        "B": 136
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:noScore-blocked:random:0": {
+      "digest": "272c8cef0beadff484edd3f867ecbedd266bf2445bef6446d7e96a310b2d4161",
+      "hands": 7,
+      "actions": 126,
+      "scores": {
+        "A": 40,
+        "B": 30
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:noScore-blocked:random:1": {
+      "digest": "577b369b2138c2495413c83d2ef2315719dc108aaf275dcfc6df507675a8a2c4",
+      "hands": 5,
+      "actions": 90,
+      "scores": {
+        "A": 7,
+        "B": 45
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:noScore-blocked:random:2": {
+      "digest": "01f1e3a2bf1e4bd72f57b81f693e2fe76da3286df97b63571702794d2f7a08d0",
+      "hands": 5,
+      "actions": 105,
+      "scores": {
+        "A": 40,
+        "B": 5
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:noScore-blocked:random:3": {
+      "digest": "6c8b1c9497201fe7ae1444cecb41d332f590c64c5678bd2326af9cb3f3c3a1b5",
+      "hands": 9,
+      "actions": 180,
+      "scores": {
+        "A": 37,
+        "B": 44
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:noScore-blocked:random:4": {
+      "digest": "351f346cb9f8c5f8766838bdd2a652e46b098e6d882e701bc909aef389033b62",
+      "hands": 9,
+      "actions": 169,
+      "scores": {
+        "A": 40,
+        "B": 41
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:noScore-blocked:random:5": {
+      "digest": "4a74182034246f5f7447bb1863d9207732e39947371aa026d26e030f10bb5499",
+      "hands": 9,
+      "actions": 145,
+      "scores": {
+        "A": 41,
+        "B": 27
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:noScore-blocked:random:6": {
+      "digest": "aa874cdea28835ae9b8f7e3d64d9cb37967e0102d638b96db27e05d63545bb1a",
+      "hands": 8,
+      "actions": 197,
+      "scores": {
+        "A": 45,
+        "B": 34
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:noScore-blocked:random:7": {
+      "digest": "e1d8f74004ecb1066d58b6be557634298ac01db33f69c3dea4569796e8cc1aba",
+      "hands": 8,
+      "actions": 136,
+      "scores": {
+        "A": 15,
+        "B": 42
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:noScore-blocked:random:8": {
+      "digest": "4456c4a154714dda9443ed7d71fb28b23c67f3b57dcb4b2ec87aa4bf647cd845",
+      "hands": 8,
+      "actions": 165,
+      "scores": {
+        "A": 40,
+        "B": 29
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:noScore-blocked:random:9": {
+      "digest": "7c411d4d6bbde939782f2fe29e4dc207cc542d8306b3a383f65a75b2f13a6edd",
+      "hands": 6,
+      "actions": 121,
+      "scores": {
+        "A": 19,
+        "B": 45
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:noScore-blocked:scoreGreedy:0": {
+      "digest": "5d0c2fdc8f01947a1c7a3f1f436ed3f0ef5ce25e0450dc055065e5150455b03a",
+      "hands": 5,
+      "actions": 98,
+      "scores": {
+        "A": 19,
+        "B": 41
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:noScore-blocked:scoreGreedy:1": {
+      "digest": "d647690ac5138e34902ffdca764a39a8e12e3b22feafa9effa1c39ec51f5bc5d",
+      "hands": 5,
+      "actions": 83,
+      "scores": {
+        "A": 35,
+        "B": 41
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:noScore-blocked:scoreGreedy:2": {
+      "digest": "25516045dd4390c3d0f5326705befbd3fee4ed50a71efed098a2e7f505797194",
+      "hands": 5,
+      "actions": 119,
+      "scores": {
+        "A": 47,
+        "B": 53
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:noScore-blocked:scoreGreedy:3": {
+      "digest": "bb5e4b522e3b08124acd45e051800077f492e8f009207096c8d4d04f70403972",
+      "hands": 4,
+      "actions": 70,
+      "scores": {
+        "A": 43,
+        "B": 9
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:noScore-blocked:scoreGreedy:4": {
+      "digest": "5faa77c24c13cac08fb59922eac506bffa30e01bc9206279c56f6d7dd34fad0a",
+      "hands": 7,
+      "actions": 129,
+      "scores": {
+        "A": 41,
+        "B": 34
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:noScore-blocked:scoreGreedy:5": {
+      "digest": "904c37f6667a702acced865361f3862d1b9d3d707c826a4f4a8c7ce0c7c9040e",
+      "hands": 4,
+      "actions": 87,
+      "scores": {
+        "A": 27,
+        "B": 47
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:noScore-blocked:scoreGreedy:6": {
+      "digest": "01ae667910c231c5634f017d7e747e3b2c8a34e30a5d3021f1b3e48caab287d1",
+      "hands": 5,
+      "actions": 95,
+      "scores": {
+        "A": 46,
+        "B": 30
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:noScore-blocked:scoreGreedy:7": {
+      "digest": "4cd1c16aae8b711cae500b10f49f51ea4be484e2c84b5b1addd6d09958ee4f6d",
+      "hands": 4,
+      "actions": 105,
+      "scores": {
+        "A": 40,
+        "B": 28
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:noScore-blocked:scoreGreedy:8": {
+      "digest": "14fc85d24607d8e992ef982ce13f54d026fcee891f4bbf1e41b9036fe52d48c3",
+      "hands": 7,
+      "actions": 149,
+      "scores": {
+        "A": 44,
+        "B": 36
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:noScore-blocked:scoreGreedy:9": {
+      "digest": "4285bfe301801dc5188e2cb204c0f3f98aabbdeb2a04b6f1fed386a2172db3a3",
+      "hands": 6,
+      "actions": 118,
+      "scores": {
+        "A": 41,
+        "B": 36
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:noScore-blocked:doubles:0": {
+      "digest": "645611002c6ddb3ad5798e5891ecef9474c57a310b35a7f55be9e073c11b1d2d",
+      "hands": 9,
+      "actions": 159,
+      "scores": {
+        "A": 40,
+        "B": 26
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:noScore-blocked:doubles:1": {
+      "digest": "23ef4e5931b8fea6a092f12843b9d44b9d764d86d9a8d9dfdaab666f449bc4ff",
+      "hands": 9,
+      "actions": 132,
+      "scores": {
+        "A": 27,
+        "B": 43
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:noScore-blocked:doubles:2": {
+      "digest": "0ae884897a9e5e4da5ba296cb8c56d0eacc30b0281a8583656b511edbca72e4a",
+      "hands": 8,
+      "actions": 137,
+      "scores": {
+        "A": 37,
+        "B": 45
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:noScore-blocked:doubles:3": {
+      "digest": "a364d92851831cc50df2bec107ec9b4e408c760ec2d68d38743d2852f58176b0",
+      "hands": 5,
+      "actions": 89,
+      "scores": {
+        "A": 49,
+        "B": 16
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:noScore-blocked:doubles:4": {
+      "digest": "89b669bdbd637d647f5d9935e7923268017cb5ea6dec7a9bfe1833c9de107aa3",
+      "hands": 9,
+      "actions": 135,
+      "scores": {
+        "A": 23,
+        "B": 44
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:noScore-blocked:doubles:5": {
+      "digest": "11ef4b6574b5b3b0906a8b805367745e494476f2685abb4a5bed5ce65a3bfd65",
+      "hands": 10,
+      "actions": 193,
+      "scores": {
+        "A": 44,
+        "B": 41
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:noScore-blocked:doubles:6": {
+      "digest": "9267997977e59b5ddbdfb5fd3c570da582d5f85ad8bb7c4d87a5adb45adabdf9",
+      "hands": 4,
+      "actions": 71,
+      "scores": {
+        "A": 6,
+        "B": 40
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:noScore-blocked:doubles:7": {
+      "digest": "82d1248abeecb8dcca73a78755a7d7fa314f0173ac2d9721b76bb336e50ffa2c",
+      "hands": 6,
+      "actions": 113,
+      "scores": {
+        "A": 42,
+        "B": 18
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:noScore-blocked:doubles:8": {
+      "digest": "6c3e4ec121adbc8e975b3f98c0c2fed9f3b94596154f98ec963a9386e2c7becd",
+      "hands": 5,
+      "actions": 74,
+      "scores": {
+        "A": 40,
+        "B": 27
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:noScore-blocked:doubles:9": {
+      "digest": "d8c0fd025a40b53d205a5e6d99e1024067feda52fc85ce115dedf81f7fd11970",
+      "hands": 10,
+      "actions": 151,
+      "scores": {
+        "A": 19,
+        "B": 42
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:noScore-blocked:branch:0": {
+      "digest": "03b4a5204d78261208382faf12f3a8468f3cb3de53521a9758f11f906425e019",
+      "hands": 5,
+      "actions": 129,
+      "scores": {
+        "A": 24,
+        "B": 55
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:noScore-blocked:branch:1": {
+      "digest": "608a78a4c18cdc01d57935ef51bb010e844f6073382241a0efba52c1110b9717",
+      "hands": 8,
+      "actions": 143,
+      "scores": {
+        "A": 32,
+        "B": 50
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:noScore-blocked:branch:2": {
+      "digest": "eb6d026db61d770932cb32e55d7cc3c3c4aa4768c37d96d80840d48add31e45f",
+      "hands": 8,
+      "actions": 188,
+      "scores": {
+        "A": 40,
+        "B": 43
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:noScore-blocked:branch:3": {
+      "digest": "849e9e9e8f607666f68d9ce168cc894ec5d30dccd8647f3cf4cd7818310eb342",
+      "hands": 8,
+      "actions": 149,
+      "scores": {
+        "A": 31,
+        "B": 45
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:noScore-blocked:branch:4": {
+      "digest": "73278fd2418e062e272effcaee0323a313ce904bc35cc08941e652c956e35d29",
+      "hands": 9,
+      "actions": 158,
+      "scores": {
+        "A": 42,
+        "B": 34
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:noScore-blocked:branch:5": {
+      "digest": "15addd5b16a34d576f228d566bd91cf2c35597bc0f68100839fa332a00a92b28",
+      "hands": 6,
+      "actions": 138,
+      "scores": {
+        "A": 33,
+        "B": 44
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:noScore-blocked:branch:6": {
+      "digest": "ebdf1a5d7dda466cf937d40282aa350bbcc5400c0f56eb7a8e9a12a830db6106",
+      "hands": 7,
+      "actions": 170,
+      "scores": {
+        "A": 28,
+        "B": 53
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:noScore-blocked:branch:7": {
+      "digest": "c8d0559377ff7f30e52032202eb6ea671973855b1fee3e396b557194dcebfafa",
+      "hands": 5,
+      "actions": 96,
+      "scores": {
+        "A": 40,
+        "B": 9
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:noScore-blocked:branch:8": {
+      "digest": "9c72b044129ce010d04043e9307e38d4128bcc11a50057b7c0a617692a8cf40e",
+      "hands": 10,
+      "actions": 178,
+      "scores": {
+        "A": 34,
+        "B": 43
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:noScore-blocked:branch:9": {
+      "digest": "11fc9ef8ce1fbc2064644bdfa2138b882050072e606db3ad7cd4b6d12f391e89",
+      "hands": 7,
+      "actions": 138,
+      "scores": {
+        "A": 43,
+        "B": 37
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:noScore-blocked:lowScore:0": {
+      "digest": "b1aeee97b68fb9c40359dac9f4ed627beae10f678b24e7838d27afebd7dd0601",
+      "hands": 18,
+      "actions": 341,
+      "scores": {
+        "A": 18,
+        "B": 42
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:noScore-blocked:lowScore:1": {
+      "digest": "9a7c2c2e1cc1069462b6c1ad93e84dea78b0a9838dcf432a9ab2d9b4ad7e0546",
+      "hands": 7,
+      "actions": 141,
+      "scores": {
+        "A": 16,
+        "B": 40
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:noScore-blocked:lowScore:2": {
+      "digest": "ebe5fbd9c40fddafe07a5839c05c89c775652b69807fb13b448c7e41f94c788b",
+      "hands": 14,
+      "actions": 258,
+      "scores": {
+        "A": 42,
+        "B": 15
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:noScore-blocked:lowScore:3": {
+      "digest": "7a07d615ad7ab8ca1e1a8744894fc84f791b2ad752ba82f6940647b13898fbeb",
+      "hands": 9,
+      "actions": 198,
+      "scores": {
+        "A": 5,
+        "B": 45
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:noScore-blocked:lowScore:4": {
+      "digest": "c3a57abf3496aba0d139ab1d58e831c7197fd1e83d9adc7966e94ae04892802b",
+      "hands": 20,
+      "actions": 354,
+      "scores": {
+        "A": 35,
+        "B": 42
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:noScore-blocked:lowScore:5": {
+      "digest": "44156b0791c406c6fe1d69f7d5789176dcb5c1a2e4472f7f12f9215f3b82b426",
+      "hands": 17,
+      "actions": 319,
+      "scores": {
+        "A": 44,
+        "B": 39
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:noScore-blocked:lowScore:6": {
+      "digest": "2c1c34cce8d9fc429e35299c8c42d760745403f46ada3ea69ac41d41545648f0",
+      "hands": 16,
+      "actions": 256,
+      "scores": {
+        "A": 17,
+        "B": 44
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:noScore-blocked:lowScore:7": {
+      "digest": "23d5993e8d22414a4893f80ff328c08017eec3e4c257509567955505e1818f43",
+      "hands": 17,
+      "actions": 291,
+      "scores": {
+        "A": 29,
+        "B": 42
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:noScore-blocked:lowScore:8": {
+      "digest": "68af4f3dfcfdb8b8cd0f325101495513b86a3bbdeaaec78ad8a3b32c06bd0c9b",
+      "hands": 11,
+      "actions": 201,
+      "scores": {
+        "A": 48,
+        "B": 13
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:noScore-blocked:lowScore:9": {
+      "digest": "7f8a7baadfea5861d24662a6e78f4691a56780f2d9aec0f82df4b8c139c030f0",
+      "hands": 11,
+      "actions": 219,
+      "scores": {
+        "A": 40,
+        "B": 13
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:no-end-bonus:random:0": {
+      "digest": "0ce095b981713a00d8f2c146679858c10c8eac113f7abe7b776ea4a881673995",
+      "hands": 6,
+      "actions": 146,
+      "scores": {
+        "A": 49,
+        "B": 28
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:no-end-bonus:random:1": {
+      "digest": "adc005a09b1afa1ec617eb3a6847e5f4fa595ebe9ab92b2f95186d93f56b391e",
+      "hands": 11,
+      "actions": 218,
+      "scores": {
+        "A": 43,
+        "B": 35
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:no-end-bonus:random:2": {
+      "digest": "d1b4b731d2fdcc6a36478dd8ff8b27b5b5a349db834f3ca9886c6140113209cb",
+      "hands": 9,
+      "actions": 177,
+      "scores": {
+        "A": 42,
+        "B": 30
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:no-end-bonus:random:3": {
+      "digest": "4d100cc59f03946d63ebcddc74148a49f30ba4094613ded06da5afa2e7bc7640",
+      "hands": 9,
+      "actions": 182,
+      "scores": {
+        "A": 44,
+        "B": 43
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:no-end-bonus:random:4": {
+      "digest": "8ebd7c2ed558a44527a87cab826e903bbc2dbc22a77ebe401fd11dab3418717f",
+      "hands": 12,
+      "actions": 222,
+      "scores": {
+        "A": 43,
+        "B": 10
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:no-end-bonus:random:5": {
+      "digest": "d20c2e8bce079afe5343c30750e15d225af1903f85887f3fa7cfee224805d0bb",
+      "hands": 14,
+      "actions": 289,
+      "scores": {
+        "A": 40,
+        "B": 25
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:no-end-bonus:random:6": {
+      "digest": "fbbc8227a37af30f24f93c18229863c84745702b4858980fc6227a3ac452bace",
+      "hands": 12,
+      "actions": 224,
+      "scores": {
+        "A": 40,
+        "B": 39
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:no-end-bonus:random:7": {
+      "digest": "df2b1c30a20e4bbac0949842bbc3a75c6b6aaf0bc97dcbe987df7f27baf05e09",
+      "hands": 16,
+      "actions": 273,
+      "scores": {
+        "A": 22,
+        "B": 43
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:no-end-bonus:random:8": {
+      "digest": "564849365bc92dcfe4274c7a6cc95cc1afd2e3851a45da313733e540dcd9cabd",
+      "hands": 8,
+      "actions": 162,
+      "scores": {
+        "A": 43,
+        "B": 20
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:no-end-bonus:random:9": {
+      "digest": "6148ee3481cb85330b52dd48fea08c414bc8e92ef66126bd5ab57fc0a4722af4",
+      "hands": 10,
+      "actions": 201,
+      "scores": {
+        "A": 41,
+        "B": 36
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:no-end-bonus:scoreGreedy:0": {
+      "digest": "72338a3179ea551986bf6f781d2e6e9fb38eb95ded053258dde80c672f4afd29",
+      "hands": 7,
+      "actions": 108,
+      "scores": {
+        "A": 55,
+        "B": 48
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:no-end-bonus:scoreGreedy:1": {
+      "digest": "3c32d6d26405c5ee94a9a2df1944b206c22b58844a09541c0edfc40dbf78e256",
+      "hands": 6,
+      "actions": 128,
+      "scores": {
+        "A": 44,
+        "B": 45
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:no-end-bonus:scoreGreedy:2": {
+      "digest": "926deedc7258049a62c036e8df8895f4aff1a4e0aacfb8b47cc808b244e5a503",
+      "hands": 2,
+      "actions": 42,
+      "scores": {
+        "A": 43,
+        "B": 18
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:no-end-bonus:scoreGreedy:3": {
+      "digest": "73817adde2967017a9cb54ae787e2aa09a98f7800c6d282f030b72e974cdb2a1",
+      "hands": 7,
+      "actions": 144,
+      "scores": {
+        "A": 40,
+        "B": 31
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:no-end-bonus:scoreGreedy:4": {
+      "digest": "bd03dcdfa6553e6ef341b7f9461151753358657221fe30b21949a631cd89ec70",
+      "hands": 5,
+      "actions": 87,
+      "scores": {
+        "A": 20,
+        "B": 46
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:no-end-bonus:scoreGreedy:5": {
+      "digest": "f55c7b401cdf7402cc517434c2159dd984f4706cf7710d39ab3f67a8c11d5d85",
+      "hands": 5,
+      "actions": 93,
+      "scores": {
+        "A": 15,
+        "B": 40
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:no-end-bonus:scoreGreedy:6": {
+      "digest": "360f7d36a7e2fb5bb11dab8210f038f85fb29e8320ac7dfbf43a5ca12c9b58e8",
+      "hands": 7,
+      "actions": 139,
+      "scores": {
+        "A": 43,
+        "B": 33
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:no-end-bonus:scoreGreedy:7": {
+      "digest": "5e9f08f961a31f164859e40fe78d871f5bc29cac247ae84022f324df86e28169",
+      "hands": 5,
+      "actions": 78,
+      "scores": {
+        "A": 40,
+        "B": 34
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:no-end-bonus:scoreGreedy:8": {
+      "digest": "ae9cdba123d6677dc7c48e3a494809d1379e792a1ffcfdf80e138689ef070c89",
+      "hands": 8,
+      "actions": 131,
+      "scores": {
+        "A": 24,
+        "B": 41
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:no-end-bonus:scoreGreedy:9": {
+      "digest": "a30c0a6b54aed1ed492000f320e212617b1da48c71c2c85c9df9543931c5a3ed",
+      "hands": 4,
+      "actions": 95,
+      "scores": {
+        "A": 30,
+        "B": 40
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:no-end-bonus:doubles:0": {
+      "digest": "d620869009ef86f42946fbf2e39c8301b4ebe920b283cf5abbe7e9b613857dd2",
+      "hands": 4,
+      "actions": 60,
+      "scores": {
+        "A": 41,
+        "B": 27
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:no-end-bonus:doubles:1": {
+      "digest": "9faf416c29ed1e285f8b1dfc1b2b4d3b86a1030076a98d571360f9c28f8da532",
+      "hands": 12,
+      "actions": 185,
+      "scores": {
+        "A": 40,
+        "B": 30
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:no-end-bonus:doubles:2": {
+      "digest": "76bb67682df9e5d4a9c0128ca3da7497fd14533a58be678b2853ae7751a146c8",
+      "hands": 13,
+      "actions": 214,
+      "scores": {
+        "A": 41,
+        "B": 28
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:no-end-bonus:doubles:3": {
+      "digest": "3061905dc63e55a3bd6c4807a0c429f134ab25fb801dfd9f31e115523e67937c",
+      "hands": 16,
+      "actions": 220,
+      "scores": {
+        "A": 41,
+        "B": 38
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:no-end-bonus:doubles:4": {
+      "digest": "3e2cb9ab867a0ef4da0f305266a09581749da81f35746e93e5c7d7e62f249607",
+      "hands": 9,
+      "actions": 151,
+      "scores": {
+        "A": 46,
+        "B": 23
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:no-end-bonus:doubles:5": {
+      "digest": "637fd4fc279841a8eab8e115b495f7e1078fa35b8b2291dc366268900918f69f",
+      "hands": 13,
+      "actions": 219,
+      "scores": {
+        "A": 41,
+        "B": 39
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:no-end-bonus:doubles:6": {
+      "digest": "7c18c67d59e80768d63fdb5ad95ecd744dc123de62f2d61b30abc30ea53a7a05",
+      "hands": 8,
+      "actions": 120,
+      "scores": {
+        "A": 45,
+        "B": 15
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:no-end-bonus:doubles:7": {
+      "digest": "75c62a6e4340563056597feb0c74c9aa28782b45b7fe7b3fd307c58f407e79dd",
+      "hands": 9,
+      "actions": 129,
+      "scores": {
+        "A": 31,
+        "B": 40
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:no-end-bonus:doubles:8": {
+      "digest": "20a0a7bbd00a32f8369a6e77e56d33d1655d42a1194967d8e379ebe947e0bc62",
+      "hands": 10,
+      "actions": 188,
+      "scores": {
+        "A": 42,
+        "B": 44
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:no-end-bonus:doubles:9": {
+      "digest": "08f49f6f9bc8d78cc2a5f150a157aeaab6416bd80d39608078ebc74bcb0aacfd",
+      "hands": 11,
+      "actions": 193,
+      "scores": {
+        "A": 40,
+        "B": 42
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:no-end-bonus:branch:0": {
+      "digest": "62c5e73a20acd451b5a43053491ececce41d170ff3bcc7c7902db7d374513b13",
+      "hands": 11,
+      "actions": 178,
+      "scores": {
+        "A": 42,
+        "B": 26
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:no-end-bonus:branch:1": {
+      "digest": "1cb75920eb141e7f517aca02e57527fcab7ea4dbfe8d084556c71185b1fe7074",
+      "hands": 6,
+      "actions": 103,
+      "scores": {
+        "A": 32,
+        "B": 41
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:no-end-bonus:branch:2": {
+      "digest": "6b5e53aded45e6117e306a710f91f351e2b4f2c4e5aff685e14f1871612e3f89",
+      "hands": 11,
+      "actions": 226,
+      "scores": {
+        "A": 27,
+        "B": 44
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:no-end-bonus:branch:3": {
+      "digest": "2bf614e1f7d7052a8a36d617187b74292e9304636240a7561d142c535d962d00",
+      "hands": 11,
+      "actions": 248,
+      "scores": {
+        "A": 48,
+        "B": 35
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:no-end-bonus:branch:4": {
+      "digest": "659f79462546e75720470612bd50f8c31cdd4bbab8e80f0e34f3cd291deff9c5",
+      "hands": 10,
+      "actions": 199,
+      "scores": {
+        "A": 40,
+        "B": 28
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:no-end-bonus:branch:5": {
+      "digest": "f982404498656c997ec5c256e3b0d0b55fc7e8b3c08a34802d78bf3ded97db5e",
+      "hands": 11,
+      "actions": 211,
+      "scores": {
+        "A": 22,
+        "B": 42
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:no-end-bonus:branch:6": {
+      "digest": "c820d309032ff6f569a99493fcad01a0f0cbd511e28a6ba4ae1b156ea585afad",
+      "hands": 18,
+      "actions": 318,
+      "scores": {
+        "A": 40,
+        "B": 43
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:no-end-bonus:branch:7": {
+      "digest": "cea14231e609994d2c49cb1e568cbc40cb82a064d982bc04cadbc62008168bb6",
+      "hands": 4,
+      "actions": 94,
+      "scores": {
+        "A": 43,
+        "B": 20
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:no-end-bonus:branch:8": {
+      "digest": "ffeb98f0c38a86e5048003e8066128ac878f68eb8197b82feb5341d7a49dbc83",
+      "hands": 11,
+      "actions": 205,
+      "scores": {
+        "A": 41,
+        "B": 34
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:no-end-bonus:branch:9": {
+      "digest": "3288cf73419c5e8246d162f01f282906b9ad7bb4d05cc36824f9c5d0baf3681f",
+      "hands": 7,
+      "actions": 178,
+      "scores": {
+        "A": 40,
+        "B": 16
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:no-end-bonus:lowScore:0": {
+      "digest": "56629861873c398f531bff6751057d6964f75dba026467a3500c4d65ae515905",
+      "hands": 27,
+      "actions": 514,
+      "scores": {
+        "A": 41,
+        "B": 29
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:no-end-bonus:lowScore:1": {
+      "digest": "8d04f87764fec6ee5645047aaf69c70d15867469a7e1b92b46b723b9435c5729",
+      "hands": 25,
+      "actions": 470,
+      "scores": {
+        "A": 28,
+        "B": 40
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:no-end-bonus:lowScore:2": {
+      "digest": "485739c21c011c4ab8e6f2980f339e314441efff3f64099eec8b3f1ac0b5bc34",
+      "hands": 21,
+      "actions": 425,
+      "scores": {
+        "A": 28,
+        "B": 40
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:no-end-bonus:lowScore:3": {
+      "digest": "8c50d68f11edf955ab39b93fdcfc22440e9d8c4dc1f67f5d46e49cd70755b388",
+      "hands": 33,
+      "actions": 699,
+      "scores": {
+        "A": 41,
+        "B": 30
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:no-end-bonus:lowScore:4": {
+      "digest": "c394d254261e8fede6100d65222c0a9b2fca0bd7c84dd7895ed1f24ae4b6d044",
+      "hands": 16,
+      "actions": 294,
+      "scores": {
+        "A": 41,
+        "B": 20
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:no-end-bonus:lowScore:5": {
+      "digest": "a60c3cdfe28298cd8106228aa836fd916343dab5dc8922b444fbd0e1ca621836",
+      "hands": 32,
+      "actions": 541,
+      "scores": {
+        "A": 37,
+        "B": 43
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:no-end-bonus:lowScore:6": {
+      "digest": "48e6ef6e87a5268a88662c6474aba86dce659df5a634759295b7227ef6ad16d5",
+      "hands": 22,
+      "actions": 439,
+      "scores": {
+        "A": 28,
+        "B": 40
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:no-end-bonus:lowScore:7": {
+      "digest": "21f4fc7139a237361b22830e6551e74732e0881349999f2821c29d13e1c434a6",
+      "hands": 16,
+      "actions": 360,
+      "scores": {
+        "A": 35,
+        "B": 41
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:no-end-bonus:lowScore:8": {
+      "digest": "6f9006a0b22b9b8ae026e46ff9af9b5342ee434c5ec18650609ceb4a0592dd94",
+      "hands": 29,
+      "actions": 542,
+      "scores": {
+        "A": 40,
+        "B": 42
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:no-end-bonus:lowScore:9": {
+      "digest": "ffe4bd39d1f52bcab5710bc68385a2f680ed577314692cb5c4077991a4437fb1",
+      "hands": 21,
+      "actions": 433,
+      "scores": {
+        "A": 42,
+        "B": 36
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:14-tiles-no-dead:random:0": {
+      "digest": "c6eb6e6bee648371741c87fa279d5f469a1ac4113de199e151ba2a4a66a9267b",
+      "hands": 5,
+      "actions": 133,
+      "scores": {
+        "A": 45,
+        "B": 38
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:14-tiles-no-dead:random:1": {
+      "digest": "dddfd9d8a07ec4f75fe3b8e63c94d83ef1d68c15373b9f6d304aeef1060d435c",
+      "hands": 4,
+      "actions": 115,
+      "scores": {
+        "A": 22,
+        "B": 47
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:14-tiles-no-dead:random:2": {
+      "digest": "fb011ce43f957bbeabbf560cacf7e2180e9c5cb83925b0ce8ab6c8ad22587b1c",
+      "hands": 4,
+      "actions": 113,
+      "scores": {
+        "A": 23,
+        "B": 50
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:14-tiles-no-dead:random:3": {
+      "digest": "6da63405e0502938fbf08ac400d9bfd7171533846e1d1bb252cd400e72b95412",
+      "hands": 6,
+      "actions": 166,
+      "scores": {
+        "A": 44,
+        "B": 40
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:14-tiles-no-dead:random:4": {
+      "digest": "b4fb71914f8336d3c21b6330d185c4450d327b40f5f5246be9a73d90ccf94050",
+      "hands": 5,
+      "actions": 138,
+      "scores": {
+        "A": 43,
+        "B": 34
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:14-tiles-no-dead:random:5": {
+      "digest": "da8edd3b20581fed09f263425432ca25fd7788bdf76c97f4068a89565b4bb75a",
+      "hands": 4,
+      "actions": 100,
+      "scores": {
+        "A": 21,
+        "B": 45
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:14-tiles-no-dead:random:6": {
+      "digest": "b6bce5ce22294e0a665b3717603eb9fc6e65aeafaf20eb03b5a884a3e356ff59",
+      "hands": 3,
+      "actions": 86,
+      "scores": {
+        "A": 41,
+        "B": 16
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:14-tiles-no-dead:random:7": {
+      "digest": "524838e7dc078b812854892862bb6d943a18e7d04e4f74f3eabbcbf66e4a79f1",
+      "hands": 4,
+      "actions": 112,
+      "scores": {
+        "A": 40,
+        "B": 35
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:14-tiles-no-dead:random:8": {
+      "digest": "6504628a99395fdfa6c34c7058ead01724a5c3bcb3d0f275b0604061c5da9a2d",
+      "hands": 6,
+      "actions": 167,
+      "scores": {
+        "A": 40,
+        "B": 36
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:14-tiles-no-dead:random:9": {
+      "digest": "b2eed399b43ba188f426215e7a4bc7091d4c3789083ed2cd8a4968fe44133002",
+      "hands": 4,
+      "actions": 116,
+      "scores": {
+        "A": 43,
+        "B": 38
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:14-tiles-no-dead:scoreGreedy:0": {
+      "digest": "207c3dac5dfb3548cc78d04e073d75db5d5020e5eb96ad0e072326596d4b5b3d",
+      "hands": 3,
+      "actions": 83,
+      "scores": {
+        "A": 51,
+        "B": 54
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:14-tiles-no-dead:scoreGreedy:1": {
+      "digest": "07d9573f5e715c311fe8997d641b51254a0c65274a90f502138063c3cf410790",
+      "hands": 1,
+      "actions": 21,
+      "scores": {
+        "A": 58,
+        "B": 26
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:14-tiles-no-dead:scoreGreedy:2": {
+      "digest": "a46941542bb551227339146554e6adf0225716e2bc22c31c3018b902d4441a9a",
+      "hands": 2,
+      "actions": 56,
+      "scores": {
+        "A": 42,
+        "B": 61
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:14-tiles-no-dead:scoreGreedy:3": {
+      "digest": "52ea787d9ac39726fa5ab7c4d5bc0299d3bc6b5844d93ba455f245e2717fcd96",
+      "hands": 1,
+      "actions": 27,
+      "scores": {
+        "A": 49,
+        "B": 30
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:14-tiles-no-dead:scoreGreedy:4": {
+      "digest": "5a51e800d32f9383d3863a7da71aa2557d7702577f25f09d5b7624d80aa72085",
+      "hands": 2,
+      "actions": 58,
+      "scores": {
+        "A": 50,
+        "B": 34
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:14-tiles-no-dead:scoreGreedy:5": {
+      "digest": "44c9e6d6c1778efe64cc843da7f2934da33d60714e56a9e79f3bc584e62fbd41",
+      "hands": 3,
+      "actions": 86,
+      "scores": {
+        "A": 50,
+        "B": 65
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:14-tiles-no-dead:scoreGreedy:6": {
+      "digest": "1466bc885d5f486e593591970f01a60f47bab2b24a09d849ac1c98b9887e1e06",
+      "hands": 2,
+      "actions": 56,
+      "scores": {
+        "A": 55,
+        "B": 37
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:14-tiles-no-dead:scoreGreedy:7": {
+      "digest": "7f80aaefc27fe00c2c6e7fbd7196164164d3ca3d185151bbdbc7ab3602f37a16",
+      "hands": 3,
+      "actions": 88,
+      "scores": {
+        "A": 54,
+        "B": 61
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:14-tiles-no-dead:scoreGreedy:8": {
+      "digest": "4e8ba8796727ae9b29d712a3208378be2959e678d41b485d999f098b63b162eb",
+      "hands": 2,
+      "actions": 54,
+      "scores": {
+        "A": 22,
+        "B": 42
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:14-tiles-no-dead:scoreGreedy:9": {
+      "digest": "4f78da2ed3473a897b3893c70213c55c3b182527afb71abe626e22de2d9efac7",
+      "hands": 3,
+      "actions": 72,
+      "scores": {
+        "A": 47,
+        "B": 53
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:14-tiles-no-dead:doubles:0": {
+      "digest": "82310d45a568bb23e9a757bcf1641ca6686cce1f3d3bf65daf9b7a3f630a24b1",
+      "hands": 5,
+      "actions": 134,
+      "scores": {
+        "A": 52,
+        "B": 36
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:14-tiles-no-dead:doubles:1": {
+      "digest": "422059cfa1f3921863b5e704202478c9b06efaf051f0d896dcdde7aa88903809",
+      "hands": 3,
+      "actions": 82,
+      "scores": {
+        "A": 13,
+        "B": 45
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:14-tiles-no-dead:doubles:2": {
+      "digest": "bdb90084acf7efab4d0edaa371a47c26dbc40c180540dd53278555f5c548cae1",
+      "hands": 3,
+      "actions": 75,
+      "scores": {
+        "A": 48,
+        "B": 29
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:14-tiles-no-dead:doubles:3": {
+      "digest": "8b2d7bc7763964d8e9a623a7ed7d644a1948b30f9f84882cce83807c60f952d1",
+      "hands": 2,
+      "actions": 53,
+      "scores": {
+        "A": 42,
+        "B": 5
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:14-tiles-no-dead:doubles:4": {
+      "digest": "97db4dd516884c711083d61f82641df5c1376bf83f4734a0b33e71c1051e732c",
+      "hands": 4,
+      "actions": 105,
+      "scores": {
+        "A": 43,
+        "B": 29
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:14-tiles-no-dead:doubles:5": {
+      "digest": "b4bdbb4ff639c43cb01b6ecf7fc07f2e161b539ffa3960b78315d3f6610d0491",
+      "hands": 4,
+      "actions": 105,
+      "scores": {
+        "A": 18,
+        "B": 42
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:14-tiles-no-dead:doubles:6": {
+      "digest": "55ddcdd53aa40b9be5ef916f20e9363b9105d0ac3531b49501970ada81066473",
+      "hands": 4,
+      "actions": 99,
+      "scores": {
+        "A": 28,
+        "B": 65
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:14-tiles-no-dead:doubles:7": {
+      "digest": "8cb560623229467d3542af2af685c232d094d34a7e3fad5ed3e7d86594976e7c",
+      "hands": 3,
+      "actions": 75,
+      "scores": {
+        "A": 11,
+        "B": 49
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:14-tiles-no-dead:doubles:8": {
+      "digest": "37e9952c307a55448bedc02bccf9e60b51c5e404de25c02ba0b1786298daddf8",
+      "hands": 3,
+      "actions": 79,
+      "scores": {
+        "A": 47,
+        "B": 22
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:14-tiles-no-dead:doubles:9": {
+      "digest": "508b4abf546125bba560b79b97796a82e78cf6c94fc85f6e727102f90867955a",
+      "hands": 2,
+      "actions": 53,
+      "scores": {
+        "A": 40,
+        "B": 23
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:14-tiles-no-dead:branch:0": {
+      "digest": "43d290dab4de1c65bef52b1cdb565a373f4c1903d5d384527be62714f44a4f17",
+      "hands": 3,
+      "actions": 83,
+      "scores": {
+        "A": 7,
+        "B": 41
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:14-tiles-no-dead:branch:1": {
+      "digest": "5be0887501eadb2202940e3d4522e513fca6c876ad3ac7c4fdbd5dba512e093b",
+      "hands": 6,
+      "actions": 170,
+      "scores": {
+        "A": 35,
+        "B": 51
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:14-tiles-no-dead:branch:2": {
+      "digest": "e755bb7e45fd54f0a9748a723a3f45da355e6573cac4189bd27dd0da6b71a38a",
+      "hands": 6,
+      "actions": 166,
+      "scores": {
+        "A": 50,
+        "B": 52
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:14-tiles-no-dead:branch:3": {
+      "digest": "b43513e5f3bd6f1c385f25e13b01e0a5a689fbea745267ce75baa10a304a774f",
+      "hands": 4,
+      "actions": 97,
+      "scores": {
+        "A": 46,
+        "B": 29
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:14-tiles-no-dead:branch:4": {
+      "digest": "655286157160a17ab0161ae9c144b7961086d85a9e7883692084a5816caaad2c",
+      "hands": 5,
+      "actions": 140,
+      "scores": {
+        "A": 37,
+        "B": 55
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:14-tiles-no-dead:branch:5": {
+      "digest": "16b1badd45f7950086798035b3a30299eccae6b8d539c33d5abbf14b262da030",
+      "hands": 4,
+      "actions": 112,
+      "scores": {
+        "A": 56,
+        "B": 23
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:14-tiles-no-dead:branch:6": {
+      "digest": "f14973e0f8763b3ba6904b46e2e17d9215ce77f4192a43c2eeb7ab1ceceee249",
+      "hands": 5,
+      "actions": 150,
+      "scores": {
+        "A": 39,
+        "B": 42
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:14-tiles-no-dead:branch:7": {
+      "digest": "4f3187bd78e5e918633f5c1993d82897f7b303c784936aec729bc45c3dde003d",
+      "hands": 4,
+      "actions": 111,
+      "scores": {
+        "A": 22,
+        "B": 50
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:14-tiles-no-dead:branch:8": {
+      "digest": "09be11b4a7a77e414c225b6b0b79bdc2af1e6a661e0cf1991213bd7acea9dc3b",
+      "hands": 3,
+      "actions": 88,
+      "scores": {
+        "A": 43,
+        "B": 18
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:14-tiles-no-dead:branch:9": {
+      "digest": "8c3f55cc7b48d343ec5f2bac530918e831fab811ab1d910d42bd9e91144d28a0",
+      "hands": 6,
+      "actions": 164,
+      "scores": {
+        "A": 41,
+        "B": 33
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:14-tiles-no-dead:lowScore:0": {
+      "digest": "f881afa091d92a15bd7487bf845777b0c223d89b184b2a115f93f77a3ac5e930",
+      "hands": 37,
+      "actions": 1010,
+      "scores": {
+        "A": 41,
+        "B": 28
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:14-tiles-no-dead:lowScore:1": {
+      "digest": "862c4fa1ee31b8418a7770413752ac087387d108f810bef06b705aa60a6992e5",
+      "hands": 29,
+      "actions": 793,
+      "scores": {
+        "A": 44,
+        "B": 32
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:14-tiles-no-dead:lowScore:2": {
+      "digest": "8cc88b1bb7f13beeaa9e15bab720f0b40671eb6bb866aa8129409ec497b6edf7",
+      "hands": 28,
+      "actions": 765,
+      "scores": {
+        "A": 40,
+        "B": 26
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:14-tiles-no-dead:lowScore:3": {
+      "digest": "e2a1b3fc77b399c1dbf0a9d89a4d955e7224cde4adc86033a9491b2d9e288445",
+      "hands": 36,
+      "actions": 985,
+      "scores": {
+        "A": 36,
+        "B": 41
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:14-tiles-no-dead:lowScore:4": {
+      "digest": "edd6fb3f4842c05aff45538a5be2cbc57c2aec01eae3ddfe7cd204a8b59f71c4",
+      "hands": 29,
+      "actions": 811,
+      "scores": {
+        "A": 21,
+        "B": 40
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:14-tiles-no-dead:lowScore:5": {
+      "digest": "f20f0d91daf104c18e73aceb03283b9668636f9c4257dbcc226f68078eda472a",
+      "hands": 50,
+      "actions": 1356,
+      "scores": {
+        "A": 45,
+        "B": 29
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:14-tiles-no-dead:lowScore:6": {
+      "digest": "99dc5e353da0bf87477b8afe1534577e9d4352a6f118d40e067180c30dd2219c",
+      "hands": 37,
+      "actions": 1011,
+      "scores": {
+        "A": 40,
+        "B": 30
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:14-tiles-no-dead:lowScore:7": {
+      "digest": "5f52f5920bd086340a267758e0d5828f099952db57a96a6dec85754b912b68c2",
+      "hands": 34,
+      "actions": 928,
+      "scores": {
+        "A": 39,
+        "B": 44
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:14-tiles-no-dead:lowScore:8": {
+      "digest": "53715a6a892535090d5bc4815c81ec12ec1af1891ea81499dedef57110b0cf72",
+      "hands": 29,
+      "actions": 788,
+      "scores": {
+        "A": 44,
+        "B": 24
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:14-tiles-no-dead:lowScore:9": {
+      "digest": "6d8b0ef58e483244d2577ee34ff7850cc1b16abf8d1ec53261e00dfd218e93e2",
+      "hands": 44,
+      "actions": 1217,
+      "scores": {
+        "A": 33,
+        "B": 43
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:three-player:random:0": {
+      "digest": "1d7a7f711c906ff39743adf5df8580664ae3c5632f5c13bf28570e3119a29a60",
+      "hands": 5,
+      "actions": 107,
+      "scores": {
+        "A": 27,
+        "B": 16,
+        "C": 41
+      },
+      "winner": "C"
+    },
+    "rules-golden-v1:three-player:random:1": {
+      "digest": "0de2072e909ae91351b6d952a0fecad7c93b7275de9983a35764ed16663eb9de",
+      "hands": 7,
+      "actions": 137,
+      "scores": {
+        "A": 34,
+        "B": 42,
+        "C": 11
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:three-player:random:2": {
+      "digest": "0af2850405809cf3ce3da070cdcee3ae28f49c887261ffc961aa6ba713462bdc",
+      "hands": 6,
+      "actions": 133,
+      "scores": {
+        "A": 33,
+        "B": 11,
+        "C": 43
+      },
+      "winner": "C"
+    },
+    "rules-golden-v1:three-player:random:3": {
+      "digest": "6cc6395f7b4eea029167ea28bbb6e30feeaca9c1439dd341a4e8a92e278745a0",
+      "hands": 5,
+      "actions": 107,
+      "scores": {
+        "A": 1,
+        "B": 50,
+        "C": 15
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:three-player:random:4": {
+      "digest": "4893ea4b07daba472bc5540f48c61df18639a1381956a51470ce4d2f25e08e55",
+      "hands": 5,
+      "actions": 100,
+      "scores": {
+        "A": 10,
+        "B": 42,
+        "C": 4
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:three-player:random:5": {
+      "digest": "7e6f5f4da8868c4c3a704494e495439bf1159e46f75c725eec93c10d3fb00354",
+      "hands": 6,
+      "actions": 145,
+      "scores": {
+        "A": 33,
+        "B": 43,
+        "C": 10
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:three-player:random:6": {
+      "digest": "e755e3fa21d4f0cdcfea13d12b8be309da32ba2e61e602bb6a48326b8f8a28e6",
+      "hands": 7,
+      "actions": 154,
+      "scores": {
+        "A": 37,
+        "B": 42,
+        "C": 18
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:three-player:random:7": {
+      "digest": "a1eecd5da4e674a1e822919bbbb6b8477a10e3a693c39954ba333d4a9c3bc945",
+      "hands": 6,
+      "actions": 122,
+      "scores": {
+        "A": 34,
+        "B": 41,
+        "C": 12
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:three-player:random:8": {
+      "digest": "75dadf664afbc5fd53454af0dc12a7f28019f98c7cdc9ac40d036b65adbb5226",
+      "hands": 7,
+      "actions": 150,
+      "scores": {
+        "A": 38,
+        "B": 55,
+        "C": 33
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:three-player:random:9": {
+      "digest": "46a121ca1d7ae78ac1950e595a5fcfac115d10611952b69e41ba590cf925e5cc",
+      "hands": 6,
+      "actions": 143,
+      "scores": {
+        "A": 53,
+        "B": 20,
+        "C": 22
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:three-player:scoreGreedy:0": {
+      "digest": "4432845c29bedc3ed3228d00cbd4a455c3aa971672565be9b25c0cb34abb5c27",
+      "hands": 4,
+      "actions": 82,
+      "scores": {
+        "A": 34,
+        "B": 18,
+        "C": 40
+      },
+      "winner": "C"
+    },
+    "rules-golden-v1:three-player:scoreGreedy:1": {
+      "digest": "adc768caef4354e1cc2d93f544708446b20e8d39f0376d734f83c0237fcd4ceb",
+      "hands": 3,
+      "actions": 71,
+      "scores": {
+        "A": 30,
+        "B": 25,
+        "C": 41
+      },
+      "winner": "C"
+    },
+    "rules-golden-v1:three-player:scoreGreedy:2": {
+      "digest": "71b3ea341900a89309d4f19b5641a6e7cb4655b069566e961a00770541b022cd",
+      "hands": 5,
+      "actions": 116,
+      "scores": {
+        "A": 36,
+        "B": 32,
+        "C": 45
+      },
+      "winner": "C"
+    },
+    "rules-golden-v1:three-player:scoreGreedy:3": {
+      "digest": "7ae22dbd1ff6e7afa97b9aff1f9c26981aab36e029d944ca683123444849f653",
+      "hands": 4,
+      "actions": 89,
+      "scores": {
+        "A": 24,
+        "B": 34,
+        "C": 40
+      },
+      "winner": "C"
+    },
+    "rules-golden-v1:three-player:scoreGreedy:4": {
+      "digest": "e77cdf2454b6afb36acb14b73048ce9db92a18882571cd097a15b7af6fe2cbaf",
+      "hands": 4,
+      "actions": 91,
+      "scores": {
+        "A": 36,
+        "B": 38,
+        "C": 48
+      },
+      "winner": "C"
+    },
+    "rules-golden-v1:three-player:scoreGreedy:5": {
+      "digest": "a1ffdf51fc1b7f29a13bc4e3a8c6baaf8e92ab0cf38c3d4d40c4e0f18e1372d4",
+      "hands": 6,
+      "actions": 145,
+      "scores": {
+        "A": 28,
+        "B": 35,
+        "C": 45
+      },
+      "winner": "C"
+    },
+    "rules-golden-v1:three-player:scoreGreedy:6": {
+      "digest": "4ee5c3992b759ba251121837eea61efb1f0ed7f036a09d92032eda7cfe128ae1",
+      "hands": 4,
+      "actions": 83,
+      "scores": {
+        "A": 50,
+        "B": 26,
+        "C": 27
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:three-player:scoreGreedy:7": {
+      "digest": "7f8027cf42859c41a89951770b85ca0de0885f60aeab761e24d9a74a412b6ddc",
+      "hands": 4,
+      "actions": 69,
+      "scores": {
+        "A": 53,
+        "B": 22,
+        "C": 23
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:three-player:scoreGreedy:8": {
+      "digest": "1584810100de05edd467dcce87c4a3b5e016b4a652e7c85de4477371cc62064e",
+      "hands": 5,
+      "actions": 112,
+      "scores": {
+        "A": 24,
+        "B": 42,
+        "C": 33
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:three-player:scoreGreedy:9": {
+      "digest": "d887556155153b3de6179b8c4aaa9f0d51e91a632a9937b9b25ebedd0b965717",
+      "hands": 2,
+      "actions": 37,
+      "scores": {
+        "A": 11,
+        "B": 8,
+        "C": 40
+      },
+      "winner": "C"
+    },
+    "rules-golden-v1:three-player:doubles:0": {
+      "digest": "244e45b39f8ada0f8518b903465dfa72042eb729d0e0b4b5fba2009fbcd69288",
+      "hands": 5,
+      "actions": 95,
+      "scores": {
+        "A": 7,
+        "B": 15,
+        "C": 52
+      },
+      "winner": "C"
+    },
+    "rules-golden-v1:three-player:doubles:1": {
+      "digest": "69d9907773f1e4371502b3a516d382795f92ca23c538c501f020d0862c07e593",
+      "hands": 7,
+      "actions": 128,
+      "scores": {
+        "A": 40,
+        "B": 33,
+        "C": 26
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:three-player:doubles:2": {
+      "digest": "4240a8ff3e8fb09fb45e9c07cb84a6c1da011ad76593eeefac5dd14e5a458804",
+      "hands": 5,
+      "actions": 93,
+      "scores": {
+        "A": 44,
+        "B": 11,
+        "C": 11
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:three-player:doubles:3": {
+      "digest": "cf8f76be62cef64a9479da238b928f377ac87d8ca19c8cae23bff5e66d2551b0",
+      "hands": 9,
+      "actions": 175,
+      "scores": {
+        "A": 28,
+        "B": 28,
+        "C": 54
+      },
+      "winner": "C"
+    },
+    "rules-golden-v1:three-player:doubles:4": {
+      "digest": "b1988ad83d268b79eadc4f0b9b82927dc0eb4ea73888a37199d769e2a7e27fa5",
+      "hands": 6,
+      "actions": 119,
+      "scores": {
+        "A": 11,
+        "B": 46,
+        "C": 17
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:three-player:doubles:5": {
+      "digest": "82cfa4c254073cf501bea814b8c6d38e4aae07066378b7306c6c58a8a0f7d226",
+      "hands": 3,
+      "actions": 53,
+      "scores": {
+        "A": 6,
+        "B": 9,
+        "C": 46
+      },
+      "winner": "C"
+    },
+    "rules-golden-v1:three-player:doubles:6": {
+      "digest": "c47d6d9127561d8ef65f0c1cd5f4f59d204b532c7e696524baf5223abd17fa48",
+      "hands": 6,
+      "actions": 117,
+      "scores": {
+        "A": 40,
+        "B": 17,
+        "C": 16
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:three-player:doubles:7": {
+      "digest": "568abecf21cc3748f4c6f72d2bb7d434c5e4a530b98ac2355e58055c2c20c0bf",
+      "hands": 6,
+      "actions": 105,
+      "scores": {
+        "A": 44,
+        "B": 21,
+        "C": 19
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:three-player:doubles:8": {
+      "digest": "edac0498be344f3e85a75db9c0bf8caee8cd4caa658ddb81f8d5e38247ae1930",
+      "hands": 7,
+      "actions": 149,
+      "scores": {
+        "A": 32,
+        "B": 43,
+        "C": 29
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:three-player:doubles:9": {
+      "digest": "7c698f69b665aaa10ee53354a0ca90acea3e285d20292f00aa25615a13677410",
+      "hands": 6,
+      "actions": 117,
+      "scores": {
+        "A": 23,
+        "B": 17,
+        "C": 40
+      },
+      "winner": "C"
+    },
+    "rules-golden-v1:three-player:branch:0": {
+      "digest": "33efa39f9278e6ba3bef5764cc18e8d7b7faba5c20b91f04305c3be72efd836d",
+      "hands": 6,
+      "actions": 116,
+      "scores": {
+        "A": 40,
+        "B": 19,
+        "C": 23
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:three-player:branch:1": {
+      "digest": "17924982a896787bcc9d31e0d9b7fa1464a810a3ccc3b10cedc1375ee4ac095f",
+      "hands": 4,
+      "actions": 76,
+      "scores": {
+        "A": 26,
+        "B": 41,
+        "C": 1
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:three-player:branch:2": {
+      "digest": "a1af93d4b64e16fe18685f5e58055a01908b6f7e08f02f3ef84e29a509060466",
+      "hands": 6,
+      "actions": 131,
+      "scores": {
+        "A": 13,
+        "B": 22,
+        "C": 42
+      },
+      "winner": "C"
+    },
+    "rules-golden-v1:three-player:branch:3": {
+      "digest": "04cbd71f12e38cf5030fae09549a0bac017a96131b4476e74ddb172e6354cace",
+      "hands": 9,
+      "actions": 186,
+      "scores": {
+        "A": 43,
+        "B": 25,
+        "C": 40
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:three-player:branch:4": {
+      "digest": "4fbcb606f8d8ff2f66a4f146fa56cfc84bc51782c16a75a106f6b53e3b25d578",
+      "hands": 7,
+      "actions": 132,
+      "scores": {
+        "A": 24,
+        "B": 42,
+        "C": 40
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:three-player:branch:5": {
+      "digest": "93762863842575971e6757b6ed944ea180e6ab1b1e785e4802cbc062b1a8b9e6",
+      "hands": 4,
+      "actions": 86,
+      "scores": {
+        "A": 42,
+        "B": 12,
+        "C": 29
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:three-player:branch:6": {
+      "digest": "78cd1fed3f606ba00ca4194948b4c5b89868658415aeac50fac2203b8a7c8749",
+      "hands": 9,
+      "actions": 198,
+      "scores": {
+        "A": 39,
+        "B": 45,
+        "C": 39
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:three-player:branch:7": {
+      "digest": "64ed5be40b86c2aa073f7b894828bb2c3da222b99e136b709f9a34129f48f881",
+      "hands": 8,
+      "actions": 173,
+      "scores": {
+        "A": 19,
+        "B": 53,
+        "C": 30
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:three-player:branch:8": {
+      "digest": "3299769c101d894fd3091acca78292347f20d0ccc2a1e614ad3e4fba07f0ccab",
+      "hands": 10,
+      "actions": 207,
+      "scores": {
+        "A": 23,
+        "B": 38,
+        "C": 45
+      },
+      "winner": "C"
+    },
+    "rules-golden-v1:three-player:branch:9": {
+      "digest": "01e71763565080546c5c366f019780faeb93f018e3f9ba028ef3011b08f3c981",
+      "hands": 6,
+      "actions": 137,
+      "scores": {
+        "A": 46,
+        "B": 24,
+        "C": 26
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:three-player:lowScore:0": {
+      "digest": "36d4605bb80cacce85d3265897da204700accba2f61f361c8c11b06ad8d2abf1",
+      "hands": 17,
+      "actions": 362,
+      "scores": {
+        "A": 42,
+        "B": 32,
+        "C": 38
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:three-player:lowScore:1": {
+      "digest": "eb63326e7c186e2cd5bf15caa375584d87a3e282ebd1070510b6ebe0b4ec62ae",
+      "hands": 11,
+      "actions": 231,
+      "scores": {
+        "A": 40,
+        "B": 6,
+        "C": 15
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:three-player:lowScore:2": {
+      "digest": "1c9b93f7eb1b3ce0737d57579bde605e9275a789ac978b34ae2f6cad3ba7d2bf",
+      "hands": 15,
+      "actions": 316,
+      "scores": {
+        "A": 16,
+        "B": 20,
+        "C": 40
+      },
+      "winner": "C"
+    },
+    "rules-golden-v1:three-player:lowScore:3": {
+      "digest": "5090ae309ed85b57b1b0ba7b21ef10437e5f8d12a958c92c8e8ccce534672ebf",
+      "hands": 13,
+      "actions": 257,
+      "scores": {
+        "A": 40,
+        "B": 27,
+        "C": 27
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:three-player:lowScore:4": {
+      "digest": "48845538b2493bd88fc055ced9d9e1d45ff8c7528f9b97253fc9142c5aa24b73",
+      "hands": 22,
+      "actions": 471,
+      "scores": {
+        "A": 29,
+        "B": 15,
+        "C": 44
+      },
+      "winner": "C"
+    },
+    "rules-golden-v1:three-player:lowScore:5": {
+      "digest": "4ec79b0ddbe6a0dd5b8bc3771cd5803dbd2c8e0eadccdbbc7a821ebf199c71e6",
+      "hands": 17,
+      "actions": 359,
+      "scores": {
+        "A": 30,
+        "B": 41,
+        "C": 29
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:three-player:lowScore:6": {
+      "digest": "b886f53b598ee532fcf0326edf73c4a4994d60e8856361858ac2daabd071f820",
+      "hands": 14,
+      "actions": 276,
+      "scores": {
+        "A": 29,
+        "B": 45,
+        "C": 31
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:three-player:lowScore:7": {
+      "digest": "15e938514187476844f503f81a1455b1d360b4e052e8608d77625270b5f99d00",
+      "hands": 17,
+      "actions": 361,
+      "scores": {
+        "A": 48,
+        "B": 29,
+        "C": 35
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:three-player:lowScore:8": {
+      "digest": "4029ebd66007a8786b79d5cdc6866196471adeb0dcff627f084ed25530a40c3b",
+      "hands": 14,
+      "actions": 318,
+      "scores": {
+        "A": 30,
+        "B": 43,
+        "C": 22
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:three-player:lowScore:9": {
+      "digest": "0e545923599d62c8bddf6601997d3f3b9fedbb61d7572e6a6ff3ac4b01d1e00f",
+      "hands": 17,
+      "actions": 373,
+      "scores": {
+        "A": 19,
+        "B": 29,
+        "C": 40
+      },
+      "winner": "C"
+    },
+    "rules-golden-v1:four-player:random:0": {
+      "digest": "3a2f2dd6eac719abe169a695b9706837dcd40c69bfd58716d155cc17e6cac824",
+      "hands": 4,
+      "actions": 89,
+      "scores": {
+        "A": 33,
+        "B": 15,
+        "C": 8,
+        "D": 7
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:four-player:random:1": {
+      "digest": "2d573d4c9d0964643d8e9ac74b50b4f3b6562b4225170c93df4e09a775024f5e",
+      "hands": 7,
+      "actions": 127,
+      "scores": {
+        "A": 24,
+        "B": 21,
+        "C": 35,
+        "D": 18
+      },
+      "winner": "C"
+    },
+    "rules-golden-v1:four-player:random:2": {
+      "digest": "f49665a1dbe5760fffe30866445eec88d2e25702c215b21b91ade2d7f4d3a615",
+      "hands": 5,
+      "actions": 88,
+      "scores": {
+        "A": 39,
+        "B": 6,
+        "C": 4,
+        "D": 11
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:four-player:random:3": {
+      "digest": "a494229d02aa26d794e9f6f881ca08995cfe3f0fd52e24e68106f41901c5d10b",
+      "hands": 6,
+      "actions": 135,
+      "scores": {
+        "A": 26,
+        "B": 20,
+        "C": 34,
+        "D": 29
+      },
+      "winner": "C"
+    },
+    "rules-golden-v1:four-player:random:4": {
+      "digest": "b106d4f977ad835e118cff5571aeb6fee77413d49afbeb215afe4cbb7959b1c9",
+      "hands": 4,
+      "actions": 88,
+      "scores": {
+        "A": 19,
+        "B": 38,
+        "C": 2,
+        "D": 22
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:four-player:random:5": {
+      "digest": "4363910b2d2ab2c21b1b8390f276bfc3aab01184525d45c74ac13eec129858f7",
+      "hands": 6,
+      "actions": 123,
+      "scores": {
+        "A": 21,
+        "B": 23,
+        "C": 8,
+        "D": 45
+      },
+      "winner": "D"
+    },
+    "rules-golden-v1:four-player:random:6": {
+      "digest": "52e737686971b2548c24bedbb35a157f973bdba2ee89a38511b05c2ca6367fdd",
+      "hands": 4,
+      "actions": 90,
+      "scores": {
+        "A": 45,
+        "B": 16,
+        "C": 13,
+        "D": 6
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:four-player:random:7": {
+      "digest": "dff41e7d28efa7c317031e6fff5fd83addb32cbb11a1e98dc5cd6c6bb908a920",
+      "hands": 3,
+      "actions": 57,
+      "scores": {
+        "A": 6,
+        "B": 32,
+        "C": 9,
+        "D": 4
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:four-player:random:8": {
+      "digest": "1909c743e82f08064610e699c04bcf5e7c5ed9b73601d7023c49af18dd5dd929",
+      "hands": 4,
+      "actions": 70,
+      "scores": {
+        "A": 37,
+        "B": 2,
+        "C": 4,
+        "D": 11
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:four-player:random:9": {
+      "digest": "afd6674b419fd9b38b863107508beb3a003787faea29014f650961da534d1ba4",
+      "hands": 5,
+      "actions": 98,
+      "scores": {
+        "A": 38,
+        "B": 15,
+        "C": 22,
+        "D": 1
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:four-player:scoreGreedy:0": {
+      "digest": "dc5c37e08348f87ae25375f96235ef2c216c4ca4c67d15047cbbf9c7808d229a",
+      "hands": 2,
+      "actions": 53,
+      "scores": {
+        "A": 7,
+        "B": 6,
+        "C": 30,
+        "D": 9
+      },
+      "winner": "C"
+    },
+    "rules-golden-v1:four-player:scoreGreedy:1": {
+      "digest": "12b4dece2ec958d0a3e1fdaaf2b61b3877e2be2e672315a651a5a98988dffac0",
+      "hands": 5,
+      "actions": 84,
+      "scores": {
+        "A": 36,
+        "B": 12,
+        "C": 28,
+        "D": 16
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:four-player:scoreGreedy:2": {
+      "digest": "4d6543fccacc730c1623287bac03160bed0b175d340842b2567a90103d10cf3e",
+      "hands": 3,
+      "actions": 65,
+      "scores": {
+        "A": 35,
+        "B": 7,
+        "C": 19,
+        "D": 19
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:four-player:scoreGreedy:3": {
+      "digest": "4a463e9a7bb113247e6fce7beb47b8ebb06449bb01831e3bb50b5b3a17dde86e",
+      "hands": 6,
+      "actions": 118,
+      "scores": {
+        "A": 23,
+        "B": 38,
+        "C": 23,
+        "D": 31
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:four-player:scoreGreedy:4": {
+      "digest": "c01635b90eae5610b8d28b9284c97cd8ac057a17bd58f7205cd672e0ee326733",
+      "hands": 5,
+      "actions": 107,
+      "scores": {
+        "A": 3,
+        "B": 27,
+        "C": 39,
+        "D": 22
+      },
+      "winner": "C"
+    },
+    "rules-golden-v1:four-player:scoreGreedy:5": {
+      "digest": "17ddbd9f07bb2b3df93decc33d4f6898fa1859878b0ff80517ea961585e12710",
+      "hands": 2,
+      "actions": 36,
+      "scores": {
+        "A": 30,
+        "B": 3,
+        "C": 7,
+        "D": 2
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:four-player:scoreGreedy:6": {
+      "digest": "0f377d86e8b2697214f59c132d7e670ff255913464571bd4ded614948a97db90",
+      "hands": 3,
+      "actions": 56,
+      "scores": {
+        "A": 33,
+        "B": 23,
+        "C": 18,
+        "D": 2
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:four-player:scoreGreedy:7": {
+      "digest": "4ce12a9c2e3a6ccbd8f9c9294f909d090a389bb174a1e15552bcb29aaa5a3140",
+      "hands": 4,
+      "actions": 76,
+      "scores": {
+        "A": 31,
+        "B": 19,
+        "C": 7,
+        "D": 7
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:four-player:scoreGreedy:8": {
+      "digest": "427a1668c8a6c37024d3f420fa80e1cde6a7738d3027d806dc382f108a9b6ccd",
+      "hands": 4,
+      "actions": 84,
+      "scores": {
+        "A": 14,
+        "B": 13,
+        "C": 32,
+        "D": 37
+      },
+      "winner": "D"
+    },
+    "rules-golden-v1:four-player:scoreGreedy:9": {
+      "digest": "5b6b927e083c4e5538948d4d7ab0bc5db6eaa06f867a53ee3b0bc9a794615dab",
+      "hands": 2,
+      "actions": 41,
+      "scores": {
+        "A": 5,
+        "B": 23,
+        "C": 34,
+        "D": 11
+      },
+      "winner": "C"
+    },
+    "rules-golden-v1:four-player:doubles:0": {
+      "digest": "015bfec614fa5cd61e4dbb37d20194600fc37f4dd5de58aec47b6e32cd67d268",
+      "hands": 5,
+      "actions": 97,
+      "scores": {
+        "A": 13,
+        "B": 42,
+        "C": 14,
+        "D": 7
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:four-player:doubles:1": {
+      "digest": "a7c4c81085b440a0ebfab038cbda9abbe418b6bd5f3d83818e23d234b3dd85fc",
+      "hands": 7,
+      "actions": 111,
+      "scores": {
+        "A": 26,
+        "B": 31,
+        "C": 36,
+        "D": 21
+      },
+      "winner": "C"
+    },
+    "rules-golden-v1:four-player:doubles:2": {
+      "digest": "f5b98d9e52169afe97f9d368f03b44651e74ae88ec007efbb9f586b1f5873260",
+      "hands": 6,
+      "actions": 85,
+      "scores": {
+        "A": 2,
+        "B": 39,
+        "C": 25,
+        "D": 13
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:four-player:doubles:3": {
+      "digest": "35bc0ba4a19e4c1314708073624261c94d53768b64cf86735b85c65b1b3d1da3",
+      "hands": 4,
+      "actions": 67,
+      "scores": {
+        "A": 13,
+        "B": 8,
+        "C": 8,
+        "D": 31
+      },
+      "winner": "D"
+    },
+    "rules-golden-v1:four-player:doubles:4": {
+      "digest": "7b0b9f9e85676627101a119e47c2bc79d755ce5a79c39eec3b75165acab657b9",
+      "hands": 3,
+      "actions": 54,
+      "scores": {
+        "A": 1,
+        "B": 37,
+        "C": 4,
+        "D": 19
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:four-player:doubles:5": {
+      "digest": "f76fdf7d5c1cff53b806d3f1485c6f1823eed6422edc8f991bda7e853c5aecdb",
+      "hands": 6,
+      "actions": 116,
+      "scores": {
+        "A": 13,
+        "B": 14,
+        "C": 12,
+        "D": 34
+      },
+      "winner": "D"
+    },
+    "rules-golden-v1:four-player:doubles:6": {
+      "digest": "3da04ec31ae7d4055d9b959066c7aa1af83d5e17f2e837fccef1ed55fd40dd92",
+      "hands": 5,
+      "actions": 104,
+      "scores": {
+        "A": 10,
+        "B": 16,
+        "C": 16,
+        "D": 33
+      },
+      "winner": "D"
+    },
+    "rules-golden-v1:four-player:doubles:7": {
+      "digest": "227777ee48be3cdbdb8104ea4ec5ee6127c0f9457b16dd322abb57d93360916e",
+      "hands": 7,
+      "actions": 137,
+      "scores": {
+        "A": 30,
+        "B": 11,
+        "C": 12,
+        "D": 19
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:four-player:doubles:8": {
+      "digest": "af20f94578a84c0f21c6265071de9476a37c4d18e71436e570d2143a6a5130aa",
+      "hands": 3,
+      "actions": 43,
+      "scores": {
+        "A": 41,
+        "B": 4,
+        "C": 1,
+        "D": 8
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:four-player:doubles:9": {
+      "digest": "20332e6413fc0afcc40bd0475931552616729baa308d259516a1f4a23fe04360",
+      "hands": 6,
+      "actions": 119,
+      "scores": {
+        "A": 3,
+        "B": 42,
+        "C": 22,
+        "D": 17
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:four-player:branch:0": {
+      "digest": "193916b8a420836a0e0ea4e7b6e176629744c7be175ddbd86c55cb16b3809a24",
+      "hands": 4,
+      "actions": 79,
+      "scores": {
+        "A": 36,
+        "B": 17,
+        "C": 3,
+        "D": 14
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:four-player:branch:1": {
+      "digest": "97588dafb77f1e5800a8553c8d3758cba7702810be1ed4e428509aee8f857367",
+      "hands": 5,
+      "actions": 90,
+      "scores": {
+        "A": 41,
+        "B": 11,
+        "C": 0,
+        "D": 27
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:four-player:branch:2": {
+      "digest": "69ebcaba8cd9075575642d6f49a047fa1b9e4605821638b5c05ae486f0dfca84",
+      "hands": 5,
+      "actions": 91,
+      "scores": {
+        "A": 41,
+        "B": 19,
+        "C": 1,
+        "D": 16
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:four-player:branch:3": {
+      "digest": "d5302dc6e1375e5c04cfba499c197accae9025ece43fd3ec41fc3094ccc239b1",
+      "hands": 3,
+      "actions": 55,
+      "scores": {
+        "A": 4,
+        "B": 31,
+        "C": 15,
+        "D": 1
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:four-player:branch:4": {
+      "digest": "96b7b077b7f82c5edcab1043a1791cbc785f0343a7fec4e7885bd1929045b2a9",
+      "hands": 5,
+      "actions": 112,
+      "scores": {
+        "A": 8,
+        "B": 32,
+        "C": 16,
+        "D": 8
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:four-player:branch:5": {
+      "digest": "91bf88608baa61cbab498d9b895485aefd4014302c6ae990a9767d6e6cc40669",
+      "hands": 3,
+      "actions": 54,
+      "scores": {
+        "A": 38,
+        "B": 22,
+        "C": 0,
+        "D": 16
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:four-player:branch:6": {
+      "digest": "6550cd89df81033f9500b1bcfbb155b3e8e248207500d4eded8f2f66b7c18964",
+      "hands": 4,
+      "actions": 75,
+      "scores": {
+        "A": 10,
+        "B": 17,
+        "C": 49,
+        "D": 6
+      },
+      "winner": "C"
+    },
+    "rules-golden-v1:four-player:branch:7": {
+      "digest": "7f90cbc02113d39b208b4cee31aea6d289c46ba9761208f90e49f487a354f6f0",
+      "hands": 5,
+      "actions": 89,
+      "scores": {
+        "A": 38,
+        "B": 2,
+        "C": 12,
+        "D": 14
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:four-player:branch:8": {
+      "digest": "cf6bcd3b68d389b87952e0cfe5394125ce33e357a19f8e2da3d8dfd3d91c54e8",
+      "hands": 5,
+      "actions": 95,
+      "scores": {
+        "A": 26,
+        "B": 12,
+        "C": 35,
+        "D": 10
+      },
+      "winner": "C"
+    },
+    "rules-golden-v1:four-player:branch:9": {
+      "digest": "3aa125c8b60a467c45167c8b5c9b4592ba4a82a2e68e62c85d7c0cb66b056f5f",
+      "hands": 4,
+      "actions": 79,
+      "scores": {
+        "A": 4,
+        "B": 36,
+        "C": 10,
+        "D": 6
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:four-player:lowScore:0": {
+      "digest": "03c7fc7c7ac712135778b9db765dee612842a1aa69bf13621d66ec77f8303012",
+      "hands": 11,
+      "actions": 236,
+      "scores": {
+        "A": 31,
+        "B": 25,
+        "C": 19,
+        "D": 19
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:four-player:lowScore:1": {
+      "digest": "ec8264394ac20928670ca193fcc7a26ed7c052aacb29f1da86f4f90e28d5edd0",
+      "hands": 6,
+      "actions": 115,
+      "scores": {
+        "A": 6,
+        "B": 33,
+        "C": 15,
+        "D": 10
+      },
+      "winner": "B"
+    },
+    "rules-golden-v1:four-player:lowScore:2": {
+      "digest": "3b7e3a3583b9cb028000ddbf5894a7b8639230129bdac0d57d600be7ed57ae4e",
+      "hands": 9,
+      "actions": 178,
+      "scores": {
+        "A": 30,
+        "B": 12,
+        "C": 15,
+        "D": 21
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:four-player:lowScore:3": {
+      "digest": "b0eae153be0dff5eeae8235ba7207bd5e1ff4738488e1601fd548ee7f5263905",
+      "hands": 5,
+      "actions": 97,
+      "scores": {
+        "A": 32,
+        "B": 0,
+        "C": 1,
+        "D": 18
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:four-player:lowScore:4": {
+      "digest": "a08c79de33f025fa40da418b426fc806022f9243415e4484cd1e6b73c7f2d143",
+      "hands": 9,
+      "actions": 158,
+      "scores": {
+        "A": 32,
+        "B": 22,
+        "C": 14,
+        "D": 24
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:four-player:lowScore:5": {
+      "digest": "4485da2b285240f08e3b751f6969f81b0b751a594f5f6b407cd8c204d46c521e",
+      "hands": 13,
+      "actions": 278,
+      "scores": {
+        "A": 17,
+        "B": 24,
+        "C": 45,
+        "D": 23
+      },
+      "winner": "C"
+    },
+    "rules-golden-v1:four-player:lowScore:6": {
+      "digest": "fbd8377afa421da3f682646669a22434dc86c09de6e7471f4af411c9cc537a4a",
+      "hands": 8,
+      "actions": 162,
+      "scores": {
+        "A": 11,
+        "B": 9,
+        "C": 30,
+        "D": 22
+      },
+      "winner": "C"
+    },
+    "rules-golden-v1:four-player:lowScore:7": {
+      "digest": "c17e14f1528d4f46366c98e74ca87c0b3bddc0763af45691fad1ecf001ac4d5b",
+      "hands": 11,
+      "actions": 204,
+      "scores": {
+        "A": 20,
+        "B": 25,
+        "C": 22,
+        "D": 36
+      },
+      "winner": "D"
+    },
+    "rules-golden-v1:four-player:lowScore:8": {
+      "digest": "8abeb7e833a51f6454776ddc6d561741622cb2851b159fa4bed3e32e8f6cd7e9",
+      "hands": 7,
+      "actions": 149,
+      "scores": {
+        "A": 35,
+        "B": 15,
+        "C": 7,
+        "D": 1
+      },
+      "winner": "A"
+    },
+    "rules-golden-v1:four-player:lowScore:9": {
+      "digest": "63fc2d5638ed5e97217e0e3d4feecd1139c4f5a74e63f15106f9fffdd1b46f3d",
+      "hands": 9,
+      "actions": 164,
+      "scores": {
+        "A": 19,
+        "B": 15,
+        "C": 7,
+        "D": 31
+      },
+      "winner": "D"
+    }
+  }
+}

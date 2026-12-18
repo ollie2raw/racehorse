@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as engine from '../game/engine';
-import { createInitialState, startNewHand } from '../game/engine';
+import { createInitialState, generateFullSet, startNewHand } from '../game/engine';
 import type { GameState } from '../game/types';
 import * as rooms from '../rooms';
 import { createReservedRoom, joinRoom, resetRoomRuntimeForTests } from '../rooms';
@@ -31,7 +31,8 @@ const USER_B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 
 /** A real hand dealt by the engine, with the given seat on turn (so the board, hands and legal moves are the genuine shapes). */
 function midHand(onTurnSeat: 'seat-a' | 'seat-b'): GameState {
-  return startNewHand(createInitialState(['seat-a', 'seat-b']), undefined, onTurnSeat);
+  const initial = createInitialState(['seat-a', 'seat-b']);
+  return startNewHand(initial, generateFullSet(initial.config.maxPips), onTurnSeat);
 }
 
 const handlerDeps = {
