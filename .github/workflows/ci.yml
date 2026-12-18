@@ -520,6 +520,38 @@ jobs:
             --upload.target=temporary-public-storage \
           || true
 
+  migrations-apply-clean:
+    name: Migrations Apply Clean
+    # Every supabase/*.sql and migration applies to an EMPTY database in byte order, and the result has no hard security-posture failure
+    # (server/scripts/verifyMigrationsApplyClean.sh). A local disposable Postgres service: no Supabase project, no secrets. Gated like Server
+    # Validation: skipped on a docs-only diff, required otherwise (see ci-gate / ciGate.mjs).
+    needs: [changes]
+    if: needs.changes.outputs.server_required == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Apply every migration to an empty database and check the security posture
+        run: bash server/scripts/verifyMigrationsApplyClean.sh ci_migrations
+
   mp-private-soak:
     name: MP Private Authority Soak
     runs-on: ubuntu-latest
@@ -595,7 +627,7 @@ jobs:
   ci-gate:
     name: CI Gate
     if: always()
-    needs: [changes, lint-and-static, unit-tests, build-and-audit, mobile-reachability, server, e2e, mp-private-soak]
+    needs: [changes, lint-and-static, unit-tests, build-and-audit, mobile-reachability, server, e2e, mp-private-soak, migrations-apply-clean]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
