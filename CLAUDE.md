@@ -49,3 +49,16 @@ report it; do not carry on.
 - A PR that cannot merge within a day is closed, or merged into its parent PR. Stale PRs rot: their baselines, ratchets and
   base commit drift (the Journey, TestFlight-preflight and Chapter One PRs each sat for weeks and had to be abandoned).
 
+## Launch triage rule (v1)
+
+`docs/LAUNCH_V1.md` is the single launch gate. Before starting any work, class the finding:
+
+- **P0** blocks v1: a crash or data loss, a security or privacy fault, a broken first run, a broken in-scope flow, or a failure of an
+  App Review guideline listed in section 2c of that file.
+- **P1** is fixed before submission only if it takes under a day and is inside the IN scope.
+- **P2** is queued after launch with one line in the roadmap, and not started.
+
+A new blocker is added to section 2 of `docs/LAUNCH_V1.md` in the same PR that proves it, with a reproduction, a measurement or a
+guideline number. "Would be nice" and "while I'm here" are never blockers. A fix for a P0 must not add scope; a fix that needs more than
+two days and is not P0 is cut by moving the feature to the OUT list. After the freeze (week 5 of the schedule) only P0 fixes merge, each
+its own PR, with the bundle impact stated. If this file and an older plan disagree, this file wins.
