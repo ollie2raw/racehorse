@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "RacehorseCapacitorKeychainStorage",
-    platforms: [.iOS(.v15)],
+    platforms: [.iOS("16.4")],
     products: [
         .library(
             name: "RacehorseCapacitorKeychainStorage",
