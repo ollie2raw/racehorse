@@ -61,19 +61,33 @@ async function describePage(page: Page) {
 }
 
 for (const { w, h } of SIZES) {
-  // @quarantine (2026-12-18): flaky in CI (failed in 20% and passed only on retry in a further 40% of the last 20 runs), not reproducible
-  // on an idle machine (320 of 320 local runs passed). Runs non-blocking with retries 0; the afterEach below records the page state
-  // when it fails so the quarantine run shows the cause. Expires 2026-12-25 (docs/CODE_HEALTH_2026-12.md section 4c).
-  test.describe(`private lobby at ${w}x${h}`, { tag: '@quarantine' }, () => {
+  // History: quarantined 2026-12-18 after failing in 20% (and passing only on retry in 40% more) of the last 20 CI runs. The CI failure evidence
+  // (page at /multiplayer/private, status "0 online · 0 searching", buttons "Connecting… [disabled]") showed the setup helper had accepted the
+  // pre-connection placeholder as "connected"; waitForMultiplayerSocketConnected now needs at least 1 online. Un-quarantined only after 10 of 10 passes
+  // in CI (the repeat step of the PR that removed the tag). If it flakes again, the report below says what the browser saw of the socket.
+  test.describe(`private lobby at ${w}x${h}`, () => {
     test.use({ viewport: { width: w, height: h }, hasTouch: true });
     // Room creation is a live socket round trip; the retry window below (45 s) must fit inside the test's own limit.
-    test.setTimeout(90_000);
+    test.setTimeout(150_000);
+
+    // What the browser saw of the socket: Socket.IO requests (status or failure) and console warnings/errors, kept for the failure report.
+    const seen: string[] = [];
+    test.beforeEach(async ({ page }) => {
+      seen.length = 0;
+      const t0 = Date.now();
+      const stamp = () => `+${((Date.now() - t0) / 1000).toFixed(1)}s`;
+      page.on('response', (res) => { if (res.url().includes('/socket.io/')) seen.push(`${stamp()} ${res.status()} ${res.request().method()} ${res.url().replace(/^https?:\/\/[^/]+/, '').slice(0, 90)}`); });
+      page.on('requestfailed', (req) => { if (req.url().includes('/socket.io/')) seen.push(`${stamp()} FAILED ${req.failure()?.errorText ?? ''} ${req.url().replace(/^https?:\/\/[^/]+/, '').slice(0, 90)}`); });
+      page.on('websocket', (ws) => { seen.push(`${stamp()} websocket opened ${ws.url().replace(/^wss?:\/\/[^/]+/, '').slice(0, 70)}`); ws.on('close', () => seen.push(`${stamp()} websocket closed`)); });
+      page.on('console', (msg) => { if (['error', 'warning'].includes(msg.type())) seen.push(`${stamp()} console.${msg.type()}: ${msg.text().slice(0, 160)}`); });
+    });
 
     test.afterEach(async ({ page }, testInfo) => {
       if (testInfo.status === testInfo.expectedStatus) return;
       const state = await describePage(page).catch((error) => ({ unreadable: String(error) }));
-      await testInfo.attach('page-state-at-failure', { body: JSON.stringify(state, null, 2), contentType: 'application/json' });
-      console.log(`LOBBY STATE AT FAILURE (${w}x${h}) ${JSON.stringify(state)}`);
+      const report = { state, browserSawLast40: seen.slice(-40) };
+      await testInfo.attach('page-state-at-failure', { body: JSON.stringify(report, null, 2), contentType: 'application/json' });
+      console.log(`LOBBY STATE AT FAILURE (${w}x${h}) ${JSON.stringify(report)}`);
     });
 
     test('Waiting for opponent and Leave Room are fully visible and tappable', async ({ page, context }) => {
