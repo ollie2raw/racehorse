@@ -1,7 +1,7 @@
 /**
  * Store-relevant iOS project settings. Guards against Capacitor template values
  * creeping back (e.g. `armv7` in UIRequiredDeviceCapabilities — the binary is
- * arm64-only and the deployment target is iOS 15) and against accidental
+ * arm64-only and the deployment target is iOS 16.4) and against accidental
  * changes to the App Store candidate configuration.
  */
 import { readFileSync } from 'node:fs';
@@ -23,12 +23,12 @@ describe('iOS project settings for the App Store candidate', () => {
     expect(plistArray('UIRequiredDeviceCapabilities')).toEqual(['arm64']);
   });
 
-  it('is iPhone-only, iOS 15+, landscape-only', () => {
+  it('is iPhone-only, iOS 16.4+, landscape-only', () => {
     const families = [...pbxproj.matchAll(/TARGETED_DEVICE_FAMILY = ([^;]+);/g)].map((m) => m[1].trim());
     expect(families.length).toBeGreaterThan(0);
     expect(new Set(families)).toEqual(new Set(['1']));
     const targets = [...pbxproj.matchAll(/IPHONEOS_DEPLOYMENT_TARGET = ([^;]+);/g)].map((m) => m[1].trim());
-    expect(new Set(targets)).toEqual(new Set(['15.0']));
+    expect(new Set(targets)).toEqual(new Set(['16.4']));
     expect(plistArray('UISupportedInterfaceOrientations').sort()).toEqual([
       'UIInterfaceOrientationLandscapeLeft',
       'UIInterfaceOrientationLandscapeRight',

@@ -36,6 +36,19 @@ origin/main into your own branches, check public endpoints with read-only GETs.
 Never claim production-safe because tests pass. Keep disk above 3 GiB before sprints. One build at a time. No
 `npm install` in a worktree.
 
+### Shell: absolute paths, no cd chains
+Always use absolute paths, or `git -C <dir>`, `npm --prefix <dir>`, `npx vitest run --root <dir>` and similar flags. Never write
+`cd dir && command` chains: if the `cd` fails, the rest of the line runs in whatever directory the shell was left in (once, a
+`git merge` and `git push` ran in the main checkout this way). If a command truly needs a working directory, change into it with
+one `cd` that is checked (`cd <abs> || exit 1`) at the start of its own command, and if any `cd` fails, stop immediately and
+report it; do not carry on.
+
+### Keep the PR queue short
+- No more than 3 open PRs at once. Do not stack a fourth: merge or close one first.
+- Merge each PR as soon as it is green (and its deploy is healthy, for code), rather than letting green PRs wait.
+- A PR that cannot merge within a day is closed, or merged into its parent PR. Stale PRs rot: their baselines, ratchets and
+  base commit drift (the Journey, TestFlight-preflight and Chapter One PRs each sat for weeks and had to be abandoned).
+
 ## Launch triage rule (v1)
 
 `docs/LAUNCH_V1.md` is the single launch gate. Before starting any work, class the finding:
