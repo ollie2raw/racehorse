@@ -1,4 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
+import { waitForAnimationsSettled } from './support/settle';
 
 /**
  * Journey Chapter One — Stage 1 foundations, against the real client (anonymous, so the guest storage
@@ -83,10 +84,11 @@ async function launchCurrentStage(page: Page, title: string) {
 
 async function takePreGameDraw(page: Page) {
   const pickable = page.locator('.pre-game-draw-board__tile-slot.is-pickable').first();
-  for (let i = 0; i < 30 && (await page.locator('.hand-row .domino-tile').count()) === 0; i += 1) {
+  await expect.poll(async () => {
+    if ((await page.locator('.hand-row .domino-tile').count()) > 0) return true;
     if (await pickable.isVisible().catch(() => false)) await pickable.click({ timeout: 3000, force: true }).catch(() => {});
-    await page.waitForTimeout(700);
-  }
+    return (await page.locator('.hand-row .domino-tile').count()) > 0;
+  }, { timeout: 30_000, intervals: [100, 700] }).toBe(true);
 }
 
 async function expectInsideViewport(locator: Locator, page: Page) {
@@ -403,8 +405,8 @@ test.describe('Journey challenge lifecycle and tabs (corrective fixes)', () => {
       // The owner keeps confirming it is alive (15 s heartbeat): the timestamp moves while B is in front.
       const beat = async () => (await readAttempts(tabA) as Array<StoredAttempt & { heartbeatAt: number }>)[0]?.heartbeatAt ?? 0;
       const first = await beat();
-      await tabB.waitForTimeout(17_000);
-      expect(await beat()).toBeGreaterThan(first);
+      // The beat is every 15 s: wait for the timestamp to move (was a fixed 17 s sleep, always paid in full).
+      await expect.poll(beat, { timeout: 40_000, intervals: [1000] }).toBeGreaterThan(first);
       expect((await readAttempts(tabB))[0].outcome).toBe('in_progress');
     } finally {
       await context.close();
@@ -959,7 +961,7 @@ test.describe('Journey match play-through (opt-in: JOURNEY_E2E_PLAY=1)', () => {
       const pickable = page.locator('.pre-game-draw-board__tile-slot.is-pickable').first();
       if (await pickable.isVisible().catch(() => false)) {
         await pickable.click({ timeout: 2000, force: true }).catch(() => {});
-        await page.waitForTimeout(600);
+        await waitForAnimationsSettled(page, { quietMs: 200, timeout: 5000 }).catch(() => {});
         continue;
       }
       // Heaviest playable tile first (labels read "Domino a-b"): a sensible, deterministic policy.
@@ -976,7 +978,8 @@ test.describe('Journey match play-through (opt-in: JOURNEY_E2E_PLAY=1)', () => {
         // No playable tile: draw / pass by tapping the boneyard (a no-op when it is not our turn).
         await page.locator('[class*="boneyard"]').first().click({ timeout: 1000 }).catch(() => {});
       }
-      await page.waitForTimeout(300);
+      // Pace the policy loop on the page going quiet after our move, not on a fixed 300 ms.
+      await waitForAnimationsSettled(page, { quietMs: 150, timeout: 3000 }).catch(() => {});
     }
     throw new Error('match did not reach a result');
   }

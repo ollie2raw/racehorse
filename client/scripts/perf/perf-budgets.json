@@ -17,9 +17,9 @@
       "note": "min 1 (CI 6-7 over 8 runs 2026-11-15..19; 0 = checkpointing or the measure broke). phone profile, 4x CPU, 12 s checkpoint window. Measured 6; the old 600 ms debounce gave 26."
     },
     "dailyCheckpointBytesOver3Hands": {
-      "min": 100000,
+      "min": 40000,
       "max": 450000,
-      "note": "min 100000 = half the lowest CI value (200,755-313,213 over 8 runs; margin 2x below, 1.4x above to max). Measured 259092; the old debounce gave 1039967."
+      "note": "min 40000 = about half the lowest valid CI value (86,140 with 4 checkpoint posts; 100,237-129,695 with 5 posts, over the Tier 1 runs on main on 2026-12-18). The bytes track the number of posts, which varies 4-5 run to run, and the posts budget accepts 1-12, so a floor between the 4-post and 5-post totals failed valid runs (e67a82f1 and 200bfd72, both attempts reading 86,140). The earlier min 100000 was half of 200,755-313,213 measured 2026-11-20, before the checkpoint payload shrank. The floor only proves the measure saw real data (0 = checkpointing or the measure broke)."
     },
     "awaitedRoomWritesSecondPlayer": {
       "min": 1,

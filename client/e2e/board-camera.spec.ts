@@ -130,7 +130,8 @@ test('board auto-fits after placement and its pan/zoom controls behave', async (
   // in a single frame on each placement.
   await page.evaluate(() => {
     const w = window as unknown as { __camProbe?: { key: string | null; last: [number, number] | null; maxFramePx: number; frames: number } };
-    const probe = (w.__camProbe = { key: null, last: null, maxFramePx: 0, frames: 0 });
+    const probe: NonNullable<typeof w.__camProbe> = { key: null, last: null, maxFramePx: 0, frames: 0 };
+    w.__camProbe = probe;
     const tick = () => {
       const wrappers = document.querySelectorAll<HTMLElement>('.board-tile-wrapper');
       if (probe.key === null && wrappers.length > 0) probe.key = wrappers[0].dataset.layoutKey ?? null;

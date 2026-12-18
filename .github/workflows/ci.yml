@@ -255,7 +255,8 @@ jobs:
     needs: [changes]
     if: needs.changes.outputs.e2e_required == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # 60, not 30: a PR that changes a long spec also pays its 10 no-retry repeats (the repeat step below), e.g. the Rack and Journey specs.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
         with:
