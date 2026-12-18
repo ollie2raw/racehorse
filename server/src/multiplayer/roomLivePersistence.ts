@@ -525,6 +525,7 @@ function writerEpochWouldBlock(): boolean {
 export function setLiveRoomWriterEpochForTests(epoch: number | null): void {
   writerEpoch = epoch ?? 0;
   writerEpochInit = Promise.resolve();
+  writerEpochOutcome = epoch ? 'allocated' : 'failed';
 }
 
 /** This process's boot-fixed writer epoch (0 = legacy/unallocated). Read-only; used by stale-instance guards. */
@@ -537,19 +538,87 @@ export async function settleLiveRoomWriterEpoch(): Promise<void> {
   await writerEpochInit;
 }
 
+/**
+ * Waits between boot attempts at next_room_writer_epoch(): five attempts over about 11 s. The retry exists only while the boot
+ * promise is pending (a persist already waits for it), so no write is ever made under a provisional identity, and it ends with
+ * the same fixed-for-life result as before. The cost of waiting is that this process may draw a later epoch than a process that
+ * booted after it; that only matters to two processes booting within the same few seconds, and the alternative (giving up at the
+ * first transient error) leaves this process a legacy epoch-0 writer that the database fence refuses for every room an
+ * earlier or later epoch has touched.
+ */
+export const WRITER_EPOCH_BOOT_BACKOFF_MS = [500, 1_500, 3_000, 6_000] as const;
+
+export type LiveRoomWriterEpochStatus = {
+  /** uninitialized: persistence was never configured in this process. pending: allocation is still running or retrying. */
+  state: 'uninitialized' | 'pending' | 'allocated' | 'legacy_fence_absent' | 'failed';
+  epoch: number;
+  attempts: number;
+  lastError?: string;
+};
+
+let writerEpochOutcome: 'allocated' | 'legacy_fence_absent' | 'failed' | null = null;
+let writerEpochAttempts = 0;
+let writerEpochLastError: string | undefined;
+
+/** What /ready reports. `failed` = legacy epoch 0 because the database could not be reached at boot: replace the process. */
+export function getLiveRoomWriterEpochStatus(): LiveRoomWriterEpochStatus {
+  const state = writerEpochOutcome ?? (writerEpochInit === null && writerEpoch === null ? 'uninitialized' : 'pending');
+  return {
+    state,
+    epoch: writerEpoch ?? 0,
+    attempts: writerEpochAttempts,
+    ...(writerEpochLastError ? { lastError: writerEpochLastError } : {}),
+  };
+}
+
+/** The database has no next_room_writer_epoch(): the fence migration is not installed, so legacy writers are expected. */
+function isMissingEpochFunction(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return message.includes('PGRST202') || (message.includes('next_room_writer_epoch') && /404|does not exist|could not find/i.test(message));
+}
+
+/** A failure that can plausibly clear in seconds: a timeout, an open circuit breaker, a 5xx/429/408, or a network-level error. */
+function isTransientEpochError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return /timed out|circuit breaker|request failed: (?:5\d\d|429|408)|fetch failed|ECONN|ENOTFOUND|EAI_AGAIN|ETIMEDOUT|socket hang up|network/i.test(message);
+}
+
 async function allocateWriterEpochOnce(): Promise<void> {
-  try {
-    const value = await supabaseFetch<unknown>('/rest/v1/rpc/next_room_writer_epoch', { method: 'POST', body: '{}' });
-    const epoch = typeof value === 'string' ? Number(value) : value;
-    if (typeof epoch === 'number' && Number.isFinite(epoch) && epoch > 0) {
-      writerEpoch = epoch;
-      return;
+  for (let attempt = 0; attempt <= WRITER_EPOCH_BOOT_BACKOFF_MS.length; attempt += 1) {
+    writerEpochAttempts = attempt + 1;
+    try {
+      const value = await supabaseFetch<unknown>('/rest/v1/rpc/next_room_writer_epoch', { method: 'POST', body: '{}' });
+      const epoch = typeof value === 'string' ? Number(value) : value;
+      if (typeof epoch === 'number' && Number.isFinite(epoch) && epoch > 0) {
+        writerEpoch = epoch;
+        writerEpochOutcome = 'allocated';
+        return;
+      }
+      // A reply that is not a positive number will not improve by asking again.
+      writerEpochLastError = `unexpected epoch value: ${String(value)}`;
+      break;
+    } catch (error) {
+      writerEpochLastError = error instanceof Error ? error.message : String(error);
+      if (isMissingEpochFunction(error)) {
+        writerEpoch = 0;
+        writerEpochOutcome = 'legacy_fence_absent';
+        log.warn('writer epoch not allocated: next_room_writer_epoch() is not installed, so this process persists as legacy epoch 0 (the fence migration is not applied)');
+        return;
+      }
+      if (!isTransientEpochError(error)) break; // configuration or protocol errors are not worth waiting for
     }
-  } catch {
-    /* fall through: fixed at legacy 0 below */
+    const wait = WRITER_EPOCH_BOOT_BACKOFF_MS[attempt];
+    if (wait === undefined) break;
+    log.warn({ attempt: attempt + 1, retryInMs: wait, error: writerEpochLastError }, 'writer epoch allocation failed at boot; retrying');
+    await new Promise<void>((resolve) => setTimeout(resolve, wait));
   }
   writerEpoch = 0;
-  log.error('writer epoch could not be allocated at boot: this process persists rooms as legacy epoch 0 for its whole lifetime (restart it to obtain an epoch)');
+  writerEpochOutcome = 'failed';
+  log.error({ attempts: writerEpochAttempts, error: writerEpochLastError }, 'writer epoch could not be allocated at boot: this process persists rooms as legacy epoch 0 for its whole lifetime (restart it to obtain an epoch)');
+  Sentry.captureMessage('[persistence] writer epoch could not be allocated at boot (legacy epoch 0 for the process lifetime)', {
+    level: 'error',
+    extra: { attempts: writerEpochAttempts, error: writerEpochLastError },
+  });
 }
 
 /** Starts (once) the boot initialization that fixes this process's writer-order identity. Every later call returns the same promise. */
@@ -1689,5 +1758,8 @@ export function resetLiveRoomPersistenceForTests(): void {
   logEntriesUnavailableUntilMs = 0;
   writerEpoch = null;
   writerEpochInit = null;
+  writerEpochOutcome = null;
+  writerEpochAttempts = 0;
+  writerEpochLastError = undefined;
   restoreIntentRoomCodes.clear();
 }
