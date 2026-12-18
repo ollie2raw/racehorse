@@ -23,7 +23,7 @@ rather than repeating them; where they already say something, this document cite
 - **The biggest quality risk is CI trust, not code.** 34 of 100 CI runs failed. The Playwright job failed in **26% of executions** and a
   further 52% of runs passed only after a retry. Two specs (`board-camera-ends`, `private-lobby-short-landscape`) cause most of it, and
   both fixes merged this week (#581, #582) only reduced them (section 4).
-- **The weakest tested v1 code is the multiplayer client**: `useRoomSocketSync.ts` 17.9%, `LiveMatchScreen.tsx` 14.0%, `socketEventBus.ts`
+- **The weakest tested v1 code is the multiplayer client** (*vitest-only figures, overstated for two of the three files: see section 12*): `useRoomSocketSync.ts` 17.9%, `LiveMatchScreen.tsx` 14.0%, `socketEventBus.ts`
   20.9% line coverage, while the server side of the same feature is at 82.8% overall. `server/src/index.ts` (#3 bug magnet, 42 fix commits)
   is not loaded by a single test.
 - **Hidden features are fully present in the iOS binary.** The iOS-mode build has the same 122 chunks as web (3,615,415 vs 3,615,529 raw
@@ -48,7 +48,7 @@ rather than repeating them; where they already say something, this document cite
 | 8 | `server/src/rooms.ts` | 17 / 63 | 3,207 | 1,559 | Multiplayer rooms | yes | 88.4% |
 | 9 | `server/src/http/routes/dailyFritz.ts` | 16 / 27 | 7,337 | 35 | Daily Fritz HTTP (logic since split into `dailyFritz*Route.ts`) | yes | 100% |
 | 10 | `server/src/dailyFritzVerifier.ts` | 16 / 20 | 702 | 522 | Daily Fritz result verifier | yes | 97.2% |
-| 11 | `client/src/multiplayer/useRoomSocketSync.ts` | 13 / 41 | 3,168 | 584 | Multiplayer socket sync | yes | **17.9%** |
+| 11 | `client/src/multiplayer/useRoomSocketSync.ts` | 13 / 41 | 3,168 | 584 | Multiplayer socket sync | yes | **17.9%** (vitest only; section 12) |
 | 12 | `server/src/ghost/service.ts` | 13 / 33 | 2,238 | 1,264 | Ghost mode | yes | 79.2% |
 | 13 | `server/src/http/stores/dailyFritzStore.ts` | 13 / 21 | 1,085 | 932 | Daily Fritz persistence | yes | 75.7% |
 | 14 | `client/src/modules/daily/dailyFritzSessionStorage.ts` | 13 / 19 | 1,079 | 425 | Daily Fritz resume storage | yes | 92.3% |
@@ -93,7 +93,7 @@ Reading: **Daily Fritz is 8 of the top 25 files** and the second-largest cluster
 
 ### 1c. Low coverage where it matters (v1, over 200 lines, under 45% lines; devtools excluded)
 
-`client/src/match/LiveMatchScreen.tsx` 14.0% of 300; `client/src/multiplayer/useRoomSocketSync.ts` 17.9% of 235; `client/src/multiplayer/socketEventBus.ts`
+(Vitest-only; section 12 corrects the first two.) `client/src/match/LiveMatchScreen.tsx` 14.0% of 300; `client/src/multiplayer/useRoomSocketSync.ts` 17.9% of 235; `client/src/multiplayer/socketEventBus.ts`
 20.9% of 296; `client/src/routes/soloPlayRoutes.tsx` 41.9%; `client/src/dailyFritz/useDailyFritzRunController.ts` 42.9%;
 `client/src/match/session/tournament/useTournamentAttachFlow.ts` 41.1% (tournaments are off in v1); `client/src/learn/lessonV2.ts` 37.7%;
 `client/src/utils/sound.ts` 34.1%. Server: only three files over 150 lines are under 50% (`http/routes/puzzleRush.ts` 43.5%, `generatePuzzles.ts` 45.7%,
@@ -389,7 +389,7 @@ Effort is engineering hours; risk is the chance of breaking players; "launch" is
 |---|---|---|---|---|
 | 1 | **Quarantine policy plus fix the two worst specs** (`private-lobby-short-landscape`, `board-camera-ends`): policy and tag mechanism (4h), find the lost-tap cause in the lobby and replace the timing assertions in the camera spec (8 to 12h). Today a third of CI runs fail and a PR costs 15 to 20 minutes per re-run | 12 to 16 | Low (tests only) | **High**: every launch fix goes through this gate |
 | 2 | **Rules golden corpus, nightly seed rotation, remove the two `Math.random` defaults** (section 2d items 1 to 3) | 10 | Low | **High**: the rules are the product and have no frozen output |
-| 3 | **Tests for the multiplayer client**: `useRoomSocketSync` (17.9%), `LiveMatchScreen` (14.0%), `socketEventBus` (20.9%) through the existing fake-socket helpers | 16 to 24 | Low | **High**: Quick Match is a v1 headline and this is its least-tested code |
+| 3 | **Tests for the multiplayer client** (vitest-only figures; `LiveMatchScreen` is the real gap, see section 12): `useRoomSocketSync` (17.9%), `LiveMatchScreen` (14.0%), `socketEventBus` (20.9%) through the existing fake-socket helpers | 16 to 24 | Low | **High**: Quick Match is a v1 headline and this is its least-tested code |
 | 4 | **Boot smoke test for `server/src/index.ts`, then split it**: a test that boots the server on the fake Supabase and asserts `/ready` ok, route table and socket registrars (4h); extract route wiring and boot sequence into `bootstrap/` modules (8 to 12h). 42 fix commits, 991 lines, no test loads it | 12 to 16 | Medium (boot order) | Medium to high; do the smoke test now, the split after launch |
 | 5 | **Daily Fritz client**: tests for `dailyFritz/api.ts` (43.6%) and `useDailyFritzRunController.ts` (42.9%), error and resume paths | 8 to 12 | Low | **High**: first card on Home, 8 of the top 25 bug magnets |
 | 6 | **Migrations-apply-clean CI job** and fix the harness drift (locale order, `is_anonymous`) | 5 to 6 | Low | Medium: needed before the owner applies the pending migrations; prevents the AD-1/SA-6 class |
@@ -447,3 +447,11 @@ After launch: the `index.ts` split (fix 4 part 2), the Fritz engine extraction (
 Vercel and Render dashboard settings (Preview-scope variables, deployment protection, build commands); the contents of any developer's local `.env`; whether production still lacks a `matchmaking_matches` constraint
 (the weekly cascade check lists 1 finding, so it appears so); the Render free-tier suspension behaviour; the cause of the remaining `board-camera-ends` and lobby flakes; the cause of the one unexplained
 client-unit failure on `fix/mp-rejoin-after-server-shutdown`; any behaviour on a real iPhone. Coverage was measured once, locally; CI rates describe a four-day window.
+
+## 12. Corrections and updates since publication (2026-12-18)
+
+- **Coverage of the multiplayer client was understated (sections 0, 1c and fix 3).** The 17.9% (`useRoomSocketSync.ts`) and 20.9% (`socketEventBus.ts`) line figures came from `vitest --coverage`, which does not see the plain-Node `*.behaviorTests.ts` / `*.invariantTests.ts` suites that `npm run test:all` runs in CI. `socketEventBus.ts` has five of them (`dedup`, `concurrency`, `episodeOrdering`, `transportReplay`, `memory`) and `useRoomSocketSync.ts` is exercised by several more through the recovery-machine suites. So "the least-tested code in Quick Match" was overstated for those two files. What was true: the small room-event handlers in `useRoomSocketSync` had no test, and `LiveMatchScreen.tsx` (1,049 lines) still has one (`GameOverOverlay.rematch.test.tsx`), which is the real remaining gap. The vitest-only number for `useRoomSocketSync.ts` is now 26.8% after `useRoomSocketSync.rawHandlers.test.tsx` (32 tests).
+- **`server/src/index.ts` now has a boot smoke test** (`server/src/bootSmoke.test.ts`, 8 tests: it starts the real entry point with no database, checks the health routes, a Socket.IO handshake, CORS, a 404 and a clean SIGTERM exit).
+- **`client/e2e` was never typechecked** (not in section 6). It is now (`tsconfig.e2e.json` and `tsconfig.e2e-harness.json`, part of `npm run typecheck`). That gap is how a game-core signature change (#598) broke seven e2e call sites that only Playwright could find.
+- **The Perf Budgets Tier 1 "Daily Fritz checkpoint bytes" failures on `main` were a stale floor**, not a flaky product (the bytes track the checkpoint post count, 4 or 5 per run; the floor sat between the two). See #601.
+- **Both flaky specs in section 4a were load-dependent and did not reproduce locally** (lobby 320 of 320, camera 150 of 150); the quarantine run is gathering the evidence. The `compact-touch-targets` flake had a different cause from sleeps: a 120 s test budget below the test's own worst case (#601).
