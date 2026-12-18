@@ -1,4 +1,4 @@
-import { getJourneyNodeById } from './journeyChapters';
+import { getJourneyNodeById, isJourneyNodeDataPending } from './journeyChapters';
 import { findJourneyAttempt } from './journeyAttempts';
 import { applyCompletionVerified } from './journeyCompletionCore';
 import { isLegitimateStageCompletion } from './journeyStageCompletion';
@@ -49,6 +49,12 @@ export function recoverPendingJourneyCompletions(): JourneyCompletionRecovery {
       continue;
     }
     const node = getJourneyNodeById(record.nodeId);
+    if (!node && isJourneyNodeDataPending(record.nodeId)) {
+      // A Chapter 2-6 stage whose data is still loading (the lookup above started the load): not "unknown", so the record is
+      // kept and a later run settles it. Deleting it here would lose a completion that was owed.
+      result.pending += 1;
+      continue;
+    }
     const legitimate =
       attempt.attemptId === record.attemptId
       && attempt.nodeId === record.nodeId

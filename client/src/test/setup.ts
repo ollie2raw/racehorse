@@ -1,4 +1,7 @@
 import '@testing-library/jest-dom';
+// Chapters 2-6's Journey node data is kept out of the entry bundle and registered on demand. Existing Journey tests were written
+// for the complete data, so it is registered here for every test file; journeyLaterChapters.test.ts covers the not-loaded state.
+import '../journey/journeyLaterChapters';
 
 // Shared setup for both jsdom and node environments. F4a real-worker tests
 // use `@vitest-environment node` (worker_threads); skip browser stubs there.

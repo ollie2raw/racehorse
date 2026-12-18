@@ -2,6 +2,7 @@ import {
   JOURNEY_CHAPTER_ONE_LAYOUT_VERSION,
   createEmptyChapterProgress,
   getAllJourneyNodeIds,
+  getChapterNodeIds,
   getJourneyChapterById,
   getJourneyChapterForNode,
   getChapterProgressRecord,
@@ -54,7 +55,7 @@ function migrateV1Progress(parsed: JourneyProgressV1): JourneyProgress {
       : null;
   const chapter = getJourneyChapterById(chapterId);
   const completedAt =
-    chapter && chapter.nodes.every((node) => completedNodeIds.includes(node.id))
+    chapter && getChapterNodeIds(chapter).every((id) => completedNodeIds.includes(id))
       ? parsed.updatedAt ?? new Date().toISOString()
       : null;
 
@@ -270,7 +271,7 @@ export function markJourneyNodeCompleted(
   if (!chapter) return progress;
 
   const chapterProgress = getChapterProgressRecord(progress, chapter.chapterId);
-  if (!chapter.nodes.some((node) => node.id === nodeId)) return progress;
+  if (!getChapterNodeIds(chapter).includes(nodeId)) return progress;
 
   const completedNodeIds = chapterProgress.completedNodeIds.includes(nodeId)
     ? chapterProgress.completedNodeIds
@@ -300,7 +301,7 @@ export function setJourneyLastVisited(
   progress = loadJourneyProgress(),
 ): JourneyProgress {
   const chapter = getJourneyChapterForNode(nodeId);
-  if (!chapter || !chapter.nodes.some((node) => node.id === nodeId)) return progress;
+  if (!chapter || !getChapterNodeIds(chapter).includes(nodeId)) return progress;
 
   const chapterProgress = getChapterProgressRecord(progress, chapter.chapterId);
   return saveJourneyProgress({

@@ -1,4 +1,4 @@
-import { getJourneyChapterById, getJourneyNodeById, JOURNEY_CHAPTER_DEFINITIONS } from './journeyChapters.ts';
+import { getJourneyChapterById, getJourneyNodeById, JOURNEY_CHAPTER_DEFINITIONS, getChapterNodeIds, onJourneyChapterNodesRegistered } from './journeyChapters.ts';
 import { getJourneyBriefing, getJourneyPuzzle } from './journeyContentIndex.ts';
 import { hasJourneyPuzzleSprint } from './journeyPuzzleSprints.ts';
 import { getJourneyMatchVariant } from './journeyMatchVariants.ts';
@@ -291,14 +291,26 @@ export const PRODUCTION_PREMIUM_LESSON_DEFINITIONS: JourneyLessonDefinition[] = 
   TEMPO_VS_SAFETY_LESSON_DEFINITION,
   GREEDY_HANDS_LESSON_DEFINITION,
 ];
-export const PRODUCTION_JOURNEY_CONTENT_REGISTRY = buildJourneyContentRegistry({
-  canonicalChapters: JOURNEY_CHAPTER_DEFINITIONS,
-  premiumLessonDefinitions: PRODUCTION_PREMIUM_LESSON_DEFINITIONS,
-});
+// Only the lessons whose target node exists are registered: before Chapters 2-6's nodes are loaded, their lessons have no node to
+// attach to (the builder would rightly reject them). Once every chapter is registered this is the full set, as it always was.
+const buildProductionRegistry = () => {
+  const nodeIds = new Set(JOURNEY_CHAPTER_DEFINITIONS.flatMap((chapter) => chapter.nodes.map((node) => node.id)));
+  return buildJourneyContentRegistry({
+    canonicalChapters: JOURNEY_CHAPTER_DEFINITIONS,
+    premiumLessonDefinitions: PRODUCTION_PREMIUM_LESSON_DEFINITIONS.filter((definition) => nodeIds.has(String(definition.nodeId))),
+  });
+};
+const indexDescriptors = (registry: JourneyContentRegistry) =>
+  new Map(registry.descriptors.map((descriptor) => [descriptor.nodeId, descriptor]));
 
-const CONTENT_BY_NODE_ID = new Map(
-  PRODUCTION_JOURNEY_CONTENT_REGISTRY.descriptors.map((descriptor) => [descriptor.nodeId, descriptor]),
-);
+// A live binding: Chapters 2-6's nodes are registered on demand (journeyChapters.ts), and the registry is rebuilt from the
+// complete definitions at that moment, so after the Journey screen has loaded it is exactly what it always was.
+export let PRODUCTION_JOURNEY_CONTENT_REGISTRY = buildProductionRegistry();
+let CONTENT_BY_NODE_ID = indexDescriptors(PRODUCTION_JOURNEY_CONTENT_REGISTRY);
+onJourneyChapterNodesRegistered(() => {
+  PRODUCTION_JOURNEY_CONTENT_REGISTRY = buildProductionRegistry();
+  CONTENT_BY_NODE_ID = indexDescriptors(PRODUCTION_JOURNEY_CONTENT_REGISTRY);
+});
 
 export function resolveJourneyContent(nodeId: string): JourneyContentDescriptorResolution {
   const descriptor = CONTENT_BY_NODE_ID.get(nodeId as JourneyNodeId);
@@ -345,8 +357,7 @@ export function getAllJourneyLessonDefinitionsFromRegistry(
 }
 
 export function getCanonicalJourneyNodeIds(): string[] {
-  return JOURNEY_CHAPTER_DEFINITIONS.flatMap((chapter) => chapter.nodes)
-    .map((node) => node.id)
+  return JOURNEY_CHAPTER_DEFINITIONS.flatMap((chapter) => [...getChapterNodeIds(chapter)])
     .sort((a, b) => a.localeCompare(b));
 }
 

@@ -20,6 +20,8 @@ export const PRIOR_OF_SECOND_LESSON = ['ch1-n07', 'ch1-n02', 'ch1-n11'];
 
 export async function openTab() {
   vi.resetModules();
+  // A tab with the Journey screen open has Chapters 2-6 registered (the screen imports them), so the fresh module graph does too.
+  await import('./journeyLaterChapters');
   const attempts = await import('./journeyAttempts');
   const outcome = await import('./journeyMatchOutcome');
   const recovery = await import('./journeyCompletionRecovery');

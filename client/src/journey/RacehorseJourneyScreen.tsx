@@ -1,3 +1,4 @@
+import './journeyLaterChapters.ts'; // Chapters 2-6 node data: kept out of the entry bundle, registered synchronously with this screen
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { FritzTier } from '../bot/fritzConfig';
 import type { AppMode } from '../types';

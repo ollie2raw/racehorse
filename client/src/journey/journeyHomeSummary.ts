@@ -43,7 +43,7 @@ function resolveActiveChapter(progress: JourneyProgress): JourneyChapterDefiniti
 
 export function getJourneyHomeSummary(progress: JourneyProgress = loadJourneyProgress()): JourneyHomeSummary {
   const playable = getPlayableChapterDefinitions();
-  const totalNodes = playable.reduce((count, chapter) => count + chapter.nodes.length, 0);
+  const totalNodes = playable.reduce((count, chapter) => count + chapter.totalNodes, 0);
   const totalCompleted = playable.reduce((count, chapter) => {
     const summary = getJourneyCompletionSummary(chapter.chapterId, progress);
     return count + summary.completed;
