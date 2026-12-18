@@ -151,7 +151,10 @@ test('a tapped tile flies from the hand to its place on the board', async ({ pag
   expect(await page.locator(".board-tile-wrapper[data-flight='active']").count()).toBe(0);
 });
 
-test("a tapped tile's clack plays as it lands, not when it is tapped", async ({ page }) => {
+// @quarantine (2026-12-19): in the 10x no-retry repeat on CI the clack landed 727 ms from the end of the flight in one of ten runs, so the audio
+// path (decoded sample vs synth fallback, context resume) is not reliable on the runner. Runs non-blocking with retries 0; the message below now
+// says whether the clack was early or late. Expires 2026-12-26 (docs/CODE_HEALTH_2026-12.md section 4c).
+test("a tapped tile's clack plays as it lands, not when it is tapped", { tag: '@quarantine' }, async ({ page }) => {
   test.setTimeout(180_000);
   // Record when the tile sound fires: the decoded sample plays through a buffer source on the audio graph, and an
   // <audio> element is only the fallback for the instant before it has decoded.
@@ -211,7 +214,7 @@ test("a tapped tile's clack plays as it lands, not when it is tapped", async ({ 
   const clack = clacks[0];
   // Not at take-off: well into the flight, and with the landing (within a frame or two of the copy being removed).
   expect(clack - tookOff, 'the clack must not fire while the tile is still leaving the hand').toBeGreaterThan(120);
-  expect(Math.abs(clack - landed), 'the clack should arrive with the tile').toBeLessThan(70);
+  expect(Math.abs(clack - landed), `the clack should arrive with the tile (clack minus landing = ${Math.round(clack - landed)} ms; positive is late; clacks seen: ${clacks.length})`).toBeLessThan(70);
 });
 
 test('a landing tile answers with a contact ring, on the beat, at its place, and cleans up', async ({ page }) => {
