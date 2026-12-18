@@ -93,8 +93,30 @@ order by created_at desc;
 For each row look up the reported player (`select username from public.profiles where id = '<reported_user_id>'`), open their profile,
 decide, and act within the response time in the Terms (24 hours aim). A weekly count:
 `select category, count(*) from public.user_reports where created_at > now() - interval '7 days' group by 1;`.
-If no Sentry message arrives for a report you file yourself in step 4.2, the alert is not reaching you: check the Sentry project's
-alert rules and that `SENTRY_DSN` is set on the server.
+If no Sentry message arrives for a report you file yourself in step 4.2, the alert is not reaching you: see the steps below.
+
+### Turn the Sentry message into an email (do this once, in Sentry)
+
+The server sends the message only when its Sentry is enabled, which means the production server with `SENTRY_DSN` set (events from a
+laptop or a test server are never sent). Each message is its own Sentry issue (the fingerprint contains the report id), so a rule that
+fires on "a new issue" emails every message that is sent. Wording below is how Sentry's alert screen reads as I know it; if a label
+differs slightly, the three parts that matter are the *condition*, the *tag filter* and the *action*.
+
+1. Open Sentry, choose the project that receives the game server's errors (the one whose DSN is `SENTRY_DSN` on the Render service),
+   then **Alerts** → **Create Alert** → **Issues** → **Set conditions**.
+2. **Environment:** `production`.
+3. **When** (condition): **A new issue is created**.
+4. **If** (filter): add **The event's tags match** → tag `moderation_alert` → **equals** → `new_report`. (This keeps ordinary errors out of this alert.)
+5. **Then** (action): **Send a notification to** → **Member** → choose yourself → **Delivery method: Email**. Set **Perform actions at most once every** to **5 minutes**.
+6. **Alert name:** `New player report` → **Save Rule**.
+7. **Test the rule:** on the saved rule's page use **Send Test Notification**; the email should arrive within a minute. Then do the real
+   test: file a report from your test account (live check item 1 in `docs/ops/app-store-candidate/production-test-accounts.md`); an email
+   titled `[moderation] new player report` should arrive within a few minutes. The email contains only the report id and the
+   category: read the report itself in the SQL editor with the daily query above.
+8. **If no email arrives:** (a) Sentry → your user **Settings → Notifications** → make sure **Issue Alerts** are on for email; (b) check the
+   email is not in spam; (c) check the server is the production one and `SENTRY_DSN` is set on Render; (d) the first report of a category in
+   a 10-minute window is sent and later ones in that window are held back by design, so wait out the window and file another;
+   (e) in Sentry → **Issues**, search `moderation_alert:new_report` to see whether the message arrived at all.
 
 ## What this checklist does not cover
 
