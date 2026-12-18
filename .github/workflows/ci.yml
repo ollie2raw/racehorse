@@ -94,6 +94,9 @@ jobs:
       - name: CSS ratchet (!important, hex outside tokens, gradients may not increase)
         run: npm run check:css-ratchet --prefix client
 
+      - name: E2E sleep ratchet (waitForTimeout may not increase)
+        run: npm run check:e2e-sleep-ratchet --prefix client
+
       - name: Dependency boundaries
         run: npm run check:deps --prefix client
 

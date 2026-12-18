@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ASSET_SPECIFIER,
+  dependencyCruiserSkipReason,
+  findAssetImportsReachableFromEntries,
   findDriftedRatingConstants,
   findLenientDefaultStrictnessOptions,
   findNonIdempotentGameReviewsWrites,
   findNonIdempotentRankedGamesWrites,
   findStrayNodeImportInReviewEngine,
+  findTrackedBuildArtefacts,
   findUnguardedFloatingImports,
   findUnguardedPublishChallengeCallers,
   isSuspiciousDailyFritzScoreAccess,
+  staticImportSpecifiers,
 } from './checkArchitectureInvariants.ts';
 
 // INV-13 — Daily Fritz Score Trust. This test proves the hard-fail detection
@@ -407,5 +412,86 @@ describe('INV-20 review-engine Node-import boundary', () => {
     expect(findStrayNodeImportInReviewEngine('reviewAccuracy.ts', violation)).toMatch(
       /imports a node: builtin/,
     );
+  });
+});
+
+
+// INV-06b — a worktree that shares node_modules must skip it loudly, and CI must never skip it.
+describe('INV-06b local skip', () => {
+  const repoRoot = '/work/racehorse';
+  it('runs when game-core resolves inside the checkout', () => {
+    expect(dependencyCruiserSkipReason({ ci: false, repoRoot, gameCoreDir: '/work/racehorse/packages/game-core' })).toBeNull();
+  });
+  it('skips, with the reason, when it resolves outside (a shared-node_modules worktree)', () => {
+    const reason = dependencyCruiserSkipReason({ ci: false, repoRoot, gameCoreDir: '/work/_shared/packages/game-core' });
+    expect(reason).toContain('/work/_shared/packages/game-core');
+    expect(reason).toContain('CI runs INV-06b');
+  });
+  it('never skips in CI, even if game-core resolves outside', () => {
+    expect(dependencyCruiserSkipReason({ ci: true, repoRoot, gameCoreDir: '/work/_shared/packages/game-core' })).toBeNull();
+  });
+  it('does not skip when it cannot tell (it then runs and fails loudly)', () => {
+    expect(dependencyCruiserSkipReason({ ci: false, repoRoot, gameCoreDir: null })).toBeNull();
+  });
+  it('is not fooled by a sibling directory that shares the checkout path as a prefix', () => {
+    expect(dependencyCruiserSkipReason({ ci: false, repoRoot, gameCoreDir: '/work/racehorse-other/packages/game-core' })).not.toBeNull();
+  });
+});
+
+// INV-12 — build artefacts in git (the first commit tracked node_modules; #593 tracked SwiftPM .build files).
+describe('INV-12 tracked build artefacts', () => {
+  it('flags node_modules, .build, dist, logs and .DS_Store, with the reason', () => {
+    const found = findTrackedBuildArtefacts([
+      'node_modules/left-pad/index.js',
+      'client/ios/App/.build/checkouts/x/Package.swift',
+      'client/dist/index.html',
+      'client/dist-ios/index.html',
+      'server/debug.log',
+      'docs/.DS_Store',
+      'client/src/App.tsx',
+    ]);
+    expect(found).toHaveLength(6);
+    expect(found[0]).toContain('node_modules');
+    expect(found.join('\n')).toContain('SwiftPM .build');
+  });
+  it('passes ordinary source, including names that merely contain the words', () => {
+    expect(findTrackedBuildArtefacts(['client/src/distance.ts', 'docs/build-notes.md', 'client/src/modules/logging.ts', 'packages/game-core/src/engine.ts'])).toEqual([]);
+  });
+});
+
+// INV-22 — plain-Node behaviour tests must not reach assets (#587: a socket hook imported a banner that imported its .css).
+describe('INV-22 plain-Node behaviour tests reach no assets', () => {
+  const files: Record<string, string> = {
+    '/s/x.behaviorTests.ts': "import { useRoomSocketSync } from './useRoomSocketSync';\nimport type { Thing } from './banner.css';\n",
+    '/s/useRoomSocketSync.ts': "import { Banner } from './Banner';\nexport const x = 1;\n",
+    '/s/Banner.ts': "import './OpponentDisconnectBanner.css';\nexport const Banner = 1;\n",
+    '/s/clean.behaviorTests.ts': "import { add } from './math';\n",
+    '/s/math.ts': "export const add = (a: number, b: number) => a + b;\nexport type { T } from './types.css';\n",
+  };
+  const read = (f: string) => files[f] ?? null;
+  const resolve = (from: string, spec: string) => {
+    const base = from.slice(0, from.lastIndexOf('/')) + '/' + spec.replace(/^\.\//, '');
+    return [base, base + '.ts'].find((c) => c in files) ?? null;
+  };
+
+  it('finds the #587 shape: entry -> hook -> banner -> css, and prints the chain', () => {
+    const reaches = findAssetImportsReachableFromEntries(['/s/x.behaviorTests.ts'], read, resolve);
+    expect(reaches).toHaveLength(1);
+    expect(reaches[0]!.asset).toBe('./OpponentDisconnectBanner.css');
+    expect(reaches[0]!.chain).toEqual(['/s/x.behaviorTests.ts', '/s/useRoomSocketSync.ts', '/s/Banner.ts', './OpponentDisconnectBanner.css']);
+  });
+
+  it('ignores type-only imports and type re-exports, which are erased before Node sees them', () => {
+    expect(findAssetImportsReachableFromEntries(['/s/clean.behaviorTests.ts'], read, resolve)).toEqual([]);
+    expect(staticImportSpecifiers("import type { A } from './a.css';\nexport type { B } from './b.css';")).toEqual([]);
+  });
+
+  it('sees value imports, side-effect imports and re-exports', () => {
+    expect(staticImportSpecifiers("import a from './a';\nimport './s.css';\nexport * from './c';\nexport { d } from './d';")).toEqual(['./a', './s.css', './c', './d']);
+  });
+
+  it('knows the asset extensions Node cannot load', () => {
+    for (const spec of ['./a.css', './a.scss', './logo.svg', './a.png', './font.woff2', './a.css?inline']) expect(ASSET_SPECIFIER.test(spec)).toBe(true);
+    for (const spec of ['./a.ts', './cssHelper', './svgPath', 'react']) expect(ASSET_SPECIFIER.test(spec)).toBe(false);
   });
 });

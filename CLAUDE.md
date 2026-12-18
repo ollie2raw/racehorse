@@ -62,3 +62,41 @@ A new blocker is added to section 2 of `docs/LAUNCH_V1.md` in the same PR that p
 guideline number. "Would be nice" and "while I'm here" are never blockers. A fix for a P0 must not add scope; a fix that needs more than
 two days and is not P0 is cut by moving the feature to the OUT list. After the freeze (week 5 of the schedule) only P0 fixes merge, each
 its own PR, with the bundle impact stated. If this file and an older plan disagree, this file wins.
+
+## Definition of done
+
+A change is done when all of these are true, and the PR says so item by item (write "not verified" for anything that is not):
+
+1. **A failing test existed first** (shown failing on the old code), and the change adds no flaky test. A new or changed Playwright spec
+   must pass 10 times in a row with no retries; CI enforces this for specs a PR touches (`--repeat-each=10 --retries=0`).
+2. **CI Gate is green with no check skipped or overridden.** A failed job is re-run at most once; a second failure is read and
+   explained, not re-run.
+3. **Bundle impact is stated.** If the ratchet fails, one commit labelled `BASELINE` raises only what was measured with the CI-equivalent
+   build, never more than 1.5 kB, with the before and after numbers.
+4. **Behaviour that touches rated games, money-like paths or persistence ships with a kill switch** (an env flag registered in
+   `server/src/envSchema.ts`) and a stated rollback.
+5. **Rules changes** (anything in `packages/game-core`) update the golden digests deliberately
+   (`npm run test:golden:update --workspace @racehorse/game-core`), and the PR says what changed in play. A rules change that moves no
+   golden game is suspicious; one that moves many must be explained.
+6. **Independent review** by a fresh reviewer for server multiplayer, rating and persistence changes, with findings fixed or reported.
+7. **After merge, for code PRs:** `/healthz`, `/ready`, `/health`, the public daily endpoints, the Vercel deploy and the smoke test are
+   checked on the new commit; anything unhealthy stops the queue.
+8. **Docs move with the code:** `docs/multiplayer-status.md` for multiplayer, `docs/LAUNCH_V1.md` for launch items, the owner checklist
+   for anything the owner must do.
+9. **Nothing generated is committed** (builds, `.build/`, `dist/`, `node_modules/`, logs, screenshots outside `docs/`). `npm run
+   check:architecture` (INV-12) fails on tracked build artefacts.
+
+## Flaky e2e specs
+
+A Playwright spec that fails on attempt 1 and passes on retry, or fails with no related change, in at least 2 of the last 20 runs is
+quarantined, not tolerated and not retried harder: tag it `{ tag: '@quarantine' }`. The blocking job skips it; the non-blocking
+`Playwright Quarantine` job runs it with retries 0 and lists failures in the run summary. Each quarantined spec has an owner and an expiry
+of 7 days: fix it, rewrite it, or delete it. Three quarantined specs at once block new feature PRs (only fixes merge). Never quarantine a
+deterministic gate (bundle ratchet, lint budget, type check, architecture, unit tests). New `waitForTimeout` calls in e2e are rejected by
+`npm run check:e2e-sleep-ratchet`: wait for the condition the test needs.
+
+## Local gate
+
+`npm run check:architecture --prefix client` is the local certificate. In a git worktree that shares `node_modules`, INV-06b (dependency
+cruiser) cannot read game-core's build and is reported as SKIPPED with a warning, not as a failure; CI never skips it, so a green local
+run in a worktree still needs a green CI.
