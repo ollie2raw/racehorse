@@ -40,6 +40,7 @@ import '../../src/styles/responsive.css';
 import { createRef, StrictMode, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { applyMove, createInitialState, getLegalMoves, startNewHand } from '@racehorse/game-core';
+import { randomDeck } from '../support/randomDeck';
 import type { GameState } from '../../src/types';
 import { AuthProvider } from '../../src/auth/useAuth';
 import { LiveMatchScreen } from '../../src/match/LiveMatchScreen';
@@ -65,7 +66,7 @@ const NOW = Date.now();
 observeTournamentRequest(monotonicNow(), monotonicNow(), new Date(NOW).toISOString());
 
 function dealtState(oppId: string, myTurn: boolean): GameState {
-  let s = startNewHand(createInitialState([ME, oppId], { winningScore: 30 } as never), undefined, myTurn ? oppId : ME);
+  let s = startNewHand(createInitialState([ME, oppId], { winningScore: 30 } as never), randomDeck(), myTurn ? oppId : ME);
   // One opening tile so the board is not empty; it is then the other seat's turn.
   const first = s.playerIds[s.currentPlayerIndex];
   const moves = getLegalMoves(s, first);

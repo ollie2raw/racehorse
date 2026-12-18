@@ -9,7 +9,7 @@ import type { Config } from '../game/types';
  * Play vs Fritz is replayable because its deal comes from a seed. A multiplayer deal is random and was never written down, but it is not lost: the
  * server's own per-player move log (`room.ghostMoveLogs`, attached by the server on every accepted action) stores each player's WHOLE hand before every
  * action, so a player's dealt hand for a hand is `hand_before` on their first logged action in it. Draws carry their tile in the event log, and
- * `startNewHand(state, customDeck)` deals hands sequentially from a supplied deck, so hands + draw order is enough to rebuild a hand exactly (the boneyard
+ * `startNewHand(state, deck)` deals hands sequentially from a supplied deck, so hands + draw order is enough to rebuild a hand exactly (the boneyard
  * tiles nobody drew never matter).
  *
  * This module only DERIVES that record from data the room already holds. It changes no authority code, writes nothing and touches no room.

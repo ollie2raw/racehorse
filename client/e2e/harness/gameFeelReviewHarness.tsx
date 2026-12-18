@@ -42,6 +42,7 @@ import '../../src/styles/responsive.css';
 import { createRef, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createInitialState, startNewHand } from '@racehorse/game-core';
+import { randomDeck } from '../support/randomDeck';
 import type { GameState, Tile } from '../../src/types';
 import { AuthProvider } from '../../src/auth/useAuth';
 import { LiveMatchScreen } from '../../src/match/LiveMatchScreen';
@@ -59,7 +60,7 @@ const q = new URLSearchParams(location.search);
 const n = (k: string, d: number) => Number(q.get(k) ?? d);
 const ME = 'rv-me';
 const OPP = 'rv-opp';
-const base = startNewHand(createInitialState([ME, OPP], { winningScore: 60 }), undefined, ME);
+const base = startNewHand(createInitialState([ME, OPP], { winningScore: 60 }), randomDeck(), ME);
 const noop = () => undefined;
 const FULL_HAND: Tile[] = [{ low: 0, high: 6 }, { low: 1, high: 6 }, { low: 2, high: 5 }, { low: 4, high: 4 }, { low: 3, high: 5 }];
 

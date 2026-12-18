@@ -34,6 +34,7 @@ import '../../src/styles/responsive.css';
 import { createRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createInitialState, startNewHand } from '@racehorse/game-core';
+import { randomDeck } from '../support/randomDeck';
 import type { GameState } from '../../src/types';
 import { AuthProvider } from '../../src/auth/useAuth';
 import { LiveMatchScreen } from '../../src/match/LiveMatchScreen';
@@ -49,7 +50,7 @@ const OPP = 'fixture-opponent';
 const opening = startFixture();
 const placed = extend(opening, 'left', ['n']).board;
 const hand = [{ low: 0, high: 6 }, { low: 1, high: 6 }, { low: 2, high: 5 }, { low: 4, high: 4 }];
-const base = startNewHand(createInitialState([ME, OPP], { winningScore: 60 }), undefined, ME);
+const base = startNewHand(createInitialState([ME, OPP], { winningScore: 60 }), randomDeck(), ME);
 const noop = () => undefined;
 const steps = ['Your turn', 'Fritz thinking', 'Selected', 'Placement', 'Score', 'Draw', 'Hand end', 'Recovery'] as const;
 
