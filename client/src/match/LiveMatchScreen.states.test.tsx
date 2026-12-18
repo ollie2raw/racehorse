@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * LiveMatchScreen (the multiplayer match UI, 1,049 lines, one test before this) in the states a player actually meets.
+ * LiveMatchScreen (the multiplayer match UI) in the states a player actually meets.
  *
  * The real screen is mounted with the same prop shape the e2e routing harness uses (e2e/harness/boardRoutingHarness.tsx), with a real dealt
  * hand. What is asserted is what the player sees and can press:
@@ -14,7 +14,7 @@
  */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createInitialState, generateFullSet, shuffleTiles, startNewHand } from '@racehorse/game-core';
 import { AuthProvider } from '../auth/useAuth';
 import type { GameState } from '../types';
@@ -28,7 +28,9 @@ const OPP = 'opp-seat';
 // jsdom has no ResizeObserver or canvas; the screen measures its board and draws confetti.
 class StubResizeObserver { observe() {} unobserve() {} disconnect() {} }
 vi.stubGlobal('ResizeObserver', StubResizeObserver);
+const originalGetContext = HTMLCanvasElement.prototype.getContext;
 HTMLCanvasElement.prototype.getContext = (() => null) as never;
+afterAll(() => { HTMLCanvasElement.prototype.getContext = originalGetContext; vi.unstubAllGlobals(); });
 
 function seededRandom(seed: number) {
   let a = seed;
