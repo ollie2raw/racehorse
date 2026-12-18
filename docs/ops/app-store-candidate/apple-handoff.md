@@ -31,7 +31,7 @@ asset in the repo; no approved 1024 px master exists anywhere in it).
 ## 2. Release identity (verified in the final archive)
 
 Product **Racehorse Dominoes** (`appName`, App Store name) · home-screen label **Racehorse** (`CFBundleDisplayName`) ·
-`com.racehorse.dominoes` · iPhone only (`TARGETED_DEVICE_FAMILY = 1`) · minimum iOS 15.0 · landscape left/right only ·
+`com.racehorse.dominoes` · iPhone only (`TARGETED_DEVICE_FAMILY = 1`) · minimum iOS 16.4 · landscape left/right only ·
 `ITSAppUsesNonExemptEncryption = false` · `arm64` · `CAPACITOR_DEBUG` empty · `loggingBehavior: "none"`.
 Unsigned Release archive of the candidate with the **real** `.env.ios` plus the canonical legal values: archive succeeds, 3 valid
 privacy manifests (app, `Capacitor.framework`, `Cordova.framework`), no dev URLs, no service-role key, no source maps, no permission

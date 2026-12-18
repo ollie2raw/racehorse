@@ -6,7 +6,7 @@ Release build is what's tested.
 | Device | Model | iOS | Notes |
 |---|---|---|---|
 | A (modern, Dynamic Island) | `<e.g. iPhone 15/16/17 Pro>` | | |
-| B (older / smaller) | `<e.g. iPhone SE, 12 mini, any iOS 15–17 device>` | | |
+| B (older / smaller) | `<e.g. iPhone SE, 12 mini, any iOS 16.4 or later device>` | | |
 
 Build: 1.0 (____)  Commit: ______  Date: ______  Tester: ______
 
