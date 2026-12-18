@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error -- plain .mjs script, no type declarations
-import { changedSpecs, flattenReport, summarizeQuarantine } from './e2eQuarantine.mjs';
+import { REPEAT_EXEMPT, changedSpecs, escapeWorkflowCommand, exemptChangedSpecs, flattenReport, summarizeQuarantine } from './e2eQuarantine.mjs';
 
 describe('changedSpecs', () => {
   it('keeps only e2e spec files, relative to client/, sorted and de-duplicated', () => {
@@ -20,6 +20,18 @@ describe('changedSpecs', () => {
 
   it('returns nothing when no spec changed, so the repeat-each step is skipped', () => {
     expect(changedSpecs(['client/src/App.tsx', 'docs/x.md'])).toEqual([]);
+  });
+
+  it('leaves out the specs that share date-keyed Daily Fritz server state, and reports them', () => {
+    const files = ['client/e2e/mobile-390.spec.ts', 'client/e2e/board-camera.spec.ts'];
+    expect(changedSpecs(files)).toEqual(['e2e/board-camera.spec.ts']);
+    expect(exemptChangedSpecs(files)).toEqual([{ spec: 'e2e/mobile-390.spec.ts', reason: REPEAT_EXEMPT.get('e2e/mobile-390.spec.ts') }]);
+  });
+});
+
+describe('escapeWorkflowCommand', () => {
+  it('keeps a workflow command on one line', () => {
+    expect(escapeWorkflowCommand('100% a\nb\r')).toBe('100%25 a%0Ab%0D');
   });
 });
 

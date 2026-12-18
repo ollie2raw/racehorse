@@ -307,13 +307,16 @@ jobs:
           SUPABASE_SERVICE_KEY: ${{ secrets.DEV_SUPABASE_SERVICE_KEY }}
           MP_PRIVATE_CERT_MODE: '1'
         run: |
-          SPECS=$(git diff --name-only --diff-filter=AM HEAD^1 HEAD | node scripts/e2eQuarantine.mjs changed-specs)
+          SPECS=$(git diff --name-only --no-renames --diff-filter=AM HEAD^1 HEAD | node scripts/e2eQuarantine.mjs changed-specs)
           if [ -z "$SPECS" ]; then
             echo "No Playwright spec changed in this PR; nothing to repeat."
             exit 0
           fi
           echo "Repeating 10x with no retries:"
           echo "$SPECS"
+          # State how many tests that is: --pass-with-no-tests below would otherwise pass silently for a spec that no project runs.
+          # shellcheck disable=SC2086
+          npx playwright test $SPECS --repeat-each=10 --list | tail -1
           # shellcheck disable=SC2086
           npx playwright test $SPECS --repeat-each=10 --retries=0 --pass-with-no-tests
 
@@ -388,7 +391,8 @@ jobs:
 
       # Failure evidence (screenshots, traces, error context) so a CI-only e2e failure can be diagnosed without a rerun.
       - name: Upload Playwright failure artifacts
-        if: failure()
+        # always(): the test step is continue-on-error, so the job never reads as failed and failure() would never fire.
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-quarantine-artifacts

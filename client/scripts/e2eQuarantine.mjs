@@ -18,11 +18,40 @@ import { pathToFileURL } from 'node:url';
 
 const SPEC_RE = /^client\/e2e\/(?:.+\/)?[^/]+\.spec\.ts$/;
 
-/** @param {string[]} changedFiles repo-relative paths, as printed by `git diff --name-only --diff-filter=AM` */
-export function changedSpecs(changedFiles) {
+/**
+ * Specs that cannot be repeated 10x against one server, with the reason. They touch the Daily Fritz store, which the e2e server keeps in
+ * memory keyed by date (DAILY_FRITZ_MEMORY_STORE), so the second repeat finds the first one's attempt (see DF_SERIAL_DESKTOP_SPECS and the
+ * mobile-390 split in playwright.config.ts). They still run once in the blocking job. Not verified spec by spec: this is the conservative
+ * list from the config's own audit of shared state, and a spec can be removed once it is shown to repeat cleanly.
+ */
+export const REPEAT_EXEMPT = new Map([
+  ['e2e/daily-fritz-v2.spec.ts', 'Daily Fritz store is date-keyed server state'],
+  ['e2e/daily-fritz-server-restore.spec.ts', 'Daily Fritz store is date-keyed server state'],
+  ['e2e/daily-fritz-render-loop.spec.ts', 'Daily Fritz store is date-keyed server state'],
+  ['e2e/desktop-shell-regressions.spec.ts', 'Daily Fritz store is date-keyed server state'],
+  ['e2e/mobile-390.spec.ts', 'its Daily Fritz tests start a real attempt in the date-keyed store'],
+]);
+
+/** All changed e2e spec files, relative to client/, sorted and de-duplicated. @param {string[]} changedFiles repo-relative paths */
+function allChangedSpecs(changedFiles) {
   return [...new Set(changedFiles.map((f) => f.trim()).filter((f) => SPEC_RE.test(f)))]
     .sort()
     .map((f) => f.slice('client/'.length));
+}
+
+/** The changed specs to repeat: everything except REPEAT_EXEMPT. @param {string[]} changedFiles as printed by `git diff --name-only --no-renames --diff-filter=AM` */
+export function changedSpecs(changedFiles) {
+  return allChangedSpecs(changedFiles).filter((f) => !REPEAT_EXEMPT.has(f));
+}
+
+/** The changed specs that are exempt from the repeat, with the reason. @param {string[]} changedFiles */
+export function exemptChangedSpecs(changedFiles) {
+  return allChangedSpecs(changedFiles).filter((f) => REPEAT_EXEMPT.has(f)).map((f) => ({ spec: f, reason: REPEAT_EXEMPT.get(f) }));
+}
+
+/** Workflow commands are one line and treat % and newlines specially. @param {string} text */
+export function escapeWorkflowCommand(text) {
+  return String(text).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
 }
 
 /**
@@ -74,7 +103,7 @@ export function summarizeQuarantine(report) {
     }
   }
   lines.push('', 'Quarantine is for at most 7 days per spec; see docs/CODE_HEALTH_2026-12.md section 4c.');
-  const warnings = failed.map((r) => `::warning title=Quarantined spec failed::${r.file} :: ${r.title}`);
+  const warnings = failed.map((r) => `::warning title=Quarantined spec failed::${escapeWorkflowCommand(`${r.file} :: ${r.title}`)}`);
   return { markdown: lines.join('\n'), warnings, failed: failed.length, total: rows.length };
 }
 
@@ -87,8 +116,9 @@ async function readStdin() {
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const [mode, arg] = process.argv.slice(2);
   if (mode === 'changed-specs') {
-    const input = await readStdin();
-    for (const spec of changedSpecs(input.split('\n'))) console.log(spec);
+    const files = (await readStdin()).split('\n');
+    for (const spec of changedSpecs(files)) console.log(spec);
+    for (const { spec, reason } of exemptChangedSpecs(files)) console.error(`::notice title=Not repeated 10x::${escapeWorkflowCommand(`${spec}: ${reason}`)}`);
   } else if (mode === 'summary' && arg) {
     let report;
     try {
