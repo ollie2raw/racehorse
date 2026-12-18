@@ -1,4 +1,5 @@
 import React, { Fragment, useContext, useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { hidesReviewSurfaces } from '../config/reviewSurface';
 import { BrandLogo } from './BrandLogo';
 import { Button } from './primitives';
 import { APP_PRIMARY_TABS, APP_PRIMARY_TAB_COLORS } from './nav/appPrimaryTabs';
@@ -214,7 +215,10 @@ function GlobalNavChrome({
   const [confirmingLeave, setConfirmingLeave] = useState(false);
   const accountMenuRef = useRef<HTMLDivElement | null>(null);
   const isGuest = isGuestUser(authUser);
-  const menuItems = isGuest ? GUEST_ACCOUNT_MENU_ITEMS : ACCOUNT_MENU_ITEMS;
+  const hideReview = hidesReviewSurfaces();
+  const menuItems = (isGuest ? GUEST_ACCOUNT_MENU_ITEMS : ACCOUNT_MENU_ITEMS).filter(
+    (item) => !(hideReview && item.mode === 'games'),
+  );
 
   // Signing out mid-menu leaves the popup anchored to a "Sign In" trigger.
   useEffect(() => {

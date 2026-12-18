@@ -26,6 +26,7 @@ production.
    | `VITE_POSTHOG_KEY` | Production PostHog project API key (`phc_…`) |
    | `VITE_SENTRY_DSN` | Production client DSN |
    | `VITE_ENABLE_TOURNAMENTS` | `false` until the tournament launch gate passes on the web |
+   | `VITE_ENABLE_REVIEW` | `false` (or unset): post-game review, "My games" and the Rating History review strip are hidden in the app. `true` only after review has been checked on a phone against production and the server review flags are on (`docs/LAUNCH_V1.md` D3). The website is unaffected |
 
    These are the same public values the website ships. The service-role key,
    `ADMIN_SECRET` and any other secret must never appear in a `VITE_*`
@@ -76,7 +77,7 @@ Then in Xcode: bump **Build** (Target → General), select **Any iOS Device
 |---|---|
 | Bundle ID | `com.racehorse.dominoes` |
 | Devices | **iPhone only** (`TARGETED_DEVICE_FAMILY = 1`), landscape only |
-| Minimum iOS | 15.0 |
+| Minimum iOS | 16.4 |
 | Privacy manifest | `App/PrivacyInfo.xcprivacy` in the App target's Resources |
 | Export compliance | `ITSAppUsesNonExemptEncryption = NO`: the app only uses the encryption built into iOS (HTTPS/TLS) and a SHA-256 hash; no custom cryptography |
 

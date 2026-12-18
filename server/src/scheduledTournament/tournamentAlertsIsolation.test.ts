@@ -239,7 +239,9 @@ describe('Sentry rate limit for tournament step failures', () => {
     alertTournamentMatchStepFailed('recovery', match, new Error('boom'));
     alertTournamentMatchStepFailed('reconcile', { ...match, id: 'm-other' }, new Error('boom'));
 
-    expect(h.captureMessage).toHaveBeenCalledTimes(3);
+    // Count only the tournament alerts: other modules sharing the Sentry mock (e.g. the writer-epoch boot report) are not this test's subject.
+    const tournamentMessages = h.captureMessage.mock.calls.filter(([message]) => typeof message === 'string' && message.startsWith('[tournament]'));
+    expect(tournamentMessages).toHaveLength(3);
   });
 
   it('after the step succeeds, the next failure is sent immediately', () => {

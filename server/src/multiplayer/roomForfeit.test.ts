@@ -938,6 +938,18 @@ describe('terminal arbitration for forfeits', () => {
       );
     });
 
+    it('guard false for a missed_turns forfeit (idle forfeit) on a rated room: refused, nothing claimed, latched or rated', async () => {
+      const room = seed('ARB9B');
+      const io = makeIo();
+      const guard = vi.fn(() => false);
+      expect(await applyActiveMatchForfeit(io, socket, 'ARB9B', leaver, 'missed_turns', guard)).toBeNull();
+      expect(guard).toHaveBeenCalledTimes(1);
+      expect(room.terminalOutcomeClaim).toBeUndefined();
+      expect(room.abandonedAt).toBeUndefined();
+      expect(insertRankedGameIdempotent).not.toHaveBeenCalled();
+      expect(abandonEmits(io)).toHaveLength(0);
+    });
+
     it('guard true: unchanged behaviour; guard is ignored for manual', async () => {
       seed('ARB10');
       const io = makeIo();

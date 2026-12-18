@@ -57,6 +57,7 @@ import {
 import { usePostGameReviewAccess } from '../training/pivotalReview/usePostGameReviewAccess';
 import type { LiveMatchScreenProps } from './liveMatchScreenTypes';
 import { OpponentDisconnectBanner } from './OpponentDisconnectBanner';
+import { IdleForfeitBanner } from './IdleForfeitBanner';
 
 export type { LiveMatchScreenProps } from './liveMatchScreenTypes';
 
@@ -545,6 +546,7 @@ export function LiveMatchScreen({
                 50% { opacity: 1; transform: scale(1.15); }
               }
             `}</style>
+            <IdleForfeitBanner you={you} />
             {opponentDisconnected && opponentDisconnectMessage && roomRecoveryState === 'idle' && (
               <OpponentDisconnectBanner message={opponentDisconnectMessage} />
             )}

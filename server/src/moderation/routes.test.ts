@@ -79,7 +79,7 @@ describe('POST /reports', () => {
 
     expect(res.status).toBe(200);
     const [[path, init]] = writes('user_reports');
-    expect(path).toBe('/rest/v1/user_reports?on_conflict=reporter_user_id,reported_user_id,category');
+    expect(path).toBe('/rest/v1/user_reports?on_conflict=reporter_user_id,reported_user_id,category&select=id');
     expect((init as { headers: Record<string, string> }).headers.Prefer).toContain('ignore-duplicates');
     expect(JSON.parse((init as { body: string }).body)).toEqual({
       reporter_user_id: ME,

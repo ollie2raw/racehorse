@@ -38,6 +38,7 @@ import { projectStateSpectate } from './projection/projectStateSpectate';
 import { projectStateUpdate } from './projection/projectStateUpdate';
 import { SOCKET_EVENTS } from './socketEventRegistry';
 import { recordTournamentClock, recordTournamentClockFromStateUpdate } from '../tournament/tournamentMatchClock';
+import { clearIdleWarning, recordIdleWarning } from '../match/idleWarningStore';
 import { opponentDisconnectCopy } from './opponentDisconnectCopy';
 import { handleOpponentReconnected, handleOpponentReconnectTimeout } from './opponentDisconnectEvents';
 import {
@@ -202,6 +203,7 @@ export function useRoomSocketSync(inputParams: UseRoomSocketSyncParams) {
 
       // Scheduled-tournament rooms carry the server's turn clock on every state.
       recordTournamentClockFromStateUpdate(selectJoinedRoomCode(scope.session.sessionRef.current), payload);
+      clearIdleWarning();
 
       dispatchSessionEvents(
         scope.session.dispatchSession,
@@ -506,6 +508,10 @@ export function useRoomSocketSync(inputParams: UseRoomSocketSyncParams) {
       },
     );
 
+    const onIdleWarning = wrapSocketHandler('idle:warning', (p: { playerId?: string; forfeitInMs?: number }) => {
+      if (p?.playerId === scope.dom.youRef.current && typeof p?.forfeitInMs === 'number') recordIdleWarning(p.playerId, p.forfeitInMs);
+    });
+
     const onPlayerReconnected = wrapSocketHandler('player:reconnected', (payload?: { playerId?: string }) => {
       handleOpponentReconnected(payload, scope.dom.youRef.current, scope.ui);
     });
@@ -559,6 +565,7 @@ export function useRoomSocketSync(inputParams: UseRoomSocketSyncParams) {
       registerRawSocketEventHandler(SOCKET_EVENTS.PLAYER_DISCONNECTED, asRawHandler(onPlayerDisconnected)),
       registerRawSocketEventHandler(SOCKET_EVENTS.PLAYER_RECONNECTED, asRawHandler(onPlayerReconnected)),
       registerRawSocketEventHandler(SOCKET_EVENTS.TOURNAMENT_CLOCK, asRawHandler(onTournamentClock)),
+      registerRawSocketEventHandler(SOCKET_EVENTS.IDLE_WARNING, asRawHandler(onIdleWarning)),
       registerRawSocketEventHandler(SOCKET_EVENTS.PLAYER_RECONNECT_TIMEOUT, asRawHandler(onPlayerReconnectTimeout)),
       registerRawSocketEventHandler(SOCKET_EVENTS.PLAYER_DISCONNECT_STALL, asRawHandler(onPlayerDisconnectStall)),
       registerRawSocketEventHandler(

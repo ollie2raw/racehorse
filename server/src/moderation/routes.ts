@@ -3,6 +3,7 @@ import { childLogger } from '../logger';
 import { requireAuth } from '../social/socialAuth';
 import { supabaseFetch } from '../supabaseUtils';
 import { createBlock, deleteBlock, listBlockedByUser } from './blockStore';
+import { alertNewReport } from './reportAlert';
 import {
   MAX_REPORTS_PER_REPORTER_PER_DAY,
   isReportCategory,
@@ -57,9 +58,10 @@ export function registerModerationRoutes(router: Router): void {
         return;
       }
 
-      await supabaseFetch('/rest/v1/user_reports?on_conflict=reporter_user_id,reported_user_id,category', {
+      // return=representation so the new row's id is known; a duplicate the database ignored comes back as an empty list.
+      const created = await supabaseFetch<Array<{ id: string }>>('/rest/v1/user_reports?on_conflict=reporter_user_id,reported_user_id,category&select=id', {
         method: 'POST',
-        headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
+        headers: { Prefer: 'resolution=ignore-duplicates,return=representation' },
         body: JSON.stringify({
           reporter_user_id: reporterUserId,
           reported_user_id: reportedUserId,
@@ -67,6 +69,8 @@ export function registerModerationRoutes(router: Router): void {
           source,
         }),
       });
+      const reportId = Array.isArray(created) ? created[0]?.id : undefined;
+      if (reportId) alertNewReport(reportId, category);
       log.info({ category, source }, 'player report filed');
       res.json({ ok: true });
     } catch (err) {

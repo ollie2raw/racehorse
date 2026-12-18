@@ -258,8 +258,10 @@ describe('event-expiry alert label', () => {
 
     startTournamentScheduler(makeIo(), { lease: ownedLease() });
 
-    await vi.waitFor(() => expect(h.captureMessage).toHaveBeenCalled());
-    const tags = h.captureMessage.mock.calls.map(([, ctx]) => ctx?.tags?.tournament_alert);
+    // Only tournament alerts: other modules sharing the Sentry mock (e.g. the writer-epoch boot report) can arrive first.
+    const tournamentAlerts = () => h.captureMessage.mock.calls.filter(([message]) => typeof message === 'string' && message.startsWith('[tournament]'));
+    await vi.waitFor(() => expect(tournamentAlerts().length).toBeGreaterThan(0));
+    const tags = tournamentAlerts().map(([, ctx]) => ctx?.tags?.tournament_alert);
     expect(tags).toContain('event_expiry_failed');
     expect(tags).not.toContain('start_dispatch_failed');
   });
