@@ -89,9 +89,12 @@ async function playOnce(page: Page, seq: string, policy: 'full' | 'comfort'): Pr
   await openRoutingHarness(page, `seq=${seq}`);
   await expect(page.locator('.board-container')).toHaveAttribute('data-camera-policy', policy);
   await installProbe(page);
-  // The camera snaps for a short window after mount; the placements below must be the animated kind.
-  await page.waitForTimeout(700);
-  await waitForStableCamera(page);
+  // The camera snaps for a short window after mount and after a resize (CAMERA_WARMUP_MS, 450 ms); the placements below must be the
+  // animated kind. Stability is the condition: it needs about a second of unchanged transform and container height, which is longer than
+  // that window and ends it, so a fixed sleep before it added nothing. If it never stabilises the run is annotated, not silently measured.
+  if (!(await waitForStableCamera(page))) {
+    test.info().annotations.push({ type: 'camera-never-stabilised', description: `${seq}: no 1 s of identical transform and container height within 5 s before measuring` });
+  }
   const length = await page.evaluate(() => (window as unknown as { __camHarness: { length: number } }).__camHarness.length);
   const out: StepResult[] = [];
   for (let i = 1; i < length; i += 1) out.push(await page.evaluate((k) => (window as unknown as { __stepAndMeasure: (i: number) => Promise<StepResult> }).__stepAndMeasure(k), i));
@@ -127,7 +130,10 @@ const PROFILES = [
 
 for (const profile of PROFILES) {
   for (const policy of ['full', 'comfort'] as const) {
-    test.describe(`board camera: ${profile.name}, policy ${policy === 'full' ? 'A (full recentre, default)' : 'B (comfort hold)'}`, () => {
+    // @quarantine (2026-12-18): failed in 20% of the last 20 CI runs; passes locally (150 of 150) and at 4x CPU slowdown (48 of 48), so the
+    // cause is load-dependent and not yet seen. Runs non-blocking with retries 0; a run that never stabilised carries a
+    // `camera-never-stabilised` annotation. Expires 2026-12-25 (docs/CODE_HEALTH_2026-12.md section 4c).
+    test.describe(`board camera: ${profile.name}, policy ${policy === 'full' ? 'A (full recentre, default)' : 'B (comfort hold)'}`, { tag: '@quarantine' }, () => {
       test.use({ viewport: profile.viewport, ...(profile.phone ? { isMobile: true, hasTouch: true } : {}) });
       test.describe.configure({ retries: 0 });
 

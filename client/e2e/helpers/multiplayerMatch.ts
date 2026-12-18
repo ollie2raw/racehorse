@@ -70,10 +70,15 @@ export async function gotoHome(page: Page) {
 
 export async function waitForMultiplayerSocketConnected(page: Page) {
   await expect
-    .poll(async () => {
-      const status = await page.locator('.mp-topbar__status-text').first().textContent().catch(() => '');
-      return /\d+\s+online/i.test(status ?? '');
-    })
+    .poll(
+      async () => {
+        const status = await page.locator('.mp-topbar__status-text').first().textContent().catch(() => '');
+        return /\d+\s+online/i.test(status ?? '');
+      },
+      // A live socket handshake against a cold or loaded server: same patience as every other wait on the server in these specs, not
+      // the 5 s default of an in-page assertion. The condition asserted is unchanged.
+      { timeout: 20_000 },
+    )
     .toBeTruthy();
 }
 

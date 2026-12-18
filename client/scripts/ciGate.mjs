@@ -24,6 +24,12 @@ export const ALWAYS_ON = ['changes', 'lint-and-static', 'unit-tests', 'build-and
 export const E2E_JOBS = ['e2e'];
 export const SERVER_JOBS = ['server', 'mp-private-soak'];
 export const ALL_JOBS = [...ALWAYS_ON, ...E2E_JOBS, ...SERVER_JOBS];
+/**
+ * Jobs that deliberately sit OUTSIDE the gate: they run and report, but a failure never blocks a merge. Only the quarantine run belongs here
+ * (docs/CODE_HEALTH_2026-12.md section 4c). ciGate.test.ts requires every other job of ci.yml to be gated and these to be absent from the
+ * gate's needs, so a new job can never end up outside the gate by accident.
+ */
+export const NON_BLOCKING_JOBS = ['e2e-quarantine'];
 
 /** @param {Record<string, {result?: string, outputs?: Record<string, string>}>} needs */
 export function evaluateGate(needs) {

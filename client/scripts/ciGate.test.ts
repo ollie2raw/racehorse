@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error -- plain .mjs script, no type declarations
-import { ALL_JOBS, evaluateGate } from './ciGate.mjs';
+import { ALL_JOBS, NON_BLOCKING_JOBS, evaluateGate } from './ciGate.mjs';
 
 type Needs = Record<string, { result: string; outputs?: Record<string, string> }>;
 
@@ -89,7 +89,8 @@ describe('CI Gate decisions', () => {
 describe('the workflow wires the gate to every job', () => {
   const workflow = readFileSync(join(__dirname, '..', '..', '.github', 'workflows', 'ci.yml'), 'utf8');
   const jobsSection = workflow.slice(workflow.indexOf('\njobs:'));
-  const jobIds = [...jobsSection.matchAll(/^ {2}([a-z0-9-]+):\s*$/gm)].map((m) => m[1]).filter((id) => id !== 'ci-gate');
+  const allJobIds = [...jobsSection.matchAll(/^ {2}([a-z0-9-]+):\s*$/gm)].map((m) => m[1]).filter((id) => id !== 'ci-gate');
+  const jobIds = allJobIds.filter((id) => !NON_BLOCKING_JOBS.includes(id));
   const gateBlock = workflow.slice(workflow.indexOf('\n  ci-gate:'));
 
   it('lists every other job of ci.yml in the gate\'s needs', () => {
@@ -97,6 +98,15 @@ describe('the workflow wires the gate to every job', () => {
     const needsLine = gateBlock.match(/needs:\s*\[([^\]]*)\]/)?.[1] ?? '';
     const needed = needsLine.split(',').map((s) => s.trim()).filter(Boolean);
     expect([...needed].sort()).toEqual([...jobIds].sort());
+  });
+
+  it('keeps the non-blocking jobs out of the gate, and only jobs that exist', () => {
+    const needsLine = gateBlock.match(/needs:\s*\[([^\]]*)\]/)?.[1] ?? '';
+    const needed = needsLine.split(',').map((s) => s.trim()).filter(Boolean);
+    for (const job of NON_BLOCKING_JOBS) {
+      expect(allJobIds, `${job} is listed as non-blocking but ci.yml has no such job`).toContain(job);
+      expect(needed, `${job} is non-blocking, so the gate must not wait on it`).not.toContain(job);
+    }
   });
 
   it('knows exactly the jobs ci.yml defines', () => {

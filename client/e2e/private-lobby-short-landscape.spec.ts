@@ -39,18 +39,42 @@ async function expectFullyReachable(page: Page, control: Locator, label: string)
 async function openPrivateCreateTab(page: Page) {
   await page.goto('/multiplayer');
   await waitForMultiplayerSocketConnected(page);
-  const privateTab = page.getByRole('tab', { name: /Private/i });
-  if (await privateTab.count()) await privateTab.first().tap();
-  else await page.getByRole('button', { name: /^Private$/i }).first().tap();
-  const createTab = page.getByRole('tab', { name: /Create lobby/i });
-  if (await createTab.count()) await createTab.first().tap();
+  // Wait for each control, then for the state its tap must produce. The previous version decided what to tap from an immediate
+  // `count()`, which does not wait: a tab that had not rendered yet was silently skipped and the Create lobby form never opened.
+  const privateTab = page.getByRole('tab', { name: /Private/i }).or(page.getByRole('button', { name: /^Private$/i })).first();
+  await privateTab.tap({ timeout: 20_000 });
+  const createTab = page.getByRole('tab', { name: /Create lobby/i }).first();
+  await expect(createTab).toBeVisible({ timeout: 20_000 });
+  await createTab.tap({ timeout: 20_000 });
+  await expect(createTab).toHaveAttribute('aria-selected', 'true', { timeout: 20_000 });
+}
+
+/** What the page shows right now, for the failure report: tab selection, visible buttons, connection status and any toast or alert. */
+async function describePage(page: Page) {
+  return page.evaluate(() => ({
+    url: location.pathname + location.search,
+    status: document.querySelector('.mp-topbar__status-text')?.textContent?.trim() ?? null,
+    tabs: [...document.querySelectorAll('[role="tab"]')].map((t) => `${(t.textContent ?? '').trim()}=${t.getAttribute('aria-selected')}`),
+    buttons: [...document.querySelectorAll('button')].map((b) => `${(b.textContent ?? '').trim()}${(b as HTMLButtonElement).disabled ? ' [disabled]' : ''}`).filter((t) => t.trim()).slice(0, 16),
+    alerts: [...document.querySelectorAll('[role="alert"], [role="status"], [class*="toast" i]')].map((e) => (e.textContent ?? '').trim()).filter(Boolean).slice(0, 6),
+  }));
 }
 
 for (const { w, h } of SIZES) {
-  test.describe(`private lobby at ${w}x${h}`, () => {
+  // @quarantine (2026-12-18): flaky in CI (failed in 20% and passed only on retry in a further 40% of the last 20 runs), not reproducible
+  // on an idle machine (320 of 320 local runs passed). Runs non-blocking with retries 0; the afterEach below records the page state
+  // when it fails so the quarantine run shows the cause. Expires 2026-12-25 (docs/CODE_HEALTH_2026-12.md section 4c).
+  test.describe(`private lobby at ${w}x${h}`, { tag: '@quarantine' }, () => {
     test.use({ viewport: { width: w, height: h }, hasTouch: true });
     // Room creation is a live socket round trip; the retry window below (45 s) must fit inside the test's own limit.
     test.setTimeout(90_000);
+
+    test.afterEach(async ({ page }, testInfo) => {
+      if (testInfo.status === testInfo.expectedStatus) return;
+      const state = await describePage(page).catch((error) => ({ unreadable: String(error) }));
+      await testInfo.attach('page-state-at-failure', { body: JSON.stringify(state, null, 2), contentType: 'application/json' });
+      console.log(`LOBBY STATE AT FAILURE (${w}x${h}) ${JSON.stringify(state)}`);
+    });
 
     test('Waiting for opponent and Leave Room are fully visible and tappable', async ({ page, context }) => {
       await seedPlayerIdentity(context, makeRunIdentity('a', `lobby${w}x${h}${Date.now()}`));
@@ -64,7 +88,8 @@ for (const { w, h } of SIZES) {
       // Setup, not the assertion: locally about 1 run in 20 loses the first Create lobby tap right after the socket connects
       // (cause not found; the button stays enabled and no room is made). Tap again only while the button is still there.
       await expect(async () => {
-        if (await create.isVisible()) await create.tap();
+        // Bounded: an unbounded tap on a button that stays disabled ("Creating lobby…") waited out the whole 90 s test budget.
+        if (await create.isVisible()) await create.tap({ timeout: 5_000 });
         await expect(waiting).toBeVisible({ timeout: 5_000 });
       }).toPass({ timeout: 45_000 });
       const leave = page.getByRole('button', { name: /Leave Room/i });

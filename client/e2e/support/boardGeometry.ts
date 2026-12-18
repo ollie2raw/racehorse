@@ -45,15 +45,19 @@ export async function openRoutingHarness(page: Page, query: string): Promise<voi
   await waitForStableCamera(page);
 }
 
-/** The camera transform is eased: sample it until it stops moving (or give up after ~4s). */
-export async function waitForStableCamera(page: Page): Promise<void> {
+/**
+ * The camera transform is eased: sample it until it stops moving (or give up after ~5s).
+ * Returns whether it actually stabilised. It used to swallow the timeout, so a camera that never settled (a slow or loaded runner)
+ * went on to be measured as if it had; callers that measure should record a false result instead of hiding it.
+ */
+export async function waitForStableCamera(page: Page): Promise<boolean> {
   // Fresh samples every call: stale ones from before a resize would read as "stable" at once.
   await page.evaluate(async () => {
     // Web fonts change the HUD/rack heights, hence the container, hence the fit.
     await document.fonts.ready;
     (window as unknown as { __camSamples?: string[] }).__camSamples = [];
   });
-  await page.waitForFunction(
+  return page.waitForFunction(
     () => {
       const canvas = document.querySelector('.board-canvas') as HTMLElement | null;
       const container = document.querySelector('.board-container');
@@ -66,7 +70,7 @@ export async function waitForStableCamera(page: Page): Promise<void> {
     },
     undefined,
     { polling: 100, timeout: 5000 },
-  ).catch(() => undefined);
+  ).then(() => true, () => false);
 }
 
 export async function measureBoard(page: Page): Promise<GeometryReport> {
