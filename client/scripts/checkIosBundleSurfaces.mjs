@@ -4,46 +4,60 @@
  *
  *   node scripts/checkIosBundleSurfaces.mjs [iosAssetsDir] [webAssetsDir]     (defaults: dist-ios/assets, dist/assets)
  *
- * Both directories come from real builds: `vite build --mode ios --outDir dist-ios` and `npm run build`. The surfaces are compiled out by the
- * constants in src/config/buildSurface.ts; this check is what notices if a refactor quietly puts a static import back (the chunk reappears).
+ * Both directories come from real builds (`vite build --mode ios --outDir dist-ios` and `npm run build`). The surfaces are compiled out by the
+ * constants in src/config/buildSurface.ts; this check is what notices if a refactor quietly puts a static import back.
+ *
+ * It looks at SOURCE MODULES, read from the build's source maps, not at chunk names: a chunk can vanish because its code was merged into another
+ * chunk, which proves nothing (usePostGamePivotalReview, useTournamentNow and guidedMatchSourceStorage disappeared as chunks and are still shipped).
  * docs/CODE_HEALTH_2026-12.md section 3a measured about 500 kB raw of hidden code in the iOS binary before the constants existed.
  */
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** Chunks (by name, hash stripped) that must NOT be in the iOS build: tournaments are off everywhere, the rest are website-only. */
+/** Source modules (path suffixes under client/src) that must NOT be in the iOS build. Each was verified absent at module level. */
 export const FORBIDDEN_IN_IOS = [
-  'TournamentHubScreen',
-  'TournamentBracketScreen',
-  'TournamentHistoryRoute',
-  'TournamentResultScreen',
-  'useTournamentNow',
-  'GuidedMatchRecorderScreen',
-  'GuidedMatchAnnotatorScreen',
-  'GuidedMatchSourceEditor',
-  'guidedMatchSourceStorage',
-  'SavedGameReview',
-  'usePostGamePivotalReview',
-  'gameReviewReplayArtifact',
+  'learn/guidedMatch/GuidedMatchRecorderScreen.tsx',
+  'learn/guidedMatch/GuidedMatchAnnotatorScreen.tsx',
+  'learn/guidedMatch/GuidedMatchSourceEditor.tsx',
+  'tournament/TournamentBracketScreen.tsx',
+  'tournament/TournamentResultScreen.tsx',
+  'tournament/TournamentHistoryRoute.tsx',
+  'modules/review/SavedGameReview.tsx',
+  'analyzer/GameReviewer.tsx',
+  'analyzer/moveAnalyzer.ts',
+  'modules/review/applyCalibratedHandAccuracies.ts',
 ];
 
-/** Chunks the website must still have: the review and authoring surfaces it shows (tournaments are off in the web build as well). */
-export const REQUIRED_IN_WEB = ['GuidedMatchRecorderScreen', 'GuidedMatchAnnotatorScreen', 'SavedGameReview', 'usePostGamePivotalReview', 'game-reviewer', 'analyzer'];
+/** Source modules the website must still have: the review and authoring surfaces it shows, and the tournament hub it renders even when tournaments are off. */
+export const REQUIRED_IN_WEB = [
+  'learn/guidedMatch/GuidedMatchRecorderScreen.tsx',
+  'learn/guidedMatch/GuidedMatchAnnotatorScreen.tsx',
+  'learn/guidedMatch/GuidedMatchSourceEditor.tsx',
+  'modules/review/SavedGameReview.tsx',
+  'analyzer/GameReviewer.tsx',
+  'analyzer/moveAnalyzer.ts',
+  'tournament/TournamentHubScreen.tsx',
+];
 
-/** `index-AbC123xy.js` -> `index`. */
-export function chunkName(file) {
-  return file.replace(/\.js$/, '').replace(/-[A-Za-z0-9_-]{8}$/, '');
+/** @param {string[]} iosSources @param {string[]} webSources source paths as found in the maps' `sources` */
+export function findSurfaceViolations(iosSources, webSources) {
+  const has = (sources, suffix) => sources.some((s) => s.endsWith(`/${suffix}`) || s === suffix);
+  const problems = [];
+  for (const m of FORBIDDEN_IN_IOS) if (has(iosSources, m)) problems.push(`iOS bundle contains src/${m}, which must be compiled out (src/config/buildSurface.ts)`);
+  for (const m of REQUIRED_IN_WEB) if (!has(webSources, m)) problems.push(`web bundle lost src/${m}: the website still shows this surface`);
+  return problems;
 }
 
-/** @param {string[]} iosFiles @param {string[]} webFiles */
-export function findSurfaceViolations(iosFiles, webFiles) {
-  const ios = new Set(iosFiles.filter((f) => f.endsWith('.js')).map(chunkName));
-  const web = new Set(webFiles.filter((f) => f.endsWith('.js')).map(chunkName));
-  const problems = [];
-  for (const name of FORBIDDEN_IN_IOS) if (ios.has(name)) problems.push(`iOS bundle contains "${name}", which must be compiled out (src/config/buildSurface.ts)`);
-  for (const name of REQUIRED_IN_WEB) if (!web.has(name)) problems.push(`web bundle lost "${name}": the website still shows this surface`);
-  return problems;
+/** Every first-party source path listed in the .js.map files of a build's assets directory. */
+export function readSources(assetsDir) {
+  const out = [];
+  for (const file of readdirSync(assetsDir)) {
+    if (!file.endsWith('.js.map')) continue;
+    const map = JSON.parse(readFileSync(join(assetsDir, file), 'utf8'));
+    for (const s of map.sources ?? []) if (!s.includes('node_modules')) out.push(s.split('\\').join('/'));
+  }
+  return out;
 }
 
 function main() {
@@ -56,13 +70,19 @@ function main() {
       process.exit(2);
     }
   }
-  const problems = findSurfaceViolations(readdirSync(iosDir), readdirSync(webDir));
+  const iosSources = readSources(iosDir);
+  const webSources = readSources(webDir);
+  if (iosSources.length === 0 || webSources.length === 0) {
+    console.error('ios-bundle-surfaces: no source maps found, so nothing can be checked (the builds must emit .js.map files)');
+    process.exit(2);
+  }
+  const problems = findSurfaceViolations(iosSources, webSources);
   if (problems.length > 0) {
     console.error('ios-bundle-surfaces: FAILED');
     for (const p of problems) console.error(`  - ${p}`);
     process.exit(1);
   }
-  console.log(`ios-bundle-surfaces: OK (${readdirSync(iosDir).filter((f) => f.endsWith('.js')).length} iOS chunks; none of the ${FORBIDDEN_IN_IOS.length} hidden-surface chunks; web keeps ${REQUIRED_IN_WEB.length} required)`);
+  console.log(`ios-bundle-surfaces: OK (${iosSources.length} iOS modules checked: none of the ${FORBIDDEN_IN_IOS.length} hidden-surface modules; web keeps ${REQUIRED_IN_WEB.length} required)`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main();

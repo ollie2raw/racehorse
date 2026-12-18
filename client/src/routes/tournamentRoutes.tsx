@@ -14,9 +14,10 @@ import { publicPlayerName } from '../identity/publicPlayerName';
 import { retryableLazy } from './retryableLazy';
 import { TOURNAMENT_CODE_BUILT, notBuilt } from '../config/buildSurface';
 
-// With VITE_ENABLE_TOURNAMENTS off (every shipped build today) TournamentRoute returns its "unavailable" fallback before any of these render, so the
-// screens are not compiled in at all (see config/buildSurface.ts).
-const TournamentHubScreen = retryableLazy(() => (TOURNAMENT_CODE_BUILT ? import('../tournament/TournamentHubScreen') : notBuilt('TournamentHubScreen')));
+// With VITE_ENABLE_TOURNAMENTS off (every shipped build today) TournamentRoute returns early with the (always built) hub below, so the bracket,
+// result and history screens are never rendered and are not compiled in (see config/buildSurface.ts).
+// Always built: with tournaments off, TournamentRoute renders this hub (empty, "unavailable") for /tournament and the Home tile.
+const TournamentHubScreen = retryableLazy(() => import('../tournament/TournamentHubScreen'));
 const TournamentBracketScreen = retryableLazy(() => (TOURNAMENT_CODE_BUILT ? import('../tournament/TournamentBracketScreen') : notBuilt('TournamentBracketScreen')));
 const TournamentResultScreen = retryableLazy(() => (TOURNAMENT_CODE_BUILT ? import('../tournament/TournamentResultScreen') : notBuilt('TournamentResultScreen')));
 const TournamentHistoryRoute = retryableLazy(() => (TOURNAMENT_CODE_BUILT ? import('../tournament/TournamentHistoryRoute') : notBuilt('TournamentHistoryRoute')));
