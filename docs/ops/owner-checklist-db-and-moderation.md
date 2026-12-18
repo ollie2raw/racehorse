@@ -1,6 +1,6 @@
 # Owner checklist: review-jobs cascade, moderation migrations, live moderation check
 
-One ordered list for the owner (launch items O7 and E2 in `docs/LAUNCH_V1.md`, which is in PR #584 and not on `main` yet). **Nothing here has been applied to production.**
+One ordered list for the owner (launch items O7 and E2 in `docs/LAUNCH_V1.md`). **Nothing here has been applied to production.**
 Run it in order. Every SQL step is run by you in the Supabase SQL editor of the production project; engineering never touches it.
 For each step: what to do, how to verify it, and what to do if it is wrong. Stop at the first thing that does not match.
 
@@ -78,7 +78,7 @@ Record: run date, build, who ran it, and each result, in the table in `productio
 
 ## Daily: read new reports
 
-New reports also arrive as one Sentry message each (PR "feat(moderation): one rate-limited Sentry message per new player report":
+New reports also arrive as one Sentry message each (PR #591, merged:
 "[moderation] new player report", only the report id and category; the first report per category, then at most one per category
 every 10 minutes). The message is a prompt, not the record: once a day, read the table, because the rate limit can hide later reports in a burst.
 In the Supabase SQL editor (read-only):
