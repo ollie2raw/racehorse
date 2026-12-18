@@ -42,6 +42,7 @@ Failures attach the server's recent log, each player's visible text, page consol
 | 7 | Server restart mid-game | both reconnect to the same game and can move; the report says exactly what was lost |
 | 8 | Auth outage | with the stub auth returning 503, a signed-in player who reconnects is never shown as a guest and recovers when auth returns |
 | 9 | Hard kill right after a move | informational, never fails: records what the players see and what recovers |
+| 11 | Idle forfeit (real time, about 3.5 minutes) | a connected player to move who makes no move is warned at about 2:00 and forfeits at about 3:00 (`missed_turns`, the opponent wins), both clients told exactly once |
 
 Waits are event driven: authoritative `state:update` sequence numbers, socket events (`queue:matched`,
 `room:match_abandoned`, ...), the stub's own auth counters, and visible UI state. The only timed gates are the ones a

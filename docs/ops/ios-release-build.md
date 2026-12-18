@@ -77,7 +77,7 @@ Then in Xcode: bump **Build** (Target → General), select **Any iOS Device
 |---|---|
 | Bundle ID | `com.racehorse.dominoes` |
 | Devices | **iPhone only** (`TARGETED_DEVICE_FAMILY = 1`), landscape only |
-| Minimum iOS | 15.0 |
+| Minimum iOS | 16.4 |
 | Privacy manifest | `App/PrivacyInfo.xcprivacy` in the App target's Resources |
 | Export compliance | `ITSAppUsesNonExemptEncryption = NO`: the app only uses the encryption built into iOS (HTTPS/TLS) and a SHA-256 hash; no custom cryptography |
 
