@@ -1,4 +1,5 @@
 import type { Server, Socket } from 'socket.io';
+import { syncIdleForfeitClock } from './idleForfeitClock';
 import { getRoom } from '../rooms';
 import {
   onActivePlayerSocketDisconnect,
@@ -90,6 +91,8 @@ export function handleRoomPlayerDisconnect(
         onActivePlayerSocketDisconnect(roomCode, playerSeatId, io, (code) =>
           broadcastStateUpdate(code),
         );
+        // A disconnected seat is the disconnect grace's job: stop the idle clock.
+        syncIdleForfeitClock(roomCode);
       }
       }
     } catch {
