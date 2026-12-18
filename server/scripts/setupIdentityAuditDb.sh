@@ -6,6 +6,10 @@
 # Refuses anything but a local loopback PostgreSQL.
 # Usage: PGHOST=127.0.0.1 PGPORT=55439 PGUSER=postgres setupIdentityAuditDb.sh <dbname>
 set -euo pipefail
+# Migrations are applied in BYTE order of their file names. The `for f in "$M"/*.sql` glob below sorts by the shell's locale, and the locales
+# disagree: under en_US.UTF-8 punctuation is ignored at the first level, so 2026-08-20_puzzle_rush_daily_official.sql sorts BEFORE
+# 2026-08-20_puzzle_rush.sql (the table it needs) on a laptop and AFTER it in C. Pin it, so the order is the same on every machine and in CI.
+export LC_ALL=C
 DB="${1:?database name required}"
 case "${PGHOST:-}" in 127.0.0.1|localhost) ;; *) echo "refusing non-loopback PGHOST=${PGHOST:-unset}" >&2; exit 2;; esac
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"

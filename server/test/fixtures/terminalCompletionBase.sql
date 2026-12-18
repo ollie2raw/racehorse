@@ -9,7 +9,7 @@ alter role service_role bypassrls;  -- as on Supabase: the service role is not s
 grant anon, authenticated, service_role to local_authenticator;
 create extension if not exists pgcrypto;
 create schema if not exists auth;
-create table auth.users (id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb default '{}'::jsonb);
+create table auth.users (id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb default '{}'::jsonb, is_anonymous boolean not null default false);
 -- Reads the verified subject exactly like Supabase's auth.uid(): PostgREST (and the identity RLS suite) set the
 -- request.jwt.claims GUC; no claim -> NULL, so anon and service-role sessions have no uid.
 create or replace function auth.uid() returns uuid language sql stable as $$

@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Proves the repository's SQL applies to an EMPTY database, in a fixed order, and leaves no hard security-posture failure.
+#
+# 1. server/scripts/setupIdentityAuditDb.sh builds a disposable database from supabase/schema.sql, the top-level supabase/*.sql and every
+#    supabase/migrations/*.sql, in byte order (it pins LC_ALL=C), on top of a minimal Supabase-shaped base (server/test/fixtures).
+# 2. public.assert_security_posture(), the same function the weekly security-posture workflow runs against production, must report
+#    hard_fail_count = 0: no public table without RLS, no client write grant on a table with RLS off.
+#
+# Why: three reviewed lockdown migrations once sat unapplied, and two migrations only apply in a lucky locale order or against a fixture that
+# lags real Supabase (found 2026-12-18). Without a clean-apply run nothing notices until the owner applies them to production.
+#
+# Local only: refuses anything but a loopback PostgreSQL (the setup script enforces it).
+# Usage: PGHOST=127.0.0.1 PGPORT=55439 PGUSER=postgres verifyMigrationsApplyClean.sh [dbname]
+set -euo pipefail
+DB="${1:-migrations_apply_clean}"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+command -v psql >/dev/null || { echo "psql is required" >&2; exit 2; }
+
+bash "$HERE/setupIdentityAuditDb.sh" "$DB"
+
+result="$(psql -X -q -At -d "$DB" -c "select (public.assert_security_posture()::jsonb)->>'hard_fail_count', (public.assert_security_posture()::jsonb)->>'advisory_count'")"
+hard="${result%%|*}"; advisories="${result##*|}"
+echo "security posture on the freshly migrated database: hard_fails=$hard advisories=$advisories"
+if [ "$hard" != "0" ]; then
+  echo "FAILED: the migrations leave $hard hard security-posture failure(s):" >&2
+  psql -X -q -At -d "$DB" -c "select ' - ' || (x->>'check') || ' on ' || (x->>'object') || ': ' || left(x->>'detail', 160) from jsonb_array_elements((public.assert_security_posture()::jsonb)->'hard_fails') x" >&2
+  exit 1
+fi
+count="$(ls "$HERE/../../supabase/migrations"/*.sql | wc -l | tr -d ' ')"
+echo "OK: schema.sql, the top-level SQL and $count migrations applied cleanly and the posture has no hard failures."
