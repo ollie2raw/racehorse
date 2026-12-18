@@ -146,8 +146,8 @@ describe('nextDailyFritzHand', () => {
     expect(apiPost.mock.calls[0]![1]).toMatchObject({ transcript, game_number: 2, unverified_fallback: true, verification_attempts: 3 });
   });
 
-  it('turns a 408 into a timeout message that names the wait (never shorter than one second)', async () => {
-    apiPost.mockResolvedValue(fail('', 408));
+  it('turns a 408 (raised when the request timer fires) into a timeout message that names the wait, never shorter than one second', async () => {
+    apiPost.mockResolvedValue(fail('Request timed out', 408));
     await expect(api.nextDailyFritzHand({ ...base, timeoutMs: 10 })).rejects.toThrow('Timed out loading the next Daily Fritz hand after 1000ms.');
   });
 
@@ -194,6 +194,21 @@ describe('nextDailyFritzHand', () => {
     expect(errors.isRetryableDailyFritzNextHandError(error)).toBe(true);
   });
 
+  it('keeps the server\'s authority revision, state and hand index on a NON-409 failure too (the same extraction, a separate branch)', async () => {
+    const authoritative = { hand_index: 6 };
+    apiPost.mockResolvedValue(fail('Server error', 500, { errorCode: 'internal', errorData: { authority_revision: 21, authoritative_state: authoritative, current_hand_index: 6 } }));
+    const error = await api.nextDailyFritzHand(base).catch((e) => e);
+    expect(error).toMatchObject({ status: 500, verifierCode: 'internal', authorityRevision: 21, authoritativeState: authoritative, currentHandIndex: 6 });
+  });
+
+  it('a network failure that reaches us as an error result with no status is retryable', async () => {
+    apiPost.mockResolvedValue(fail('Failed to fetch', undefined as unknown as number));
+    const error = await api.nextDailyFritzHand(base).catch((e) => e);
+    expect(error).toBeInstanceOf(errors.DailyFritzNextHandHttpError);
+    expect(error.status).toBeNull();
+    expect(errors.isRetryableDailyFritzNextHandError(error)).toBe(true);
+  });
+
   it('lets a transport failure through unchanged', async () => {
     apiPost.mockRejectedValue(new TypeError('Failed to fetch'));
     await expect(api.nextDailyFritzHand(base)).rejects.toThrow('Failed to fetch');
@@ -209,6 +224,15 @@ describe('completeDailyFritz, recordDailyFritzGame, abandonDailyFritz', () => {
     expect(track).toHaveBeenCalledWith('game_completed', { mode: 'daily_fritz' });
     expect(apiPost.mock.calls[0]![0]).toBe('/api/daily-fritz/complete');
     expect(apiPost.mock.calls[0]![1]).toMatchObject({ completion_hash: 'h', final_score: 60, opponent_score: 30, won: true, moves_used: 41, hands_played: 5, move_log: [1, 2], set_result: null });
+  });
+
+  it('complete: sends the set result when there is one', async () => {
+    apiPost.mockResolvedValue(ok({ ok: true }));
+    const setResult = { version: 2, setWinner: 'player', games: [] } as never;
+    await api.completeDailyFritz({
+      attemptId: 'a1', verifiedMatchId: 'v1', runDate: '2026-12-18', completionHash: 'h', finalScore: 2, opponentScore: 1, won: true, movesUsed: 30, handsPlayed: 9, moveLog: [], setResult,
+    });
+    expect(apiPost.mock.calls[0]![1].set_result).toBe(setResult);
   });
 
   it('complete: throws the server error', async () => {

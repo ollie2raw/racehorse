@@ -220,6 +220,18 @@ describe('saving a finished game', () => {
     });
   });
 
+  it('gives each hand its own retry budget: three failures on one hand do not block the next hand', async () => {
+    const { result } = await inRun();
+    apiMocks.recordDailyFritzGame.mockRejectedValue(new Error('Internal error'));
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      await act(async () => { await result.current.handleDailyFritzGameComplete({ ...finishedGame, currentHandIndex: 2 }).catch(() => undefined); });
+    }
+    expect(apiMocks.recordDailyFritzGame).toHaveBeenCalledTimes(3);
+    await act(async () => { await result.current.handleDailyFritzGameComplete({ ...finishedGame, currentHandIndex: 3 }).catch(() => undefined); });
+    expect(apiMocks.recordDailyFritzGame).toHaveBeenCalledTimes(4);
+    expect(apiMocks.recordDailyFritzGame).toHaveBeenLastCalledWith(expect.objectContaining({ gameNumber: 1 }));
+  });
+
   it('says so when the server saved the game but did not say what comes next', async () => {
     const { result } = await inRun();
     apiMocks.recordDailyFritzGame.mockResolvedValue({ ok: true, authority_revision: 4, set_result: oneGameWon });
