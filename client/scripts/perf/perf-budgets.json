@@ -12,9 +12,9 @@
       "note": "entry script + modulepreloads in dist/index.html: 14 on 2026-11-15. Pinned on purpose: 0 means the parse stopped matching (a Vite upgrade, modulePreload: false, a transformIndexHtml plugin), not that the page got fast. Change min/max in the PR that changes the split, with the measurement."
     },
     "dailyCheckpointPostsOver3Hands": {
-      "min": 1,
+      "min": 3,
       "max": 12,
-      "note": "min 1 (CI 6-7 over 8 runs 2026-11-15..19; 0 = checkpointing or the measure broke). phone profile, 4x CPU, 12 s checkpoint window. Measured 6; the old 600 ms debounce gave 26."
+      "note": "min 3 (valid CI runs on main on 2026-12-18 measured 4 or 5 checkpoint posts; 6-7 over 8 runs 2026-11-15..19, before the checkpoint payload and cadence changed). It sits just under the lowest valid value so that a drop to 1-2 posts is a failure, now that the bytes floor (min 40000) no longer is one by itself. 0 = checkpointing or the measure broke. phone profile, 4x CPU, 12 s checkpoint window; the old 600 ms debounce gave 26."
     },
     "dailyCheckpointBytesOver3Hands": {
       "min": 40000,

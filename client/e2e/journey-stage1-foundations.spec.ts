@@ -88,7 +88,7 @@ async function takePreGameDraw(page: Page) {
     if ((await page.locator('.hand-row .domino-tile').count()) > 0) return true;
     if (await pickable.isVisible().catch(() => false)) await pickable.click({ timeout: 3000, force: true }).catch(() => {});
     return (await page.locator('.hand-row .domino-tile').count()) > 0;
-  }, { timeout: 30_000, intervals: [100, 700] }).toBe(true);
+  }, { timeout: 30_000, intervals: [700] }).toBe(true);
 }
 
 async function expectInsideViewport(locator: Locator, page: Page) {

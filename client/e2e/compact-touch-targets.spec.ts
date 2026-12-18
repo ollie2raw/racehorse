@@ -315,7 +315,7 @@ async function openSeededMatch(page: Page, w: number, h: number, native: boolean
     if ((await tileCount(page)) > 0) return true;
     if (await pickable.isVisible().catch(() => false)) await pickable.click({ timeout: 3000, force: true }).catch(() => {});
     return (await tileCount(page)) > 0;
-  }, { timeout: 40_000, intervals: [100, 300] }).toBe(true);
+  }, { timeout: 40_000, intervals: [300] }).toBe(true);
   // the deal is done: from here the game is deterministic, give the page its real Math.random back
   await page.evaluate(() => { Math.random = (window as unknown as { __rhRealRandom: () => number }).__rhRealRandom; });
   await page.mouse.move(1, 1);

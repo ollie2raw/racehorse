@@ -31,7 +31,7 @@ async function completePreGameDraw(page: Page) {
     // The draw tiles overlap in a pile: force the click, as the other specs do, so a neighbour cannot intercept it.
     if (await pickable.isVisible().catch(() => false)) await pickable.click({ timeout: 3000, force: true }).catch(() => {});
     return hand.isVisible().catch(() => false);
-  }, { timeout: 60_000, intervals: [100, 500] }).toBe(true);
+  }, { timeout: 60_000, intervals: [500] }).toBe(true);
 }
 
 interface FlightSample {
