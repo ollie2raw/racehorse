@@ -68,4 +68,4 @@ Three `PrivacyInfo.xcprivacy`, all valid, no duplicates: app, `Capacitor.framewo
 
 ## Store technical settings observed
 
-Export compliance: HTTPS only. iPhone-only, min iOS 15.0, landscape-only. No push, background modes, ATT or Sign in with Apple code. Account deletion and report/block exist.
+Export compliance: HTTPS only. iPhone-only, min iOS 16.4, landscape-only. No push, background modes, ATT or Sign in with Apple code. Account deletion and report/block exist.
