@@ -1,0 +1,174 @@
+# Launch status: where every gate stands (2026-12-18)
+
+Companion to `docs/LAUNCH_V1.md`, which stays the single list of what blocks launch. This file answers three questions on one page: what
+is done, what is still open and who has to do it, and what is the earliest honest date. It changes nothing in LAUNCH_V1; if the two
+disagree, LAUNCH_V1 wins until this file's claims are moved into it.
+
+**How to read the evidence column.** *Verified* = read in code or measured in this repository or a simulator. *Merged* = on `main`, not
+seen on a phone. *Owner* = only the owner can do or confirm it; I have no access to App Store Connect, Supabase, Render or the mailbox
+and no record in the repository says it is done, so it is listed as **open**, not as unknown-but-probably-done. *Unverified* = an estimate or
+a memory of Apple's rules.
+
+## 1. The honest summary
+
+- **Engineering gates are closed on `main`; nothing has run on a real iPhone.** The only device evidence is from the iOS simulator
+  (2026-12-17, 2026-12-18). The simulator cannot send taps, so no signed-in screen, no Quick Match with two players and no finished game has
+  been seen in the iOS build.
+- **Every Apple-side step is still ahead.** There is no record of an Apple Developer enrolment, a signed archive, an App Store Connect
+  record, a TestFlight build or a final icon. Enrolment is the long pole.
+- **The earliest honest submission is Friday 2027-01-22 if enrolment starts by Monday 2026-12-21 as an individual.** An organisation
+  enrolment (D-U-N-S number) moves it 2 to 4 weeks right.
+- **Recommended code freeze: Friday 2027-01-15** (section 6).
+
+## 2. Every gate in `docs/LAUNCH_V1.md`
+
+### 2a. Merged work (section 0 of LAUNCH_V1, all on `main`)
+
+| Gate | State | Evidence |
+|---|---|---|
+| Launch gate document and triage rule (#584) | done | merged |
+| E3 native-surface re-audit and store listing draft (#586) | done | Merged; a code-read audit, no signed-in screen was seen |
+| E1 Home layout in native landscape (#585) | done in the simulator | Merged; Home was seen rendering correctly in the iOS-mode simulator build on 2026-12-18 (first-game card above two readable daily cards). **Not seen on a real device** |
+| Minimum iOS 16.4 (#593) | done | merged |
+| Server: writer-epoch retry at boot (#583), `/ready` reports it | done, live | `/healthz`, `/ready`, `/health` returned 200 on 2026-12-18 after the last merge |
+| D1 idle forfeit for rated Quick Match (#587) | done, live | kill switch `IDLE_FORFEIT_ENABLED` (on unless `false`) |
+| D3 review hidden on iOS unless `VITE_ENABLE_REVIEW=true` (#588) | done | takes effect in the next iOS build |
+| E4 Terms and Support wording for moderation (#592) | done | effective date comes from `VITE_LEGAL_POLICY_EFFECTIVE_DATE` (O9) |
+| New-player report: one Sentry message (#591) | done, live | the Sentry email rule is an owner step |
+| E2 `review_completion_jobs.user_id` cascade (#589) | **merged, migration not applied** | owner step; nothing applies migrations automatically |
+
+### 2b. Engineering items still open or waiting on you
+
+| Gate | State | What is needed |
+|---|---|---|
+| **#604 hidden surfaces compiled out of the iOS build** | open draft, for your review | The surface check passes (964 iOS modules, none of the 10 hidden-surface modules; the web build keeps all 7 required, including the review analyzer, game reviewer and the guided-match authoring tools). Its Perf Budgets (Tier 1) job fails; see section 4. Not merged, so the iOS build today still carries about 500 kB raw of code a v1 player cannot reach |
+| E5 bundle headroom | tight | About 20 B of total-JS room before #604 (LAUNCH_V1 E5). Every client change must be smaller or carry a labelled baseline commit |
+| E6 multiplayer residual risks | accepted for 1.0 | monitor with `docs/ops/multiplayer-health-queries.sql`; re-open only on the triggers in `multiplayer-status.md` section 2 |
+| D2 node-budgeted Fritz | decided: off | turn on only if the oldest iPhone in the device matrix shows slow Fritz moves (O10) |
+| D4 guest play | decided: out | |
+| Full `npm run build:ios` | **not run** | refuses to run without the real `.env.ios` public values (O9) by design, so the store-configuration build has never been produced |
+
+### 2c. Owner tasks (LAUNCH_V1 section 2a). All are open; none has a record of completion
+
+Lead times are LAUNCH_V1's estimates (Unverified) unless a source is named. "Starts after" is the real dependency.
+
+| # | Task | Lead time | Starts after | Why it matters |
+|---|---|---|---|---|
+| O1 | Apple Developer Program enrolment, Team ID | individual 1 to 3 days; **organisation 1 to 4 weeks** (needs a D-U-N-S number) | nothing | **Long pole.** O3, TestFlight and submission all wait on it. Start it first |
+| O2 | App icon (1024x1024) and splash; the icon is still the stock Capacitor art | 3 to 10 days design plus a day to generate | nothing | A stock icon is a visible reason for rejection and a poor first impression |
+| O3 | Signing in Xcode, bundle ID `com.racehorse.dominoes`, App Store Connect record, category, age rating, copyright | 1 day | O1 | |
+| O4 | Render plan: choose an always-on paid plan | a decision plus 30 minutes | nothing | The free instance sleeps after about 15 minutes; a reviewer opening a sleeping server sees a broken app. This reverses the 2026-10-31 decision to stay on the free plan; that decision was for the tournament week, not for App Review |
+| O5 | Supabase backups: verify automated backups exist or schedule `pg_dump` | 1 day | nothing | never verified |
+| O6 | Support mailbox, Supabase custom SMTP, Site URL `https://playracehorse.com` and redirect URLs | 1 to 2 days (DNS, mailbox) | nothing | password reset from the app, and the 24-hour report response Apple expects (R3) |
+| O7 | Apply the production moderation migrations, then the 14-item live check with two test accounts; also apply the E2 migration | 1 day | nothing | Guideline 1.2 evidence |
+| O8 | Privacy: PostHog Coarse Location decision, speed-beacon purpose; manifest, App Privacy answers and policy must agree | 1 day | nothing | R4 |
+| O9 | Real `VITE_LEGAL_*` values and the real `client/.env.ios` | 1 day | O6 (support email) | the release guard refuses anything else |
+| O10 | Real-device TestFlight pass on two iPhones (device matrix, cold start, moderation on device) | 3 to 5 days including fixes | O1, O3, O9 | closes R11 and tests D2 |
+| O11 | Demo accounts for App Review, review notes, 6.9" landscape screenshots (2868x1320), App Privacy answers, "Manually release this version" | 2 to 3 days | O3, O10 | R5, R9 |
+| O12 | Decisions D1 to D4 and the three server flags `REVIEW_SWEEP_ENABLED`, `REVIEW_BOUNDED_EXACT_ENABLED`, `MP_RECORDS_ENABLED` | one sitting | nothing | D1, D2 (off) and D4 (out) are decided in LAUNCH_V1; the three flags are your call |
+| O13 | Confirm the password pasted into chat on 2026-11-01 was changed | minutes | nothing | Unverified |
+
+**Critical path:** O1 then O3 then O10 then O11 then submit. Everything else can run in parallel with O1.
+
+### 2d. App Review risks (LAUNCH_V1 section 2c)
+
+| # | Guideline | State |
+|---|---|---|
+| R1 | 4.2 minimum functionality | Unverified, medium-low. Say it is a game with native Keychain, haptics and a landscape layout; attach a gameplay recording (needs a real device or a simulator with taps) |
+| R2 | 5.1.1(v) account deletion | Verified in code; **not run on production** (O7 cleanup does it) |
+| R3 | 1.2 user-generated content | Partly verified. Open: O7 live check, O6 mailbox, a named person reading `user_reports` within 24 hours |
+| R4 | 5.1 privacy labels | Open (O8) |
+| R5 | 2.1 completeness: demo account, working backend | Open (O11, O4) |
+| R6 | 5.1.1(ii) no forced login | Verified, low risk |
+| R7 | 4.8 Sign in with Apple | Verified not required (no third-party sign-in exists) |
+| R8 | 3.1.1 and 5.3 purchases and gambling | Verified |
+| R9 | 2.3 accurate metadata | Open: the listing must show only what is in the build (no tournaments, no guest play, review only if D3 turns it on) |
+| R10 | Age rating | Unverified |
+| R11 | 2.1 crashes and stability on device | Open (O10) |
+
+## 3. What is verified on a real iPhone
+
+**Nothing.** No document, test or commit in this repository records a run on a physical device. Everything below is simulator evidence
+(iPhone 18 Pro simulator, iOS 27.0, unsigned build, loopback backend):
+
+| Seen in the simulator | Date | Not seen |
+|---|---|---|
+| Home (fixed layout), Single Player hub, Quick Match screen, Daily Fritz as a guest ("Sign in to play"), Settings as a guest, the tournament route saying "unavailable" | 2026-12-17 | any signed-in screen, Delete account |
+| Home, Quick Match loading, Single Player hub, Play vs Fritz up to "Tap a tile to draw" (the #604 build) | 2026-12-18 | a finished Play vs Fritz game and its result screen, Daily Fritz (needs a sign-in), Quick Match with two players |
+
+A simulator cannot show: real touch accuracy and hit targets, cold-start time, memory pressure, thermal behaviour, Keychain, haptics,
+the safe-area behaviour of the physical notch/Dynamic Island, or Fritz speed on the oldest supported iPhone. Those are exactly what O10
+is for.
+
+## 4. CI and release trust today
+
+- **Production** `/healthz`, `/ready` and `/health` returned 200 after the last merge on 2026-12-18.
+- **Perf Budgets (Tier 1)** failed on #604 and #606 (both branched from `main`) while their CI Gate passed. The cause found earlier is a
+  stale Daily Fritz checkpoint-bytes floor that PR #601 corrects; it is not part of the CI Gate. After #601 merges, re-run it before
+  trusting a green gate (not yet re-checked).
+- **Quarantined specs** (non-blocking, with expiry): the private-lobby short-landscape spec (2026-12-25) and the tile-flight clack test
+  (2026-12-26). Both are tracked in `docs/CODE_HEALTH_2026-12.md` section 12b. They are not launch blockers.
+- **Open PRs at the time of writing:** #601 (e2e typecheck, sleep removals), #604 (iOS hidden surfaces, for you), #605 (camera and lobby
+  spec fixes). The rule is at most three.
+
+## 5. TestFlight readiness checklist
+
+Tick an item only when the evidence exists. Order is the order to do them.
+
+**Accounts and identity**
+- [ ] O1: Apple Developer Program active, Team ID known
+- [ ] O3: bundle ID `com.racehorse.dominoes` registered, App Store Connect app record created
+- [ ] O2: final 1024x1024 icon in the asset catalog (not the stock Capacitor art) and a splash
+- [ ] O9: real `VITE_LEGAL_*` values and a real `client/.env.ios` (the release guard passes)
+
+**Backend the build will talk to**
+- [ ] O4: always-on Render plan chosen and live; `/ready` stays 200 after 20 minutes idle
+- [ ] O5: Supabase backups verified or a scheduled dump in place
+- [ ] O6: support mailbox receives mail; Supabase SMTP, Site URL and redirect URLs set; a password reset from the app arrives
+- [ ] O7: moderation migrations applied; the 14-item live check passed with two accounts; the E2 migration applied and the weekly security check shows 0 findings
+- [ ] O8: privacy manifest, App Privacy answers and policy text agree
+
+**The build**
+- [ ] `npm run build:ios` succeeds with real values (never run yet)
+- [ ] `#604` decided (merge, or leave the hidden surfaces in the binary and say so)
+- [ ] bundle ratchet green with the iOS build's real sizes
+- [ ] signed archive builds; Xcode Privacy Report shows what the manifest says
+- [ ] build uploaded; internal TestFlight group created; two real iPhones invited
+
+**On two real iPhones** (`docs/ops/app-store-candidate/device-matrix.md`, `testflight-qa-checklist.md`)
+- [ ] cold start to Home timed on the oldest supported model; Fritz move time at the hardest tier (decides D2)
+- [ ] sign-up, sign-in, sign-out, password reset, Delete account on a throwaway account
+- [ ] a full Play vs Fritz game to the result screen; a Daily Fritz run; Puzzle Rush
+- [ ] Quick Match with two phones to the end, a rematch, a disconnect and reconnect, the idle-forfeit warning
+- [ ] private room by code and by link between the two phones
+- [ ] Report and Block from a profile and from a live match; the report arrives (O6, R3)
+- [ ] landscape on both models: safe areas, nothing cut off, every control reachable one-handed
+- [ ] airplane-mode and weak-network behaviour shows a message, not a blank screen
+
+**Store submission** (after the device pass)
+- [ ] O11: demo account and a second demo account, review notes (state that it is a game, R1), 6.9" landscape screenshots, App Privacy answers, "Manually release this version"
+- [ ] listing text checked line by line against the build (R9: no tournaments, no guest play)
+
+## 6. Recommended code freeze: Friday 2027-01-15
+
+LAUNCH_V1's schedule freezes in week 5 (from Monday 2027-01-18) and submits Friday 2027-01-22. I recommend moving the freeze to the end of
+the device-pass week, **Friday 2027-01-15**, for these reasons:
+
+1. The device pass (O10, week 4) is where the first real defects will appear. Fixes from it need to land before the freeze, and the
+   freeze should not arrive before the pass has finished.
+2. A freeze on 2027-01-15 leaves the week of 2027-01-18 for demo accounts, review notes and screenshots made from the **frozen** build, so the
+   screenshots match what Apple reviews.
+3. Under the freeze only P0 fixes merge (LAUNCH_V1 section 6), each its own PR with a stated bundle impact.
+
+**This date holds only if** O1 is started by Monday 2026-12-21 as an individual enrolment and the first signed build reaches TestFlight by
+Monday 2027-01-04. For each week O1 slips, move the freeze a week. If the enrolment is an organisation, plan for freeze no earlier than
+2027-02-05. Apple's holiday closure (around 24 to 27 December) is Unverified; budget one rejection round after submission.
+
+## 7. What to do first (in order)
+
+1. Start O1 today. It is the only item with a multi-week lead time and nothing else can finish without it.
+2. Decide O4 (Render plan) and O5 (backups); both are decisions, not work.
+3. Commission O2 (icon).
+4. Review #604 and decide whether hidden surfaces leave the iOS binary for 1.0.
+5. Set up O6 (mailbox, SMTP); then O9 (real values) and O7 (migrations and live check).
+6. Run `npm run build:ios` with real values, archive, upload to TestFlight, and start O10 on two phones.
