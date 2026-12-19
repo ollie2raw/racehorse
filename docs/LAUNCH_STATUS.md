@@ -28,6 +28,10 @@ a memory of Apple's rules.
 |---|---|---|
 | Launch gate document and triage rule (#584) | done | merged |
 | E3 native-surface re-audit and store listing draft (#586) | done | Merged; a code-read audit, no signed-in screen was seen |
+| CLAUDE.md shell rule, at most 3 open PRs (#594) | done | merged |
+| e2e: lift the `room:create` limit for the Playwright server (#582) | done | merged; not a launch gate |
+| Closed without merging: #590 (wording draft, superseded by #592), #352 (Journey Chapter One), #353 (merge into a stale release branch) | closed | per LAUNCH_V1 section 0 |
+| Parked draft #595 (Journey chapters 2 to 6 loaded on demand) | parked | frees about 34 kB of the index chunk only; relevant to E5 headroom |
 | E1 Home layout in native landscape (#585) | done in the simulator | Merged; Home was seen rendering correctly in the iOS-mode simulator build on 2026-12-18 (first-game card above two readable daily cards). **Not seen on a real device** |
 | Minimum iOS 16.4 (#593) | done | merged |
 | Server: writer-epoch retry at boot (#583), `/ready` reports it | done, live | `/healthz`, `/ready`, `/health` returned 200 on 2026-12-18 after the last merge |
@@ -57,18 +61,18 @@ Lead times are LAUNCH_V1's estimates (Unverified) unless a source is named. "Sta
 | O1 | Apple Developer Program enrolment, Team ID | individual 1 to 3 days; **organisation 1 to 4 weeks** (needs a D-U-N-S number) | nothing | **Long pole.** O3, TestFlight and submission all wait on it. Start it first |
 | O2 | App icon (1024x1024) and splash; the icon is still the stock Capacitor art | 3 to 10 days design plus a day to generate | nothing | A stock icon is a visible reason for rejection and a poor first impression |
 | O3 | Signing in Xcode, bundle ID `com.racehorse.dominoes`, App Store Connect record, category, age rating, copyright | 1 day | O1 | |
-| O4 | Render plan: choose an always-on paid plan | a decision plus 30 minutes | nothing | The free instance sleeps after about 15 minutes; a reviewer opening a sleeping server sees a broken app. This reverses the 2026-10-31 decision to stay on the free plan; that decision was for the tournament week, not for App Review |
+| O4 | Render plan: choose an always-on paid plan | a decision plus 30 minutes | nothing | The free instance sleeps after about 15 minutes; a reviewer opening a sleeping server sees a broken app. `docs/ops/hosting-cost-plan.md` assumes the free plan plus a `/ping` keep-awake monitor; if that monitor is kept and proven to hold the instance awake, O4 may be unnecessary (LAUNCH_V1 does not say so), but the 5 GB bandwidth cap and the lag at about 4 live matches remain |
 | O5 | Supabase backups: verify automated backups exist or schedule `pg_dump` | 1 day | nothing | never verified |
 | O6 | Support mailbox, Supabase custom SMTP, Site URL `https://playracehorse.com` and redirect URLs | 1 to 2 days (DNS, mailbox) | nothing | password reset from the app, and the 24-hour report response Apple expects (R3) |
 | O7 | Apply the production moderation migrations, then the 14-item live check with two test accounts; also apply the E2 migration | 1 day | nothing | Guideline 1.2 evidence |
 | O8 | Privacy: PostHog Coarse Location decision, speed-beacon purpose; manifest, App Privacy answers and policy must agree | 1 day | nothing | R4 |
-| O9 | Real `VITE_LEGAL_*` values and the real `client/.env.ios` | 1 day | O6 (support email) | the release guard refuses anything else |
-| O10 | Real-device TestFlight pass on two iPhones (device matrix, cold start, moderation on device) | 3 to 5 days including fixes | O1, O3, O9 | closes R11 and tests D2 |
+| O9 | Real `VITE_LEGAL_*` values and the real `client/.env.ios` | 1 day | the support address chosen (my inference; LAUNCH_V1 puts O6 and O9 both in week 2) | the release guard refuses anything else |
+| O10 | Real-device TestFlight pass on two iPhones (device matrix, cold start, moderation on device) | 3 to 5 days including fixes | O1, O3, O9, and O7 (the on-device moderation check) and O4 (an awake server); the icon (O2) and privacy manifest (O8) belong in the first build | closes R11 and tests D2 |
 | O11 | Demo accounts for App Review, review notes, 6.9" landscape screenshots (2868x1320), App Privacy answers, "Manually release this version" | 2 to 3 days | O3, O10 | R5, R9 |
 | O12 | Decisions D1 to D4 and the three server flags `REVIEW_SWEEP_ENABLED`, `REVIEW_BOUNDED_EXACT_ENABLED`, `MP_RECORDS_ENABLED` | one sitting | nothing | D1, D2 (off) and D4 (out) are decided in LAUNCH_V1; the three flags are your call |
 | O13 | Confirm the password pasted into chat on 2026-11-01 was changed | minutes | nothing | Unverified |
 
-**Critical path:** O1 then O3 then O10 then O11 then submit. Everything else can run in parallel with O1.
+**Critical path:** O1, then O3, then the first signed build, then O10, then O11, then submit. A second serial chain runs beside it and must also finish before O10: O6 (mailbox, SMTP) then O9 (real `.env.ios`) then the build, and O7 (migrations and live check) with O4 (awake server). Apart from those, everything runs in parallel with O1.
 
 ### 2d. App Review risks (LAUNCH_V1 section 2c)
 
@@ -94,7 +98,7 @@ Lead times are LAUNCH_V1's estimates (Unverified) unless a source is named. "Sta
 | Seen in the simulator | Date | Not seen |
 |---|---|---|
 | Home (fixed layout), Single Player hub, Quick Match screen, Daily Fritz as a guest ("Sign in to play"), Settings as a guest, the tournament route saying "unavailable" | 2026-12-17 | any signed-in screen, Delete account |
-| Home, Quick Match loading, Single Player hub, Play vs Fritz up to "Tap a tile to draw" (the #604 build) | 2026-12-18 | a finished Play vs Fritz game and its result screen, Daily Fritz (needs a sign-in), Quick Match with two players |
+| Home, Quick Match loading, Single Player hub, Play vs Fritz up to "Tap a tile to draw" (the #604 build; screenshots were kept outside the repository, none are committed) | 2026-12-18 | a finished Play vs Fritz game and its result screen, Daily Fritz (needs a sign-in), Quick Match with two players |
 
 A simulator cannot show: real touch accuracy and hit targets, cold-start time, memory pressure, thermal behaviour, Keychain, haptics,
 the safe-area behaviour of the physical notch/Dynamic Island, or Fritz speed on the oldest supported iPhone. Those are exactly what O10
@@ -103,7 +107,8 @@ is for.
 ## 4. CI and release trust today
 
 - **Production** `/healthz`, `/ready` and `/health` returned 200 after the last merge on 2026-12-18.
-- **Perf Budgets (Tier 1)** failed on #604 and #606 (both branched from `main`) while their CI Gate passed. The cause found earlier is a
+- **Perf Budgets (Tier 1)** failed on #604 and #606 (both branched from `main`) while their CI Gate passed; #606 was merged with that job red
+  because it is not part of the gate. The cause found earlier is a
   stale Daily Fritz checkpoint-bytes floor that PR #601 corrects; it is not part of the CI Gate. After #601 merges, re-run it before
   trusting a green gate (not yet re-checked).
 - **Quarantined specs** (non-blocking, with expiry): the private-lobby short-landscape spec (2026-12-25) and the tile-flight clack test
@@ -160,15 +165,18 @@ the device-pass week, **Friday 2027-01-15**, for these reasons:
    screenshots match what Apple reviews.
 3. Under the freeze only P0 fixes merge (LAUNCH_V1 section 6), each its own PR with a stated bundle impact.
 
-**This date holds only if** O1 is started by Monday 2026-12-21 as an individual enrolment and the first signed build reaches TestFlight by
-Monday 2027-01-04. For each week O1 slips, move the freeze a week. If the enrolment is an organisation, plan for freeze no earlier than
-2027-02-05. Apple's holiday closure (around 24 to 27 December) is Unverified; budget one rejection round after submission.
+**This date holds only if** O1 is started by Monday 2026-12-21 as an individual enrolment. LAUNCH_V1 week 3 (from 2027-01-04) is when signing
+and the first TestFlight archive start, so I assume the first signed build is on TestFlight by Friday 2027-01-08 (my assumption, not a
+LAUNCH_V1 date). For each week O1 slips, move the freeze a week. For an organisation enrolment LAUNCH_V1 says Apple steps move right by
+2 to 4 weeks, which puts the freeze between 2027-01-29 and 2027-02-12; plan for 2027-02-05 (the 3-week midpoint) and revise once a
+D-U-N-S number is issued. Apple's holiday closure (around 24 to 27 December) is Unverified; budget one rejection round after submission.
 
 ## 7. What to do first (in order)
 
-1. Start O1 today. It is the only item with a multi-week lead time and nothing else can finish without it.
-2. Decide O4 (Render plan) and O5 (backups); both are decisions, not work.
-3. Commission O2 (icon).
-4. Review #604 and decide whether hidden surfaces leave the iOS binary for 1.0.
-5. Set up O6 (mailbox, SMTP); then O9 (real values) and O7 (migrations and live check).
+1. Start O1 today. It is the only item with a multi-week lead time; O3, the first signed build and everything after it wait on it.
+2. In the same sitting, decide O4 (Render plan, or prove the `/ping` keep-awake holds), O5 (backups) and O12 (the three server flags), and commission O2 (icon). These are decisions, not work.
+3. Review #604 and decide whether hidden surfaces leave the iOS binary for 1.0.
+4. Set up O6 (mailbox, SMTP), then O9 (real `.env.ios` and legal values), and in parallel O7 (apply the moderation and E2 migrations, run the 14-item live check) and O8 (privacy decision).
+5. When O1 clears: O3 (signing, bundle ID, App Store Connect record).
 6. Run `npm run build:ios` with real values, archive, upload to TestFlight, and start O10 on two phones.
+7. After the device pass: O11 (demo accounts, review notes, screenshots from the frozen build), then submit. O13 (confirm the pasted password was changed) takes minutes; do it now.
