@@ -37,3 +37,4 @@ client/dist-perf-daily/
 
 # SwiftPM build output (created by `swift package` commands inside a package directory)
 .build/
+client/dist-ios/
