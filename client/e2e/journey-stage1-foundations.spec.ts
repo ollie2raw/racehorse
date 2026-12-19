@@ -702,10 +702,12 @@ test.describe('Journey lesson and sprint completion contract (Stage 2, phases 1-
     test('leaving the sprint part-way records an abandonment and credits nothing', async ({ page }) => {
       await openSprint(page);
       await pick(page, 'Play 2-6', 'Puzzle 2 of 3');
-      // The modal's own close. Press Escape again if the first press closed nothing, as a player would: under CPU load (2 of 60 runs on a
-      // loaded machine, 1 of 970 in CI) the first Escape is consumed by another Modal's document-level keydown handler (observed: a
-      // modal handler runs, PuzzleSprintModal's handleExit does not) and the sprint stays open; a second press closes it. Product finding:
-      // stacked Modals all listen on `document`, so Escape is not routed to the top-most one.
+      // The modal's own close. Press Escape again if the first press closed nothing, as a player would. Under CPU load (2 of 60 runs on a
+      // loaded machine, 1 of 970 in CI) the first Escape sometimes does not close the sprint although the keydown reaches the document, and
+      // a second press does. Cause NOT established: an instrumented run showed a Modal's keydown handler running without
+      // PuzzleSprintModal.handleExit running; review of the code could not explain it (a candidate is Modal's listener re-subscribing on
+      // every render because handleExit is a new function each clock tick). This retry hides that intermittent failure from the test, so
+      // it is recorded in docs/CODE_HEALTH_2026-12.md as an open product question rather than fixed here.
       await expect(async () => {
         await page.keyboard.press('Escape');
         await expect(page.getByText(/Puzzle \d of 3/)).toBeHidden({ timeout: 2000 });

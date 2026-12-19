@@ -229,7 +229,8 @@ test.describe('real rack flow at 667x375: a 14-tile hand played down, then the n
     const seen = new Map<number, true>();
     let previous = await tileCount(page);
     let newHandSeen = false;
-    let afterHandOver = false; // the hand-over modal was seen and has gone: the next deal is the new hand, whatever the count was before it
+    let afterHandOver = false; // the hand-over modal was seen and has gone
+    let handOverCount = -1; // tiles on the rack when it was seen: the old hand's count, which the new deal must differ from
     let scrubberChecked = false;
     const playable = page.locator('.hand-area .domino-tile.highlight:not(.disabled)').first();
     const zone = page.locator('.placement-zone.active').first();
@@ -257,14 +258,14 @@ test.describe('real rack flow at 667x375: a 14-tile hand played down, then the n
           await waitForAnimationsSettled(page);
         }
       }
-      if (n > previous + 4 || (afterHandOver && n >= 7)) {
+      if (n > previous + 4 || (afterHandOver && n >= 7 && n !== handOverCount)) {
         newHandSeen = true;
         afterHandOver = false;
         await page.mouse.move(1, 1); await waitForAnimationsSettled(page);
         await assertRack(page, c, `new hand (${n} tiles)`);
       }
       previous = n;
-      if (await page.getByTestId('hand-over-modal').isVisible().catch(() => false)) { await page.getByTestId('hand-over-modal').waitFor({ state: 'hidden', timeout: 10_000 }).catch(() => {}); afterHandOver = true; continue; }
+      if (await page.getByTestId('hand-over-modal').isVisible().catch(() => false)) { handOverCount = await tileCount(page); await page.getByTestId('hand-over-modal').waitFor({ state: 'hidden', timeout: 10_000 }).catch(() => {}); afterHandOver = true; continue; }
       if ((await playable.count()) > 0) {
         await playable.click({ force: true, timeout: 4000 }).catch(() => {});
         if (await zone.isVisible({ timeout: 1500 }).catch(() => false)) await zone.click({ force: true, timeout: 4000 }).catch(() => {});
