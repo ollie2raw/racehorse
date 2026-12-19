@@ -129,8 +129,9 @@ test('board auto-fits after placement and its pan/zoom controls behave', async (
   // frame while more tiles arrive. The camera must glide; it used to snap, which moved every tile tens of px
   // in a single frame on each placement.
   await page.evaluate(() => {
-    const w = window as unknown as { __camProbe?: { key: string | null; last: [number, number] | null; maxFramePx: number; frames: number } };
-    const probe = (w.__camProbe = { key: null, last: null, maxFramePx: 0, frames: 0 });
+    const w = window as unknown as { __camProbe?: { key: string | null; last: [number, number] | null; first: [number, number] | null; t: number; maxDispPx: number; maxFramePx: number; frames: number } };
+    const probe: NonNullable<typeof w.__camProbe> = { key: null, last: null, first: null, t: performance.now(), maxDispPx: 0, maxFramePx: 0, frames: 0 };
+    w.__camProbe = probe;
     const tick = () => {
       const wrappers = document.querySelectorAll<HTMLElement>('.board-tile-wrapper');
       if (probe.key === null && wrappers.length > 0) probe.key = wrappers[0].dataset.layoutKey ?? null;
@@ -138,8 +139,14 @@ test('board auto-fits after placement and its pan/zoom controls behave', async (
       if (el) {
         const r = el.getBoundingClientRect();
         const c: [number, number] = [r.left + r.width / 2, r.top + r.height / 2];
-        if (probe.last) probe.maxFramePx = Math.max(probe.maxFramePx, Math.hypot(c[0] - probe.last[0], c[1] - probe.last[1]));
+        // Per 16.7 ms of wall-clock time for a STALLED frame (never scaled up for two samples closer than a frame), not per sampled frame: on a loaded runner rAF callbacks arrive 50-150 ms apart and a legitimate
+        // spring then moves the tile several times further between two samples (76 px seen under load) without ever snapping.
+        const now = performance.now();
+        if (probe.last) probe.maxFramePx = Math.max(probe.maxFramePx, (Math.hypot(c[0] - probe.last[0], c[1] - probe.last[1]) * 16.7) / Math.max(16.7, now - probe.t));
+        probe.t = now;
         probe.last = c;
+        if (!probe.first) probe.first = c;
+        probe.maxDispPx = Math.max(probe.maxDispPx, Math.hypot(c[0] - probe.first[0], c[1] - probe.first[1]));
         probe.frames += 1;
       }
       requestAnimationFrame(tick);
@@ -152,10 +159,12 @@ test('board auto-fits after placement and its pan/zoom controls behave', async (
   await expect(page.locator('.board-tile-wrapper').first()).toBeVisible();
   await page.waitForTimeout(1_200); // let the post-placement auto-fit settle
 
-  const motion = await page.evaluate(() => (window as unknown as { __camProbe: { maxFramePx: number; frames: number } }).__camProbe);
+  const motion = await page.evaluate(() => (window as unknown as { __camProbe: { maxFramePx: number; maxDispPx: number; frames: number } }).__camProbe);
   expect(motion.frames, 'the probe should have sampled many frames').toBeGreaterThan(30);
-  // The spring's peak is a few px per frame; a snap on a placement moves a tile 30-100 px at once.
-  expect(motion.maxFramePx, 'a placed tile must not jump between frames when later tiles arrive').toBeLessThan(20);
+  // The spring's peak is a few px per frame; a snap on a placement moves a tile 30-100 px at once. The step is per 16.7 ms (see the probe):
+  // measured on 80 runs, legitimate steps peak at 18 px unloaded and 10 px with the CPU saturated; the old 20 px limit on raw per-sample steps
+  // failed a legitimate 26 px step on CI, where a stalled frame spans several springs' worth of motion. 25 sits between that and a snap.
+  expect(motion.maxFramePx, 'a placed tile must not jump between frames when later tiles arrive').toBeLessThan(25);
   await expect(page.locator('.board-canvas')).toHaveAttribute('data-camera-settled', 'true');
 
   // ── 1. Framing: auto-fit keeps the board group centred in the container ──

@@ -122,7 +122,7 @@ async function clearDailyFritzClientGuesses(page: Page) {
 test.describe('Daily Fritz server restore E2E', () => {
   test('D mid-set — verified next-hand 200 then hard refresh restores server scores', async ({
     browser,
-  }, testInfo) => {
+  }) => {
     const userId = crypto.randomUUID();
     const context = await browser.newContext();
     await seedDailyFritzE2eAuth(context, userId);
@@ -182,7 +182,7 @@ test.describe('Daily Fritz server restore E2E', () => {
   // dailyFritzTodayCompletedRestore.test.ts.
   test.skip('D terminal — game-ending next-hand 409 then hard refresh keeps the verified score', async ({
     browser,
-  }, testInfo) => {
+  }) => {
     const userId = crypto.randomUUID();
     const context = await browser.newContext();
     await seedDailyFritzE2eAuth(context, userId);

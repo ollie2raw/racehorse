@@ -32,13 +32,6 @@ const PHONES = [
   { name: '320x640', width: 320, height: 640 },
 ] as const;
 
-/** Vertical centre of the first element matching `selector` inside `scope`. */
-async function centreY(page: Page, selector: string): Promise<number> {
-  const box = await page.locator(selector).first().boundingBox();
-  if (!box) throw new Error(`no box for ${selector}`);
-  return box.y + box.height / 2;
-}
-
 for (const viewport of DESKTOPS) {
   test.describe(`bracket tree at ${viewport.name}`, () => {
     test.use({ viewport: { width: viewport.width, height: viewport.height } });

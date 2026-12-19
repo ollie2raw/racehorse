@@ -1,4 +1,5 @@
 import type { Page, Request } from '@playwright/test';
+// @ts-expect-error -- plain .mjs script, no type declarations
 import { isAnalyzerChunkRequest, isLessonV2ChunkRequest } from '../../scripts/checkBotMatchLazyBoundaries.mjs';
 
 export type ChunkRequestTracker = {

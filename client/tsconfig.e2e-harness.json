@@ -1,0 +1,9 @@
+{
+  // The e2e harnesses (client/e2e/harness): React pages that mount real app components in the browser. Browser types only, like src.
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.e2e-harness.tsbuildinfo"
+  },
+  "include": ["e2e/harness", "e2e/support/randomDeck.ts", "../packages/match-protocol/src"],
+  "exclude": []
+}
