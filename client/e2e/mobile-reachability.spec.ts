@@ -274,7 +274,7 @@ async function collectViolations(page: Page): Promise<Violation[]> {
 for (const bp of BREAKPOINTS) {
   test.describe(`reachability — ${bp.id} ${bp.width}×${bp.height}`, () => {
     for (const route of ROUTES) {
-      test(`${route}`, async ({ page }, testInfo) => {
+      test(`${route}`, async ({ page }) => {
         await page.setViewportSize({ width: bp.width, height: bp.height });
         await page.goto(route, { waitUntil: 'commit' });
         await settle(page);

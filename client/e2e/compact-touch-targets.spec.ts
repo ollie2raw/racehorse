@@ -50,8 +50,6 @@ async function start(page: Page, c: Case, deal: 7 | 14, freezeMotion = true, nat
   await page.waitForTimeout(2500);
 }
 
-type Rect = { l: number; t: number; r: number; b: number; w: number; h: number };
-type Target = { kind: string; label: string; visual: Rect; hit: Rect | null };
 
 /** Effective hit rectangles of every interactive element, from a 1px elementFromPoint sweep around it. */
 const sweep = (page: Page) => page.evaluate(() => {

@@ -17,6 +17,8 @@ import { openRoutingHarness, waitForStableCamera } from './support/boardGeometry
 interface StepResult {
   instantPx: number;
   maxPxPer16ms: number;
+  /** How far the tiles already on the board moved in total, from before the placement to the camera settling. */
+  glidePx: number;
   settled: boolean;
   settleMs: number;
   cameraBefore: string;
@@ -30,7 +32,7 @@ async function installProbe(page: Page): Promise<void> {
   await page.evaluate(() => {
     type H = { show: (i: number) => void; length: number };
     const w = window as unknown as { __camHarness: H; __stepAndMeasure: (i: number) => Promise<StepResult> };
-    interface StepResult { instantPx: number; maxPxPer16ms: number; settled: boolean; settleMs: number; cameraBefore: string; cameraAfter: string; allInside: boolean; tiles: number; container: { w: number; h: number } }
+    interface StepResult { instantPx: number; maxPxPer16ms: number; glidePx: number; settled: boolean; settleMs: number; cameraBefore: string; cameraAfter: string; allInside: boolean; tiles: number; container: { w: number; h: number } }
     const snap = () => {
       const m = new Map<string, [number, number]>();
       document.querySelectorAll<HTMLElement>('.board-tile-wrapper').forEach((el) => {
@@ -74,13 +76,14 @@ async function installProbe(page: Page): Promise<void> {
         };
         requestAnimationFrame(tick);
       });
+      const glidePx = maxMove(before, snap());
       const c = document.querySelector('.board-container')!.getBoundingClientRect();
       let allInside = true;
       document.querySelectorAll<HTMLElement>('.board-tile-wrapper').forEach((el) => {
         const r = el.getBoundingClientRect();
         if (r.left < c.left - 1 || r.right > c.right + 1 || r.top < c.top - 1 || r.bottom > c.bottom + 1) allInside = false;
       });
-      return { instantPx, maxPxPer16ms, settled, settleMs, cameraBefore, cameraAfter: canvas().style.transform, allInside, tiles: document.querySelectorAll('.board-tile-wrapper').length, container: { w: c.width, h: c.height } };
+      return { instantPx, maxPxPer16ms, glidePx, settled, settleMs, cameraBefore, cameraAfter: canvas().style.transform, allInside, tiles: document.querySelectorAll('.board-tile-wrapper').length, container: { w: c.width, h: c.height } };
     };
   });
 }
@@ -130,10 +133,10 @@ const PROFILES = [
 
 for (const profile of PROFILES) {
   for (const policy of ['full', 'comfort'] as const) {
-    // @quarantine (2026-12-18): failed in 20% of the last 20 CI runs; passes locally (150 of 150) and at 4x CPU slowdown (48 of 48), so the
-    // cause is load-dependent and not yet seen. Runs non-blocking with retries 0; a run that never stabilised carries a
-    // `camera-never-stabilised` annotation. Expires 2026-12-25 (docs/CODE_HEALTH_2026-12.md section 4c).
-    test.describe(`board camera: ${profile.name}, policy ${policy === 'full' ? 'A (full recentre, default)' : 'B (comfort hold)'}`, { tag: '@quarantine' }, () => {
+    // History: quarantined 2026-12-18 (failed in 20% of the last 20 CI runs). Cause found from the CI failures (always placement 1, 3 tiles, the largest
+    // glide) and 384-placement calibration runs: the flat 30 px single-frame limit was too tight for a legitimate 86 px glide under load; see the FRAMES
+    // check below. Un-quarantined only after 10 of 10 passes in CI (the repeat step of the PR that removed the tag).
+    test.describe(`board camera: ${profile.name}, policy ${policy === 'full' ? 'A (full recentre, default)' : 'B (comfort hold)'}`, () => {
       test.use({ viewport: profile.viewport, ...(profile.phone ? { isMobile: true, hasTouch: true } : {}) });
       test.describe.configure({ retries: 0 });
 
@@ -147,7 +150,19 @@ for (const profile of PROFILES) {
             // INSTANT: a placement alone never moves a tile that was already on the board.
             expect(r.instantPx, `${label}: a placed tile moved on screen in the same task as the placement`).toBeLessThan(1.5);
             // FRAMES: smooth glide, no teleport, settles, board visible.
-            expect(r.maxPxPer16ms, `${label}: single-frame move`).toBeLessThan(30);
+            // A teleport puts (nearly) the whole glide into one frame; a glide spreads it over many. So the limit is a SHARE of the glide, not a flat
+            // 30 px: the flat limit failed on CI at 37.1 px for a legitimate 86 px glide (placement 1), because frame timing under load can double a
+            // sampled step. Calibrated on 384 placements per mode (e2e probe): legitimate share max 0.24 normally, 0.37 under 4x CPU throttle,
+            // 0.43 in the CI failure; teleports (reduced motion, the camera snaps) min 0.61, none of the 376 with a glide of 20 px or more below 0.55 (8 of the 384 had a smaller glide). Glides under 20 px cannot
+            // be seen as a jump and keep the old flat limit.
+            if (r.glidePx >= 20) {
+              expect(r.maxPxPer16ms / r.glidePx, `${label}: share of the ${Math.round(r.glidePx)}px glide that moved in a single frame (${r.maxPxPer16ms.toFixed(1)}px)`).toBeLessThan(0.55);
+              // ...and never a big jump in absolute terms, so a long glide cannot hide one: legitimate steps peak at 17 px (23 px under 4x CPU
+              // throttle, 37 px in the one CI failure); teleports average 78 px.
+              expect(r.maxPxPer16ms, `${label}: single-frame move`).toBeLessThan(60);
+            } else {
+              expect(r.maxPxPer16ms, `${label}: single-frame move`).toBeLessThan(30);
+            }
             expect(r.settled, `${label}: the camera settles`).toBe(true);
             expect(r.settleMs, `${label}: settle time`).toBeLessThan(2500);
             expect(r.allInside, `${label}: every tile inside the container`).toBe(true);

@@ -68,16 +68,22 @@ export async function gotoHome(page: Page) {
   await expect(page.getByRole('button', { name: 'Racehorse home' })).toBeVisible({ timeout: 20_000 });
 }
 
+/**
+ * Waits until the page has a REAL socket connection. The top bar shows "0 online · 0 searching" BEFORE the socket connects (a placeholder), and the
+ * old check, any number followed by "online", accepted it, so the helper returned while the private panel still read "Connecting…" and had no
+ * Create lobby tab (seen on CI with retries 0: tabs `Private=true`, buttons `Connecting… [disabled]`, status `0 online`). A connected client always
+ * counts itself, so connected means at least 1 online.
+ * Budget: Socket.IO's server connectTimeout is 45 s, so a handshake that stalls is retried after it; 60 s lets one such retry succeed, and
+ * when it does not the failure now says the socket never connected instead of a missing tab 20 s later.
+ */
 export async function waitForMultiplayerSocketConnected(page: Page) {
   await expect
     .poll(
       async () => {
         const status = await page.locator('.mp-topbar__status-text').first().textContent().catch(() => '');
-        return /\d+\s+online/i.test(status ?? '');
+        return /\b[1-9]\d*\s+online/i.test(status ?? '');
       },
-      // A live socket handshake against a cold or loaded server: same patience as every other wait on the server in these specs, not
-      // the 5 s default of an in-page assertion. The condition asserted is unchanged.
-      { timeout: 20_000 },
+      { timeout: 60_000, message: 'the multiplayer socket never connected (status still the "0 online" placeholder)' },
     )
     .toBeTruthy();
 }
@@ -312,6 +318,8 @@ export async function expectRecoveryCleared(page: Page) {
 
 type E2eSocketWindow = Window & {
   __racehorseE2eSocket?: {
+    connected?: boolean;
+    connect?: () => void;
     io?: { engine?: { close?: () => void }; opts?: { reconnection?: boolean } };
   };
 };
@@ -342,7 +350,7 @@ export async function restoreSocketTransport(page: Page, _context: BrowserContex
   await page.evaluate(() => {
     const sock = (window as E2eSocketWindow).__racehorseE2eSocket;
     if (sock && !sock.connected) {
-      sock.connect();
+      sock.connect?.();
     }
   });
 }

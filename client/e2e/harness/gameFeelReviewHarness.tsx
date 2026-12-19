@@ -122,7 +122,7 @@ function Harness() {
     },
     hand: {
       myHand: s.hand, handSelectedTile: s.selected, onHandTileSelect: (t: Tile) => set({ selected: t }),
-      legalMoves: s.hand.map((t) => ({ tile: t, position: 'left' as const })),
+      legalMoves: s.hand.map((t) => ({ type: 'play' as const, tile: t, position: 'left' as const })),
       handTileSize: 56, handCompactStacked: false, drawPulseIndex: s.drawPulse,
     },
     chrome: { scoreTrackOpen: false, onScoreTrackOpenChange: noop, roomReactions: [], onSendRoomEmote: noop, isMuted: true, onToggleMute: noop, isFullscreen: false, onToggleFullscreen: noop },
