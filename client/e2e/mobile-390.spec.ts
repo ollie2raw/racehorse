@@ -5,7 +5,6 @@ import { fileURLToPath } from 'node:url';
 const e2eDir = path.dirname(fileURLToPath(import.meta.url));
 const screenshotDir = path.join(e2eDir, 'screenshots', 'mobile-390');
 
-const PHONE = { width: 390, height: 844 } as const;
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => window.localStorage.setItem('hasSeenWelcome', '1'));

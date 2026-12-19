@@ -75,12 +75,12 @@ function Harness() {
     },
     board: {
       opponentPillRef: createRef(), boneyardRef: createRef(), boardRef: createRef(), handAreaRef: createRef(), trayCenterRef: createRef(), confettiCanvasRef: createRef(),
-      boardForDisplay: board, boardLegalMoves: selected ? [{ tile: hand[0], position: 'left' }] : [],
+      boardForDisplay: board, boardLegalMoves: selected ? [{ type: 'play' as const, tile: hand[0], position: 'left' as const }] : [],
       boardSelectedTile: selected, lastPlayedTile: hasPlaced ? hand[0] : null, boardShowOpenEndGlow: false, onPositionClick: noop, historyScrubberEnabled: false,
     },
     hand: {
       myHand: tiles, handSelectedTile: selected, onHandTileSelect: () => setStep('Selected'),
-      legalMoves: [{ tile: hand[0], position: 'left' }, { tile: hand[1], position: 'right' }],
+      legalMoves: [{ type: 'play' as const, tile: hand[0], position: 'left' as const }, { type: 'play' as const, tile: hand[1], position: 'right' as const }],
       handTileSize: 56, handCompactStacked: false, drawPulseIndex: drawn ? tiles.length - 1 : null,
     },
     chrome: { scoreTrackOpen: false, onScoreTrackOpenChange: noop, roomReactions: [], onSendRoomEmote: noop, isMuted: true, onToggleMute: noop, isFullscreen: false, onToggleFullscreen: noop },

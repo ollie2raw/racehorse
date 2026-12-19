@@ -1,5 +1,4 @@
 {
-  "e2e/board-camera-ends.spec.ts": 1,
   "e2e/board-camera.spec.ts": 9,
   "e2e/board-routing.spec.ts": 2,
   "e2e/board-touch-pinch.spec.ts": 10,
@@ -28,7 +27,6 @@
   "e2e/puzzle-rush-play-to-completion.spec.ts": 1,
   "e2e/rush-lazy-chunks.spec.ts": 1,
   "e2e/series-result-fit.spec.ts": 1,
-  "e2e/tile-flight.spec.ts": 7,
   "e2e/touch-targets-menus.spec.ts": 1,
   "e2e/tournament-e2e-fritz-cup.spec.ts": 2,
   "e2e/tournament-e2e-landscape-hud.spec.ts": 2,

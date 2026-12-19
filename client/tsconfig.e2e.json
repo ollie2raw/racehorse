@@ -1,0 +1,13 @@
+{
+  // Typechecks client/e2e: Playwright specs, helpers and the fake tournament backend, which run under Node. It was never typechecked:
+  // tsconfig.app.json only includes src, so a signature change in game-core (startNewHand, #598) broke seven e2e call sites that nothing
+  // caught until Playwright. The harnesses render app code in the browser and are checked by tsconfig.e2e-harness.json instead, because
+  // Node's global types change setTimeout's return type and would turn browser code in src into false errors.
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.e2e.tsbuildinfo",
+    "types": ["node", "vite/client"]
+  },
+  "include": ["e2e", "../packages/match-protocol/src"],
+  "exclude": ["e2e/harness"]
+}

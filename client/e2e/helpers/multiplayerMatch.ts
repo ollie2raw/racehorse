@@ -318,6 +318,8 @@ export async function expectRecoveryCleared(page: Page) {
 
 type E2eSocketWindow = Window & {
   __racehorseE2eSocket?: {
+    connected?: boolean;
+    connect?: () => void;
     io?: { engine?: { close?: () => void }; opts?: { reconnection?: boolean } };
   };
 };
@@ -348,7 +350,7 @@ export async function restoreSocketTransport(page: Page, _context: BrowserContex
   await page.evaluate(() => {
     const sock = (window as E2eSocketWindow).__racehorseE2eSocket;
     if (sock && !sock.connected) {
-      sock.connect();
+      sock.connect?.();
     }
   });
 }

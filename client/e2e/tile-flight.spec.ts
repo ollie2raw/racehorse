@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { waitForAbsentFor } from './support/settle';
 
 /**
  * A placed tile travels to its place (src/components/board/useTileFlight.ts). In a real Play vs Fritz match,
@@ -25,12 +26,12 @@ async function completePreGameDraw(page: Page) {
   const pickable = page.locator('.pre-game-draw-board__tile-slot.is-pickable').first();
   const hand = page.locator('.hand-area:not(.pre-game-draw-hand-dock)').first();
   // The shared CI runner is several times slower than a laptop: allow a minute for the pre-game draw to resolve.
-  for (let i = 0; i < 90; i += 1) {
-    if (await hand.isVisible().catch(() => false)) return;
+  await expect.poll(async () => {
+    if (await hand.isVisible().catch(() => false)) return true;
     // The draw tiles overlap in a pile: force the click, as the other specs do, so a neighbour cannot intercept it.
     if (await pickable.isVisible().catch(() => false)) await pickable.click({ timeout: 3000, force: true }).catch(() => {});
-    await page.waitForTimeout(500);
-  }
+    return hand.isVisible().catch(() => false);
+  }, { timeout: 60_000, intervals: [500] }).toBe(true);
 }
 
 interface FlightSample {
@@ -72,8 +73,17 @@ const flying = (samples: FlightSample[], sinceMs = 0) => samples.filter((s) => s
 /** Fritz's play can still be landing the instant our turn begins; let any flight finish before we start measuring. */
 async function waitForNoFlight(page: Page) {
   await expect(page.locator('.tile-flight-clone')).toHaveCount(0);
-  await page.waitForTimeout(350);
-  await expect(page.locator('.tile-flight-clone')).toHaveCount(0);
+  // No new flight starts for 350 ms (was a fixed sleep followed by a second check).
+  await waitForAbsentFor(page, '.tile-flight-clone', { quietMs: 350 });
+}
+
+/** The flight that began at or after `sinceMs` has been seen and has landed: a flying frame since then, and the latest frame shows no clone. */
+async function waitForFlightLanded(page: Page, sinceMs: number) {
+  await expect.poll(async () => {
+    const samples = await readSamples(page);
+    const last = samples[samples.length - 1];
+    return flying(samples, sinceMs).length > 0 && !!last && last.cx === null && last.hidden === 0;
+  }, { timeout: 15_000, intervals: [50, 100, 250] }).toBe(true);
 }
 
 const now = (page: Page) => page.evaluate(() => performance.now());
@@ -110,7 +120,7 @@ test('a tapped tile flies from the hand to its place on the board', async ({ pag
   const clickedAt = await now(page);
   await zone.click();
   await expect.poll(() => boardTiles(page), { timeout: 5000 }).toBe(before + 1);
-  await page.waitForTimeout(700);
+  await waitForFlightLanded(page, clickedAt);
 
   const samples = await readSamples(page);
   const frames = flying(samples, clickedAt);
@@ -137,11 +147,14 @@ test('a tapped tile flies from the hand to its place on the board', async ({ pag
 
   // The real tile waited hidden only during the flight, and everything is cleaned up.
   expect(samples.some((s) => s.hidden > 0)).toBe(true);
-  expect(await page.locator('.tile-flight-clone').count()).toBe(0);
+  await expect(page.locator('.tile-flight-clone')).toHaveCount(0); // retries until the flight has landed
   expect(await page.locator(".board-tile-wrapper[data-flight='active']").count()).toBe(0);
 });
 
-test("a tapped tile's clack plays as it lands, not when it is tapped", async ({ page }) => {
+// @quarantine (2026-12-19): in the 10x no-retry repeat on CI the clack landed 727 ms from the end of the flight in one of ten runs, so the audio
+// path (decoded sample vs synth fallback, context resume) is not reliable on the runner. Runs non-blocking with retries 0; the message below now
+// says whether the clack was early or late. Expires 2026-12-26 (docs/CODE_HEALTH_2026-12.md section 4c).
+test("a tapped tile's clack plays as it lands, not when it is tapped", { tag: '@quarantine' }, async ({ page }) => {
   test.setTimeout(180_000);
   // Record when the tile sound fires: the decoded sample plays through a buffer source on the audio graph, and an
   // <audio> element is only the fallback for the instant before it has decoded.
@@ -187,19 +200,21 @@ test("a tapped tile's clack plays as it lands, not when it is tapped", async ({ 
   const clickedAt = await now(page);
   await zone.click();
   await expect.poll(() => boardTiles(page), { timeout: 5000 }).toBe(before + 1);
-  await page.waitForTimeout(500);
+  await waitForFlightLanded(page, clickedAt);
 
   const frames = flying(await readSamples(page), clickedAt);
   expect(frames.length, 'a copy of the tile should have flown').toBeGreaterThan(5);
   const tookOff = frames[0].t;
   const landed = frames[frames.length - 1].t;
 
-  const clacks = (await page.evaluate(() => (window as unknown as { __clacks: number[] }).__clacks)).filter((t) => t >= clickedAt);
-  expect(clacks.length, 'the placement should make a sound').toBeGreaterThan(0);
+  const readClacks = async () => (await page.evaluate(() => (window as unknown as { __clacks: number[] }).__clacks)).filter((t) => t >= clickedAt);
+  // The clack is recorded when the sound starts, which can be a beat after the copy is removed: wait for it to exist, then judge when it fired.
+  await expect.poll(async () => (await readClacks()).length, { timeout: 5000, message: 'the placement should make a sound' }).toBeGreaterThan(0);
+  const clacks = await readClacks();
   const clack = clacks[0];
   // Not at take-off: well into the flight, and with the landing (within a frame or two of the copy being removed).
   expect(clack - tookOff, 'the clack must not fire while the tile is still leaving the hand').toBeGreaterThan(120);
-  expect(Math.abs(clack - landed), 'the clack should arrive with the tile').toBeLessThan(70);
+  expect(Math.abs(clack - landed), `the clack should arrive with the tile (clack minus landing = ${Math.round(clack - landed)} ms; positive is late; clacks seen: ${clacks.length})`).toBeLessThan(70);
 });
 
 test('a landing tile answers with a contact ring, on the beat, at its place, and cleans up', async ({ page }) => {
@@ -232,7 +247,7 @@ test('a landing tile answers with a contact ring, on the beat, at its place, and
   const clickedAt = await now(page);
   await zone.click();
   await expect.poll(() => boardTiles(page), { timeout: 5000 }).toBe(before + 1);
-  await page.waitForTimeout(700);
+  await waitForFlightLanded(page, clickedAt);
 
   const frames = flying(await readSamples(page), clickedAt);
   expect(frames.length).toBeGreaterThan(5);
@@ -247,7 +262,8 @@ test('a landing tile answers with a contact ring, on the beat, at its place, and
   // At the tile's place.
   expect(Math.hypot(ring.cx - (landed.cx as number), ring.cy - (landed.cy as number))).toBeLessThan(40);
   // Gone again, so nothing accumulates on the page.
-  expect(await page.locator('.tile-contact-ring').count()).toBe(0);
+  // The ring fades after the landing (the old fixed 700 ms sleep covered that): wait for it to be gone instead of reading the count once.
+  await expect(page.locator('.tile-contact-ring')).toHaveCount(0);
 });
 
 test('a dragged tile flies from where it was released', async ({ page }) => {
@@ -270,14 +286,14 @@ test('a dragged tile flies from where it was released', async ({ page }) => {
   const releasedAt = await now(page);
   await page.mouse.up();
   await expect.poll(() => boardTiles(page), { timeout: 5000 }).toBe(before + 1);
-  await page.waitForTimeout(700);
+  await waitForFlightLanded(page, releasedAt);
 
   const frames = flying(await readSamples(page), releasedAt);
   // The drag's own ghost is not the flight copy, so every sample here is the flight; it starts at the release point.
   expect(frames.length).toBeGreaterThan(3);
   const first = frames[0];
   expect(Math.hypot((first.cx as number) - target.x, (first.cy as number) - target.y)).toBeLessThan(80);
-  expect(await page.locator('.tile-flight-clone').count()).toBe(0);
+  await expect(page.locator('.tile-flight-clone')).toHaveCount(0); // retries until the flight has landed
 });
 
 test("Fritz's tile flies in from his rack", async ({ page }) => {
@@ -307,14 +323,14 @@ test("Fritz's tile flies in from his rack", async ({ page }) => {
       (run) => run.length > 5 && Math.hypot((run[0].cx as number) - rackCentre.x, (run[0].cy as number) - rackCentre.y) < 90,
     );
   let found: FlightSample[][] = [];
-  for (let attempt = 0; attempt < 12 && found.length === 0; attempt += 1) {
+  // Up to 12 tries, one every 2.2 s (Fritz thinks between our moves): click if it is our turn, then look for a flight that began at his rack.
+  await expect.poll(async () => {
     if (await tile.isVisible().catch(() => false)) {
       await tile.click({ force: true, timeout: 4000 }).catch(() => {});
       if (await zone.isVisible({ timeout: 2000 }).catch(() => false)) await zone.click({ force: true, timeout: 4000 }).catch(() => {});
     }
-    await page.waitForTimeout(2200);
     found = fromRack(await readSamples(page));
-  }
-  expect(found.length, "a flight should have begun at Fritz's rack").toBeGreaterThan(0);
-  expect(await page.locator('.tile-flight-clone').count()).toBe(0);
+    return found.length;
+  }, { timeout: 12 * 2200 + 10_000, intervals: [2200], message: "a flight should have begun at Fritz's rack" }).toBeGreaterThan(0);
+  await expect(page.locator('.tile-flight-clone')).toHaveCount(0); // retries until the flight has landed
 });
