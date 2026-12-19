@@ -61,11 +61,11 @@ async function describePage(page: Page) {
 }
 
 for (const { w, h } of SIZES) {
-  // History: quarantined 2026-12-18 after failing in 20% (and passing only on retry in 40% more) of the last 20 CI runs. The CI failure evidence
-  // (page at /multiplayer/private, status "0 online · 0 searching", buttons "Connecting… [disabled]") showed the setup helper had accepted the
-  // pre-connection placeholder as "connected"; waitForMultiplayerSocketConnected now needs at least 1 online. Un-quarantined only after 10 of 10 passes
-  // in CI (the repeat step of the PR that removed the tag). If it flakes again, the report below says what the browser saw of the socket.
-  test.describe(`private lobby at ${w}x${h}`, () => {
+  // @quarantine (2026-12-18, re-applied after the PR #605 repeat run): the setup helper now waits for a real connection (>= 1 online), which
+  // removed the placeholder false-"connected" failure, but 1 of 40 no-retry CI repeats still never showed the Create lobby tab (20 s) with the
+  // page reporting connected. 10 of 10 was not reached, so it stays out of the blocking job. The afterEach below records what the browser saw of
+  // the socket. Expires 2026-12-25 (docs/CODE_HEALTH_2026-12.md section 4c): next step is to read that evidence from a quarantine-job failure.
+  test.describe(`private lobby at ${w}x${h}`, { tag: '@quarantine' }, () => {
     test.use({ viewport: { width: w, height: h }, hasTouch: true });
     // Room creation is a live socket round trip; the retry window below (45 s) must fit inside the test's own limit.
     test.setTimeout(150_000);
