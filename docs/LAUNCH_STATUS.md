@@ -45,7 +45,7 @@ a memory of Apple's rules.
 
 | Gate | State | What is needed |
 |---|---|---|
-| **#604 hidden surfaces compiled out of the iOS build** | open draft, for your review | The surface check passes (964 iOS modules, none of the 10 hidden-surface modules; the web build keeps all 7 required, including the review analyzer, game reviewer and the guided-match authoring tools). Its Perf Budgets (Tier 1) job fails; see section 4. Not merged, so the iOS build today still carries about 500 kB raw of code a v1 player cannot reach |
+| **#604 hidden surfaces compiled out of the iOS build** | open draft, for your review | The surface check passes (964 iOS modules, none of the 10 hidden-surface modules; the web build keeps all 7 required, including the review analyzer, game reviewer and the guided-match authoring tools). Its Perf Budgets (Tier 1) job failed only on the stale floor and passes after main's fix (section 4). Not merged, so the iOS build today still carries about 500 kB raw of code a v1 player cannot reach |
 | E5 bundle headroom | tight | About 20 B of total-JS room before #604 (LAUNCH_V1 E5). Every client change must be smaller or carry a labelled baseline commit |
 | E6 multiplayer residual risks | accepted for 1.0 | monitor with `docs/ops/multiplayer-health-queries.sql`; re-open only on the triggers in `multiplayer-status.md` section 2 |
 | D2 node-budgeted Fritz | decided: off | turn on only if the oldest iPhone in the device matrix shows slow Fritz moves (O10) |
