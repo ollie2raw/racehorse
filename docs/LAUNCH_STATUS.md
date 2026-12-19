@@ -107,14 +107,13 @@ is for.
 ## 4. CI and release trust today
 
 - **Production** `/healthz`, `/ready` and `/health` returned 200 after the last merge on 2026-12-18.
-- **Perf Budgets (Tier 1)** failed on #604 and #606 (both branched from `main`) while their CI Gate passed; #606 was merged with that job red
-  because it is not part of the gate. The cause found earlier is a
-  stale Daily Fritz checkpoint-bytes floor that PR #601 corrects; it is not part of the CI Gate. After #601 merges, re-run it before
-  trusting a green gate (not yet re-checked).
+- **Perf Budgets (Tier 1)** failed on #604 and #606 while their CI Gate passed (#606 was merged with that job red because it is not part
+  of the gate). The cause was a stale Daily Fritz checkpoint-bytes floor, corrected by #601. After #601 merged, #604's Perf Budgets job
+  passed on its updated branch.
 - **Quarantined specs** (non-blocking, with expiry): the private-lobby short-landscape spec (2026-12-25) and the tile-flight clack test
   (2026-12-26). Both are tracked in `docs/CODE_HEALTH_2026-12.md` section 12b. They are not launch blockers.
-- **Open PRs at the time of writing:** #601 (e2e typecheck, sleep removals), #604 (iOS hidden surfaces, for you), #605 (camera and lobby
-  spec fixes). The rule is at most three.
+- **Open PRs at the time of writing:** #604 (iOS hidden surfaces, for you) and #607 (reintroduces two e2e sleep removals). #601 (e2e
+  typecheck, sleep removals) and #605 (camera spec fix; lobby spec stays quarantined) are merged. The rule is at most three.
 
 ## 5. TestFlight readiness checklist
 
