@@ -22,7 +22,7 @@ import { pathToFileURL } from 'node:url';
 
 export const ALWAYS_ON = ['changes', 'lint-and-static', 'unit-tests', 'build-and-audit', 'mobile-reachability'];
 export const E2E_JOBS = ['e2e'];
-export const SERVER_JOBS = ['server', 'mp-private-soak'];
+export const SERVER_JOBS = ['server', 'mp-private-soak', 'migrations-apply-clean'];
 export const ALL_JOBS = [...ALWAYS_ON, ...E2E_JOBS, ...SERVER_JOBS];
 /**
  * Jobs that deliberately sit OUTSIDE the gate: they run and report, but a failure never blocks a merge. Only the quarantine run belongs here

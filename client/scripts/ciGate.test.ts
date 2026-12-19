@@ -15,6 +15,7 @@ const everything: Needs = {
   e2e: { result: 'success' },
   server: { result: 'success' },
   'mp-private-soak': { result: 'success' },
+  'migrations-apply-clean': { result: 'success' },
 };
 const docsOnly: Needs = {
   ...everything,
@@ -22,6 +23,7 @@ const docsOnly: Needs = {
   e2e: { result: 'skipped' },
   server: { result: 'skipped' },
   'mp-private-soak': { result: 'skipped' },
+  'migrations-apply-clean': { result: 'skipped' },
 };
 const with_ = (base: Needs, patch: Needs): Needs => ({ ...base, ...patch });
 
@@ -39,7 +41,7 @@ describe('CI Gate decisions', () => {
     expect(evaluateGate(needs).ok).toBe(true);
   });
 
-  it.each(['lint-and-static', 'unit-tests', 'build-and-audit', 'mobile-reachability', 'e2e', 'server', 'mp-private-soak'])(
+  it.each(['lint-and-static', 'unit-tests', 'build-and-audit', 'mobile-reachability', 'e2e', 'server', 'mp-private-soak', 'migrations-apply-clean'])(
     'fails when %s fails',
     (job) => {
       const result = evaluateGate(with_(everything, { [job]: { result: 'failure' } }));
@@ -57,6 +59,7 @@ describe('CI Gate decisions', () => {
     expect(evaluateGate(with_(everything, { e2e: { result: 'skipped' } })).ok).toBe(false);
     expect(evaluateGate(with_(everything, { server: { result: 'skipped' } })).ok).toBe(false);
     expect(evaluateGate(with_(everything, { 'mp-private-soak': { result: 'skipped' } })).ok).toBe(false);
+    expect(evaluateGate(with_(everything, { 'migrations-apply-clean': { result: 'skipped' } })).ok).toBe(false);
   });
 
   it('fails when `changes` itself failed (its dependents read as skipped, which GitHub counts as passing)', () => {
