@@ -57,6 +57,7 @@ const base: PostGameReviewView = {
   gradeText: 'B',
   progress: null,
   note: null,
+  costliest: null,
   canRetry: false,
   retryLabel: 'Try again',
   retrying: false,
