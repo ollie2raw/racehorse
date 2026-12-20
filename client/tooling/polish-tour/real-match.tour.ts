@@ -80,6 +80,19 @@ test('P0-1 in a real two-player match', async ({ browser }) => {
 
     // 1. the opponent drops: A must show the opponent-disconnected banner
     await blockSocket(pb.page);
+    // The temporary "Opponent disconnected." toast (2.5 s): where is it relative to the player's tile rack and the rail?
+    if (await pa.page.locator('.toast').first().waitFor({ state: 'visible', timeout: 60_000 }).then(() => true).catch(() => false)) {
+      const m = await pa.page.evaluate(() => {
+        const box = (sel: string) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom) }; };
+        const toast = box('.toast'); const rack = box('[data-ui="live-hand-stack"]') ?? box('[data-ui="tray"]'); const rail = box('[data-ui="hud"]');
+        const hit = (a: typeof toast, b: typeof toast) => !!a && !!b && a.r > b.l && a.l < b.r && a.b > b.t && a.t < b.b;
+        return { toast, rack, rail, overlapsRack: hit(toast, rack), overlapsRail: hit(toast, rail) };
+      });
+      await shot(pa.page, VIEWPORTS[1], 'rm-toast-844');
+      await note('toast-vs-rack', { vp: '844x390', ...m });
+      console.log('TOAST', JSON.stringify(m));
+      if (process.env.TOUR_STOP_AFTER_TOAST) return;
+    }
     await expect(pa.page.getByText(/opponent disconnected/i).first()).toBeVisible({ timeout: 90_000 });
     await captureAtAllSizes(pa.page, '01-opponent-disconnected');
     await unblockSocket(pb.page);
