@@ -54,7 +54,15 @@ async function open(page: Page, size: (typeof SIZES)[number], query: string) {
     if (!apply()) new MutationObserver((_m, obs) => { if (apply()) obs.disconnect(); }).observe(document, { childList: true });
   }, size.safe);
   await page.goto(`/e2e/harness/live-match-rail.html?${query}`);
-  await page.waitForTimeout(900);
+  await page.locator('[data-ui="hud"]').first().waitFor({ state: 'visible' });
+  // Fonts loaded and the rail's boxes unchanged for several frames (entrance animations done), instead of a fixed sleep.
+  await page.evaluate(() => new Promise<void>((resolve) => {
+    const sig = () => Array.from(document.querySelectorAll('[data-ui="hud"] *, .rh-rail-notices *')).map((e) => { const r = e.getBoundingClientRect(); return `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}`; }).join('|');
+    let last = ''; let stable = 0; const t0 = performance.now();
+    const tick = () => { const now = sig(); stable = now === last ? stable + 1 : 0; last = now; if (stable >= 12 || performance.now() - t0 > 6000) resolve(); else requestAnimationFrame(tick); };
+    void (document as Document & { fonts?: FontFaceSet }).fonts?.ready.then(() => requestAnimationFrame(tick));
+    setTimeout(resolve, 6500);
+  }));
 }
 
 function problems(r: RailReading, size: (typeof SIZES)[number]): string[] {
