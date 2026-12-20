@@ -38,9 +38,10 @@ describe('self-hosted fonts', () => {
     for (const licence of ['OFL-Barlow-Condensed.txt', 'OFL-Outfit.txt']) {
       expect(read('public', 'fonts', licence)).toMatch(/SIL OPEN FONT LICENSE Version 1\.1/i);
     }
-    for (const preload of [...read('index.html').matchAll(/rel="preload" href="\/fonts\/([^"]+)"/g)].map((m) => m[1])) {
-      expect(files, preload).toContain(preload);
-    }
+    // Match the href whatever the attribute order, and require the two preloads to exist (an empty match must not pass).
+    const preloads = [...read('index.html').matchAll(/<link[^>]*rel="preload"[^>]*href="\/fonts\/([^"]+)"[^>]*>|<link[^>]*href="\/fonts\/([^"]+)"[^>]*rel="preload"[^>]*>/g)].map((m) => m[1] ?? m[2]);
+    expect(preloads.length).toBeGreaterThanOrEqual(2);
+    for (const preload of preloads) expect(files, preload).toContain(preload);
   });
 
   it('the privacy policy no longer says Google receives the visitor\'s IP address', () => {

@@ -24,6 +24,7 @@ Since this change nothing is requested from Google for fonts: not by the iOS app
 The OFL permits using, bundling, embedding and redistributing the fonts with software, **provided the copyright notice and licence text accompany them**
 (they sit next to the files and are part of the iOS bundle and the website), and forbids selling the fonts on their own. The files are unmodified copies of
 what Google Fonts served, and the licence texts are the ones in the upstream `google/fonts` repository (`ofl/barlowcondensed/OFL.txt`, `ofl/outfit/OFL.txt`).
+**Verified 2026-12-20 by re-download:** all 14 WOFF2 files are byte-identical (SHA-256) to what `fonts.googleapis.com` serves for the stylesheet in section "How the files were produced" today, and both licence texts are byte-identical to upstream.
 This is the repository's reading of the licence, not legal advice; the owner may want an App Store attribution line if their policy wants one.
 
 ## How the files were produced (to re-do it or add a weight)
