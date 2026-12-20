@@ -22,6 +22,7 @@ export function OfflineBanner({ online }: { online: boolean }) {
         bottom: 'max(var(--rh-safe-bottom, 0px), 8px)',
         left: '50%',
         transform: 'translateX(-50%)',
+        width: 'max-content',
         maxWidth: 'calc(100% - 32px)',
         zIndex: 9999,
         background: 'rgba(220, 38, 38, 0.96)',
