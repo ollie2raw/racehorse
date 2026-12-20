@@ -93,3 +93,8 @@
   bottom: calc(var(--rh-safe-bottom, 0px) + 10px);
   pointer-events: none;
 }
+
+/* The live match already shows "Connection lost, reconnecting" in its status rail, and a pill at the bottom would sit on the player's rack. */
+:is(.app, body):has(.screen.game-screen.rh-live-notices) [data-ui="offline-banner"] {
+  display: none;
+}

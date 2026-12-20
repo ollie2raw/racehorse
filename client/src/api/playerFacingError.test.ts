@@ -32,3 +32,18 @@ describe('playerFacingErrorMessage', () => {
     expect(playerFacingErrorMessage(null, FALLBACK)).toBe(FALLBACK);
   });
 });
+
+describe('playerFacingErrorMessage: server configuration text never reaches a player', () => {
+  it.each([
+    ['SUPABASE_URL is required.'],
+    ['Missing SUPABASE_SERVICE_ROLE_KEY'],
+    ['Server misconfigured: JWT_SECRET not set.'],
+  ])('replaces %j with the caller copy', (raw) => {
+    expect(playerFacingErrorMessage(new Error(raw), 'The activity feed could not be loaded.')).toBe('The activity feed could not be loaded.');
+  });
+
+  it('still keeps ordinary sentences, including ones with a capitalised word or an acronym', () => {
+    expect(playerFacingErrorMessage(new Error('You are being rate limited. Try again in a minute.'), 'x')).toBe('You are being rate limited. Try again in a minute.');
+    expect(playerFacingErrorMessage(new Error('Your PIN is wrong.'), 'x')).toBe('Your PIN is wrong.');
+  });
+});

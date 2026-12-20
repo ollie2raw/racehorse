@@ -339,8 +339,9 @@ export default function GhostSetupScreen({
                 </p>
               </div>
               <div className="pvf-section-gap ghost-pvf-signout-cta">
-                <button type="button" className="pvf-start-btn" disabled style={{ opacity: 0.45, cursor: 'not-allowed' }}>
-                  <span>Play Ghost</span>
+                {/* Signed out the only way forward is signing in, so the button says so (a greyed "Play Ghost" offered none). */}
+                <button type="button" className="pvf-start-btn" disabled={!onOpenAuth} onClick={onOpenAuth}>
+                  <span>{onOpenAuth ? 'Sign in to play Ghost' : 'Play Ghost'}</span>
                   <span className="pvf-start-arrow">›</span>
                 </button>
                 <a className="pvf-view-tiers" data-rh-parent-back href="#" onClick={(e) => { e.preventDefault(); onBack(); }}>
