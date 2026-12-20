@@ -29,9 +29,46 @@ A skunk in **game 3** is still detected and stored (`skunk: true`, “Decider Sk
 
 It has **no mechanical set impact**: the set is already going to a decider at 1–1, and the winner is determined by that single game win (set finishes **2–1**). Game 3 skunk does **not** inflate game counts or trigger `instantSkunk`.
 
-## Leaderboard priority
+## Leaderboard ranking (two versions)
 
-Only a player who **wins the set by skunking Fritz** receives skunk priority. Every such result ranks above a normal set win regardless of point differential. Player skunks rank by earliest game (game 1, then game 2, then game 3); player skunks in the same game are ordered by total point differential. Being skunked by Fritz never grants leaderboard priority.
+How a day's board is ordered is a **ranking version**, published with the day's challenge (`rankingVersion`, `DAILY_FRITZ_RANKING_VERSION` in
+`server/src/dailyFritzPublishedChallenge.ts`) and pinned by every attempt when it starts. A day is always ranked with the version it was published with,
+so changing the rule never reorders an earlier board: `buildDailyFritzLeaderboard` reads the version from the day's attempts
+(`resolveDailyFritzLeaderboardRankingVersion`: one agreed supported version, else version 1) and `sortDailyFritzLeaderboard(rows, version)` applies it.
+The leaderboard response carries `ranking_version`, and the screen explains it in one line ("How ranking works").
+Neither the verifier nor the scoring contract changes: the version only decides the order of finished sets.
+
+Wins always rank above losses. Losses are ordered the same way in both versions (games won, games lost, margin, finish time).
+
+### Version 1 (every day whose challenge was published before this change was deployed; kept unchanged)
+
+Only a player who **wins the set by skunking Fritz** receives skunk priority. Every such result ranks above a normal set win regardless of point
+differential. Player skunks rank by earliest game (game 1, then game 2, then game 3); player skunks in the same game rank by total point differential.
+Then: games won, games lost, total point differential, earlier finish.
+
+### Version 2 (challenges published after this change is deployed; owner-approved)
+
+A day whose challenge row already exists when the change deploys keeps version 1 for that whole day. A day whose challenge is not published yet when it deploys
+is published as version 2.
+
+For set wins, in this order:
+
+1. **Fewest games lost**, on the published score. A first-game skunk publishes 2-0 (0 lost); a second-game skunk after a lost first game publishes 1-1 (1 lost).
+2. **Skunk tier**: a player-earned skunk outranks none, and an earlier skunk outranks a later one (game 1, then game 2, then game 3).
+3. **Total point margin** (larger first).
+4. Earlier finish.
+
+The board of 2026-12-20 shows the difference (set scores and margins as published; nonniee won 1-1 with a game 2 skunk, hafnerjan 2-1 with a game 3 skunk,
+oliver 2-0 with no skunk):
+
+| Player | Set | Skunk | Margin | Version 1 | Version 2 |
+|---|---|---|---|---|---|
+| oliver | 2-0 | none | +69 | 3rd | **1st** (lost 0 games) |
+| nonniee | 1-1 | game 2 | +17 | **1st** | 2nd (lost 1, earlier skunk) |
+| hafnerjan | 2-1 | game 3 | +51 | 2nd | 3rd (lost 1, later skunk) |
+
+Golden tests: `server/src/dailyFritzRanking.test.ts` (this board under both versions, one case per rule in this document under both versions, tiebreaks,
+version resolution, and that a stored version 1 challenge stays valid while a new one publishes version 2).
 
 ## Normal (non-skunk) games
 
@@ -42,8 +79,8 @@ Each non-skunk win counts as **one** game toward the best-of-3. First side to **
 | Area | File |
 |------|------|
 | Server rules + set assembly | `server/src/dailyFritzSkunk.ts` |
-| Server tests | `server/src/dailyFritzSkunk.test.ts` |
-| Client labels / overlays | `client/src/dailyFritz/skunk.ts` |
+| Server tests | `server/src/dailyFritzSkunk.test.ts`, `server/src/dailyFritzRanking.test.ts` |
+| Client labels / overlays / ranking line / SKUNK WIN badge | `client/src/dailyFritz/skunk.ts`, `DailyFritzLeaderboardScreen.tsx` |
 
 ## QA checklist
 
@@ -54,3 +91,6 @@ Each non-skunk win counts as **one** game toward the best-of-3. First side to **
 - [ ] G1 player win, G2 player skunk → set 2–0
 - [ ] G1/G2 loser at 30+ → no skunk flag
 - [ ] G3 decider skunk → skunk badge present, set 2–1, `instantSkunk: false`
+- [ ] Version 2 day: a clean 2-0 outranks a skunk that took a third game; a G1 skunk outranks a plain 2-0 (both lost 0)
+- [ ] Version 1 day (any earlier date): order unchanged, and the screen says "skunk wins first"
+- [ ] A set won by skunking Fritz shows SKUNK WIN beside the set score (also at 1-1); a lost set never does

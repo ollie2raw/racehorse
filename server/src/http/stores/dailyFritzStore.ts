@@ -3,7 +3,9 @@ import { removeGuests } from '../../guests/guestEligibility';
 import {
   generateDailyFritzRun,
   generateSingleDailyFritzGameHand,
+  resolveDailyFritzLeaderboardRankingVersion,
   sortDailyFritzLeaderboard,
+  type DailyFritzRankingVersion,
   type DailyFritzAttemptStatus,
   type DailyFritzHandDeal,
   type DailyFritzLeaderboardEntry,
@@ -741,6 +743,7 @@ export async function fetchProfileNames(userIds: string[]): Promise<Map<string, 
 interface LeaderboardCacheEntry {
   expiresAt: number;
   data: Array<DailyFritzLeaderboardEntry & { rank: number; userId: string }>;
+  rankingVersion: DailyFritzRankingVersion;
 }
 
 const leaderboardCache = new Map<string, LeaderboardCacheEntry>();
@@ -765,15 +768,24 @@ function pruneLeaderboardCache(now: number): void {
 export async function buildDailyFritzLeaderboard(
   runDate: string,
 ): Promise<Array<DailyFritzLeaderboardEntry & { rank: number; userId: string }>> {
+  return (await buildDailyFritzLeaderboardWithVersion(runDate)).rows;
+}
+
+/** The board and the ordering version it was ranked with (what the leaderboard screen explains to the player). */
+export async function buildDailyFritzLeaderboardWithVersion(
+  runDate: string,
+): Promise<{ rows: Array<DailyFritzLeaderboardEntry & { rank: number; userId: string }>; rankingVersion: DailyFritzRankingVersion }> {
   const now = Date.now();
   const cached = leaderboardCache.get(runDate);
   if (cached && cached.expiresAt > now) {
-    return cached.data;
+    return { rows: cached.data, rankingVersion: cached.rankingVersion };
   }
   pruneLeaderboardCache(now);
 
   const attempts = await removeGuests(await listDailyFritzAttemptsForDate(runDate), (attempt) => attempt.userId);
   const names = await fetchProfileNames(attempts.map((attempt) => attempt.userId));
+  // Each attempt pinned the challenge's ranking version when it started, so a day is always ranked the way it was published.
+  const rankingVersion = resolveDailyFritzLeaderboardRankingVersion(attempts.map((attempt) => attempt.rankingVersion));
   const sorted = sortDailyFritzLeaderboard(
     attempts
       .filter(isDailyFritzAttemptLeaderboardEligible)
@@ -824,13 +836,15 @@ export async function buildDailyFritzLeaderboard(
         };
       })
       .filter((attempt): attempt is DailyFritzLeaderboardEntry & { userId: string } => Boolean(attempt)),
+    rankingVersion,
   );
   const result = sorted.map((entry, index) => ({ ...entry, rank: index + 1 }));
   leaderboardCache.set(runDate, {
     expiresAt: Date.now() + LEADERBOARD_TTL_MS,
     data: result,
+    rankingVersion,
   });
-  return result;
+  return { rows: result, rankingVersion };
 }
 
 export function isDailyFritzAttemptLeaderboardEligible(

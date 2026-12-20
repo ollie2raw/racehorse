@@ -11,7 +11,7 @@ import { useAsyncData } from '../hooks/useAsyncData';
 import { useAuth } from '../auth/useAuth';
 import { Button } from '../components/primitives';
 import {
-  fetchDailyFritzLeaderboard,
+  fetchDailyFritzLeaderboardBoard,
   getTodayDailyFritz,
   type DailyFritzLeaderboardRow,
   type DailyFritzSetGameNumber,
@@ -22,6 +22,7 @@ import { buildDailyFritzFinalOverlayViewModel } from './buildFinalOverlayViewMod
 import { DailyFritzFinalResultOverlay } from './DailyFritzFinalResultOverlay';
 import { buildShareText } from './shareCard';
 import { describeSetStory } from './setStory';
+import { getLeaderboardRankingNote, getLeaderboardSkunkWinBadge } from './skunk';
 import { formatCountdownHms, secondsUntilNextPacificMidnight } from './format';
 import { useShareFeedback } from '../lib/shareOrCopy';
 import '../components/hub/hubDesignTokens.css';
@@ -174,6 +175,7 @@ function LeaderboardRow({
   isSelf: boolean;
 }) {
   const story = describeSetStory(row);
+  const skunkWin = getLeaderboardSkunkWinBadge(row);
   const gamesByNumber = new Map((row.games ?? []).map((game) => [game.gameNumber, game] as const));
 
   return (
@@ -197,6 +199,7 @@ function LeaderboardRow({
       <div className="dfl-set">
         <div className="dfl-set__games">
           {row.finalScore}-{row.opponentScore}
+          {skunkWin ? <span className="dfl-set__skunk" title={skunkWin.title}>{skunkWin.label}</span> : null}
         </div>
         <div className={`dfl-set__margin ${row.pointDiff >= 0 ? 'is-win' : 'is-loss'}`}>
           {formatMargin(row.pointDiff)}
@@ -254,10 +257,10 @@ export default function DailyFritzLeaderboardScreen({
   const signInRequired = !signedIn && !authLoading;
   // The hand-rolled version deliberately swallowed the real error and always
   // showed this one string — keep that by rethrowing a fixed-message Error.
-  const { data: rowsData, loading: rowsLoading, error } = useAsyncData<DailyFritzLeaderboardRow[]>(
+  const { data: boardData, loading: rowsLoading, error } = useAsyncData<{ rows: DailyFritzLeaderboardRow[]; rankingVersion: 1 | 2 }>(
     async () => {
       try {
-        return await fetchDailyFritzLeaderboard(runDate);
+        return await fetchDailyFritzLeaderboardBoard(runDate);
       } catch {
         throw new Error('Couldn’t load the leaderboard. Please try again.');
       }
@@ -266,7 +269,8 @@ export default function DailyFritzLeaderboardScreen({
     { enabled: signedIn },
   );
   const loading = rowsLoading || (!signedIn && authLoading);
-  const rows = useMemo(() => rowsData ?? [], [rowsData]);
+  const rows = useMemo(() => boardData?.rows ?? [], [boardData]);
+  const rankingVersion = boardData?.rankingVersion ?? 1;
   const [filter, setFilter] = useState<LeaderboardFilter>('global');
   const [friendUsernames, setFriendUsernames] = useState<Set<string>>(new Set());
   // Friends arrive on their own request; until then an empty Friends tab would lie ("none of your friends").
@@ -520,6 +524,8 @@ export default function DailyFritzLeaderboardScreen({
                     <span className="dfl-thead__games">The three games</span>
                     <span className="dfl-thead__finished">Finished</span>
                   </div>
+
+                  {rows.length > 0 ? <p className="dfl-ranking-note" data-ui="dfl-ranking-note">{getLeaderboardRankingNote(rankingVersion)}</p> : null}
 
                   <div className="dfl-tbody">
                     {loading ? <p className="dfl-state">Loading leaderboard…</p> : null}

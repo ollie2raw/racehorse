@@ -363,6 +363,8 @@ export interface DailyFritzRecordGameResponse {
 export interface DailyFritzLeaderboardResponse {
   ok: true;
   run_date: string;
+  /** Which ordering ranked this day (1 = skunk first, 2 = fewest games lost first). Absent from servers that predate the field: read as 1. */
+  ranking_version?: number;
   leaderboard: DailyFritzLeaderboardRow[];
 }
 
@@ -453,11 +455,17 @@ export async function saveDailyFritzCheckpoint(input: {
   }
 }
 
-export async function fetchDailyFritzLeaderboard(date: string): Promise<DailyFritzLeaderboardRow[]> {
+export async function fetchDailyFritzLeaderboardBoard(
+  date: string,
+): Promise<{ rows: DailyFritzLeaderboardRow[]; rankingVersion: 1 | 2 }> {
   const response = throwApiResult(
     await timedApiGet<DailyFritzLeaderboardResponse>(`/api/daily-fritz/leaderboard/${date}`),
   );
-  return response.leaderboard;
+  return { rows: response.leaderboard, rankingVersion: response.ranking_version === 2 ? 2 : 1 };
+}
+
+export async function fetchDailyFritzLeaderboard(date: string): Promise<DailyFritzLeaderboardRow[]> {
+  return (await fetchDailyFritzLeaderboardBoard(date)).rows;
 }
 
 const DAILY_FRITZ_NEXT_HAND_DEBUG_INGEST =
