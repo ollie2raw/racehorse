@@ -1,0 +1,55 @@
+/* The rail's notices: the one place anything that announces itself over a live match is laid out (see InGameBoardHud). They stack in a
+   single column directly under the rail, centred, so they cannot overlap the turn pill, the OPEN chip, the score pills, the history
+   scrubber or each other. The column ignores the pointer (the board underneath stays tappable); a notice that has a button turns it back on. */
+.rh-rail-notices {
+  position: absolute;
+  /* The score pills are taller than the rail's own box (58px against 48px), so "under the rail" is the rail's bottom plus this overhang. */
+  top: calc(100% + var(--rail-notices-overhang, 16px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  max-width: min(560px, calc(100vw - 24px));
+  pointer-events: none;
+}
+
+.rh-rail-notices:empty {
+  display: none;
+}
+
+.rh-rail-notices > * {
+  max-width: 100%;
+}
+
+/* ── The rail's own tracks ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+   Three tracks: opponent cluster | status | my cluster. The middle one is minmax(0, 1fr), so a long status ("Opponent thinking" plus the
+   history scrubber) shrinks (the pill ellipsises) instead of spilling over the clusters on either side. */
+.wl-top-rail.rh-hud-rail {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.wl-top-rail.rh-hud-rail > .wl-center-status {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Above the board stage (z-index 2, later in the document) so the notice column is never painted under it. The selector out-ranks the
+   blanket `.screen.game-screen.walnut-live > .game-layout-layer > *` rule in racehorse-background.css, which gives every child z-index 1. */
+.screen.game-screen.walnut-live > .game-layout-layer > .wl-top-rail.rh-hud-rail {
+  z-index: 20;
+}
+
+/* The pill wraps to two lines when the gap is narrow (it always could); it never grows past its cell. */
+.wl-top-rail.rh-hud-rail .wl-center-status .wl-turn-label {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.wl-top-rail.rh-hud-rail .bot-hud-left-cluster,
+.wl-top-rail.rh-hud-rail .bot-hud-right-cluster {
+  min-width: 0;
+}

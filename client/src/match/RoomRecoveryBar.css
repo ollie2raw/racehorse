@@ -1,0 +1,58 @@
+/* The reconnecting bar. It does not position itself: the HUD rail's notice column does (match/board/railNotices.css). */
+.rh-room-recovery {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+  padding: 8px 16px;
+  border: 1px solid rgba(0, 216, 255, 0.6);
+  border-radius: 6px;
+  background: var(--bg-obsidian);
+  color: var(--text-primary);
+  font-family: var(--font-sans, sans-serif);
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5), 0 0 12px rgba(0, 216, 255, 0.15);
+  pointer-events: auto;
+}
+
+.rh-room-recovery--failed {
+  border-color: rgba(239, 68, 68, 0.6);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5), 0 0 12px rgba(239, 68, 68, 0.15);
+}
+
+.rh-room-recovery__dot {
+  flex: 0 0 auto;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-teal);
+  box-shadow: 0 0 8px var(--accent-teal);
+  animation: rh-pulse-dot 1.5s infinite ease-in-out;
+}
+
+.rh-room-recovery--failed .rh-room-recovery__dot {
+  background: var(--accent-red);
+  box-shadow: 0 0 8px var(--accent-red);
+  animation: none;
+}
+
+.rh-room-recovery__note {
+  font-weight: 500;
+  opacity: 0.9;
+}
+
+.rh-room-recovery__retry.rh-btn {
+  flex: 0 0 auto;
+  min-width: 0;
+  color: var(--accent-red);
+  border-color: rgba(239, 68, 68, 0.4);
+}
+
+@keyframes rh-pulse-dot {
+  0%, 100% { opacity: 0.35; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.15); }
+}

@@ -7,6 +7,8 @@ export interface MatchLiveLayoutProps {
   hudLeft: ReactNode;
   hudCenter?: ReactNode;
   hudRight: ReactNode;
+  /** Notices shown under the HUD rail (see InGameBoardHud). */
+  hudNotices?: ReactNode;
   /** See InGameBoardHud: the side whose room the OPEN pill is drawn into on the installed phone app in landscape. */
   metaSlotSide?: 'left' | 'right';
   boardInner: ReactNode;
@@ -28,6 +30,7 @@ export function MatchLiveLayout({
   hudLeft,
   hudCenter,
   hudRight,
+  hudNotices,
   metaSlotSide,
   boardInner,
   boardToolbar,
@@ -46,6 +49,7 @@ export function MatchLiveLayout({
         leftSlot={hudLeft}
         centerSlot={hudCenter}
         rightSlot={hudRight}
+        notices={hudNotices}
         metaSlotSide={metaSlotSide}
       />
       <InGameBoardFrame

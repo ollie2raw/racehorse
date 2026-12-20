@@ -11,20 +11,15 @@ export type RailReading = { viewport: { w: number; h: number }; boxes: RailBox[]
 const MEMBERS: Array<{ name: string; find: () => Element | null }> = [
   { name: 'opponent-score', find: () => document.querySelector('.wl-player-pill:not(.is-you)') },
   { name: 'opponent-rack', find: () => document.querySelector('.wl-tile-rack, .rh-tile-rack') },
-  { name: 'open-chip', find: () => document.querySelector('.open-ends-pill') },
+  // only when it is in the rail's slot; on the board's corner (narrow screens) it is not a rail member
+  { name: 'open-chip', find: () => document.querySelector('.rh-hud-meta-slot .open-ends-pill') },
   { name: 'turn-pill', find: () => document.querySelector('.wl-turn-label, .rh-hud-turn') },
   { name: 'history-scrubber', find: () => document.querySelector('.rh-scrubber') },
   { name: 'you-score', find: () => document.querySelector('.wl-player-pill.is-you') },
   { name: 'opponent-disconnect-banner', find: () => document.querySelector('.rh-opp-disconnect:not([role="timer"])') },
   { name: 'toast', find: () => document.querySelector('.toast') },
   { name: 'idle-warning', find: () => document.querySelector('.rh-opp-disconnect[role="timer"]') },
-  {
-    name: 'recovery-bar',
-    find: () => {
-      const hits = Array.from(document.querySelectorAll<HTMLElement>('div')).filter((d) => /Connection lost|Syncing room/.test(d.textContent ?? '') && getComputedStyle(d).position === 'fixed');
-      return hits.sort((p, q) => (p.textContent ?? '').length - (q.textContent ?? '').length)[0] ?? null;
-    },
-  },
+  { name: 'recovery-bar', find: () => document.querySelector('.rh-room-recovery') },
 ];
 
 export async function readTopRail(page: Page): Promise<RailReading> {

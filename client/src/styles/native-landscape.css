@@ -2126,7 +2126,9 @@
   /* Fixed 420/121/220px columns overflowed the 730px safe width and
      pushed the YOU chip off-screen. */
   :is(.rh-native, .rh-web-phone) .screen.game-screen.walnut-live.rh-match-live:not(.learn-lesson-screen) .rh-hud-rail {
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important;
+    /* Clusters take the width they need and the status cell takes the gap between them (it used to be equal thirds around a centred cell, so a
+       wide opponent cluster spilled into the status). */
+    grid-template-columns: auto minmax(0, 1fr) auto !important;
     column-gap: 10px !important;
     min-height: 0 !important;
     height: 48px !important;
@@ -2185,29 +2187,16 @@
     white-space: nowrap !important;
   }
 
-  /* The Live scrubber lives inside the turn-pill container. Flatten that
-     container into the HUD grid so the pill keeps the centre column and the
-     scrubber centres in the gap between the pill and the YOU chip (the
-     margin reserves the chip's width inside the shared right column). */
-  :is(.rh-native, .rh-web-phone) .screen.game-screen.walnut-live.rh-match-live:not(.learn-lesson-screen) .rh-hud-rail > .rh-hud-center {
-    display: contents !important;
-  }
-
-  :is(.rh-native, .rh-web-phone) .screen.game-screen.walnut-live.rh-match-live:not(.learn-lesson-screen) .rh-hud-rail .rh-hud-turn {
-    grid-column: 2;
-    grid-row: 1;
-    justify-self: center;
-  }
-
+  /* The Live scrubber lives inside the turn-pill container, and both stay there: the centre cell of the HUD grid is one flex row (turn pill,
+     then the scrubber), centred in the gap between the two clusters. It used to be flattened into the grid with a hand-tuned 92px margin that
+     assumed only the YOU chip shared the right column; the OPEN chip joined that column and the scrubber ran under it. In the cell the row
+     can only be as wide as the gap, and the pill ellipsises before anything overlaps. */
   :is(.rh-native, .rh-web-phone) .screen.game-screen.walnut-live.rh-match-live:not(.learn-lesson-screen) .rh-hud-rail .rh-scrubber--docked {
-    position: static !important;
-    grid-column: 3;
-    grid-row: 1;
-    justify-self: center;
-    align-self: center;
-    height: 32px !important;
-    margin: 0 92px 0 0 !important;
-    transform: none !important;
+    position: static;
+    flex: 0 0 auto;
+    height: 32px;
+    margin: 0;
+    transform: none;
   }
 
   :is(.rh-native, .rh-web-phone) .screen.game-screen.walnut-live.rh-match-live:not(.learn-lesson-screen) .rh-hud-rail > .bot-hud-right-cluster {

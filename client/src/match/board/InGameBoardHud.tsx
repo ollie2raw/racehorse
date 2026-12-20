@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+import './railNotices.css';
 
 export interface InGameBoardHudProps {
   leftSlot?: ReactNode;
@@ -9,6 +10,12 @@ export interface InGameBoardHudProps {
    * the side with room: the multiplayer HUD's centre status chip is wide, and Play vs Fritz keeps its history stepper on the right.
    */
   metaSlotSide?: 'left' | 'right';
+  /**
+   * Everything that announces itself over a live match (opponent disconnected, idle-forfeit warning, reconnecting bar). The rail owns where they
+   * go: stacked in one column directly under the rail, so none of them can sit on the turn pill, the OPEN chip, the scores or each other.
+   * Notices render here, never as their own `position: fixed` element.
+   */
+  notices?: ReactNode;
   className?: string;
   style?: CSSProperties;
 }
@@ -18,6 +25,7 @@ export function InGameBoardHud({
   centerSlot,
   rightSlot,
   metaSlotSide = 'right',
+  notices,
   className,
   style,
 }: InGameBoardHudProps) {
@@ -43,6 +51,8 @@ export function InGameBoardHud({
           {rightSlot}
         </div>
       ) : null}
+
+      <div className="rh-rail-notices" data-ui="rail-notices">{notices}</div>
     </div>
   );
 }

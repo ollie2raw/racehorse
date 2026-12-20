@@ -25,10 +25,20 @@ const isCompactApp = (): boolean =>
   typeof document !== 'undefined' &&
   (document.documentElement.classList.contains('rh-native') || document.documentElement.classList.contains('rh-web-phone'));
 
-/** The HUD slot to draw into, or null when the pill belongs on the board (not the installed app, or not short landscape). */
+// The rail also holds the opponent's score and rack, the turn pill, the history scrubber and my score. Below this width they do not all fit
+// beside the OPEN pill (measured at 667pt: about 680pt of content in 635pt), so on an iPhone SE the pill stays on the board's corner.
+const MIN_WIDTH_FOR_RAIL_PILL = 740;
+const subscribeWidth = (onChange: () => void): (() => void) => {
+  window.addEventListener('resize', onChange);
+  return () => window.removeEventListener('resize', onChange);
+};
+const readWide = (): boolean => window.innerWidth >= MIN_WIDTH_FOR_RAIL_PILL;
+
+/** The HUD slot to draw into, or null when the pill belongs on the board (not the installed app, not short landscape, or too narrow). */
 export function useHudMetaSlot(): HTMLElement | null {
   const shortLandscape = useShortBoardViewport();
   const compact = isCompactApp();
+  const wide = useSyncExternalStore(subscribeWidth, readWide, () => false);
   const slot = useSyncExternalStore(subscribe, readSlot, readSlotOnServer);
-  return shortLandscape && compact ? slot : null;
+  return shortLandscape && compact && wide ? slot : null;
 }
