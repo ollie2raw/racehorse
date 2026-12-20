@@ -11,7 +11,7 @@ vi.mock('../friends/friendsApi', () => ({ fetchFriends: (id: string) => fetchFri
 const fetchDailyFritzLeaderboard = vi.fn();
 vi.mock('./api', async (importActual) => ({
   ...(await importActual<typeof import('./api')>()),
-  fetchDailyFritzLeaderboard: (date: string) => fetchDailyFritzLeaderboard(date),
+  fetchDailyFritzLeaderboardBoard: async (date: string) => ({ rows: await fetchDailyFritzLeaderboard(date), rankingVersion: 2 as const }),
   getTodayDailyFritz: async () => null,
 }));
 

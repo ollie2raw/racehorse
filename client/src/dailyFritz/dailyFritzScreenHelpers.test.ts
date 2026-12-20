@@ -135,6 +135,11 @@ describe('secondsUntilNextPacificMidnight', () => {
 });
 
 describe('friendlyDailyFritzInitError', () => {
+  it('tells a rate-limited player to wait a moment, not to just try again', () => {
+    for (const raw of ['Too many requests. Please slow down.', 'rate limit exceeded']) {
+      expect(friendlyDailyFritzInitError(new Error(raw))).toBe('Too many requests. Wait a moment, then try again.');
+    }
+  });
   it('returns string for Error object', () => {
     expect(typeof friendlyDailyFritzInitError(new Error('fail'))).toBe('string');
   });

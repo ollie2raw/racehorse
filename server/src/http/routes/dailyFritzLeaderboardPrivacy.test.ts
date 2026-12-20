@@ -6,7 +6,7 @@ const leaderboardMock = vi.fn();
 vi.mock('../../platform/auth/supabaseAuth', () => ({ getAuthenticatedUserId: (...a: unknown[]) => authMock(...a) }));
 vi.mock('../stores/dailyFritzStore', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  buildDailyFritzLeaderboard: (...a: unknown[]) => leaderboardMock(...a),
+  buildDailyFritzLeaderboardWithVersion: async (...a: unknown[]) => ({ rows: await leaderboardMock(...a), rankingVersion: 2 }),
 }));
 
 import { registerDailyFritzAdminRoutes } from './dailyFritzAdminRoutes';
@@ -43,6 +43,12 @@ beforeEach(() => {
 });
 
 describe('GET /api/daily-fritz/leaderboard/:date — what "private" means', () => {
+  it('says which ordering the board was ranked with, so the screen can explain it', async () => {
+    authMock.mockResolvedValue(A);
+    const { body } = await get('2026-12-21');
+    expect(body.ranking_version).toBe(2);
+  });
+
   it('anonymous callers are refused before any data is read', async () => {
     authMock.mockResolvedValue(null);
     const r = await get('2026-10-16');

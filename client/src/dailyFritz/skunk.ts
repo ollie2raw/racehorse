@@ -149,3 +149,18 @@ export function getSkunkOverlayCopy(
   }
   return null;
 }
+
+/** The "SKUNK WIN" chip beside a set score: a set won by skunking Fritz (it explains a 1-1 or 2-1 that ranks high or low). Never for a lost set. */
+export function getLeaderboardSkunkWinBadge(row: DailyFritzLeaderboardRow): { label: string; title: string } | null {
+  if (!row.won) return null;
+  const skunkGame = (row.games ?? []).find((game) => game.skunk && (game.skunkBy ? game.skunkBy === 'player' : game.playerWon));
+  if (!skunkGame) return null;
+  return { label: 'SKUNK WIN', title: `Won the set by skunking Fritz in game ${skunkGame.gameNumber} (Fritz under 30)` };
+}
+
+/** One line under the standings header saying how today's board was ordered (the ordering a day was published with never changes). */
+export function getLeaderboardRankingNote(rankingVersion: 1 | 2): string {
+  return rankingVersion === 2
+    ? 'How ranking works: fewest games lost, earliest skunk, point margin.'
+    : 'How ranking works: skunk wins first, then games won and lost, margin.';
+}
