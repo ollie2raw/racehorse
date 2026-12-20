@@ -1,0 +1,776 @@
+[
+ {
+  "state": "baseline",
+  "vp": "844x390",
+  "viewport": {
+   "w": 844,
+   "h": 390
+  },
+  "boxes": [
+   {
+    "name": "opponent-score",
+    "x": 57,
+    "y": 16,
+    "w": 110,
+    "h": 36,
+    "z": 0,
+    "text": "@pb1f340",
+    "coveredFraction": 0
+   },
+   {
+    "name": "opponent-rack",
+    "x": 181,
+    "y": 18,
+    "w": 76,
+    "h": 32,
+    "z": 0,
+    "text": "",
+    "coveredFraction": 0
+   },
+   {
+    "name": "open-chip",
+    "x": 600,
+    "y": 20,
+    "w": 63,
+    "h": 28,
+    "z": 8,
+    "text": "Open2",
+    "coveredFraction": 0
+   },
+   {
+    "name": "turn-pill",
+    "x": 325,
+    "y": 14,
+    "w": 193,
+    "h": 40,
+    "z": 0,
+    "text": "Opponent thinking",
+    "coveredFraction": 0
+   },
+   {
+    "name": "you-score",
+    "x": 678,
+    "y": 16,
+    "w": 109,
+    "h": 36,
+    "z": 0,
+    "text": "@pa19211",
+    "coveredFraction": 0
+   }
+  ],
+  "overlaps": []
+ },
+ {
+  "state": "01-opponent-disconnected",
+  "vp": "844x390",
+  "viewport": {
+   "w": 844,
+   "h": 390
+  },
+  "boxes": [
+   {
+    "name": "opponent-score",
+    "x": 57,
+    "y": 35,
+    "w": 110,
+    "h": 36,
+    "z": 0,
+    "text": "@pb1f340",
+    "coveredFraction": 0
+   },
+   {
+    "name": "opponent-rack",
+    "x": 181,
+    "y": 37,
+    "w": 76,
+    "h": 32,
+    "z": 0,
+    "text": "",
+    "coveredFraction": 0
+   },
+   {
+    "name": "open-chip",
+    "x": 600,
+    "y": 39,
+    "w": 63,
+    "h": 28,
+    "z": 8,
+    "text": "Open2",
+    "coveredFraction": 0
+   },
+   {
+    "name": "turn-pill",
+    "x": 325,
+    "y": 33,
+    "w": 193,
+    "h": 40,
+    "z": 0,
+    "text": "Opponent thinking",
+    "coveredFraction": 0.67
+   },
+   {
+    "name": "you-score",
+    "x": 678,
+    "y": 35,
+    "w": 109,
+    "h": 36,
+    "z": 0,
+    "text": "@pa19211",
+    "coveredFraction": 0
+   },
+   {
+    "name": "opponent-disconnect-banner",
+    "x": 308,
+    "y": 46,
+    "w": 228,
+    "h": 19,
+    "z": 1,
+    "text": "Opponent disconnected. Waiting for them to return.",
+    "coveredFraction": 1
+   }
+  ],
+  "overlaps": [
+   {
+    "a": "turn-pill",
+    "b": "opponent-disconnect-banner",
+    "areaPx": 3667
+   }
+  ]
+ },
+ {
+  "state": "01-opponent-disconnected",
+  "vp": "667x375",
+  "viewport": {
+   "w": 667,
+   "h": 375
+  },
+  "boxes": [
+   {
+    "name": "opponent-score",
+    "x": 57,
+    "y": 35,
+    "w": 110,
+    "h": 36,
+    "z": 0,
+    "text": "@pb1f340",
+    "coveredFraction": 0
+   },
+   {
+    "name": "opponent-rack",
+    "x": 181,
+    "y": 37,
+    "w": 76,
+    "h": 32,
+    "z": 0,
+    "text": "",
+    "coveredFraction": 0
+   },
+   {
+    "name": "open-chip",
+    "x": 424,
+    "y": 39,
+    "w": 61,
+    "h": 28,
+    "z": 8,
+    "text": "Open2",
+    "coveredFraction": 0
+   },
+   {
+    "name": "turn-pill",
+    "x": 270,
+    "y": 33,
+    "w": 128,
+    "h": 40,
+    "z": 0,
+    "text": "Opponent thinking",
+    "coveredFraction": 0
+   },
+   {
+    "name": "you-score",
+    "x": 501,
+    "y": 35,
+    "w": 109,
+    "h": 36,
+    "z": 0,
+    "text": "@pa19211",
+    "coveredFraction": 0
+   },
+   {
+    "name": "opponent-disconnect-banner",
+    "x": 220,
+    "y": 46,
+    "w": 228,
+    "h": 19,
+    "z": 1,
+    "text": "Opponent disconnected. Waiting for them to return.",
+    "coveredFraction": 1
+   }
+  ],
+  "overlaps": [
+   {
+    "a": "opponent-rack",
+    "b": "opponent-disconnect-banner",
+    "areaPx": 703
+   },
+   {
+    "a": "open-chip",
+    "b": "opponent-disconnect-banner",
+    "areaPx": 456
+   },
+   {
+    "a": "turn-pill",
+    "b": "opponent-disconnect-banner",
+    "areaPx": 2432
+   }
+  ]
+ },
+ {
+  "state": "01-opponent-disconnected",
+  "vp": "932x430",
+  "viewport": {
+   "w": 932,
+   "h": 430
+  },
+  "boxes": [
+   {
+    "name": "opponent-score",
+    "x": 75,
+    "y": 35,
+    "w": 110,
+    "h": 36,
+    "z": 0,
+    "text": "@pb1f340",
+    "coveredFraction": 0
+   },
+   {
+    "name": "opponent-rack",
+    "x": 199,
+    "y": 37,
+    "w": 76,
+    "h": 32,
+    "z": 0,
+    "text": "",
+    "coveredFraction": 0
+   },
+   {
+    "name": "open-chip",
+    "x": 669,
+    "y": 39,
+    "w": 63,
+    "h": 28,
+    "z": 8,
+    "text": "Open2",
+    "coveredFraction": 0
+   },
+   {
+    "name": "turn-pill",
+    "x": 369,
+    "y": 33,
+    "w": 193,
+    "h": 40,
+    "z": 0,
+    "text": "Opponent thinking",
+    "coveredFraction": 0
+   },
+   {
+    "name": "you-score",
+    "x": 748,
+    "y": 35,
+    "w": 109,
+    "h": 36,
+    "z": 0,
+    "text": "@pa19211",
+    "coveredFraction": 0
+   },
+   {
+    "name": "opponent-disconnect-banner",
+    "x": 352,
+    "y": 46,
+    "w": 228,
+    "h": 19,
+    "z": 1,
+    "text": "Opponent disconnected. Waiting for them to return.",
+    "coveredFraction": 1
+   }
+  ],
+  "overlaps": [
+   {
+    "a": "turn-pill",
+    "b": "opponent-disconnect-banner",
+    "areaPx": 3667
+   }
+  ]
+ },
+ {
+  "state": "02-own-reconnecting",
+  "vp": "844x390",
+  "viewport": {
+   "w": 844,
+   "h": 390
+  },
+  "boxes": [
+   {
+    "name": "opponent-score",
+    "x": 57,
+    "y": 16,
+    "w": 110,
+    "h": 36,
+    "z": 0,
+    "text": "@pb1f340",
+    "coveredFraction": 0
+   },
+   {
+    "name": "opponent-rack",
+    "x": 181,
+    "y": 18,
+    "w": 76,
+    "h": 32,
+    "z": 0,
+    "text": "",
+    "coveredFraction": 0
+   },
+   {
+    "name": "open-chip",
+    "x": 600,
+    "y": 20,
+    "w": 63,
+    "h": 28,
+    "z": 8,
+    "text": "Open2",
+    "coveredFraction": 0
+   },
+   {
+    "name": "turn-pill",
+    "x": 325,
+    "y": 14,
+    "w": 193,
+    "h": 40,
+    "z": 0,
+    "text": "Opponent thinking",
+    "coveredFraction": 1
+   },
+   {
+    "name": "you-score",
+    "x": 678,
+    "y": 16,
+    "w": 109,
+    "h": 36,
+    "z": 0,
+    "text": "@pa19211",
+    "coveredFraction": 0
+   },
+   {
+    "name": "recovery-bar",
+    "x": 320,
+    "y": 12,
+    "w": 204,
+    "h": 31,
+    "z": 1200,
+    "text": "Connection lost \u2014 reconnecting\u2026",
+    "coveredFraction": 1
+   }
+  ],
+  "overlaps": [
+   {
+    "a": "turn-pill",
+    "b": "recovery-bar",
+    "areaPx": 5597
+   }
+  ]
+ },
+ {
+  "state": "02-own-reconnecting",
+  "vp": "667x375",
+  "viewport": {
+   "w": 667,
+   "h": 375
+  },
+  "boxes": [
+   {
+    "name": "opponent-score",
+    "x": 57,
+    "y": 16,
+    "w": 110,
+    "h": 36,
+    "z": 0,
+    "text": "@pb1f340",
+    "coveredFraction": 0
+   },
+   {
+    "name": "opponent-rack",
+    "x": 181,
+    "y": 18,
+    "w": 76,
+    "h": 32,
+    "z": 0,
+    "text": "",
+    "coveredFraction": 0.33
+   },
+   {
+    "name": "open-chip",
+    "x": 424,
+    "y": 20,
+    "w": 61,
+    "h": 28,
+    "z": 8,
+    "text": "Open2",
+    "coveredFraction": 0.17
+   },
+   {
+    "name": "turn-pill",
+    "x": 270,
+    "y": 14,
+    "w": 128,
+    "h": 40,
+    "z": 0,
+    "text": "Opponent thinking",
+    "coveredFraction": 0.67
+   },
+   {
+    "name": "you-score",
+    "x": 501,
+    "y": 16,
+    "w": 109,
+    "h": 36,
+    "z": 0,
+    "text": "@pa19211",
+    "coveredFraction": 0
+   },
+   {
+    "name": "recovery-bar",
+    "x": 232,
+    "y": 12,
+    "w": 204,
+    "h": 31,
+    "z": 1200,
+    "text": "Connection lost \u2014 reconnecting\u2026",
+    "coveredFraction": 0
+   }
+  ],
+  "overlaps": [
+   {
+    "a": "opponent-rack",
+    "b": "recovery-bar",
+    "areaPx": 625
+   },
+   {
+    "a": "open-chip",
+    "b": "recovery-bar",
+    "areaPx": 276
+   },
+   {
+    "a": "turn-pill",
+    "b": "recovery-bar",
+    "areaPx": 3712
+   }
+  ]
+ },
+ {
+  "state": "02-own-reconnecting",
+  "vp": "932x430",
+  "viewport": {
+   "w": 932,
+   "h": 430
+  },
+  "boxes": [
+   {
+    "name": "opponent-score",
+    "x": 75,
+    "y": 16,
+    "w": 110,
+    "h": 36,
+    "z": 0,
+    "text": "@pb1f340",
+    "coveredFraction": 0
+   },
+   {
+    "name": "opponent-rack",
+    "x": 199,
+    "y": 18,
+    "w": 76,
+    "h": 32,
+    "z": 0,
+    "text": "",
+    "coveredFraction": 0
+   },
+   {
+    "name": "open-chip",
+    "x": 669,
+    "y": 20,
+    "w": 63,
+    "h": 28,
+    "z": 8,
+    "text": "Open2",
+    "coveredFraction": 0
+   },
+   {
+    "name": "turn-pill",
+    "x": 369,
+    "y": 14,
+    "w": 193,
+    "h": 40,
+    "z": 0,
+    "text": "Opponent thinking",
+    "coveredFraction": 0.67
+   },
+   {
+    "name": "you-score",
+    "x": 748,
+    "y": 16,
+    "w": 109,
+    "h": 36,
+    "z": 0,
+    "text": "@pa19211",
+    "coveredFraction": 0
+   },
+   {
+    "name": "recovery-bar",
+    "x": 364,
+    "y": 12,
+    "w": 204,
+    "h": 31,
+    "z": 1200,
+    "text": "Connection lost \u2014 reconnecting\u2026",
+    "coveredFraction": 0
+   }
+  ],
+  "overlaps": [
+   {
+    "a": "turn-pill",
+    "b": "recovery-bar",
+    "areaPx": 5597
+   }
+  ]
+ },
+ {
+  "state": "03-idle-warning",
+  "vp": "844x390",
+  "viewport": {
+   "w": 844,
+   "h": 390
+  },
+  "boxes": [
+   {
+    "name": "opponent-score",
+    "x": 57,
+    "y": 35,
+    "w": 109,
+    "h": 36,
+    "z": 0,
+    "text": "@pa19211",
+    "coveredFraction": 0
+   },
+   {
+    "name": "opponent-rack",
+    "x": 180,
+    "y": 37,
+    "w": 76,
+    "h": 32,
+    "z": 0,
+    "text": "",
+    "coveredFraction": 0
+   },
+   {
+    "name": "open-chip",
+    "x": 598,
+    "y": 39,
+    "w": 63,
+    "h": 28,
+    "z": 8,
+    "text": "Open2",
+    "coveredFraction": 0
+   },
+   {
+    "name": "turn-pill",
+    "x": 361,
+    "y": 33,
+    "w": 123,
+    "h": 40,
+    "z": 0,
+    "text": "Your move",
+    "coveredFraction": 0
+   },
+   {
+    "name": "you-score",
+    "x": 677,
+    "y": 35,
+    "w": 110,
+    "h": 36,
+    "z": 0,
+    "text": "@pb1f340",
+    "coveredFraction": 0
+   },
+   {
+    "name": "idle-warning",
+    "x": 343,
+    "y": 46,
+    "w": 158,
+    "h": 19,
+    "z": 1,
+    "text": "Make your move or you forfeit in 1:00",
+    "coveredFraction": 1
+   }
+  ],
+  "overlaps": [
+   {
+    "a": "turn-pill",
+    "b": "idle-warning",
+    "areaPx": 2337
+   }
+  ]
+ },
+ {
+  "state": "03-idle-warning",
+  "vp": "667x375",
+  "viewport": {
+   "w": 667,
+   "h": 375
+  },
+  "boxes": [
+   {
+    "name": "opponent-score",
+    "x": 57,
+    "y": 35,
+    "w": 109,
+    "h": 36,
+    "z": 0,
+    "text": "@pa19211",
+    "coveredFraction": 0
+   },
+   {
+    "name": "opponent-rack",
+    "x": 180,
+    "y": 37,
+    "w": 76,
+    "h": 32,
+    "z": 0,
+    "text": "",
+    "coveredFraction": 0
+   },
+   {
+    "name": "open-chip",
+    "x": 423,
+    "y": 39,
+    "w": 61,
+    "h": 28,
+    "z": 8,
+    "text": "Open2",
+    "coveredFraction": 0
+   },
+   {
+    "name": "turn-pill",
+    "x": 276,
+    "y": 33,
+    "w": 115,
+    "h": 40,
+    "z": 0,
+    "text": "Your move",
+    "coveredFraction": 0
+   },
+   {
+    "name": "you-score",
+    "x": 500,
+    "y": 35,
+    "w": 110,
+    "h": 36,
+    "z": 0,
+    "text": "@pb1f340",
+    "coveredFraction": 0
+   },
+   {
+    "name": "idle-warning",
+    "x": 255,
+    "y": 46,
+    "w": 158,
+    "h": 19,
+    "z": 1,
+    "text": "Make your move or you forfeit in 0:58",
+    "coveredFraction": 1
+   }
+  ],
+  "overlaps": [
+   {
+    "a": "turn-pill",
+    "b": "idle-warning",
+    "areaPx": 2185
+   }
+  ]
+ },
+ {
+  "state": "03-idle-warning",
+  "vp": "932x430",
+  "viewport": {
+   "w": 932,
+   "h": 430
+  },
+  "boxes": [
+   {
+    "name": "opponent-score",
+    "x": 75,
+    "y": 35,
+    "w": 109,
+    "h": 36,
+    "z": 0,
+    "text": "@pa19211",
+    "coveredFraction": 0
+   },
+   {
+    "name": "opponent-rack",
+    "x": 198,
+    "y": 37,
+    "w": 76,
+    "h": 32,
+    "z": 0,
+    "text": "",
+    "coveredFraction": 0
+   },
+   {
+    "name": "open-chip",
+    "x": 667,
+    "y": 39,
+    "w": 63,
+    "h": 28,
+    "z": 8,
+    "text": "Open2",
+    "coveredFraction": 0
+   },
+   {
+    "name": "turn-pill",
+    "x": 405,
+    "y": 33,
+    "w": 123,
+    "h": 40,
+    "z": 0,
+    "text": "Your move",
+    "coveredFraction": 0
+   },
+   {
+    "name": "you-score",
+    "x": 747,
+    "y": 35,
+    "w": 110,
+    "h": 36,
+    "z": 0,
+    "text": "@pb1f340",
+    "coveredFraction": 0
+   },
+   {
+    "name": "idle-warning",
+    "x": 387,
+    "y": 46,
+    "w": 158,
+    "h": 19,
+    "z": 1,
+    "text": "Make your move or you forfeit in 0:56",
+    "coveredFraction": 1
+   }
+  ],
+  "overlaps": [
+   {
+    "a": "turn-pill",
+    "b": "idle-warning",
+    "areaPx": 2337
+   }
+  ]
+ }
+]

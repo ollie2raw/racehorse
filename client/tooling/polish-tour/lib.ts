@@ -211,3 +211,27 @@ export async function newGuest(context: BrowserContext, vp: Viewport, guestId: s
   );
   return page;
 }
+
+/** The native-iOS shell for a context that already exists (the playtest kit builds its own): Capacitor reports 'ios', rh-native, safe areas. */
+export async function addNative(context: BrowserContext, vp: Viewport, opts: { capacitor?: boolean } = {}) {
+  await context.addInitScript(
+    ({ safe, capacitor }) => {
+      if (capacitor) try {
+        (window as unknown as { webkit?: unknown }).webkit = { messageHandlers: { bridge: { postMessage: (msg: { callbackId?: string; pluginId?: string; methodName?: string }) => {
+          setTimeout(() => (window as unknown as { Capacitor?: { fromNative?: (r: unknown) => void } }).Capacitor?.fromNative?.({ callbackId: msg.callbackId, pluginId: msg.pluginId, methodName: msg.methodName, save: false, success: true, data: {} }), 0);
+        } } } };
+      } catch { /* */ }
+      const apply = () => {
+        const root = document.documentElement;
+        if (!root) return false;
+        root.classList.add('rh-native');
+        root.style.setProperty('--rh-safe-left', `${safe.l}px`);
+        root.style.setProperty('--rh-safe-right', `${safe.r}px`);
+        root.style.setProperty('--rh-safe-bottom', `${safe.b}px`);
+        return true;
+      };
+      if (!apply()) new MutationObserver((_m, obs) => { if (apply()) obs.disconnect(); }).observe(document, { childList: true });
+    },
+    { safe: vp.safe, capacitor: opts.capacitor ?? true },
+  );
+}
