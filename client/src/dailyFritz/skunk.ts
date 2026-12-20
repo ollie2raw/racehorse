@@ -162,5 +162,5 @@ export function getLeaderboardSkunkWinBadge(row: DailyFritzLeaderboardRow): { la
 export function getLeaderboardRankingNote(rankingVersion: 1 | 2): string {
   return rankingVersion === 2
     ? 'How ranking works: fewest games lost, earliest skunk, point margin.'
-    : 'How ranking works: skunk wins first, then games won, point margin.';
+    : 'How ranking works: skunk wins first, then games won and lost, margin.';
 }
