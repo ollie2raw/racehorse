@@ -1,5 +1,8 @@
 # App Store listing draft (iOS 1.0)
 
+> **Superseded 2026-12-20 by [`store-listing-final.md`](store-listing-final.md)** (checked field lengths, claim-by-claim evidence, age-rating
+> answers) and [`app-review-notes.md`](app-review-notes.md). Kept as history.
+
 Draft for the owner to edit and paste into App Store Connect. Written 2026-12-17 against the surface in
 [native-surface-audit.md](native-surface-audit.md). Guideline 2.3: the text may describe only what a reviewer can
 find in the build. Check every line against the audit before pasting. Nothing here is submitted.
