@@ -64,6 +64,7 @@ import {
 import { REVIEW_START_DELAY_MS, useReviewStartTrigger } from './useReviewStartTrigger.ts';
 import { sendReviewFunnelEvent, type ReviewFunnelEvent } from './reviewFunnelClient.ts';
 import { resolveGameServerUrl } from '../../lib/gameServerUrl.ts';
+import { REVIEW_CODE_BUILT, notBuilt } from '../../config/buildSurface';
 
 export { COSTLIEST_DECISION_MIN_POINTS, type CostliestDecision } from './costliestDecision.ts';
 
@@ -230,7 +231,7 @@ export function usePostGamePivotalReview({
     // below -- independent of, and not read by, the analyzeMoveLogDeferred
     // call immediately after.
     setReviewWorkerSnapshots(reviewSnapshots ?? []);
-    void import('../../analyzer/moveAnalyzer.ts').then(({ analyzeMoveLogDeferred }) =>
+    void (REVIEW_CODE_BUILT ? import('../../analyzer/moveAnalyzer.ts') : notBuilt('analyzer/moveAnalyzer.ts')).then(({ analyzeMoveLogDeferred }) =>
       analyzeMoveLogDeferred(moveLog, true, {
         oracleMode: 'tier',
         tierPlayed: fritzTier,
@@ -450,7 +451,7 @@ export function usePostGamePivotalReview({
     let cancelled = false;
     // The selector reuses review-engine's isScorable. Keep that dependency off
     // BotMatchScreen's eager graph, as with the accuracy model below.
-    void import('../../training/pivotalReview/pivotalTurnSelector.ts').then(({ selectPivotalTurnsFromAnalysis }) => {
+    void (REVIEW_CODE_BUILT ? import('../../training/pivotalReview/pivotalTurnSelector.ts') : notBuilt('training/pivotalReview/pivotalTurnSelector.ts')).then(({ selectPivotalTurnsFromAnalysis }) => {
       if (cancelled) return;
       setPivotalSelection(selectPivotalTurnsFromAnalysis(postGameAnalysis, moveLog, {
         winningScore,
@@ -584,7 +585,7 @@ export function usePostGamePivotalReview({
       // eslint-disable-next-line react-hooks/set-state-in-effect -- see above
       setAccuracyModelPending(true);
       if (postGameAnalysis) {
-        void import('./applyCalibratedHandAccuracies.ts').then(({ applyCalibratedHandAccuracies }) => {
+        void (REVIEW_CODE_BUILT ? import('./applyCalibratedHandAccuracies.ts') : notBuilt('applyCalibratedHandAccuracies.ts')).then(({ applyCalibratedHandAccuracies }) => {
           if (cancelled) return;
           setCalibratedHandsAnalysis(
             applyCalibratedHandAccuracies(postGameAnalysis, {
@@ -608,9 +609,9 @@ export function usePostGamePivotalReview({
     // here trips check:bot-match-lazy exactly the way moveAnalyzer.ts's own
     // value re-export did (C4's first CI fix).
     void Promise.all([
-      import('@racehorse/review-engine'),
-      import('../../analyzer/moveAnalyzer.ts'),
-      import('./applyCalibratedHandAccuracies.ts'),
+      (REVIEW_CODE_BUILT ? import('@racehorse/review-engine') : notBuilt('@racehorse/review-engine')),
+      (REVIEW_CODE_BUILT ? import('../../analyzer/moveAnalyzer.ts') : notBuilt('analyzer/moveAnalyzer.ts')),
+      (REVIEW_CODE_BUILT ? import('./applyCalibratedHandAccuracies.ts') : notBuilt('applyCalibratedHandAccuracies.ts')),
     ]).then(([{ computeGameAccuracyModel, completeReviewEvaluations }, { deriveReviewEvidence }, { applyCalibratedHandAccuracies }]) => {
       if (cancelled) return;
 
@@ -703,8 +704,8 @@ export function usePostGamePivotalReview({
       // E1 persistence — fire-and-forget; never affects local UI.
       if (reviewPersistenceEnabled && evaluations.length > 0 && analysisForPersist && coachingFactsStore) {
         void Promise.all([
-          import('./postGameReviewWrite.ts'),
-          import('./gameReviewReplayArtifact.ts'),
+          (REVIEW_CODE_BUILT ? import('./postGameReviewWrite.ts') : notBuilt('postGameReviewWrite.ts')),
+          (REVIEW_CODE_BUILT ? import('./gameReviewReplayArtifact.ts') : notBuilt('gameReviewReplayArtifact.ts')),
         ])
           .then(([{ postGameReviewWrite }, { buildGameReviewReplayArtifact }]) => {
             const replayArtifact = buildGameReviewReplayArtifact({
@@ -745,7 +746,7 @@ export function usePostGamePivotalReview({
       } else if (reviewPersistenceEnabled && evaluations.length > 0 && !postGameAnalysis) {
         // Analysis still pending — this effect re-runs when postGameAnalysis lands.
       } else if (reviewPersistenceEnabled && evaluations.length > 0) {
-        void import('./postGameReviewWrite.ts')
+        void (REVIEW_CODE_BUILT ? import('./postGameReviewWrite.ts') : notBuilt('postGameReviewWrite.ts'))
           .then(({ postGameReviewWrite }) => {
             postGameReviewWrite({
               gameDigest: computeGameDigest(reviewWorkerSnapshots),

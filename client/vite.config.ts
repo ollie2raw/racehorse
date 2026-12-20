@@ -2,6 +2,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
+import { loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 // @ts-expect-error — build script module, not part of the app's TS program.
 import { resolveAppVersion } from './scripts/appVersion.mjs';
@@ -101,7 +102,10 @@ const devApiProxy = {
   proxyTimeout: 300_000,
 } as const;
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  // The same VITE_ variables Vite exposes as import.meta.env (files for this mode, then the process environment).
+  const viteEnv = loadEnv(mode, path.dirname(fileURLToPath(import.meta.url)), 'VITE_');
+  return {
   resolve: {
     alias: {
       '@racehorse/game-core/bot': path.resolve(repoRoot, '../packages/game-core/src/botHeuristics.ts'),
@@ -141,6 +145,11 @@ export default defineConfig({
   // not reach the client and every Sentry event reported release 'unknown'.
   define: {
     'import.meta.env.VITE_APP_VERSION': JSON.stringify(resolveAppVersion()),
+    // Compile-time build surface (src/config/buildSurface.ts). Injected as globals, not read from import.meta.env there, because those modules also
+    // load under plain Node (the *.behaviorTests.ts suites), where import.meta.env does not exist and these globals are simply undeclared.
+    __RH_IOS_BUILD__: JSON.stringify(mode === 'ios'),
+    __RH_TOURNAMENTS_BUILT__: JSON.stringify(viteEnv.VITE_ENABLE_TOURNAMENTS === 'true'),
+    __RH_REVIEW_ENABLED_IN_APP__: JSON.stringify(viteEnv.VITE_ENABLE_REVIEW === 'true'),
   },
   test: {
     environment: 'jsdom',
@@ -233,4 +242,5 @@ export default defineConfig({
         "script-src 'self' 'unsafe-eval' 'unsafe-inline'; worker-src 'self' blob:;",
     },
   },
+};
 });

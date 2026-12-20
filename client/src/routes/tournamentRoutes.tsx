@@ -12,11 +12,15 @@ import type {
 } from '../appRouteTypes';
 import { publicPlayerName } from '../identity/publicPlayerName';
 import { retryableLazy } from './retryableLazy';
+import { TOURNAMENT_CODE_BUILT, notBuilt } from '../config/buildSurface';
 
+// With VITE_ENABLE_TOURNAMENTS off (every shipped build today) TournamentRoute returns early with the (always built) hub below, so the bracket,
+// result and history screens are never rendered and are not compiled in (see config/buildSurface.ts).
+// Always built: with tournaments off, TournamentRoute renders this hub (empty, "unavailable") for /tournament and the Home tile.
 const TournamentHubScreen = retryableLazy(() => import('../tournament/TournamentHubScreen'));
-const TournamentBracketScreen = retryableLazy(() => import('../tournament/TournamentBracketScreen'));
-const TournamentResultScreen = retryableLazy(() => import('../tournament/TournamentResultScreen'));
-const TournamentHistoryRoute = retryableLazy(() => import('../tournament/TournamentHistoryRoute'));
+const TournamentBracketScreen = retryableLazy(() => (TOURNAMENT_CODE_BUILT ? import('../tournament/TournamentBracketScreen') : notBuilt('TournamentBracketScreen')));
+const TournamentResultScreen = retryableLazy(() => (TOURNAMENT_CODE_BUILT ? import('../tournament/TournamentResultScreen') : notBuilt('TournamentResultScreen')));
+const TournamentHistoryRoute = retryableLazy(() => (TOURNAMENT_CODE_BUILT ? import('../tournament/TournamentHistoryRoute') : notBuilt('TournamentHistoryRoute')));
 
 const EMPTY_IDS: ReadonlySet<string> = new Set();
 const IDLE_FRITZ_LAUNCH = { phase: 'idle' as const, tournamentId: null, startedAtMono: 0, error: null };

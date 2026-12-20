@@ -13,7 +13,7 @@ import {
   isPositionalCoachingProseEnabled,
   isPostGameReviewAudience,
 } from '../training/pivotalReview/postGameReviewPolicy';
-const GameReviewer = retryableLazy(() => import('../analyzer/GameReviewer'));
+const GameReviewer = retryableLazy(() => (REVIEW_CODE_BUILT ? import('../analyzer/GameReviewer') : notBuilt('analyzer/GameReviewer')));
 import type { BoardHandle } from '../components';
 import type { GameAnalysis } from '../analyzer/moveAnalyzer';
 import type { ReviewCoachingFacts } from '../analyzer/reviewCoachingFacts';
@@ -70,6 +70,7 @@ import { createReviewCoachingFactsStore } from '../modules/review/reviewCoaching
 import { usePostGameReviewAccess } from '../training/pivotalReview/usePostGameReviewAccess';
 import { persistMultiplayerReview } from '../modules/review/multiplayerReviewPersistence';
 import { retryableLazy } from '../routes/retryableLazy';
+import { REVIEW_CODE_BUILT, notBuilt } from '../config/buildSurface';
 
 function MultiplayerGameShellComponent({
   socket,
@@ -885,7 +886,7 @@ function MultiplayerGameShellComponent({
     const finalScores = state && opponentSeat && state.players[you] && state.players[opponentSeat]
       ? { you: state.players[you].score, opponent: state.players[opponentSeat].score }
       : undefined;
-    void import('../analyzer/moveAnalyzer').then(({ analyzeMoveLogDeferred, saveGameAnalysis }) => {
+    void (REVIEW_CODE_BUILT ? import('../analyzer/moveAnalyzer') : notBuilt('analyzer/moveAnalyzer')).then(({ analyzeMoveLogDeferred, saveGameAnalysis }) => {
       void analyzeMoveLogDeferred(multiplayerMoveLog, true, {
         oracleMode: 'tier',
         tierPlayed: 'standard',

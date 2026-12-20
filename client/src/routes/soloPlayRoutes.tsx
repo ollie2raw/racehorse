@@ -28,6 +28,7 @@ import {
 
 import { BotMatchScreen, PlayVsFritz, SinglePlayerHubScreen } from './screenPrefetch';
 import { retryableLazy } from './retryableLazy';
+import { AUTHORING_TOOLS_BUILT, notBuilt } from '../config/buildSurface';
 import { resolveDefaultPvfFritzTier } from '../bot/pvfTierPreference';
 
 const PuzzleRushScreen = retryableLazy(() => import('../puzzleRush/PuzzleRushScreen'));
@@ -37,11 +38,12 @@ const NoBrainerLabScreen = retryableLazy(() => import('../practice/NoBrainerLabS
 const GhostSetupScreen = retryableLazy(() => import('../ghost/GhostSetupScreen'));
 const RacehorseHomeScreen = retryableLazy(() => import('../screens/HomeScreen'));
 const LearnHome = retryableLazy(() => import('../learn/LearnHome'));
+// Admin authoring tools: website only (the iOS bundle does not include them; see config/buildSurface.ts).
 const GuidedMatchRecorderScreen = retryableLazy(() =>
-  import('../learn/guidedMatch/GuidedMatchRecorderScreen'),
+  AUTHORING_TOOLS_BUILT ? import('../learn/guidedMatch/GuidedMatchRecorderScreen') : notBuilt('GuidedMatchRecorderScreen'),
 );
 const GuidedMatchAnnotatorScreen = retryableLazy(() =>
-  import('../learn/guidedMatch/GuidedMatchAnnotatorScreen'),
+  AUTHORING_TOOLS_BUILT ? import('../learn/guidedMatch/GuidedMatchAnnotatorScreen') : notBuilt('GuidedMatchAnnotatorScreen'),
 );
 const LearnHowToPlayRacehorse = retryableLazy(() => import('../learn/LearnHowToPlayRacehorse'));
 
