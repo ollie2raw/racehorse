@@ -260,7 +260,7 @@
     "gradient": 0
   },
   "src/multiplayer/privateMatchLobby.css": {
-    "important": 35,
+    "important": 34,
     "hex": 17,
     "gradient": 8
   },
@@ -430,7 +430,7 @@
     "gradient": 2
   },
   "src/styles/native-landscape.css": {
-    "important": 1083,
+    "important": 1078,
     "hex": 27,
     "gradient": 6
   },
@@ -513,11 +513,6 @@
     "important": 0,
     "hex": 5,
     "gradient": 0
-  },
-  "src/tournament/tournamentResult.css": {
-    "important": 0,
-    "hex": 5,
-    "gradient": 2
   },
   "src/training/pivotalReview/pivotalReviewSummary.css": {
     "important": 0,
