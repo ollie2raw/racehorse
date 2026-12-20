@@ -17,6 +17,12 @@ Fonts, a minimum splash time, or the first API call?" This is the diagnosis. **N
 
 ## 2. Method and evidence
 
+**Two clocks are used, and they differ by about 0.25 s.** "Home visible" in the headline and in §2.1 is the Playwright wall-clock (`Date.now()` before `goto` until
+`.home-shell` is visible), which includes browser and automation overhead; it is the same definition the audit used (`homeMs`). The in-page timeline in §2.2 uses
+`performance.now()` from navigation start and is the shorter one (Home in the DOM at 0.56-0.58 s). Compared like for like with the audit, today's in-page first
+contentful paint is 0.28-0.57 s (m-measure runs: 572, 532, 276 ms) against the audit's 2.0-2.3 s, and the wall-clock Home is 0.80 s against its 2.3 s.
+The 4x CPU figures come from `m-measure.tour.ts`; the three new scripts do not throttle CPU.
+
 Production bundle (`vite build --mode ios`, served by `vite preview`), Chromium, 844x390, fresh browser context per run (cold HTTP cache, empty storage),
 first-launch card dismissed, API available on loopback. Scripts, all in `client/tooling/polish-tour/` (not CI): `z-cold.tour.ts` (variants),
 `z-cold2.tour.ts` (in-page timeline and waterfall), `z-cold3.tour.ts` (every timer of 50 ms or more in the first 900 ms).
@@ -24,7 +30,7 @@ Run: `TOUR_PROD=1 TOUR_OUT=<dir> npx playwright test -c tooling/polish-tour/play
 
 ### 2.1 Variants (median of 3, ms)
 
-| Variant | Home visible | First contentful paint | Fonts CSS done | JS done |
+| Variant | Home visible (wall-clock) | First contentful paint (in-page; **not** Home: in the fonts-blocked row it is the loader, 108 ms, while Home is 822) | Fonts CSS done | Last JS/CSS asset done (includes chunks prefetched after Home) |
 |---|---|---|---|---|
 | baseline | 804 | 548 | 216 | 609 |
 | Google Fonts blocked (request aborted) | 822 | 108 | 13 | 419 |
@@ -37,23 +43,23 @@ behind a pending stylesheet, and a dead API changes nothing (Home renders before
 
 ### 2.2 In-page timeline (best runs, ms from navigation start)
 
-`#root` has a child at 6 ms (the prerendered shell), first paint 244, the app's loader at 261, **every JS chunk Home needs finished by 303**, first contentful paint
-(Home) **540**, `/api/home/daily-summary` request starts at 564 (after Home is on screen). Between 303 and ~560 nothing is loading and the main thread is idle
+`#root` has a child at 6 ms (the prerendered shell), first paint 244, the app's loader at 261, **every chunk Home itself needs finished by 303** (the larger `jsEnd` of §2.1 also counts chunks fetched after Home is up), first contentful paint
+(here the Home render, because the loader had been replaced) **540**, `/api/home/daily-summary` request starts at 564 (after Home is on screen). Between 303 and ~560 nothing is loading and the main thread is idle
 (no long task in those runs).
 
 ### 2.3 The hold, identified
 
 `z-cold3` logged a burst of `setTimeout` calls from the same minified function in the entry chunk (`Cy`, called from `Fy`), each with a delay that counts
 down to **the same absolute moment**: run 1: 278 + 292, 284 + 286, 307 + 263, 310 + 260 = **570 ms** every time; run 0: 419 + 266, 428 + 257 = 685 ms.
-Reading the minified code at that offset shows React's scheduler: `(lanes & 62914560) === lanes && (u = pu + 300 - Je(), 10 < u)` then
-`timeoutHandle = setTimeout(commit, u)` with the label `"Throttled"`. That is React 19's **Suspense reveal throttle**: once a fallback has been
+Reading the minified code at that offset shows React's scheduler (and the same logic is in the readable development build): `(lanes & 62914560) === lanes && (u = pu + 300 - Je(), 10 < u)` then
+`timeoutHandle = setTimeout(commit, u)` with the label `"Throttled"`. That is React 19's **Suspense reveal throttle** (in the React source: `FALLBACK_THROTTLE_MS = 300`, with `globalMostRecentFallbackTime` set when a fallback commits, in `react-dom-client.development.js` 19.2.x; each re-render re-arms the timer with the remaining time, which is why the delays count down): once a fallback has been
 committed, content that resolves later is held until 300 ms after the fallback appeared. The app's first render commits the loader (a lazy route chunk is
 not yet resolved), so Home is revealed at about (loader time + 300 ms) even though it was ready ~250 ms earlier.
 
 ## 3. What was tried
 
 An uncommitted experiment awaited `import('./AppRoutes')` and `import('./screens/HomeScreen')` before `createRoot`, hoping to avoid committing a fallback.
-**It changed nothing** (loader still at ~265 ms, Home still at ~570 ms): a lazy component whose module is already cached still suspends once on first render,
+**It changed nothing** (not committed, so this cannot be re-checked from the PR; the loader still at ~265 ms, Home still at ~570 ms): a lazy component whose module is already cached still suspends once on first render,
 so React still commits the fallback and starts the 300 ms clock. Reverted; no change is in the tree.
 
 ## 4. What would actually fix it (not done: not trivial, and product code)
@@ -71,6 +77,6 @@ The fonts option is the only one that also improves privacy, so it is the one to
 - **No device measurement.** All numbers are a desktop Chromium on loopback. On an iPhone the assets are local (so JS is fast) and the Google Fonts request
   is a real network round trip (here 0.2 s over a real connection to Google, not loopback); `docs/ops/app-store-candidate/device-matrix.md` still needs the
   real cold-start row.
-- The 300 ms throttle is read from the minified bundle and matches React 19's documented behaviour; I did not bisect it by patching React. The "no change"
+- The 300 ms throttle is read from the minified bundle and matches the behaviour in React 19's source (`FALLBACK_THROTTLE_MS = 300`; confirmed by an independent read of the development build); I did not bisect it by patching React. The "no change"
   result of the preload experiment is consistent with it but does not prove it by itself.
 - The audit's 2.3 s: attributed to machine load because the identical harness gives 0.8 s now. I did not re-create the load, so that explanation is an inference.
