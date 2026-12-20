@@ -10,7 +10,7 @@ note() { printf 'NOTE  %s\n' "$1"; }
 
 mx=$(q MX "$D")
 for h in mx.zoho.com mx2.zoho.com mx3.zoho.com; do echo "$mx" | grep -q "$h\." && ok "MX $h" || bad "MX $h missing (Zoho US data centre)"; done
-echo "$mx" | grep -qv "zoho" && note "MX also points somewhere that is not Zoho; only one mail setup may be active"
+[ -n "$mx" ] && echo "$mx" | grep -v . -q 2>/dev/null; echo "$mx" | grep . | grep -qv "zoho" && note "MX also points somewhere that is not Zoho; only one mail setup may be active"
 
 spf=$(q TXT "$D" | grep '^v=spf1')
 [ "$(echo "$spf" | grep -c .)" = "1" ] && ok "exactly one SPF record at $D" || bad "SPF records at $D: $(echo "$spf" | grep -c .) (need exactly 1)"
