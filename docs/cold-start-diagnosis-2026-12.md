@@ -7,8 +7,8 @@ Fonts, a minimum splash time, or the first API call?" This is the diagnosis. **N
 
 1. **2.3 s does not reproduce.** The audit's own measurement (`client/tooling/polish-tour/m-measure.tour.ts`, M1 cold start: fresh context, production build,
    3 runs, same 82 requests / ~1.0 MB) re-run on `origin/main` today gives **Home at 0.80 s at 1x CPU and 1.0 s at 4x** (0.80, 0.80, 0.84 s and 0.98, 1.01, 0.99 s).
-   The 1.5 s target is met on this build. The 2.3 s in the audit was measured while the machine was busy (the same session was running other builds
-   and test suites); it is not a property of the app. It was never checked on a device.
+   The 1.5 s target is met on this build. The 2.3 s in the audit is most likely a loaded-machine measurement (macOS background load stalls runs, and the audit session was
+   running other work), not a property of the app; section 5 says why that is an inference. It was never checked on a device.
 2. **Not CPU-bound**, as the audit said: 4x CPU slowdown adds ~0.2 s, not 4x.
 3. **What the time is made of** (production build, localhost, so no network latency): about **0.26 s** to first paint and to the loader, then a fixed
    **~0.30 s hold**, then Home at ~0.56 s on the best runs and ~0.80 s typical. The hold is **React's own Suspense reveal throttle**, not an app timer (section 3).
