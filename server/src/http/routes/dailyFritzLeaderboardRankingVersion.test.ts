@@ -69,6 +69,43 @@ beforeEach(() => {
   invalidateDailyFritzLeaderboard(RUN_DATE);
 });
 
+describe('the non-transactional path (rows carry no ranking_version column at all)', () => {
+  const LATER_DATE = '2026-12-23';
+
+  function serveWithoutColumn(runDate: string) {
+    const rows = [
+      row('oliver', [game(1, 75, 32), game(2, 61, 35)], true, 2, 0, null),
+      row('hafnerjan', [game(1, 60, 40), game(2, 32, 60), game(3, 60, 1)], true, 2, 1, null, 3),
+      row('nonniee', [game(1, 19, 60), game(2, 60, 2)], true, 1, 1, null, 2),
+    ].map((r) => {
+      const { ranking_version: _dropped, ...rest } = r;
+      return { ...rest, run_date: runDate };
+    });
+    mockFetch.mockImplementation(async (url: string) => {
+      const body = String(url).includes('/rest/v1/daily_fritz_attempts')
+        ? rows
+        : String(url).includes('is_guest=eq.true') ? [] : rows.map((r) => ({ id: r.user_id, username: r.user_id.replace('user-', '') }));
+      return { ok: true, status: 200, text: async () => JSON.stringify(body), json: async () => body } as unknown as Response;
+    });
+  }
+
+  it('a day on or after the first v2 run date is ranked with version 2 even though nothing was pinned', async () => {
+    invalidateDailyFritzLeaderboard(LATER_DATE);
+    serveWithoutColumn(LATER_DATE);
+    const { rows, rankingVersion } = await buildDailyFritzLeaderboardWithVersion(LATER_DATE);
+    expect(rankingVersion).toBe(2);
+    expect(rows.map((r) => r.username)).toEqual(['oliver', 'nonniee', 'hafnerjan']);
+  });
+
+  it('an earlier unpinned day keeps version 1', async () => {
+    invalidateDailyFritzLeaderboard('2026-12-21');
+    serveWithoutColumn('2026-12-21');
+    const { rows, rankingVersion } = await buildDailyFritzLeaderboardWithVersion('2026-12-21');
+    expect(rankingVersion).toBe(1);
+    expect(rows.map((r) => r.username)).toEqual(['nonniee', 'hafnerjan', 'oliver']);
+  });
+});
+
 describe('buildDailyFritzLeaderboardWithVersion', () => {
   it('a day whose attempts pinned version 2 is ranked fewest games lost first', async () => {
     serve(2);

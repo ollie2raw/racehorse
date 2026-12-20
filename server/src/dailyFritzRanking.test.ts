@@ -13,6 +13,7 @@ import {
   getDailyFritzSkunkWinRank,
 } from './dailyFritzSkunk';
 import {
+  DAILY_FRITZ_RANKING_V2_FIRST_RUN_DATE,
   isSupportedDailyFritzRankingVersion,
   resolveDailyFritzLeaderboardRankingVersion,
   sortDailyFritzLeaderboard,
@@ -209,6 +210,38 @@ describe('which version a day is ranked with', () => {
 
   it('supports exactly versions 1 and 2', () => {
     expect([0, 1, 2, 3, '2', null].map(isSupportedDailyFritzRankingVersion)).toEqual([false, true, true, false, false, false]);
+  });
+});
+
+describe('a day with no pinned version: v2 applies from its first run date, with or without the transactional flag', () => {
+  // The non-transactional path (DAILY_FRITZ_TRANSACTIONAL_COMMANDS off) publishes no challenge and does not write or read ranking_version, so its
+  // attempts are unpinned. Without a rule for them every such day would silently stay on version 1.
+  it('unpinned days on or after the first v2 run date are ranked with version 2; earlier ones with version 1', () => {
+    expect(DAILY_FRITZ_RANKING_V2_FIRST_RUN_DATE).toBe('2026-12-22');
+    expect(resolveDailyFritzLeaderboardRankingVersion([null, null], '2026-12-22')).toBe(2);
+    expect(resolveDailyFritzLeaderboardRankingVersion([null, undefined], '2027-01-05')).toBe(2);
+    expect(resolveDailyFritzLeaderboardRankingVersion([], '2026-12-22')).toBe(2);
+    expect(resolveDailyFritzLeaderboardRankingVersion([null, null], '2026-12-21')).toBe(1);
+    expect(resolveDailyFritzLeaderboardRankingVersion([null], '2026-08-24')).toBe(1);
+  });
+
+  it('a pinned version always wins over the date: a v1 day after the date stays v1, a v2 day before it stays v2', () => {
+    expect(resolveDailyFritzLeaderboardRankingVersion([1, 1], '2026-12-30')).toBe(1);
+    expect(resolveDailyFritzLeaderboardRankingVersion([2], '2026-12-21')).toBe(2);
+  });
+
+  it('mixed or unknown versions still fall back to 1 whatever the date', () => {
+    expect(resolveDailyFritzLeaderboardRankingVersion([1, 2], '2026-12-30')).toBe(1);
+    expect(resolveDailyFritzLeaderboardRankingVersion([3, 3], '2026-12-30')).toBe(1);
+  });
+
+  it('a date that is not a calendar date keeps version 1 (never guess)', () => {
+    expect(resolveDailyFritzLeaderboardRankingVersion([null], 'tomorrow')).toBe(1);
+    expect(resolveDailyFritzLeaderboardRankingVersion([null], '')).toBe(1);
+  });
+
+  it('called without a run date it behaves as before (unpinned means version 1)', () => {
+    expect(resolveDailyFritzLeaderboardRankingVersion([null, null])).toBe(1);
   });
 });
 
