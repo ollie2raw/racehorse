@@ -1,12 +1,12 @@
-# Quick Match back-fill: "Play Fritz instead" after about 20 s (design only)
+# Quick Match back-fill: "Play Fritz instead" after about 8 s (nobody else searching) or 20 s
 
-Status: **design, not implemented.** Written 2026-12-20 against `origin/main`. Everything under "What exists" was read in the code (file named); everything under
+Status: **design, owner decisions recorded (section 11), implementation follows in its own PR.** Written 2026-12-20 against `origin/main`. Everything under "What exists" was read in the code (file named); everything under
 "Design" is a proposal. Nothing here changes behaviour.
 
 ## 1. Why, and what it is not
 
 Quick Match pairs two humans. With few players online, a lone player (and App Review, which has one device: [app-review-notes.md](ops/app-store-candidate/app-review-notes.md))
-can wait the whole 90 s queue and get nothing. The goal: after about **20 s with no opponent**, offer an honest alternative: **"Play Fritz instead"**, as an
+can wait the whole 90 s queue and get nothing. The goal: after about **8 s when nobody else is searching, otherwise 20 s**, with no opponent, offer an honest alternative: **"Play Fritz instead"**, as an
 **unrated, clearly labelled practice game**, without ever touching a rating.
 
 Not in scope: pairing a human with a bot while pretending it is a person (never), rated games against Fritz from this screen, changing the rated queue, the
@@ -33,10 +33,14 @@ never in the queue, so the back-fill is an **exit from the queue**, not a pairin
 
 ## 3. Behaviour (proposal)
 
-1. While `phase === 'searching'` for **20 s** with no offer, the idle panel shows a second action under Cancel: **"Play Fritz instead (unrated)"**, with the line
-   "Still no opponent. Practise against Fritz; this game does not change your rating." The clock is the search's own (`timeoutStartMs`), so a re-queue after a
-   declined offer does not restart it.
-2. Tapping it opens a small **tier choice** (Rookie, Standard, Elite, Master; default Standard; 7-tile, to match Quick Match's format) and a **Cancel**.
+1. While `phase === 'searching'` with no offer, the idle panel shows a second action under Cancel: **"Play Fritz instead (unrated)"**, with the line
+   "Still no opponent. Practise against Fritz; this game does not change your rating." **When it appears (owner decision):** after **8 s** if the latest
+   `queue:online` shows nobody else searching, otherwise after **20 s**. "Nobody else searching" is `queued <= 1`: `queued` is `service.size()`, the pairing
+   queue, which already includes this player once they are queued (`server/src/matchmaking/index.ts`, `refreshOnline`), so `1` means only me. The `online` count is
+   **not** used (it counts every connected socket, including players on other screens who cannot be matched). The decision is made from the most recent values at each of
+   the two moments: at 8 s (`queued <= 1`: show) and at 20 s (show regardless). Once the offer is showing it stays until the player acts or an offer arrives, even if
+   someone joins the queue later (no flicker). The clock is the search's own (`timeoutStartMs`), so a re-queue after a declined offer does not restart it.
+2. Tapping it opens a small **tier choice**: **all four tiers selectable (Rookie, Standard, Elite, Master), default Standard**; 7-tile, to match Quick Match's format; and a **Cancel**.
 3. Confirming **leaves the queue first** (`queue:leave`, wait for the ack or a short timeout), then starts a local Play vs Fritz game with an `unrated` flag and
    `origin: 'quick-match'`. The search is **not** kept alive in the background (an offer arriving mid-game would have to interrupt it).
 4. The game is labelled **UNRATED PRACTICE** in the HUD, and its result card shows no rating line, no placement and no "ranked" wording. It posts **no activity-feed
@@ -57,6 +61,8 @@ never in the queue, so the back-fill is an **exit from the queue**, not a pairin
 | Idle forfeit | Not applicable: there is no room. It is unaffected for real rated rooms |
 | Blocks, rating windows, offers | Untouched: the back-fill only runs after the player has left the queue |
 | Rematch / series | None for a practice game |
+| `queue:online` has not arrived yet when 8 s is reached | Treated as unknown, so the 20 s rule applies (never show early on a guess) |
+| The online counts change while waiting (8 s to 20 s) | The offer is evaluated at 8 s and 20 s only; a late joiner does not hide an offer already showing |
 
 ## 5. Server side
 
@@ -76,7 +82,7 @@ runs in the normal live-match screen. It would reuse the offer and reconnect mac
 
 | Change | Where |
 |---|---|
-| 20 s timer from the search start, offer panel, tier sheet | `client/src/matchmaking/MatchmakingScreen.tsx`, a small new component beside it (`QuickMatchFritzOffer.tsx`) and `useMatchmaking.ts` for the search start time and a leave-then-callback helper |
+| 8 s / 20 s timers from the search start, offer panel, tier sheet | `client/src/matchmaking/MatchmakingScreen.tsx`, a small new component beside it (`QuickMatchFritzOffer.tsx`) and `useMatchmaking.ts` for the search start time, the latest `queue:online` counts (already received there) and a leave-then-callback helper |
 | Tier list | a tiny shared constant (labels and ids only); **do not import `DIFFICULTIES` from `bot/PlayVsFritz.tsx`**, which would pull that whole screen into the multiplayer chunk |
 | `unrated` and `origin` on the bot match launch | the bot-match launch config and `BotMatchScreen` (exact files to be located first; this is the one place that decides whether a signed-in Fritz game registers with the server) |
 | HUD chip and the result card without rating, activity, streak | `bot/BotPostGameCard.tsx` / `PlayVsFritzResultOverlay.tsx` and the HUD (exact files unverified) |
@@ -105,12 +111,12 @@ new caller of `insertRankedGameIdempotent`.
 
 | Layer | Tests |
 |---|---|
-| Unit (client) | Offer appears at 20 s of `searching` and not before (fake timers); not in `matched`, `idle`, `timeout`, or signed out; cleared on cancel, unmount and offer; a re-queue keeps the original clock |
+| Unit (client) | Offer appears at **8 s** when the latest `queue:online` has `queued <= 1`, at **20 s** otherwise, and not before (fake timers); never at 8 s when `queued` is 2 or more or when no count has arrived; not in `matched`, `idle`, `timeout`, or signed out; cleared on cancel, unmount and offer; a re-queue keeps the original clock |
 | Unit (client) | Confirming sends `queue:leave` **before** the navigation callback; if the ack never comes, navigates after 3 s; a stale `queue:matched` after leaving is declined, not joined |
 | Unit (client) | The bot launch with `unrated` does not call the verified-match start (spy on the API module); the result card has no rating or ranked wording; no activity write |
 | Invariant | A test (like `checkArchitectureInvariants`) that the only callers of `insertRankedGameIdempotent` are the five listed files, so a sixth is a visible change |
 | Server | A Fritz game result submitted without a registered match leaves `glicko_rating` and `ranked_games` unchanged (existing store-level pattern) |
-| E2E (Playwright, native shell, 667x375 / 844x390 / 932x430) | With the socket held open (as in `failure-states.spec.ts`) and `page.clock` advanced 20 s: the offer is visible and tappable (not clipped), the tier sheet fits, starting the game shows UNRATED PRACTICE, and **no request** to the match-start route is made; `/api/ranking/profile` is unchanged before and after |
+| E2E (Playwright, native shell, 667x375 / 844x390 / 932x430) | With the socket held open (as in `failure-states.spec.ts`), `queue:online` stubbed to `queued: 1` and `page.clock` advanced 8 s (and with `queued: 3`, advanced 20 s): the offer is visible and tappable (not clipped), the tier sheet fits, starting the game shows UNRATED PRACTICE, and **no request** to the match-start route is made; `/api/ranking/profile` is unchanged before and after |
 | E2E two players | A real pair is still matched at 15 s and the offer never shows; an offer arriving at 19.5 s while the sheet is open takes over |
 | Accessibility | The offer is a button with a clear name; the sheet traps focus and restores it; the label is text, not colour |
 
@@ -125,12 +131,12 @@ dependency, no server bytes, no CSS ratchet impact if it reuses existing classes
 - **No new App Privacy data**: the two events are Product Interaction, already declared; no new identifier.
 - **App Review:** this is also the answer to "a reviewer alone cannot test multiplayer": the reviewer reaches a playable game from Quick Match in about 20 s. Add one line to the review notes when it ships.
 
-## 11. Decisions for the owner
+## 11. Decisions (owner, 2026-12-20)
 
-1. 20 s fixed, or shorter when the online and queued counts (the client already receives `queue:online`) show nobody else is searching?
-2. Which tiers (all four, or Rookie to Elite)? Default Standard?
-3. Should an unrated practice game count anywhere (streak, daily credit, activity feed)? Recommended: **nowhere**.
-4. Keep the search alive in the background while the player practises? Recommended: **no** (offers would interrupt the game).
+1. **Timing:** offer after about **8 s** when `queue:online` shows nobody else searching (`queued <= 1`), otherwise after **20 s**.
+2. **Tiers:** all four selectable (Rookie, Standard, Elite, Master); **default Standard**.
+3. **The practice game counts nowhere:** no rating, no streak or daily credit, no activity feed, not in the Fritz win/loss record.
+4. **No background search:** starting the practice game leaves the queue.
 
 ## 12. Not verified
 
