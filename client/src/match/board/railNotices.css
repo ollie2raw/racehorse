@@ -28,28 +28,28 @@
 /* ── The rail's own tracks ──────────────────────────────────────────────────────────────────────────────────────────────────────────
    Three tracks: opponent cluster | status | my cluster. The middle one is minmax(0, 1fr), so a long status ("Opponent thinking" plus the
    history scrubber) shrinks (the pill ellipsises) instead of spilling over the clusters on either side. */
-.wl-top-rail.rh-hud-rail {
+.bot-top-rail.rh-hud-rail {
   grid-template-columns: auto minmax(0, 1fr) auto;
 }
 
-.wl-top-rail.rh-hud-rail > .wl-center-status {
+.bot-top-rail.rh-hud-rail > .rh-hud-center {
   min-width: 0;
   max-width: 100%;
 }
 
 /* Above the board stage (z-index 2, later in the document) so the notice column is never painted under it. The selector out-ranks the
    blanket `.screen.game-screen.walnut-live > .game-layout-layer > *` rule in racehorse-background.css, which gives every child z-index 1. */
-.screen.game-screen.walnut-live > .game-layout-layer > .wl-top-rail.rh-hud-rail {
+.screen.game-screen.walnut-live > .game-layout-layer > .bot-top-rail.rh-hud-rail {
   z-index: 20;
 }
 
 /* The pill wraps to two lines when the gap is narrow (it always could); it never grows past its cell. */
-.wl-top-rail.rh-hud-rail .wl-center-status .wl-turn-label {
+.bot-top-rail.rh-hud-rail .rh-hud-center .rh-hud-turn {
   min-width: 0;
   max-width: 100%;
 }
 
-.wl-top-rail.rh-hud-rail .bot-hud-left-cluster,
-.wl-top-rail.rh-hud-rail .bot-hud-right-cluster {
+.bot-top-rail.rh-hud-rail .bot-hud-left-cluster,
+.bot-top-rail.rh-hud-rail .bot-hud-right-cluster {
   min-width: 0;
 }
