@@ -784,8 +784,9 @@ export async function buildDailyFritzLeaderboardWithVersion(
 
   const attempts = await removeGuests(await listDailyFritzAttemptsForDate(runDate), (attempt) => attempt.userId);
   const names = await fetchProfileNames(attempts.map((attempt) => attempt.userId));
-  // Each attempt pinned the challenge's ranking version when it started, so a day is always ranked the way it was published.
-  const rankingVersion = resolveDailyFritzLeaderboardRankingVersion(attempts.map((attempt) => attempt.rankingVersion));
+  // Each attempt pinned the challenge's ranking version when it started (transactional path), so a day is ranked the way it was published; an unpinned day
+  // (legacy path, or older rows) falls back to its run date.
+  const rankingVersion = resolveDailyFritzLeaderboardRankingVersion(attempts.map((attempt) => attempt.rankingVersion), runDate);
   const sorted = sortDailyFritzLeaderboard(
     attempts
       .filter(isDailyFritzAttemptLeaderboardEligible)

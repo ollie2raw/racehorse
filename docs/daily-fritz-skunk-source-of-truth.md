@@ -40,6 +40,11 @@ Neither the verifier nor the scoring contract changes: the version only decides 
 
 Wins always rank above losses. Losses are ordered the same way in both versions (games won, games lost, margin, finish time).
 
+**Which version a day uses.** A day uses the version its attempts pinned. The transactional path (`DAILY_FRITZ_TRANSACTIONAL_COMMANDS` on; **on in production**, read from the
+server's public `/ready` on 2026-12-20) pins it from the published challenge. The legacy path (flag off) publishes no challenge and does not write or read
+`ranking_version`, so its attempts are unpinned; an unpinned day uses version 2 from `DAILY_FRITZ_RANKING_V2_FIRST_RUN_DATE` (2026-12-22) and version 1 before it, so v2 applies
+with the flag either way. A pinned version always wins over the date.
+
 ### Version 1 (every day whose challenge was published before this change was deployed; kept unchanged)
 
 Only a player who **wins the set by skunking Fritz** receives skunk priority. Every such result ranks above a normal set win regardless of point

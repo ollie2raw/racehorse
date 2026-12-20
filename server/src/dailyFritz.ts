@@ -382,13 +382,27 @@ export function isSupportedDailyFritzRankingVersion(value: unknown): value is Da
 }
 
 /**
- * The ordering version for one day's board, from the versions its attempts pinned. A day whose attempts disagree, or that has none
- * recorded (older rows carry null), keeps the original ordering: a board must never silently change its order.
+ * First run date ranked with version 2 when nothing pinned a version for the day. The transactional path (DAILY_FRITZ_TRANSACTIONAL_COMMANDS on) pins the
+ * challenge's version on every attempt; the legacy path (flag off) publishes no challenge and neither writes nor reads `ranking_version`, so its attempts are
+ * never pinned. Without this rule version 2 would silently not apply on that path. It is the first day whose challenge could not have been published
+ * before version 2 was deployed (2026-12-21 may already have been pre-published as version 1 by the nightly warmup). A pinned version always wins over it.
+ */
+export const DAILY_FRITZ_RANKING_V2_FIRST_RUN_DATE = '2026-12-22';
+
+/**
+ * The ordering version for one day's board, from the versions its attempts pinned: exactly one agreed supported version is used. If nothing is pinned
+ * (older rows carry null, the legacy path never pins, or the day is empty) the run date decides: on or after DAILY_FRITZ_RANKING_V2_FIRST_RUN_DATE it is
+ * version 2, earlier days stay on version 1. A day whose attempts disagree, an unknown version, or a run date that is not a calendar date keeps version 1:
+ * a board must never silently change its order.
  */
 export function resolveDailyFritzLeaderboardRankingVersion(
   versions: ReadonlyArray<number | null | undefined>,
+  runDate?: string,
 ): DailyFritzRankingVersion {
   const distinct = new Set(versions.filter((v): v is number => typeof v === 'number'));
+  if (distinct.size === 0) {
+    return runDate && /^\d{4}-\d{2}-\d{2}$/.test(runDate) && runDate >= DAILY_FRITZ_RANKING_V2_FIRST_RUN_DATE ? 2 : 1;
+  }
   if (distinct.size !== 1) return 1;
   const [only] = [...distinct];
   return isSupportedDailyFritzRankingVersion(only) ? only : 1;
