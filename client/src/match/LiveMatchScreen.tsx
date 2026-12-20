@@ -540,7 +540,7 @@ export function LiveMatchScreen({
           >
             {handAnnouncement}
           </div>
-          <div className="screen game-screen walnut-live theme-green bot-match-screen rh-match-live">
+          <div className="screen game-screen walnut-live theme-green bot-match-screen rh-match-live rh-live-notices">
             <ScoreTrackOverlay
               open={scoreTrackOpen}
               onClose={() => onScoreTrackOpenChange(false)}
