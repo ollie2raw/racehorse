@@ -10,6 +10,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import { compactSingleRowLimit } from '../src/match/compactLandscape';
+import { waitForAnimationsSettled } from './support/settle';
 
 type Insets = { left: number; right: number; bottom: number };
 type Case = { w: number; h: number; insets: Insets };
@@ -47,7 +48,9 @@ async function start(page: Page, c: Case, deal: 7 | 14, freezeMotion = true, nat
   await expect(page.locator('.bot-match-screen, .game-screen')).toBeVisible({ timeout: 20_000 });
   // Touch has no hover: park the pointer so the Start Match click position does not leave a tile in its :hover lift.
   await page.mouse.move(1, 1);
-  await page.waitForTimeout(2500);
+  // The deal has landed when the rack is on screen and nothing is still animating (was a fixed 2.5 s sleep).
+  await expect(page.locator('.hand-area .domino-tile').first()).toBeVisible({ timeout: 20_000 });
+  await waitForAnimationsSettled(page);
 }
 
 
@@ -159,7 +162,8 @@ for (const c of CASES) {
       assertTargets(await sweep(page), c, 'idle (14-tile hand)');
       // select a tile: placement zones appear and are targets too
       await page.locator('.hand-area .domino-tile.highlight:not(.disabled)').first().click({ force: true });
-      await page.waitForTimeout(600);
+      await expect(page.locator('.placement-zone.active').first()).toBeVisible({ timeout: 10_000 });
+      await waitForAnimationsSettled(page);
       const selected = await sweep(page);
       expect(selected.targets.some((t) => t.kind === 'zone'), 'a placement zone is shown for the selected tile').toBe(true);
       assertTargets(selected, c, 'tile selected');
@@ -225,6 +229,8 @@ test.describe('real rack flow at 667x375: a 14-tile hand played down, then the n
     const seen = new Map<number, true>();
     let previous = await tileCount(page);
     let newHandSeen = false;
+    let afterHandOver = false; // the hand-over modal was seen and has gone
+    let handOverCount = -1; // tiles on the rack when it was seen: the old hand's count, which the new deal must differ from
     let scrubberChecked = false;
     const playable = page.locator('.hand-area .domino-tile.highlight:not(.disabled)').first();
     const zone = page.locator('.placement-zone.active').first();
@@ -234,34 +240,43 @@ test.describe('real rack flow at 667x375: a 14-tile hand played down, then the n
     while (Date.now() < deadline && !(newHandSeen && allSeen())) {
       const n = await tileCount(page);
       if (n > 0 && !seen.has(n)) {
-        await page.mouse.move(1, 1); await page.waitForTimeout(900); // let the draw/play animation settle
+        await page.mouse.move(1, 1); await waitForAnimationsSettled(page); // let the draw/play animation settle
         await assertRack(page, c, `${n}-tile hand`); seen.set(n, true); console.log(`RACK laid out ${n} tiles at ${Math.round((Date.now() - (deadline - 600_000)) / 1000)}s`);
         // the move-history scrubber: step back one move (shows the LIVE chip), check its targets, return to live
         const back = page.getByRole('button', { name: 'Previous move' });
         if (!scrubberChecked && (await back.isEnabled({ timeout: 500 }).catch(() => false))) {
           await back.click({ timeout: 4000 }).catch(() => {});
           await page.mouse.move(1, 1);
-          await page.waitForTimeout(500);
+          await expect(page.locator('.rh-scrubber-live')).toBeVisible({ timeout: 5000 });
+          await waitForAnimationsSettled(page);
           const viewing = await sweep(page);
           expect(viewing.targets.some((t) => t.kind === 'scrubber' && /live/i.test(t.label)), 'the LIVE chip shows while viewing a past move').toBe(true);
           assertTargets(viewing, c, `${n}-tile hand, viewing a past move`);
           scrubberChecked = true;
           await page.locator('.rh-scrubber-live').click({ timeout: 4000 }).catch(() => {});
-          await page.waitForTimeout(500);
+          await expect(page.locator('.rh-scrubber-live')).toBeHidden({ timeout: 5000 }).catch(() => {});
+          await waitForAnimationsSettled(page);
         }
       }
-      if (n > previous + 4) {
+      if (n > previous + 4 || (afterHandOver && n >= 7 && n !== handOverCount)) {
         newHandSeen = true;
-        await page.mouse.move(1, 1); await page.waitForTimeout(900);
+        afterHandOver = false;
+        await page.mouse.move(1, 1); await waitForAnimationsSettled(page);
         await assertRack(page, c, `new hand (${n} tiles)`);
       }
       previous = n;
-      if (await page.getByTestId('hand-over-modal').isVisible().catch(() => false)) { await page.waitForTimeout(1500); continue; }
+      if (await page.getByTestId('hand-over-modal').isVisible().catch(() => false)) { handOverCount = await tileCount(page); await page.getByTestId('hand-over-modal').waitFor({ state: 'hidden', timeout: 10_000 }).catch(() => {}); afterHandOver = true; continue; }
       if ((await playable.count()) > 0) {
         await playable.click({ force: true, timeout: 4000 }).catch(() => {});
         if (await zone.isVisible({ timeout: 1500 }).catch(() => false)) await zone.click({ force: true, timeout: 4000 }).catch(() => {});
+      } else {
+        // Nothing playable: the player must draw (or pass when the boneyard is locked), as a real player would. Without this the loop sat on a
+        // single unplayable tile ("Your move", no highlighted tile) until the 600 s deadline, then failed 'the next hand was dealt'. A no-op when it
+        // is not our turn. (The journey stage-1 play loop does the same.)
+        await page.locator('.boneyard-pill').first().click({ timeout: 1000 }).catch(() => {});
       }
-      await page.waitForTimeout(1100);
+      // Fritz answers after his own think time; the page is quiet again once his move has landed (was a fixed 1.1 s sleep).
+      await waitForAnimationsSettled(page, { quietMs: 300, timeout: 5000 }).catch(() => {});
     }
     const counts = [...seen.keys()].sort((x, y) => y - x);
     console.log(`RACK counts exercised: ${counts.join(',')} newHand=${newHandSeen}`);
@@ -299,14 +314,15 @@ async function openSeededMatch(page: Page, w: number, h: number, native: boolean
   await page.getByText('Start Match', { exact: false }).first().click();
   // the opening draw: pick the first pickable tile until the hand is on screen
   const pickable = page.locator('.pre-game-draw-board__tile-slot.is-pickable').first();
-  for (let i = 0; i < 40 && (await tileCount(page)) === 0; i += 1) {
+  await expect.poll(async () => {
+    if ((await tileCount(page)) > 0) return true;
     if (await pickable.isVisible().catch(() => false)) await pickable.click({ timeout: 3000, force: true }).catch(() => {});
-    await page.waitForTimeout(300);
-  }
+    return (await tileCount(page)) > 0;
+  }, { timeout: 40_000, intervals: [300] }).toBe(true);
   // the deal is done: from here the game is deterministic, give the page its real Math.random back
   await page.evaluate(() => { Math.random = (window as unknown as { __rhRealRandom: () => number }).__rhRealRandom; });
   await page.mouse.move(1, 1);
-  await page.waitForTimeout(500);
+  await waitForAnimationsSettled(page);
   const labels = await page.locator('.hand-row .domino-tile').evaluateAll((els) => els.map((e) => (e.getAttribute('aria-label') ?? '').replace(/,.*/, '')));
   expect(labels.join('|'), 'seeded opening hand (if this moved, the deal or the opening draw consumed Math.random differently)').toBe(OPENING_HAND);
 }
@@ -316,7 +332,9 @@ test.describe('real rack flow at 667x375: a draw grows a 7-tile hand and splits 
   // exhaust its attempts). With the seeded opening (openSeededMatch) the fixed play policy below forces a real, UI-driven draw on
   // the second turn: the boneyard chip is tapped because no tile is playable, then the hand keeps growing to 14.
   test('a real draw takes the hand past the single-row limit and the rack re-splits cleanly', async ({ page }) => {
-    test.setTimeout(120_000);
+    // Budget: up to 14 turns, each waiting up to 15 s for Fritz, plus a layout sweep per size. 120 s was less than that worst case: in CI both
+    // attempts of one run ended with "Test timeout of 120000ms exceeded" (inside the turn wait and inside a sweep), not with a failed assertion.
+    test.setTimeout(300_000);
     const c = CASES[0]!;
     const limit = compactSingleRowLimit(c.w, true)!;
     await openSeededMatch(page, c.w, c.h, true);
@@ -343,14 +361,8 @@ test.describe('real rack flow at 667x375: a draw grows a 7-tile hand and splits 
 
     const turnText = () => page.locator('.rh-hud-turn').first().innerText().then((t) => t.trim().toLowerCase()).catch(() => '');
     const isMyTurn = async () => /your move/.test(await turnText());
-    const waitFor = async (cond: () => Promise<boolean>, timeoutMs: number) => {
-      const end = Date.now() + timeoutMs;
-      while (Date.now() < end) {
-        if (await cond()) return true;
-        await page.waitForTimeout(50);
-      }
-      return false;
-    };
+    const waitFor = (cond: () => Promise<boolean>, timeoutMs: number) =>
+      expect.poll(cond, { timeout: timeoutMs, intervals: [50, 100, 250] }).toBe(true).then(() => true, () => false);
     const sizes: number[] = [];
     let drew = false;
     for (let turn = 0; turn < 14; turn += 1) {
@@ -360,7 +372,7 @@ test.describe('real rack flow at 667x375: a draw grows a 7-tile hand and splits 
         if (n > limit) {
           // a real draw grew the hand past the single-row limit: the rack must re-split and stay contained
           await page.mouse.move(1, 1);
-          await page.waitForTimeout(400);
+          await waitForAnimationsSettled(page);
           await assertRack(page, c, `after a draw: ${n} tiles`);
           drew = true;
         }
@@ -382,7 +394,11 @@ test.describe('real rack flow at 667x375: a draw grows a 7-tile hand and splits 
     }
     console.log(`DRAW hand sizes: ${sizes.join(',')} (single-row limit ${limit})`);
     expect(drew, `seed ${SEED}: a real draw past ${limit} tiles happened (sizes ${sizes.join(',')})`).toBe(true);
-    expect(sizes.slice(0, 5), 'the recorded hand-size sequence for this seed (state-driven pacing makes it identical every run)').toEqual([7, 8, 10, 12, 14]);
+    // Not an exact sequence: which sizes are SEEN depends on how many draws land between two samples, so it varies with machine load (a
+    // 7,8,11 run is the same game as 7,8,10,12). What the test is for: the opening hand is 7, a real draw took it past the single-row limit,
+    // and every size seen past the limit was laid out and contained (asserted in the loop). The 14-to-7 sweep is the other test's job.
+    expect(sizes[0], `seed ${SEED}: the opening hand (sizes ${sizes.join(',')})`).toBe(7);
+    expect(Math.max(...sizes), `seed ${SEED}: the hand grew past the single-row limit (sizes ${sizes.join(',')})`).toBeGreaterThan(limit);
   });
 });
 
@@ -423,7 +439,7 @@ test.describe('text size in the native layout', () => {
       await page.route((url) => url.hostname !== 'localhost' && url.hostname !== '127.0.0.1', (route) => route.abort());
       await page.goto('/e2e/harness/board-routing.html?fixture=longBoth');
       await page.waitForSelector('.board-tile-wrapper');
-      await page.waitForTimeout(1500);
+      await waitForAnimationsSettled(page);
       expect(await tinyText(page, 10)).toEqual([]);
     });
   }
