@@ -45,7 +45,7 @@ NEW TO THE GAME?
 Learn starts with a coached game where every move is explained, plus How to Play and practice drills.
 
 SOCIAL
-Add friends, follow the leaderboards and view player profiles, rating history and stats. You can block and report players from their profile or during a match.
+Add friends, follow the leaderboards and view player profiles, rating history and stats. You can block and report players from their profile, and report a player during a match.
 
 YOUR DATA
 Create an account with an email address and password, and delete your account and its data from Settings. Racehorse Dominoes has no ads and no purchases.
@@ -72,16 +72,16 @@ on is submitted).
 |---|---|---|
 | Race to the target score | scoring/race track is the product's core; see `docs/ops/app-store-candidate/native-surface-audit.md` Home/Multiplayer rows | Verified in code, not on a device |
 | Daily Fritz, best of three | Daily Fritz hub screen reads "Best of 3"; `getDailyFritzGameSeed(runDate, gameNumber)` in `server/src/dailyFritz.ts` | Verified |
-| Same set for everyone each day | seed derives from `runDate` and game number only (`server/src/dailyFritz.ts:259`) | Verified |
+| Same set for everyone each day | seed derives from `runDate` and game number only (`getDailyFritzGameSeed`, `server/src/dailyFritz.ts:79`) | Verified |
 | Results on a leaderboard | `dailyFritzLeaderboard` mode, audit §1 | Verified in code |
-| Puzzle Rush, three stages, against the clock | Hub shows "Beat the clock. Bank points." and stages Warm-Up / Building / Master (`docs/polish-audit/after/b2-puzzle-rush-667x375.jpg`) | Verified in a browser build |
+| A new puzzle every day (promo); Puzzle Rush, three stages, against the clock | Server route `/api/puzzle-rush/today` (listed live in `docs/LAUNCH_V1.md` §0); hub shows a DATE card and "TODAY'S DAILY"; hub shows "Beat the clock. Bank points." and stages Warm-Up / Building / Master (`docs/polish-audit/after/b2-puzzle-rush-667x375.jpg`) | Verified in a browser build |
 | Rookie to Master, 7 or 14 tiles | tier labels Rookie, Standard, Elite, Master in `client/src/bot/PlayVsFritz.tsx:121-145`; audit row `botSetup` | Verified |
 | Ghost Mode, ghost built from how you play | audit row `ghostSetup`; privacy policy "ghost profiles built from how you play" | Verified in code |
 | Quick Match ranked, online | audit row `multiplayer`; launch doc "Quick Match (ranked, rating window)" | Verified in code; **no two-player run seen in the iOS build** |
 | Private room by code, rematch | audit row `multiplayer`, section 0 "Rematch / series, private rooms" | Verified in code |
 | Learn: coached game, How to Play, drills | audit rows `learn`, `noBrainer` (The Lab = practice drills) | Verified |
 | Friends, leaderboards, profiles, rating history, stats | audit row `friends/leaderboard/profile/stats/ratingHistory` | Verified in code |
-| Block and report from profile or during a match | `PlayerSafetyActions.tsx`; [production-test-accounts.md](production-test-accounts.md) checks 1, 13, 14 | Verified in code; **live production check (14 items) not recorded as run** |
+| Block and report from a profile; report during a match | Block and Report: `moderation/PlayerSafetyActions.tsx`, rendered only in `social/PublicProfileScreen.tsx:97`. In match: `RoomReactions` `onReport` (`match/LiveMatchScreen.tsx:844`), **report only, no block**. [production-test-accounts.md](production-test-accounts.md) checks 1, 13, 14 | Verified in code; **live production check (14 items) not recorded as run** |
 | Email and password account, delete from Settings | Settings > Delete account (`SettingsScreen.tsx:307`); no third-party sign-in | Verified |
 | No ads, no purchases | no StoreKit, ads or purchase library in `client/package.json` or the SPM `Package.swift` (grep, 2026-12-20) | Verified |
 | Internet required | server-authoritative game; no offline mode | Verified |

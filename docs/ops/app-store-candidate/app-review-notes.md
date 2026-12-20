@@ -69,7 +69,7 @@ MULTIPLAYER (needs two people)
 Quick Match and private rooms need a second player. We will keep a second account (racehorse_review_b) signed in during review. Multiplayer > Private > create a room and send the code, or use Quick Match while it is online. If you would rather not, everything above works alone.
 
 USER SAFETY (Guideline 1.2)
-There is no free-text chat; players communicate only with preset emotes. Report and Block are on every other player's profile (Social > a player) and in a live match. Reports use four fixed reasons and contain no typed text.
+There is no free-text chat; players communicate only with preset emotes. Report and Block are on every other player's profile (Social > a player); during a live match a player can be reported. Reports use four fixed reasons and contain no typed text.
 
 ACCOUNT DELETION (Guideline 5.1.1(v))
 Settings > Delete account, then type the username to confirm. Please use a new account for this; the demo account is needed for the review.
@@ -88,7 +88,7 @@ Policy: https://playracehorse.com/privacy. App Privacy answers match the privacy
 | Landscape only, iPhone only | `Info.plist` orientations; `TARGETED_DEVICE_FAMILY = 1` |
 | Email and password only | audit: "no third-party or social login exists in the code"; `apple-handoff.md` §4 |
 | No permissions requested | `Info.plist` has no `NS*UsageDescription` keys (apple-handoff §2) |
-| Report and block from profile and in-match; four fixed reasons, no text | `PlayerSafetyActions.tsx`; `moderationTypes.ts`; production-test-accounts checks 2, 3, 14 |
+| Block and report from a profile; report (no block) in a match; four fixed reasons, no text | `PlayerSafetyActions.tsx` (profile only), `RoomReactions` `onReport`; `moderationTypes.ts`; production-test-accounts checks 2, 3, 14 |
 | Delete account path and typed confirmation | `SettingsScreen.tsx` (Delete account); apple-handoff §4 "immediate, typed-username confirmation" |
 | Tournaments, guest play, spectating off | `.env.ios.example`: `VITE_ENABLE_TOURNAMENTS=false`, `VITE_ENABLE_GUEST_PLAY=false`; spectator refused by `iosReleaseGuard` |
 | No IAP, no ads | no StoreKit or ad library in `client/package.json` / `Package.swift` |
@@ -100,7 +100,7 @@ submitting, or the notes make promises nobody has seen kept.
 
 ## 6. Length check
 
-The notes block above is 1,881 characters (limit 4000), measured 2026-12-20 from the repo root with:
+The notes block above is 1,907 characters (limit 4000), measured 2026-12-20 from the repo root with:
 
 ```sh
 awk '/^```/{n++; next} n==1' docs/ops/app-store-candidate/app-review-notes.md | wc -c
