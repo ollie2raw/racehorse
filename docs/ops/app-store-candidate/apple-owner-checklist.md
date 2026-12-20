@@ -69,6 +69,7 @@ the team's personal details.
 | Contact Info → Email Address | App Functionality |
 | Identifiers → User ID | App Functionality, Analytics |
 | User Content → Gameplay Content | App Functionality |
+| User Content → Other User Content | App Functionality (friends, activity feed, reports and blocks) |
 | Usage Data → Product Interaction | Analytics |
 | Location → Coarse Location | Analytics — **only if Option A** in [posthog-location-decision.md](posthog-location-decision.md) |
 | Diagnostics → Crash Data | App Functionality |
