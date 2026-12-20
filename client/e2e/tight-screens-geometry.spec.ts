@@ -26,15 +26,17 @@ type Screen = {
   root?: string;
   /** Allow these overlap/clipped descriptions (a deliberate design element), by substring of the summary line. */
   allow?: string[];
+  /** Scrolling is the chosen design here (Settings, the How to Play coach copy); everywhere else nothing may need an inner scroll to be reached. */
+  scrolls?: boolean;
 };
 
 const SCREENS: Screen[] = [
-  { name: 'Settings (signed in)', route: '/settings', signedIn: true, root: '.rh-settings-page, .rh-settings-scroll' },
+  { name: 'Settings (signed in)', route: '/settings', signedIn: true, root: '.rh-settings-page, .rh-settings-scroll', scrolls: true },
   { name: 'Puzzle Rush hub', route: '/puzzle-rush', signedIn: true },
   { name: 'Learn hub', route: '/learn' },
-  { name: 'How to Play', route: '/learn/how-to-play' },
-  { name: 'Guided game, first card', route: '/', after: async (page) => { await page.getByRole('button', { name: /play a guided game/i }).first().click(); await page.locator('.learn-guided-hero-card__title').first().waitFor({ state: 'visible', timeout: 20_000 }); await layoutSettled(page); } },
-  { name: 'Single Player hub', route: '/solo' },
+  { name: 'How to Play', route: '/learn/how-to-play', scrolls: true },
+  { name: 'Guided game, first card', route: '/', scrolls: true /* long coaching prose scrolls inside the card */, after: async (page) => { await page.getByRole('button', { name: /play a guided game/i }).first().click(); await page.locator('.learn-guided-hero-card__title').first().waitFor({ state: 'visible', timeout: 20_000 }); await layoutSettled(page); } },
+  { name: 'Single Player hub', route: '/solo', scrolls: true /* snap carousel at <=700pt, next card peeks (SinglePlayerModes.css) */ },
   { name: 'Play vs Fritz setup', route: '/solo/fritz' },
   { name: 'Daily Fritz hub', route: '/daily-fritz', signedIn: true },
 ];
@@ -102,6 +104,7 @@ for (const size of SIZES) {
         await open(page, size, screen);
         const audit = await auditLayout(page, screen.root ?? 'body');
         expect(problems(audit, screen), `${screen.name} at ${size.w}x${size.h}`).toEqual([]);
+        if (!screen.scrolls) expect(audit.scroll.map((i) => `${i.desc} "${i.text}"`), `${screen.name}: reachable only by inner scroll`).toEqual([]);
       });
     }
   });
