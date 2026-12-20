@@ -132,10 +132,13 @@ function StatusRow({
   status,
   color = 'var(--accent-green)',
   accentColor = 'var(--tier-rookie)',
+  onRetry,
 }: {
   status: 'started' | 'none' | 'unknown' | 'loading' | 'locked';
   color?: string;
   accentColor?: string;
+  /** Offered beside "Status unavailable": on a short screen a Retry below the card is clipped, so it lives on the status line. */
+  onRetry?: () => void;
 }) {
   if (status === 'started') {
     return (
@@ -164,6 +167,18 @@ function StatusRow({
           <div className="h-2 w-2 rounded-full bg-white/25" />
         </span>
         <span style={{ color: 'var(--text-muted)' }}>Status unavailable</span>
+        {onRetry && (
+          <Button
+            variant="ghost"
+            size="sm"
+            type="button"
+            onClick={onRetry}
+            className="home-card-retry"
+            style={{ minHeight: 44, margin: '-12px 0 -12px -4px', padding: '0 8px', color: accentColor, fontWeight: 700, position: 'relative', zIndex: 1 }}
+          >
+            Retry
+          </Button>
+        )}
       </div>
     );
   }
@@ -321,6 +336,7 @@ export default function RacehorseHomeScreen({
                       status={fritzStatusRow}
                       color="var(--tier-elite)"
                       accentColor="var(--tier-elite)"
+                      onRetry={fritzCard.kind === 'unavailable' && homeModel.refreshDailyFritz ? () => { void homeModel.refreshDailyFritz?.(); } : undefined}
                     />
                   </div>}
                   <Button
@@ -335,17 +351,6 @@ export default function RacehorseHomeScreen({
                     <span>{fritzCtaLabel}</span>
                     <span style={{ fontSize: 22, lineHeight: 1, color: 'var(--tier-elite)', opacity: 0.9 }}>›</span>
                   </Button>
-                  {fritzCard.kind === 'unavailable' && homeModel.refreshDailyFritz && (
-                    <Button
-                      variant="ghost"
-                      type="button"
-                      onClick={() => { void homeModel.refreshDailyFritz?.(); }}
-                      className="home-card-retry mt-2"
-                      style={{ minHeight: 44, justifyContent: 'center' }}
-                    >
-                      Retry
-                    </Button>
-                  )}
                 </div>
               </div>
             </section>
@@ -369,6 +374,7 @@ export default function RacehorseHomeScreen({
                       status={puzzleStatus === 'completed' ? 'none' : puzzleStatus}
                       color="var(--accent-blue)"
                       accentColor="var(--accent-blue)"
+                      onRetry={homeModel.refreshDaily ? () => { void homeModel.refreshDaily?.(); } : undefined}
                     />
                   </div>}
                   <Button
@@ -391,6 +397,7 @@ export default function RacehorseHomeScreen({
           <HomeStreakStrip
             summary={homeModel.daily.summary}
             loading={homeLoading}
+            onRetry={homeModel.refreshDaily ? () => { void homeModel.refreshDaily?.(); } : undefined}
           />
 
           <section className="home-mode-tabs mx-14 mt-4 overflow-hidden rounded-[18px] border border-white/[0.06] bg-[linear-gradient(180deg,rgba(10,13,22,0.96)_0%,rgba(6,8,14,0.98)_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.03),0_8px_20px_rgba(0,0,0,0.22)]" aria-label="Game modes">

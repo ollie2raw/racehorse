@@ -403,6 +403,14 @@
   text-align: center;
 }
 
+.mm-connecting {
+  margin: 6px 0 0;
+  text-align: center;
+  font-size: 12px;
+  /* Not .mm-help-text: the app hides those lines on short screens, which left a server that was still connecting looking idle. */
+  color: var(--text-muted);
+}
+
 .mm-help-text--muted {
   color: rgba(255, 255, 255, 0.48);
   font-size: 12px;

@@ -158,6 +158,9 @@ function IconDominoes({ size = 16 }: { size?: number }) {
   );
 }
 
+/** How long Quick Match waits for the game server before it says the server may be waking up. */
+export const SLOW_CONNECT_MS = 5000;
+
 const RATING_SEGMENTS = [
   { range: '±100', when: '0–30s' },
   { range: '±200', when: '30–60s' },
@@ -178,6 +181,9 @@ export default function MatchmakingScreen(props: MatchmakingScreenProps) {
   const isConnecting = isConnectingProp ?? false;
   const serverUrl = serverUrlProp ?? '';
   const [latchedDisconnectedHint, setLatchedDisconnectedHint] = useState(false);
+  // A sleeping free-tier server never answers: the socket stays "connecting" for tens of seconds, so waiting for it to give up (the latch below)
+  // left the idle screen saying nothing for ~40 s. After this long without a connection, say what is going on, connecting or not.
+  const [slowConnect, setSlowConnect] = useState(false);
   const [friendToast, setFriendToast] = useState('');
   const pendingAutoJoinRef = useRef<MatchFoundPayload | null>(null);
   const disconnectedForHint = !isConnected && !isConnecting;
@@ -197,6 +203,15 @@ export default function MatchmakingScreen(props: MatchmakingScreenProps) {
     const t = window.setTimeout(() => setLatchedDisconnectedHint(true), 2800);
     return () => window.clearTimeout(t);
   }, [disconnectedForHint]);
+
+  useEffect(() => {
+    if (isConnected) return;
+    const t = window.setTimeout(() => setSlowConnect(true), SLOW_CONNECT_MS);
+    return () => {
+      window.clearTimeout(t);
+      setSlowConnect(false);
+    };
+  }, [isConnected]);
 
   useEffect(() => {
     if (!showDisconnectedHint || import.meta.env.PROD) return;
@@ -580,8 +595,8 @@ export default function MatchmakingScreen(props: MatchmakingScreenProps) {
                   <p className="mm-help-text">Sign in to find a match.</p>
                 ) : props.isConnected ? (
                   <p className="mm-help-text">First to 60 · 7-Tile · Ranked</p>
-                ) : isConnecting || !showDisconnectedHint ? (
-                  <p className="mm-help-text">Connecting…</p>
+                ) : !slowConnect && (isConnecting || !showDisconnectedHint) ? (
+                  <p className="mm-connecting" role="status">Connecting…</p>
                 ) : (
                   <div className="mm-connect-hint">
                     <h2 className="mm-connect-hint__title">Waking up game server…</h2>

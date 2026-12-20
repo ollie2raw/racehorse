@@ -196,6 +196,7 @@ export function useHomeCommandCenter(tournament: TournamentHookState): HomeComma
   const userId = identity.userId;
   const refresher = useMemo(() => createDailyRefresher(setModel, userId), [userId]);
   const refreshDailyFritz = refresher.fritz;
+  const refreshDaily = refresher.all;
 
   usePacificDayRollover(refresher.all, { enabled: !authLoading && Boolean(userId) });
 
@@ -285,7 +286,7 @@ export function useHomeCommandCenter(tournament: TournamentHookState): HomeComma
     : createInitialModel(identity, tournament);
   // momentum / welcomeBack / activityTimeline / personalization stay null: nothing on Home reads them, and computing
   // them every render cost ~13 kB in the Home chunk. The pure calculators remain (and are tested) for when a surface needs them.
-  return useMemo(() => ({ ...result, refreshDailyFritz }), [result, refreshDailyFritz]);
+  return useMemo(() => ({ ...result, refreshDailyFritz, refreshDaily }), [result, refreshDailyFritz, refreshDaily]);
 }
 
 export { ASYNC_KEYS };

@@ -92,6 +92,10 @@ export function friendlyDailyFritzInitError(error: unknown): string {
     if (message.includes('timed out') || message.includes('longer than expected') || message.includes('waking')) {
       return 'The game server may be waking up.';
     }
+    // The server's HTTP 429 body ("Too many requests. Please slow down."): say to wait, not to hammer Retry.
+    if (message.includes('too many requests') || message.includes('slow down') || message.includes('rate limit')) {
+      return 'Too many requests. Wait a moment, then try again.';
+    }
     if (message.includes('failed to fetch') || message.includes('network')) {
       return 'Please try again.';
     }
