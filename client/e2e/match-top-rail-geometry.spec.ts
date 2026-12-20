@@ -4,7 +4,7 @@
  * measures it (e2e/support/topRailGeometry.ts):
  *   - no two rail members overlap: opponent score and rack, OPEN chip, turn pill, history scrubber, my score, and every notice;
  *   - a notice (opponent-disconnected banner, idle-forfeit warning, reconnecting bar) is never covered by anything else, and is not clipped;
- *   - a toast never lands on the rail;
+ *   - a toast never lands on the rail or the player's tile rack;
  *   - everything stays inside the viewport.
  * Measured against a real two-player match first (docs/polish-audit/real-match-geometry.json): there the disconnect banner and the idle
  * warning were 100% covered by the turn pill at all three sizes, because a blanket rule in racehorse-background.css turned them into
@@ -71,6 +71,8 @@ function problems(r: RailReading, size: (typeof SIZES)[number]): string[] {
   for (const b of r.boxes) {
     if (NOTICES.has(b.name) && b.coveredFraction > 0) out.push(`${b.name} is ${Math.round(b.coveredFraction * 100)}% covered by something else ("${b.text}")`);
     if (NOTICES.has(b.name) && b.clipped) out.push(`${b.name} text is clipped ("${b.text}")`);
+    // The player's tile rack occupies the bottom of the screen in a live match (measured: it starts at 78% of the height at 844x390).
+    if (b.name === 'toast' && b.y + b.h > size.h * 0.7) out.push(`the toast reaches into the bottom 30% where the tile rack is (${b.y + b.h} of ${size.h})`);
     if (b.x < 0 || b.y < 0 || b.x + b.w > size.w + 0.5 || b.y + b.h > size.h + 0.5) out.push(`${b.name} leaves the viewport (${b.x},${b.y} ${b.w}x${b.h})`);
   }
   return out;

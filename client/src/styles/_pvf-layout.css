@@ -515,8 +515,9 @@
 }
 
 .pvf-difficulty-grid:has(.pvf-tier-card--selected) .pvf-tier-card:not(.pvf-tier-card--selected) {
-  opacity: 0.45;
-  filter: saturate(0.4);
+  /* Dimmed to show what is not selected, but not so far that the tier's own subtitle (Balanced, Competitive, Expert) cannot be read. */
+  opacity: 0.72;
+  filter: saturate(0.6);
   transition: opacity 0.2s ease, filter 0.2s ease;
 }
 
