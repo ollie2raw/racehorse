@@ -50,13 +50,12 @@ export function QuickMatchFritzOffer({
       </Button>
       <Modal open={open} onClose={() => (busy ? undefined : setOpen(false))} title="Practise against Fritz" maxWidth={420} panelClassName="mm-fritz-offer__panel">
         <p className="mm-fritz-offer__note">Still no opponent. This game is unrated: it does not change your rating, streak or stats.</p>
-        <div className="mm-fritz-offer__tiers" role="radiogroup" aria-label="Fritz tier">
+        <div className="mm-fritz-offer__tiers" role="group" aria-label="Fritz tier">
           {PRACTICE_TIERS.map((t) => (
             <button
               key={t.id}
               type="button"
-              role="radio"
-              aria-checked={tier === t.id}
+              aria-pressed={tier === t.id}
               className={`mm-fritz-offer__tier${tier === t.id ? ' is-selected' : ''}`}
               disabled={busy}
               onClick={() => setTier(t.id)}

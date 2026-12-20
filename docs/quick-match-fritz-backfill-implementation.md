@@ -34,7 +34,11 @@ skipped when there is no user, so the server never learns of the game, and a com
 4. **Rematch inside a practice game stays unrated** (the flag lives until the bot screen is left); the design said "none". Not changed because removing a rematch means touching the
    result card's action set; flagged for the owner.
 5. **The two analytics events are not added** (the design called them optional).
-6. **Also counts nowhere:** a practice game never marks the device-local "first regular game" onboarding flag (a context read in `BotPostGameCard`), which the design did not list.
+6. **Review fix (independent review F1):** `useReviewRuntime` reads the signed-in account from `useAuth()` itself, ignoring the null `userId` prop, so a practice game would still have been saved to the account's
+   Games archive (`POST /api/game-records`) and eligible for review persistence. It now reads the practice context and disables record save, review capture, persistence and the post-game review
+   (`modules/review/useReviewRuntime.practice.test.tsx`, which fails without the fix). Scenario 12 now watches `game-records`, `game-reviews`, `ranking`, `stats` and `social` too. The tier choice is
+   a `role="group"` of `aria-pressed` buttons (it had promised radio keyboard behaviour it did not implement), and a practice launch is skipped if the screen unmounted during the leave wait.
+7. **Also counts nowhere:** a practice game never marks the device-local "first regular game" onboarding flag (a context read in `BotPostGameCard`), which the design did not list.
 
 ## Evidence
 

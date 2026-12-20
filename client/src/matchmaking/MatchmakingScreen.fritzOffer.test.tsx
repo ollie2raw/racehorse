@@ -4,7 +4,7 @@
  * docs/quick-match-fritz-backfill-design.md: 8 s when nobody else is searching, else 20 s; all four tiers, default Standard; the practice game starts
  * only after the server CONFIRMED the leave; an offer that exists (or arrives meanwhile) wins.
  */
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Socket } from 'socket.io-client';
 import { matchmakingSocketScopeRef } from './matchmakingSocketScope';
@@ -90,9 +90,9 @@ describe('Quick Match Fritz offer', () => {
     search();
     await advance(8_100);
     fireEvent.click(offerButton()!);
-    const radios = screen.getAllByRole('radio');
-    expect(radios.map((r) => r.textContent)).toEqual(['RookieLearning', 'StandardBalanced', 'EliteCompetitive', 'MasterExpert']);
-    expect(radios.map((r) => r.getAttribute('aria-checked'))).toEqual(['false', 'true', 'false', 'false']);
+    const tiers = within(screen.getByRole('group', { name: 'Fritz tier' })).getAllByRole('button');
+    expect(tiers.map((r) => r.textContent)).toEqual(['RookieLearning', 'StandardBalanced', 'EliteCompetitive', 'MasterExpert']);
+    expect(tiers.map((r) => r.getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false', 'false']);
     expect(screen.getByText(/does not change your rating, streak or stats/)).toBeTruthy();
   });
 
@@ -101,7 +101,7 @@ describe('Quick Match Fritz offer', () => {
     search();
     await advance(8_100);
     fireEvent.click(offerButton()!);
-    fireEvent.click(screen.getByRole('radio', { name: /Elite/ }));
+    fireEvent.click(screen.getByRole('button', { name: /EliteCompetitive/ }));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Start practice/ })); });
     expect(t.onStartFritzPractice).toHaveBeenCalledWith('elite');
     expect(t.calls.indexOf('queue:leave')).toBeGreaterThan(-1);
@@ -180,6 +180,23 @@ describe('Quick Match Fritz offer', () => {
     await advance(8_100);
     fireEvent.click(offerButton()!);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Start practice/ })); });
+    expect(t.onStartFritzPractice).not.toHaveBeenCalled();
+  });
+
+  it('if the player leaves the screen while the leave is being confirmed, the practice game does NOT launch over what they opened', async () => {
+    let answer: ((r: unknown) => void) | undefined;
+    const t = setup({ leave: ['silent'] });
+    // replace the silent reply with one we can answer after the unmount
+    t.emit.mockImplementation((event: string, _p: unknown, ack?: (r: unknown) => void) => {
+      if (event === 'queue:join') ack?.({ ok: true, online: 5, queued: 1 });
+      if (event === 'queue:leave') answer = ack;
+    });
+    search();
+    await advance(8_100);
+    fireEvent.click(offerButton()!);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Start practice/ })); });
+    t.unmount();
+    await act(async () => { answer?.({ ok: true }); });
     expect(t.onStartFritzPractice).not.toHaveBeenCalled();
   });
 

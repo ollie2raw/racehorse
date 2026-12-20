@@ -19,7 +19,7 @@ test('12. a lone searcher is offered an unrated Fritz game, takes it, and no rat
   live = [pa];
 
   const registrations: string[] = [];
-  pa.page.on('request', (r) => { if (/\/api\/(bot-matches|ghost|ranking\/process)/.test(r.url()) && r.method() !== 'GET') registrations.push(`${r.method()} ${new URL(r.url()).pathname}`); });
+  pa.page.on('request', (r) => { if (/\/api\/(bot-matches|ghost|ranking|game-records|game-reviews|stats|social)/.test(r.url()) && r.method() !== 'GET') registrations.push(`${r.method()} ${new URL(r.url()).pathname}`); });
 
   await openQuickMatch(pa.page);
   const offer = pa.page.getByRole('button', { name: /Play Fritz instead \(unrated\)/ });
@@ -30,16 +30,17 @@ test('12. a lone searcher is offered an unrated Fritz game, takes it, and no rat
   expect(waited.ms).toBeLessThan(14_000);
 
   await offer.click();
-  await expect(pa.page.getByRole('radio')).toHaveCount(4);
-  await expect(pa.page.getByRole('radio', { name: /Standard/ })).toHaveAttribute('aria-checked', 'true');
-  await pa.page.getByRole('radio', { name: /Elite/ }).click();
+  const tiers = pa.page.getByRole('group', { name: 'Fritz tier' }).getByRole('button');
+  await expect(tiers).toHaveCount(4);
+  await expect(tiers.filter({ hasText: 'Standard' })).toHaveAttribute('aria-pressed', 'true');
+  await tiers.filter({ hasText: 'Elite' }).click();
   await pa.page.getByRole('button', { name: /Start practice/ }).click();
 
   // A live Fritz game, labelled, for the whole of it.
   await expect(pa.page.locator('[data-ui="unrated-practice-chip"]')).toContainText(/Unrated practice/, { timeout: 30_000 });
   await expect(pa.page.locator('.game-screen, .rh-live-hand-deck, [data-ui="tray"]').first()).toBeVisible({ timeout: 30_000 });
 
-  // Nothing was registered for rating: no start, no completion, no rating processing.
+  // Nothing was registered or saved for the account: no match start, completion or rating processing, and no game record or review archive entry.
   expect(registrations).toEqual([]);
 
   // No ticket was left behind: a second player searching now is not paired with the player who is practising.

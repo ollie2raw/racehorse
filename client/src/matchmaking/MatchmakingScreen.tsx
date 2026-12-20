@@ -282,9 +282,13 @@ export default function MatchmakingScreen(props: MatchmakingScreenProps) {
     searchStartedAtMs: mm.searchStartedAtMs,
     counts: { countsKnown: mm.countsKnown, queued: mm.queued },
   });
+  // The leave can take up to a few seconds. If the player navigated away meanwhile (this screen's own unmount cleanup also leaves the queue), the practice
+  // game must not launch over whatever they opened.
+  const mountedRef = useRef(true);
+  useEffect(() => { mountedRef.current = true; return () => { mountedRef.current = false; }; }, []);
   const startFritzPractice = async (tier: PracticeTier): Promise<PracticeLeaveResult> => {
     const result = await mm.leaveForPractice();
-    if (result === 'left') onStartFritzPractice?.(tier);
+    if (result === 'left' && mountedRef.current) onStartFritzPractice?.(tier);
     return result;
   };
 
