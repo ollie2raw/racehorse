@@ -58,6 +58,7 @@ import { usePostGameReviewAccess } from '../training/pivotalReview/usePostGameRe
 import type { LiveMatchScreenProps } from './liveMatchScreenTypes';
 import { OpponentDisconnectBanner } from './OpponentDisconnectBanner';
 import { IdleForfeitBanner } from './IdleForfeitBanner';
+import { RoomRecoveryBar } from './RoomRecoveryBar';
 
 export type { LiveMatchScreenProps } from './liveMatchScreenTypes';
 
@@ -539,83 +540,7 @@ export function LiveMatchScreen({
           >
             {handAnnouncement}
           </div>
-          <div className="screen game-screen walnut-live theme-green bot-match-screen rh-match-live">
-            <style>{`
-              @keyframes rh-pulse-dot {
-                0%, 100% { opacity: 0.35; transform: scale(0.85); }
-                50% { opacity: 1; transform: scale(1.15); }
-              }
-            `}</style>
-            <IdleForfeitBanner you={you} />
-            {opponentDisconnected && opponentDisconnectMessage && roomRecoveryState === 'idle' && (
-              <OpponentDisconnectBanner message={opponentDisconnectMessage} />
-            )}
-            {roomRecoveryState !== 'idle' && (
-              <div
-                style={{
-                  position: 'fixed',
-                  top: 12,
-                  left: '50%',
-                  transform: 'translateX(-50%)',
-                  zIndex: 1200,
-                  padding: '8px 16px',
-                  borderRadius: '6px',
-                  border: roomRecoveryState === 'failed' ? '1px solid rgba(239, 68, 68, 0.6)' : '1px solid rgba(0, 216, 255, 0.6)',
-                  background: 'var(--bg-obsidian)',
-                  color: 'var(--text-primary)',
-                  fontSize: '0.84rem',
-                  fontWeight: 700,
-                  boxShadow: roomRecoveryState === 'failed'
-                    ? '0 4px 16px rgba(0,0,0,0.5), 0 0 12px rgba(239, 68, 68, 0.15)'
-                    : '0 4px 16px rgba(0,0,0,0.5), 0 0 12px rgba(0, 216, 255, 0.15)',
-                  letterSpacing: '0.02em',
-                  fontFamily: 'var(--font-sans, sans-serif)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 12,
-                }}
-              >
-                <span 
-                  style={{ 
-                    display: 'inline-block', 
-                    width: 8, 
-                    height: 8, 
-                    borderRadius: '50%', 
-                    background: roomRecoveryState === 'failed' ? 'var(--accent-red)' : 'var(--accent-teal)',
-                    boxShadow: roomRecoveryState === 'failed' ? '0 0 8px var(--accent-red)' : '0 0 8px var(--accent-teal)',
-                    animation: roomRecoveryState === 'failed' ? 'none' : 'rh-pulse-dot 1.5s infinite ease-in-out'
-                  }} 
-                />
-                <span>
-                  {roomRecoveryState === 'reconnecting'
-                    ? 'Connection lost — reconnecting…'
-                    : roomRecoveryState === 'resyncing'
-                      ? 'Syncing room…'
-                      : 'Connection lost. Refresh the page if the game doesn\'t resume.'}
-                </span>
-                {roomRecoveryMessage && roomRecoveryState !== 'reconnecting' && (
-                  <span style={{ fontWeight: 500, opacity: 0.9 }}>{roomRecoveryMessage}</span>
-                )}
-                {roomRecoveryState === 'failed' && (
-                  <button
-                    type="button"
-                    onClick={onRetryRoomRecovery}
-                    style={{
-                      border: '1px solid rgba(239, 68, 68, 0.4)',
-                      background: 'rgba(239, 68, 68, 0.1)',
-                      color: 'var(--accent-red)',
-                      borderRadius: '4px',
-                      padding: '4px 12px',
-                      fontSize: '0.78rem',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    Retry
-                  </button>
-                )}
-              </div>
-            )}
+          <div className="screen game-screen walnut-live theme-green bot-match-screen rh-match-live rh-live-notices">
             <ScoreTrackOverlay
               open={scoreTrackOpen}
               onClose={() => onScoreTrackOpenChange(false)}
@@ -722,6 +647,17 @@ export function LiveMatchScreen({
               </GameOverlayPortal>
             )}
             <MatchLiveLayout
+              hudNotices={
+                <>
+                  <IdleForfeitBanner you={you} />
+                  {opponentDisconnected && opponentDisconnectMessage && roomRecoveryState === 'idle' && (
+                    <OpponentDisconnectBanner message={opponentDisconnectMessage} />
+                  )}
+                  {roomRecoveryState !== 'idle' && (
+                    <RoomRecoveryBar state={roomRecoveryState} message={roomRecoveryMessage} onRetry={onRetryRoomRecovery} />
+                  )}
+                </>
+              }
               hudLeft={
                 <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <button

@@ -1,11 +1,8 @@
-/* Opponent-disconnect banner. Sits just below the match HUD rail (--match-hud-min-height is set on the match screen),
-   centered, wrapping, safe-area aware, and never blocks the board or hand. */
+/* Opponent-disconnect banner and idle-forfeit warning. They do not position themselves: the HUD rail owns where notices go (a stacked column
+   directly under the rail, match/board/railNotices.css). They used to be `position: fixed; z-index: 1190`, but a blanket rule in
+   racehorse-background.css (.screen.game-screen.walnut-live > *) turned every direct child of the match screen into `position: relative;
+   z-index: 1`, which put them in the flow, over the turn pill. */
 .rh-opp-disconnect {
-  position: fixed;
-  top: calc(env(safe-area-inset-top, 0px) + var(--match-hud-min-height, 82px) + 4px);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 1190;
   box-sizing: border-box;
   width: max-content;
   max-width: min(560px, calc(100vw - 24px));
@@ -42,7 +39,6 @@
 
 @media (max-height: 480px) and (orientation: landscape) {
   .rh-opp-disconnect {
-    top: calc(env(safe-area-inset-top, 0px) + var(--match-hud-min-height, 44px) + 2px);
     max-width: min(480px, calc(100vw - 24px));
     gap: 8px;
     padding: 4px 10px;
