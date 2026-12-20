@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { PlayVsFritzResultOverlay } from './PlayVsFritzResultOverlay';
 import { buildPostGameReviewView } from './postGameReviewView';
 import { isFirstRegularGamePending, markFirstRegularGameDone } from '../home/firstRegularGamePolicy';
+import { useIsUnratedPractice } from './unratedPracticeContext';
 import { formatRatingDelta } from '../modules/ghost/ghostMatchHelpers.ts';
 
 import type { SeriesTally } from '../match/seriesTally';
@@ -83,7 +84,9 @@ const BotPostGameCardBody: React.FC<BotPostGameCardProps> = ({
   // a fresh read), before the effect below marks the flag. Only regular Play vs Fritz games mount the overlay (not guided, Daily
   // Fritz, ghost or authoring: see isPlayVsFritzGameOver); a Journey trial is excluded here.
   const [pendingAtMount] = useState(() => isFirstRegularGamePending());
-  const isFirstRegularResult = pendingAtMount && !isJourneyTrial;
+  // An unrated practice game from Quick Match counts nowhere, including as a player's first regular game.
+  const isUnratedPractice = useIsUnratedPractice();
+  const isFirstRegularResult = pendingAtMount && !isJourneyTrial && !isUnratedPractice;
   useEffect(() => {
     if (isFirstRegularResult) markFirstRegularGameDone();
   }, [isFirstRegularResult]);
