@@ -102,3 +102,9 @@
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.app, body):has(.screen.game-screen.rh-live-notices) .toast {
+    animation: none;
+  }
+}
