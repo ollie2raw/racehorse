@@ -72,9 +72,9 @@ no IDFA, `NSPrivacyTrackingDomains` is empty (grep of `client/package.json` and 
 | Recipient | Sends | Linked? | In the manifest as |
 |---|---|---|---|
 | Supabase (auth, profile, game data) | email, hashed password (never visible to us), username, games, ratings, friends, reports, blocks | Yes | Email, User ID, Gameplay, (Other User Content, M2) |
-| PostHog | four named events, `platform: ios`, device/OS/screen/page, anonymous id then account id | Yes after sign-in | User ID, Product Interaction, (Coarse Location, M1) |
+| PostHog | named events (`analytics.ts` defines 15; the 11 tournament events cannot fire in the iOS build because tournaments are off, leaving `session_start`, `game_opened`, `game_completed`, `share_initiated`), `platform: ios`, device/OS/screen/page, anonymous id then account id | Yes after sign-in | User ID, Product Interaction, (Coarse Location, M1) |
 | Sentry client | errors and 10% traces, release, device/OS; `setUser` is never called (grep), URL auth fragments redacted (`redactAuthUrlsInSentryEvent`) | No account tag | Crash, Performance, Other Diagnostic |
-| Sentry server | errors and 20% traces; may carry account id and IP; passwords, tokens, email fields scrubbed | Yes | Crash, Performance, Other Diagnostic |
+| Sentry server | errors and 20% traces (`server/src/index.ts:21`); the policy says reports can include account id and IP, but **no `Sentry.setUser` or `sendDefaultPii` was found in `server/src`, so that is unproven**; passwords, tokens, email fields scrubbed | Declared linked to be safe | Crash, Performance, Other Diagnostic |
 | Own game server (speed beacon) | timings plus coarse device bands, no identifier, sampled at 25% of page loads | No | Performance Data |
 | Google Fonts | IP and browser details when fonts load | n/a | not declared (M3) |
 

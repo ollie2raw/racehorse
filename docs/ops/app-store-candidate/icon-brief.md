@@ -42,14 +42,14 @@ From the repo root, with the real master at `<icon-1024.png>`:
 # 1. Validate, list the outputs, write nothing:
 node client/scripts/generateBrandAssets.mjs --icon <icon-1024.png> --dry-run
 # 2. Stage into a scratch folder and look at every file (icon at 16 px especially):
-node client/scripts/generateBrandAssets.mjs --icon <icon-1024.png> --client-dir /tmp/racehorse-brand
+node client/scripts/generateBrandAssets.mjs --icon <icon-1024.png> --client-dir <any scratch folder>
 # 3. Write into the project (asset catalog + web icons + favicons):
 node client/scripts/generateBrandAssets.mjs --icon <icon-1024.png>
 ```
 
 Then `npm run build:ios --prefix client`, open `client/ios/App/App.xcodeproj`, confirm the asset catalog shows no warning, run on a
 device, and commit the generated files with the favicon `<link>` change from brand-assets.md step 2. `client/scripts/iosProjectSettings.test.ts`
-fails if the committed icon is not 1024 x 1024 or has alpha, so CI backs the rules above.
+fails if the committed icon is not 1024 x 1024, has alpha, or the catalog is not one universal slot, so CI backs size and alpha (not sRGB tagging; check that by eye or with `sips -g profile`). The generator also takes `--social <dir>` for 1024 and 400 px avatars.
 
 ### What the generator writes (proven 2026-12-20)
 
