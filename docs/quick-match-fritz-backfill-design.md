@@ -18,13 +18,14 @@ rating windows, offers or tickets, or any tournament behaviour.
 |---|---|
 | One **ticket** per searching account, states `resolving -> queued -> reserving -> offered -> ended`; an offer exists only in `offered` (a room is reserved, `queue:matched` sent). End reasons include `left`, `declined`, `timeout`, `replaced`, `started` | `server/src/matchmaking/ticketBook.ts` |
 | The queue times out at **90 s** (`QUEUE_TIMEOUT_AFTER_MS`); the rating window widens at 30 s, 60 s and 90 s (±100, ±200, ±300, any) | `matchmaking/queueService.ts`, `client/src/matchmaking/MatchmakingScreen.tsx` `RATING_SEGMENTS` |
-| A re-queue after a declined offer keeps the original wait (`requeueTimeoutStartMs`), so a retry never resets the clock | `queueService.ts:31` |
+| A re-queue after a declined offer gets at least 30 s more server-side search time (`requeueTimeoutStartMs`, server only); the **client's** search clock is `searchStartedAtMs`, set in `findMatch` and not reset on re-queue | `queueService.ts:31`, `useMatchmaking.ts` |
+| Ticket TTLs: `resolving` 30 s, `reserving` 45 s, offered-but-unseated aborts after `OFFER_SEAT_DEADLINE_MS` = 30 s, after which the opponent is re-queued | `ticketBook.ts` |
 | Simulated and bot players are **refused by the queue** (`sim:` ids, `isSim`) | `matchmaking/forbiddenQueuePlayer.ts` |
 | The client search states are `idle / searching / matched / timeout`; leaving is `queue:leave` (searching) or `queue:decline` (matched) | `client/src/matchmaking/useMatchmaking.ts` |
 | A **"Play Fritz instead"** button already exists, but only on the 90 s timeout screen, and it only navigates to Play vs Fritz setup (`onNavigate('botSetup')`) | `MatchmakingScreen.tsx` (the `mm-timeout-fritz` button) |
 | A server room can seat a synthetic bot (`seatSyntheticBotInRoom`), used for scheduled tournament bots | `server/src/multiplayer/botSeating.ts` |
-| **Ratings are written by exactly these server paths**: `insertRankedGameIdempotent` is called from `realtime/gameOverPersistence.ts` (live rooms), `multiplayer/ratedForfeitCompletion.ts` and `multiplayer/roomForfeit.ts` (rated forfeits), `shared/fritzMatchLifecycle.ts` (Fritz games), `ghost/service.ts` (ghost). Source types: `live_room`, `verified_single_player`, `local_fritz_abandon`, `scheduled_tournament` | `server/src/ranking/rankedGamePayload.ts`, the five files named |
-| **A signed-in Play vs Fritz game can be rated** (`verified_single_player`, `local_fritz_abandon`), so the existing Fritz flow is **not** unrated by default | `fritzMatchLifecycle.ts`, `shared/verifiedSinglePlayerMatch.ts` (`mode: 'fritz'`) |
+| **Ratings are written by exactly four production call sites of `insertRankedGameIdempotent`** (`git grep` at `origin/main`): `realtime/gameOverPersistence.ts` (live rooms), `multiplayer/ratedForfeitCompletion.ts` (rated forfeits; `multiplayer/roomForfeit.ts` only calls it via `completeRatedForfeit`), `shared/fritzMatchLifecycle.ts` (Fritz abandon or disconnect losses, source `local_fritz_abandon`) and `ghost/service.ts` (**both** ghost completion and Fritz completion: it has `mode: 'fritz'`, source `verified_single_player`, ~lines 1096-1157). Source types: `live_room`, `verified_single_player`, `local_fritz_abandon`, `scheduled_tournament` | `server/src/ranking/rankedGamePayload.ts`, the four files named |
+| **A signed-in Play vs Fritz game can be rated.** The client registers it with `POST /api/bot-matches/local/start` (`server/src/http/routes/botMatches.ts`), which creates the verified single-player match row; the completion route (`http/routes/ghost.ts`, ~261-283) answers 404 unless a registered match exists for the `matchId`, and then `ghost/service.ts` writes the ranked game. So the existing Fritz flow is **not** unrated by default | `botMatches.ts`, `ghost.ts`, `ghost/service.ts`, `fritzMatchLifecycle.ts`, `shared/verifiedSinglePlayerMatch.ts` |
 | Idle forfeit applies to **rated Quick Match rooms** (`IDLE_FORFEIT_ENABLED`) | `docs/LAUNCH_V1.md` section 0 (D1); a local Fritz game has no room, so it does not apply |
 | Guests can play Play vs Fritz without an account | `docs/LAUNCH_V1.md` section 1 |
 
@@ -39,7 +40,7 @@ never in the queue, so the back-fill is an **exit from the queue**, not a pairin
    queue, which already includes this player once they are queued (`server/src/matchmaking/index.ts`, `refreshOnline`), so `1` means only me. The `online` count is
    **not** used (it counts every connected socket, including players on other screens who cannot be matched). The decision is made from the most recent values at each of
    the two moments: at 8 s (`queued <= 1`: show) and at 20 s (show regardless). Once the offer is showing it stays until the player acts or an offer arrives, even if
-   someone joins the queue later (no flicker). The clock is the search's own (`timeoutStartMs`), so a re-queue after a declined offer does not restart it.
+   someone joins the queue later (no flicker). The clock is the client's `searchStartedAtMs`, so a re-queue after a declined offer does not restart it.
 2. Tapping it opens a small **tier choice**: **all four tiers selectable (Rookie, Standard, Elite, Master), default Standard**; 7-tile, to match Quick Match's format; and a **Cancel**.
 3. Confirming **leaves the queue first** (`queue:leave`, wait for the ack or a short timeout), then starts a local Play vs Fritz game with an `unrated` flag and
    `origin: 'quick-match'`. The search is **not** kept alive in the background (an offer arriving mid-game would have to interrupt it).
@@ -52,8 +53,9 @@ never in the queue, so the back-fill is an **exit from the queue**, not a pairin
 | Situation | Behaviour |
 |---|---|
 | An offer arrives while the player is choosing a tier | The sheet closes, the normal match-found countdown wins, with a short note "An opponent was found". The tier choice is discarded |
-| The player confirms Fritz at the instant the server sends `queue:matched` | The client has already sent `queue:leave`; a `queue:matched` that still arrives when the client is no longer `searching` (or carries another `searchId`) is already answered with `queue:decline` by the existing guard in `useMatchmaking.onQueueMatched`. The opponent is re-queued with `requeued: true` (existing behaviour), loses nothing |
-| `queue:leave` fails or the socket is down | Do not start the game until the leave is acknowledged or 3 s pass; on the timeout start it anyway (the ticket is ended server-side by disconnect or by its own 90 s timeout, and cannot create a match for a player who is elsewhere because a decline or abandonment ends it with reason `declined`/`timeout`) |
+| The player confirms Fritz: the **leave handshake** | The client calls the same `cancel`/`endSearch('idle')` path first (so `onQueueMatched` sees a non-`searching` phase and declines anything that arrives from now on), then emits `queue:leave` and reads its ack (`index.ts:273-281`): `{ ok: true }` or `{ ok: false }` with no error (no ticket: already gone) means **left**, start the game. `{ ok: false, error: 'offered' }` means an offer **already exists**: do **not** start Fritz; send `queue:decline` for that room (the opponent is re-queued) **or**, simpler and kinder, abandon the back-fill and take the match (show the normal countdown). The design chooses **take the match**, because the other player is already waiting |
+| No ack within 3 s (flaky but connected socket) | **Do not start the game.** A ticket may still be `queued`, and the player could be matched while practising. Retry `queue:leave` once; if it still fails, show "Couldn't leave the queue. Try again." and stay in the search. Starting Fritz only after a confirmed leave is what keeps the hardened ticket guarantees intact |
+| `queue:matched` arrives **after** the practice game has started (the screen is unmounted, so no `useMatchmaking` handler is registered, and the unmount cleanup only declines when `enteringRoomRef` is false) | The leave is confirmed first, so the server has no `queued` ticket to offer; an offer already in flight when the leave was acknowledged is impossible (`offered` is returned instead). As defence in depth the implementation keeps a module-level fallback: when `queue:matched` arrives and no matchmaking delegate is registered, answer `queue:decline` for that room. Cost if it were missed: the opponent waits at most `OFFER_SEAT_DEADLINE_MS` (30 s), then is re-queued; no rating or ticket is harmed |
 | The app is backgrounded or the phone locks during the Fritz game | A local game, same as Play vs Fritz today; the queue was left, so no offer can arrive |
 | The same account searches on a second device | Existing ticket `replaced` handling: the first device's search ends (`onQueueEnded`: "Searching started on another device or tab") and its offer panel goes with it |
 | Connection to the server is lost while the offer is showing | `onDisconnect` already ends the search ("Lost connection to the game server."), so the offer disappears; the player can start practice from Play vs Fritz as today |
@@ -61,7 +63,7 @@ never in the queue, so the back-fill is an **exit from the queue**, not a pairin
 | Idle forfeit | Not applicable: there is no room. It is unaffected for real rated rooms |
 | Blocks, rating windows, offers | Untouched: the back-fill only runs after the player has left the queue |
 | Rematch / series | None for a practice game |
-| `queue:online` has not arrived yet when 8 s is reached | Treated as unknown, so the 20 s rule applies (never show early on a guess) |
+| No `queue:online` count has been **received** when 8 s is reached | Unknown, so the 20 s rule applies. `useMatchmaking` initialises `queued` to 0 and resets it to 0 on disconnect, and 0 satisfies `queued <= 1`, so the implementation adds an explicit `countsKnown` flag (set by the first `queue:online` ack or event after the socket connects, cleared on disconnect) and the 8 s rule requires it |
 | The online counts change while waiting (8 s to 20 s) | The offer is evaluated at 8 s and 20 s only; a late joiner does not hide an offer already showing |
 
 ## 5. Server side
@@ -76,7 +78,7 @@ never in the queue, so the back-fill is an **exit from the queue**, not a pairin
 Optional, small: two analytics events, `quick_match_fritz_offer_shown` and `quick_match_fritz_offer_accepted` (props: `tier`, `waited_s`), through the existing allow-listed PostHog
 events (Product Interaction, already declared). **Rejected alternative B**: seating a server-driven Fritz bot in a reserved room (`seatSyntheticBotInRoom`) so the game
 runs in the normal live-match screen. It would reuse the offer and reconnect machinery, but it creates a **room that the rated persistence paths can see**
-(`gameOverPersistence` writes ranked games for live rooms), so rating safety would depend on a new "unrated room" exemption in five code paths. The client-only design has no such surface.
+(`gameOverPersistence` writes ranked games for live rooms), so rating safety would depend on a new "unrated room" exemption in the rated persistence paths. The client-only design has no such surface.
 
 ## 6. Client side (touch list, unverified paths flagged)
 
@@ -84,7 +86,7 @@ runs in the normal live-match screen. It would reuse the offer and reconnect mac
 |---|---|
 | 8 s / 20 s timers from the search start, offer panel, tier sheet | `client/src/matchmaking/MatchmakingScreen.tsx`, a small new component beside it (`QuickMatchFritzOffer.tsx`) and `useMatchmaking.ts` for the search start time, the latest `queue:online` counts (already received there) and a leave-then-callback helper |
 | Tier list | a tiny shared constant (labels and ids only); **do not import `DIFFICULTIES` from `bot/PlayVsFritz.tsx`**, which would pull that whole screen into the multiplayer chunk |
-| `unrated` and `origin` on the bot match launch | the bot-match launch config and `BotMatchScreen` (exact files to be located first; this is the one place that decides whether a signed-in Fritz game registers with the server) |
+| `unrated` and `origin` on the bot match launch | the bot-match launch config and `BotMatchScreen` (exact files to be located first; the decision point is the client call to `POST /api/bot-matches/local/start`, which is what registers a signed-in Fritz game for rating) |
 | HUD chip and the result card without rating, activity, streak | `bot/BotPostGameCard.tsx` / `PlayVsFritzResultOverlay.tsx` and the HUD (exact files unverified) |
 | Behind a client flag `VITE_ENABLE_QUICKMATCH_FRITZ_OFFER` (default off in `.env.ios.example` until a device test) | `client/src/config/` (pattern as `guestPlayFeature.ts`) |
 
@@ -95,11 +97,12 @@ one-line status pattern (`mm-connect-hint`) and put the tier choice in a sheet, 
 
 The claim: **no rating is written, ever, for a game started from the back-fill.** Why it holds:
 
-1. *No writer is reachable.* Every `insertRankedGameIdempotent` caller (section 2) needs one of: a live room, a rated forfeit of a live room, a registered verified
-   single-player match, or a ghost match. The back-fill creates none of them: it leaves the queue, creates no room, and (by the `unrated` flag) does not register a match.
-2. *No stale ticket can create a rated game.* The ticket is ended by `queue:leave` before the game starts; a late offer is declined by the existing guard; an offered
-   ticket whose player never seats is aborted at its deadline (`OFFER_SEAT_DEADLINE_MS`) and the opponent is re-queued, not charged.
-3. *A forged completion has nothing to complete.* Completion routes look up a started match by id; none exists.
+1. *No writer is reachable.* Every `insertRankedGameIdempotent` call site (the four in section 2) needs one of: a live room, a rated forfeit of a live room, an abandoned or
+   disconnected registered Fritz match, or a registered verified single-player (Fritz or ghost) match completion. The back-fill creates none of them: it leaves the queue, creates no room, and (by the `unrated` flag) does not register a match.
+2. *No stale ticket can create a rated game.* The game starts only after a **confirmed** `queue:leave` (an `offered` answer aborts the back-fill instead); the search is ended
+   client-side first so any later offer is declined; a module-level fallback declines an offer that arrives with no screen mounted; and an offered ticket whose player
+   never seats is aborted at `OFFER_SEAT_DEADLINE_MS` and the opponent is re-queued, not charged. None of these paths can write a rating (the opponent's game never starts).
+3. *A forged completion has nothing to complete.* The completion route answers 404 unless `getVerifiedSinglePlayerMatch(matchId)` finds a row, and only `POST /api/bot-matches/local/start` creates one; the unrated launch never calls it.
 4. *It is enforced by tests, not by reading* (section 8): the invariant test fails if an unrated launch ever calls the match-start or completion endpoints, and a
    server-level test fails if a game result without a registered match changes `glicko_rating`.
 5. *The label cannot lie.* "Unrated" is shown because the game is not registered; there is no separate display flag that could drift from the behaviour.
@@ -112,10 +115,10 @@ new caller of `insertRankedGameIdempotent`.
 | Layer | Tests |
 |---|---|
 | Unit (client) | Offer appears at **8 s** when the latest `queue:online` has `queued <= 1`, at **20 s** otherwise, and not before (fake timers); never at 8 s when `queued` is 2 or more or when no count has arrived; not in `matched`, `idle`, `timeout`, or signed out; cleared on cancel, unmount and offer; a re-queue keeps the original clock |
-| Unit (client) | Confirming sends `queue:leave` **before** the navigation callback; if the ack never comes, navigates after 3 s; a stale `queue:matched` after leaving is declined, not joined |
+| Unit (client) | Confirming ends the search and sends `queue:leave` **before** the navigation callback, and navigates only on an ack of `{ ok: true }` or no-ticket; an `offered` ack takes the match instead of starting Fritz; no ack in 3 s retries once, then shows an error and **does not** navigate; a `queue:matched` after leaving is declined; with no delegate registered (screen unmounted) the module-level fallback declines |
 | Unit (client) | The bot launch with `unrated` does not call the verified-match start (spy on the API module); the result card has no rating or ranked wording; no activity write |
-| Invariant | A test (like `checkArchitectureInvariants`) that the only callers of `insertRankedGameIdempotent` are the five listed files, so a sixth is a visible change |
-| Server | A Fritz game result submitted without a registered match leaves `glicko_rating` and `ranked_games` unchanged (existing store-level pattern) |
+| Invariant | A test (like `checkArchitectureInvariants`) that the only production callers of `insertRankedGameIdempotent` are the four files named in section 2, so a fifth is a visible change; and that the `unrated` launch path contains no call to `bot-matches/local/start` |
+| Server | The completion route for a `matchId` that was never registered answers 404 and writes no ranked game (route test with the store mocked, existing pattern) |
 | E2E (Playwright, native shell, 667x375 / 844x390 / 932x430) | With the socket held open (as in `failure-states.spec.ts`), `queue:online` stubbed to `queued: 1` and `page.clock` advanced 8 s (and with `queued: 3`, advanced 20 s): the offer is visible and tappable (not clipped), the tier sheet fits, starting the game shows UNRATED PRACTICE, and **no request** to the match-start route is made; `/api/ranking/profile` is unchanged before and after |
 | E2E two players | A real pair is still matched at 15 s and the offer never shows; an offer arriving at 19.5 s while the sheet is open takes over |
 | Accessibility | The offer is a button with a clear name; the sheet traps focus and restores it; the label is text, not colour |
