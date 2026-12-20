@@ -110,7 +110,7 @@ for (const size of SIZES) {
 
     test('Social feed signed out never prints server configuration text', async ({ page }) => {
       await boot(page, size);
-      await page.route(/\/api\/(activity|feed)/, (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"SUPABASE_URL is required."}' }));
+      await page.route(/\/api\/social\/feed/, (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"SUPABASE_URL is required."}' }));
       await page.goto('/social');
       await expect(page.getByText('Feed unavailable')).toBeVisible({ timeout: 30_000 });
       await expect(page.locator('.rh-sb-feed-state').first()).not.toContainText(/SUPABASE_URL|[A-Z][A-Z0-9]+_[A-Z0-9_]+ is required/);
