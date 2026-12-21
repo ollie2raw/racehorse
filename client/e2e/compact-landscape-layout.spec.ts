@@ -10,6 +10,7 @@
  */
 import { writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { playOneTile } from './tournament-backend/journey';
 
 type Insets = { left: number; right: number; bottom: number };
 type Case = { w: number; h: number; native: boolean; insets: Insets };
@@ -102,7 +103,9 @@ async function attachDiagnostics(page: Page, label: string) {
 }
 
 /** Everything the invariants need, measured in one pass. */
-const measure = (page: Page) => page.evaluate(() => {
+const measure = (page: Page, opts: { longestLabel?: boolean } = {}) => page.evaluate((o) => {
+  // Worst case for the docked scrubber: the status pill carries the longest label ("Fritz is thinking…"), which pushes the scrubber (docked to the pill's right edge) towards the YOU card.
+  if (o.longestLabel) { const t = document.querySelector('.wl-center-status .wl-turn-label, .rh-hud-turn'); if (t) t.textContent = 'Fritz is thinking…'; }
   const rect = (el: Element | null) => { if (!el) return null; const b = el.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height }; };
   const q = (s: string) => document.querySelector(s);
   const named: Record<string, Element | null> = {
@@ -133,7 +136,7 @@ const measure = (page: Page) => page.evaluate(() => {
     board: rect(q('.board-container') ?? q('.pre-game-draw-board')), boneyard: rect(q('.boneyard-pill, [class*="boneyard-count"]')),
     ctrls: rect(q('.rh-board-controls')), boardZone: rect(q('.rh-live-board-zone')), tiles,
   };
-});
+}, opts);
 type M = Awaited<ReturnType<typeof measure>>;
 
 function assertLayout(m: M, c: Case, label: string) {
@@ -203,11 +206,8 @@ function assertLayout(m: M, c: Case, label: string) {
   }
 }
 
-// The WEB cases stay QUARANTINED, owner: Oliver, expires 2026-12-28 (docs/CODE_HEALTH_2026-12.md section 4c): with the real self-hosted fonts the docked history
-// scrubber touches the YOU card by 5 to 7pt on CI (Linux Chromium) at 667x375, 844x390 and 932x430 web, and no fix for that is proven yet. The native cases are
-// blocking again (the status pill fix); their 10x no-retry CI repeat is the proof.
 for (const c of CASES) {
-  test(`compact landscape ${c.w}x${c.h} ${c.native ? 'native' : 'web'}${c.insets.left ? ' with safe-area insets' : ''}`, { tag: c.native ? [] : ['@quarantine'] }, async ({ page }) => {
+  test(`compact landscape ${c.w}x${c.h} ${c.native ? 'native' : 'web'}${c.insets.left ? ' with safe-area insets' : ''}`, async ({ page }) => {
     test.setTimeout(180_000);
     await start(page, c);
     await attachDiagnostics(page, 'pre-game');
@@ -217,6 +217,19 @@ for (const c of CASES) {
     expect(active.tiles.length, 'the dealt hand is on screen').toBeGreaterThanOrEqual(7);
     await attachDiagnostics(page, 'active-match');
     assertLayout(active, c, 'active match');
+    if (!c.native) {
+      // The docked history scrubber exists only once a move has been played, and it overlaps the YOU card only while the status pill carries its longest label
+      // (on CI, with the real fonts: by 5 to 7 px at 667x375 and 932x430). Which of those a run measured used to depend on who happened to move first, so make
+      // it deterministic: wait for Fritz's first move, or play one tile, then measure with the longest label.
+      const scrubber = page.locator('.rh-scrubber').first();
+      const appeared = await scrubber.waitFor({ state: 'visible', timeout: 12_000 }).then(() => true, () => false);
+      if (!appeared) {
+        await playOneTile(page);
+        await expect(scrubber).toBeVisible({ timeout: 20_000 });
+      }
+      await attachDiagnostics(page, 'scrubber-present');
+      assertLayout(await measure(page, { longestLabel: true }), c, 'scrubber present, longest status label');
+    }
     // eslint-disable-next-line no-undef -- Node env in Playwright; optional screenshot for manual review only
     const shotDir = (globalThis as unknown as { process?: { env?: Record<string, string | undefined> } }).process?.env?.SHOT_DIR;
     if (shotDir) await page.screenshot({ path: `${shotDir}/compact-${c.w}x${c.h}-${c.native ? 'native' : 'web'}.png` });
