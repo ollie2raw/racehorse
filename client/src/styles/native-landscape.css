@@ -2072,7 +2072,7 @@
 
   .rh-native .rh-sb-page .rh-sb-eyebrow {
     margin: 0 !important;
-    font-size: 9px !important;
+    font-size: 11px !important;
   }
 
   .rh-native .rh-sb-page .rh-sb-title {
@@ -2701,11 +2701,11 @@
   }
 
   .rh-native .rh-settings-field-label {
-    font-size: 9px !important;
+    font-size: 11px !important;
   }
 
   .rh-native .rh-settings-input {
-    height: 28px !important;
+    height: 44px !important;
     min-height: 0 !important;
     padding: 0 10px !important;
     font-size: 13px !important;
@@ -2716,6 +2716,11 @@
     min-height: 0 !important;
     padding: 0 14px !important;
     font-size: 11px !important;
+  }
+
+  /* Update password sits right under the two fields; its 44px hit area (touch-slop.css) reaches 8px above it, so keep that clear of them. */
+  .rh-native .rh-settings-section:has(> .rh-settings-field + .rh-settings-field) > .rh-btn {
+    margin-top: 6px;
   }
 
   /* ── Learn: No Brainer Lab ─────────────────────────────────────────
@@ -3124,7 +3129,7 @@
   }
 
   .rh-native .learn-academy .learn-academy__beats li {
-    font-size: 10.5px !important;
+    font-size: 11px !important;
     line-height: 1.25 !important;
     padding-left: 14px !important;
     padding-block: 1px !important;
@@ -3133,7 +3138,7 @@
   .rh-native .learn-academy .learn-academy__momentum {
     padding: 5px 9px !important;
     margin: 0 !important;
-    font-size: 10px !important;
+    font-size: 11px !important;
     line-height: 1.3 !important;
   }
 
@@ -3154,7 +3159,7 @@
   }
 
   .rh-native .learn-academy .learn-academy__takeaway-label {
-    font-size: 8.5px !important;
+    font-size: 11px !important;
   }
 
   .rh-native .learn-academy .learn-academy__takeaway-text {
@@ -3164,7 +3169,7 @@
   }
 
   .rh-native .learn-academy .learn-academy__section-label {
-    font-size: 9px !important;
+    font-size: 11px !important;
     margin: 0 0 6px !important;
   }
 
@@ -3191,12 +3196,12 @@
   }
 
   .rh-native .learn-academy .learn-academy__rhythm-title {
-    font-size: 10.5px !important;
+    font-size: 11px !important;
     margin: 0 !important;
   }
 
   .rh-native .learn-academy .learn-academy__rhythm-desc {
-    font-size: 9.5px !important;
+    font-size: 11px !important;
     margin: 0 !important;
   }
 
@@ -3286,7 +3291,7 @@
     height: 44px !important;
     min-height: 0 !important;
     padding-block: 0 !important;
-    font-size: 10px !important;
+    font-size: 11px !important;
   }
 
   /* ── Learn: Guided Match ───────────────────────────────────────────
