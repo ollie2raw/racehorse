@@ -9,7 +9,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 const workflow = fs.readFileSync(path.resolve(__dirname, '../../.github/workflows/ci.yml'), 'utf8');
 const stepAt = workflow.indexOf('name: Determine which heavy jobs this diff needs');
 const runAt = workflow.indexOf('run: |\n', stepAt) + 'run: |\n'.length;
-const endAt = workflow.indexOf('\n  e2e:', runAt);
+const endAt = workflow.indexOf('\n  e2e-shards:', runAt);
 const script = workflow
   .slice(runAt, endAt)
   .split('\n')
