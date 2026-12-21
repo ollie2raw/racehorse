@@ -38,7 +38,15 @@ const EVENTS = process.env.LT_EVENTS === '1';
 const ev = (name: string) => { if (EVENTS) m.events.push([Date.now(), name]); };
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+// LT_SEED makes the load pattern (which tile, think times, drop timing) repeatable between runs, so S1-off and S1-on see the same load. The server's own
+// shuffle is not seeded, so the dealt games still differ; only the players' behaviour is reproducible.
+const rand: () => number = (() => {
+  const seed = process.env.LT_SEED;
+  if (!seed) return Math.random;
+  let a = (Number(seed) + (Number(process.env.LT_SHARD ?? 0) * 7919)) >>> 0;
+  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+})();
+const rnd = (a: number, b: number) => a + rand() * (b - a);
 const uid = (i: number) => `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`;
 const stopped = () => Date.now() >= END_AT;
 
@@ -170,7 +178,7 @@ class Bot {
     }
   }
   async act(seq: number) {
-    const think = Math.min(7000, 700 + -Math.log(1 - Math.random()) * THINK);
+    const think = Math.min(7000, 700 + -Math.log(1 - rand()) * THINK);
     await sleep(think);
     const cur = this.latest;
     const s = cur?.state;
