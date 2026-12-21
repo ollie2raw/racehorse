@@ -66,6 +66,16 @@ async function drawPregameTiles(page: Page) {
  * the overlap in px. Read-only: no assertion depends on it.
  */
 async function attachDiagnostics(page: Page, label: string) {
+  // Diagnostics only: nothing here may fail an otherwise passing run.
+  try {
+    await attachDiagnosticsUnsafe(page, label);
+  } catch (error) {
+    // eslint-disable-next-line no-console -- a CI log line is the only place this can go
+    console.warn(`HUD diagnostics (${label}) skipped: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+async function attachDiagnosticsUnsafe(page: Page, label: string) {
   const diag = await page.evaluate(() => {
     const q = (s: string) => document.querySelector(s) as HTMLElement | null;
     const rect = (el: Element | null) => { if (!el) return null; const b = el.getBoundingClientRect(); return { l: +b.left.toFixed(2), t: +b.top.toFixed(2), r: +b.right.toFixed(2), b: +b.bottom.toFixed(2), w: +b.width.toFixed(2), h: +b.height.toFixed(2) }; };
