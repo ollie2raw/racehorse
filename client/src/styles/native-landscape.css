@@ -2493,6 +2493,14 @@
     }
   }
 
+  /* Web phone, short screen: the docked scrubber sits 12px right of the turn pill and, with the real self-hosted fonts (Linux Chromium hints them
+     wider than macOS), touched the YOU card by 5 to 7pt at 667x375 and 844x390 (compact-landscape-layout spec on CI). A 4px gap there leaves 8pt of slack. */
+  @media (max-height: 450px) {
+    .rh-web-phone:not(.rh-native) .screen.game-screen.walnut-live.rh-match-live:not(.learn-lesson-screen) .rh-scrubber--docked {
+      margin-left: 4px;
+    }
+  }
+
   :is(.rh-native, .rh-web-phone) .screen.game-screen.walnut-live.rh-match-live:not(.learn-lesson-screen) .rh-scrubber-live.rh-btn::after {
     content: '';
     position: absolute;
