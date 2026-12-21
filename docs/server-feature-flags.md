@@ -184,3 +184,12 @@ legacy global `ghost_games_match_id_unique` still existed; see `docs/ops/senior-
 Step 8). Boot sweep at +30 s, then every 15 min. While the legacy constraint exists a sweep is 2 requests and
 changes nothing. Requires `2026-10-15_ghost_precontract_deferral.sql`; without it the sweep's first request 404s and
 logs a warning.
+
+## `GAME_ACTION_RESTORE_WAIT` / `GAME_ACTION_RESTORE_WAIT_MS`
+
+On unless exactly `false` (kill switch). In the first 2 minutes after the process starts, a `game:action` or `hand:ready` from a socket whose room is not yet
+back in memory (or whose seat is not yet re-attached after a restart) waits up to `GAME_ACTION_RESTORE_WAIT_MS` (default 4000, clamped 250 to 15000) for
+the restore the client is already doing, instead of failing at once with "Room not found." / "Player seat not found for socket.". One wait per socket and
+room; a room that does not exist is still refused at once; on timeout the ack is "The game is still restoring. Try again in a moment." (`not_active`).
+Setting it to `false` restores the old immediate answers and the code never calls hydration from an action. No migration. Evidence and limits:
+the pull request that introduced it (Tier C, see `docs/CAPACITY_2026-12.md` section 11 for the baseline numbers).

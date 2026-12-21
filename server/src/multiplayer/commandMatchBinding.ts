@@ -47,7 +47,7 @@ export function classifyCommandError(message: string): { code: CommandRejectionC
   if (INTERNAL_DETAIL.test(message)) return { code: 'internal_error', error: 'Action failed. Please retry.' };
   const m = message.toLowerCase();
   if (/spectator|seat not found|not in room|player not in/.test(m)) return { code: 'unauthorized', error: message };
-  if (/room not found|game not started|game is over|match_abandoned|match_completed|tournament_forfeit|waiting for next hand|hand is over|persistence_failed|room_degraded|reconnect_unavailable|_blocked|paused/.test(m)) {
+  if (/room not found|still restoring|game not started|game is over|match_abandoned|match_completed|tournament_forfeit|waiting for next hand|hand is over|persistence_failed|room_degraded|reconnect_unavailable|_blocked|paused/.test(m)) {
     return { code: 'not_active', error: message };
   }
   if (/invalid|unknown action|missing action|malformed/.test(m)) return { code: 'malformed', error: message };

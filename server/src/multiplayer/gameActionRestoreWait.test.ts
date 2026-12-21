@@ -196,6 +196,6 @@ describe('game:action right after a restart', () => {
     const acks = [vi.fn(), vi.fn(), vi.fn()];
     await Promise.all(acks.map((cb, i) => handlers.get('game:action')?.('RST5', { type: 'PASS', requestId: `rst-5-${i}` }, cb)));
     expect(hydrate).toHaveBeenCalledTimes(1);
-    for (const cb of acks) expect(cb).toHaveBeenCalledWith(expect.objectContaining({ ok: false }));
+    for (const cb of acks) expect(cb).toHaveBeenCalledWith(expect.objectContaining({ ok: false, error: expect.stringMatching(/still restoring/i) }));
   });
 });

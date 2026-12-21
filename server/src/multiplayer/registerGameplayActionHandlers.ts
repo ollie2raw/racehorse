@@ -35,6 +35,7 @@ import {
   type RoomSessionHandlerDeps,
 } from './roomSession';
 import { emitMpAuthorityFunnel } from './mpAuthorityTelemetry';
+import { awaitRoomAndSeatAfterRestart } from './gameActionRestoreWait';
 
 /** Actor-facing copy when a move mutates memory but cannot be proven durable (then rolled back). */
 export const GAME_ACTION_PERSIST_RETRY_MESSAGE = "Move couldn't be saved — try again.";
@@ -128,6 +129,7 @@ export function registerGameplayActionHandlers(
         if (typeof cb === 'function') cb({ ok: false, error: 'Missing action requestId.', code: 'malformed' });
         return;
       }
+      await awaitRoomAndSeatAfterRestart(roomCode, socket);
       const existingRoom = getRoom(roomCode);
       const playerSeatId = resolveActorSeatId(roomCode, socket);
       if (!existingRoom.players.includes(playerSeatId)) {
@@ -316,6 +318,7 @@ export function registerGameplayActionHandlers(
     const roomCode = String(code).trim().toUpperCase();
     const { handNumber, requestId, matchId: claimedMatchId, cb } = parseHandReadyArgs(arg2, arg3);
     try {
+      await awaitRoomAndSeatAfterRestart(roomCode, socket);
       const room = getRoom(roomCode);
       assertNewHandAllowed(room);
       const playerSeatId = resolveActorSeatId(roomCode, socket);
