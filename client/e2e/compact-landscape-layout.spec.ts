@@ -113,9 +113,21 @@ async function attachDiagnosticsUnsafe(page: Page, label: string) {
 }
 
 /** Everything the invariants need, measured in one pass. */
-const measure = (page: Page, opts: { longestLabel?: boolean } = {}) => page.evaluate((o) => {
-  // Worst case for the docked scrubber: the status pill carries the longest label ("Fritz is thinking…"), which pushes the scrubber (docked to the pill's right edge) towards the YOU card.
-  if (o.longestLabel) { const t = document.querySelector('.wl-center-status .wl-turn-label, .rh-hud-turn'); if (t) t.textContent = 'Fritz is thinking…'; }
+const measure = (page: Page, opts: { longestLabel?: boolean; padRack?: number } = {}) => page.evaluate((o) => {
+  // Worst cases, applied for this measurement only and reverted before returning, so React's own DOM is untouched afterwards:
+  // - the opponent's strip with o.padRack tiles (Fritz can hold well over 9: a 14-tile deal, or many draws): clones are appended, then removed;
+  // - the status pill carrying its longest label ("Fritz is thinking…"), which pushes the docked scrubber towards the YOU card: the text node's value is
+  //   changed in place (not replaced, which would break React's next update) and put back.
+  const undo: Array<() => void> = [];
+  if (o.padRack) {
+    const rack = document.querySelector('.rh-tile-rack'); const first = rack?.querySelector('.rh-tile-rack__tile');
+    if (rack && first) { const added: Element[] = []; while (rack.querySelectorAll('.rh-tile-rack__tile').length < o.padRack) { const c = first.cloneNode(true) as Element; rack.appendChild(c); added.push(c); } undo.push(() => added.forEach((el) => el.remove())); }
+  }
+  if (o.longestLabel) {
+    const t = document.querySelector('.wl-center-status .wl-turn-label, .rh-hud-turn');
+    const node = t ? document.createTreeWalker(t, NodeFilter.SHOW_TEXT).nextNode() : null;
+    if (node) { const before = node.nodeValue; node.nodeValue = 'Fritz is thinking…'; undo.push(() => { node.nodeValue = before; }); }
+  }
   const rect = (el: Element | null) => { if (!el) return null; const b = el.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height }; };
   const q = (s: string) => document.querySelector(s);
   const named: Record<string, Element | null> = {
@@ -140,12 +152,14 @@ const measure = (page: Page, opts: { longestLabel?: boolean } = {}) => page.eval
   }
   const rail = q('.wl-top-rail') as HTMLElement | null;
   const tiles = [...document.querySelectorAll('.hand-container .domino-tile')].map((e) => rect(e)!);
-  return {
+  const measured = {
     vw: window.innerWidth, vh: window.innerHeight, docW: document.documentElement.scrollWidth,
     hud, pillText, rail: rail ? { sw: rail.scrollWidth, cw: rail.clientWidth, ...rect(rail)! } : null,
     board: rect(q('.board-container') ?? q('.pre-game-draw-board')), boneyard: rect(q('.boneyard-pill, [class*="boneyard-count"]')),
     ctrls: rect(q('.rh-board-controls')), boardZone: rect(q('.rh-live-board-zone')), tiles,
   };
+  undo.forEach((fn) => fn());
+  return measured;
 }, opts);
 type M = Awaited<ReturnType<typeof measure>>;
 
@@ -216,12 +230,8 @@ function assertLayout(m: M, c: Case, label: string) {
   }
 }
 
-// ONLY the 667x375 web case is QUARANTINED (owner Oliver, expires 2026-12-28, docs/CODE_HEALTH_2026-12.md section 4c), for a different defect from the scrubber
-// one this file used to be quarantined for: in the plain web layout at 667x375 Fritz's tile strip runs under the status pill when Fritz holds many tiles (12x32 px
-// in 1 of 10 no-retry CI repeats, "HUD oppRack overlaps pill"). The spec's own comment already notes the strip is uncapped in plain web; the installed app caps it at
-// 9 tiles. The scrubber overlap is fixed and proven by the other web sizes; fix the strip, then remove this tag.
 for (const c of CASES) {
-  test(`compact landscape ${c.w}x${c.h} ${c.native ? 'native' : 'web'}${c.insets.left ? ' with safe-area insets' : ''}`, { tag: !c.native && c.w === 667 ? ['@quarantine'] : [] }, async ({ page }) => {
+  test(`compact landscape ${c.w}x${c.h} ${c.native ? 'native' : 'web'}${c.insets.left ? ' with safe-area insets' : ''}`, async ({ page }) => {
     test.setTimeout(180_000);
     await start(page, c);
     await attachDiagnostics(page, 'pre-game');
@@ -241,8 +251,26 @@ for (const c of CASES) {
         await playOneTile(page);
         await expect(scrubber).toBeVisible({ timeout: 20_000 });
       }
+      // The three web checks run together and are reported together, so one failure cannot hide another. Nothing is loosened: each is the same assertLayout.
+      const problems: string[] = [];
+      const check = (m: M, label: string) => {
+        try { assertLayout(m, c, label); } catch (error) { problems.push((error instanceof Error ? error.message : String(error)).split('\n')[0] ?? label); }
+      };
       await attachDiagnostics(page, 'scrubber-present');
-      assertLayout(await measure(page, { longestLabel: true }), c, 'scrubber present, longest status label');
+      check(await measure(page, { longestLabel: true }), 'scrubber present, longest status label');
+      // Fritz's strip at its worst: 14 tiles, with the longest status label (the strip must never run under the pill; on CI at 667x375 it did, by 12 px, with 9 tiles).
+      await attachDiagnostics(page, 'rack-14-tiles');
+      check(await measure(page, { longestLabel: true, padRack: 14 }), '14-tile opponent strip, longest status label');
+      // The scrubber while viewing a PAST move: it grows a "LIVE +N" chip, so it is wider than in the live state it was fixed for.
+      const back = scrubber.getByRole('button', { name: 'Previous move' });
+      // Stepping back needs at least two moves: if only one has been played (Fritz opened, or we just played), play one more tile.
+      if (await back.isDisabled()) await playOneTile(page).catch(() => undefined);
+      await expect(back).toBeEnabled({ timeout: 40_000 });
+      await back.click();
+      await expect(scrubber).toHaveClass(/rh-scrubber--viewing/, { timeout: 5_000 });
+      await attachDiagnostics(page, 'scrubber-viewing-past-move');
+      check(await measure(page, { longestLabel: true }), 'scrubber viewing a past move');
+      expect(problems, 'plain-web layout checks (scrubber, 14-tile strip, scrubber viewing a past move)').toEqual([]);
     }
     // eslint-disable-next-line no-undef -- Node env in Playwright; optional screenshot for manual review only
     const shotDir = (globalThis as unknown as { process?: { env?: Record<string, string | undefined> } }).process?.env?.SHOT_DIR;
