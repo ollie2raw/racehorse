@@ -1,6 +1,6 @@
 # Coarse Location: keep or drop (owner decision)
 
-**Current state: undecided.** `client/ios/App/App/PrivacyInfo.xcprivacy`
+**Current state: undecided.** The exact settings to check, how to prove them with a real event, and what each answer changes are in [m1-posthog-sentry-settings.md](m1-posthog-sentry-settings.md). `client/ios/App/App/PrivacyInfo.xcprivacy`
 declares `NSPrivacyCollectedDataTypeCoarseLocation` (linked, not tracking,
 purpose Analytics), because PostHog derives an approximate location (GeoIP)
 from the client IP unless the project discards it. The client sets no IP

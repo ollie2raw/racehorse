@@ -20,6 +20,7 @@ Related docs:
 | [`testflight-qa-checklist.md`](testflight-qa-checklist.md) | What is proven in a simulator vs what needs a physical iPhone and a signed build (2026-10-18) |
 | [`store-listing-final.md`](store-listing-final.md), [`app-review-notes.md`](app-review-notes.md) | Paste-ready listing text, age-rating answers, App Review notes and the demo-account plan (2026-12-20) |
 | [`app-privacy-answers.md`](app-privacy-answers.md) | App Privacy answers, cross-checked against the manifest and the live policy, with the mismatches to resolve |
+| [`m1-posthog-sentry-settings.md`](m1-posthog-sentry-settings.md) | The exact PostHog and Sentry settings to check before answering the Coarse Location question |
 | [`icon-brief.md`](icon-brief.md) | Designer brief and the one-command generation of every icon size |
 | [`zoho-mailbox-guide.md`](zoho-mailbox-guide.md), [`scripts/check-mail-dns.sh`](scripts/check-mail-dns.sh) | Support mailbox and auth email on the domain, from the DNS that exists |
 | [`screenshot-plan.md`](screenshot-plan.md), [`scripts/capture-store-screenshots.sh`](scripts/capture-store-screenshots.sh) | 6.9" landscape shot list and simulator capture script |
