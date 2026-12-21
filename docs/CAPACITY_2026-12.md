@@ -203,6 +203,100 @@ Design for phases 1 and 2: `docs/CAPACITY_PHASE1_WRITE_VOLUME_DESIGN.md`. Note: 
 Suggested order: phase 1 (and 1b) first, because every other limit measured here is downstream of write volume; phase 2 alongside
 because it is cheap; revisit 3 and 4 only after re-running this harness on the result.
 
+## 10. S1 (`LIVE_SESSION_LOG_ENTRIES`) measured off versus on (2026-12-21)
+
+Section 8 and `docs/CAPACITY_PHASE1_WRITE_VOLUME_DESIGN.md` said S1, the append mode that already exists in the code and is OFF in production,
+had not been measured with this harness (the runs above had it off). This section measures it. **Same machine, same harness, same stand-in
+database, same seeded load pattern; S1 off versus on. Nothing here touches Supabase or Render.**
+
+**Setup.** Apple M2, 8 cores, 8 GiB, Node 25.4, server under `tsx` (not the compiled build), local Postgres 16 built from the repo's migrations
+(`setupTerminalCompletionTestDb.sh`, which includes `2026-10-05_room_live_session_entries.sql` and the 10-16 fence), PostgREST 16.8 with a pool of 20,
+and the counting gateway. 300 s per run, one `SIGTERM` restart mid-run, `LT_SEED=1` (new: the players' behaviour is repeatable; the server's own
+shuffle is not seeded, so the dealt games differ). Mix as in section 1: 70% active pairs, 20% pairs that drop and rejoin, 10% idle. The flag was
+confirmed active: `room_live_session_entries` held 14,161 / 53,446 / 87,376 rows at the end of the S1-on runs at 200 / 800 / 1,600 players and 0 when off.
+
+### Results (S1 off -> on)
+
+| | 200 players | 800 players | 1,600 players (run 1) | 1,600 players (rerun) |
+|---|---|---|---|---|
+| Move ack p50 / p95 / p99 (ms) | 2.4 / 7.6 / 13.6 -> 2.1 / 5.5 / 8.7 | 1.5 / 5.4 / 9.6 -> 1.1 / 3.2 / 6.2 | 2.1 / 38.6 / 156.2 -> 1.1 / 6.2 / 39.8 | 2.8 / 99.8 / 247.7 -> 1.1 / 5.0 / 21.1 |
+| Ack p99 after the restart (ms) | 17.4 -> 11.3 | 26.9 -> 9.1 | 102.5 -> 67.2 | 232.3 -> 86.2 |
+| Server CPU mean / p95 (% of one core) | 15 / 24 -> 14 / 17 | 32 / 46 -> 25 / 39 | 73 / 103 -> 47 / 74 | 80 / 116 -> 48 / 73 |
+| Server RSS, steady max (MiB) | 369 -> 422 | 578 -> 685 | 646 -> 932 | 610 -> 960 |
+| Server heap, steady max (MiB) | 255 -> 277 | 302 -> 470 | 344 -> 643 | 390 -> 621 |
+| Event-loop lag p99 / worst 30 s window (ms) | 1.7 / 19 -> 1.4 / 9 | 2.1 / 45 -> 1.3 / 33 | 2.7 / 278 -> 2.1 / 66 | 3.1 / 278 -> 2.1 / 59 |
+| DB requests (total, per second) | 36,329 (118/s) -> 36,090 (118/s) | 139,382 (456/s) -> 141,062 (462/s) | 267,562 (872/s) -> 266,415 (868/s) | 261,954 (856/s) -> 266,931 (871/s) |
+| **DB request bytes (total, MB/s)** | 1,054 MB (3.4) -> **185 MB (0.6)** | 4,157 MB (13.6) -> **742 MB (2.4)** | 7,970 MB (26.0) -> **1,338 MB (4.4)** | 7,758 MB (25.4) -> **1,365 MB (4.5)** |
+| Request bytes change | **-82.4%** | **-82.1%** | **-83.2%** | **-82.4%** |
+| WAL written (MB) | 191 -> 123 (-36%) | 749 -> 529 (-29%) | 1,483 -> 947 (-36%) | 1,435 -> 976 (-32%) |
+| Per game *started*: requests, bytes | 224, 6.51 MB -> 219, 1.12 MB | 230, 6.86 MB -> 225, 1.18 MB | 230, 6.85 MB -> 221, 1.11 MB | 224, 6.65 MB -> 220, 1.13 MB |
+| Reconnects / rejoined / rejoin failed | 467 / 435 / 0 -> 470 / 444 / 0 | 1,843 / 1,747 / 1 -> 1,855 / 1,758 / 1 | 3,607 / 3,418 / 1 -> 3,611 / 3,427 / 6 | 3,605 / 3,405 / 9 -> 3,593 / 3,399 / 4 |
+| Ack errors (excluding `server_shutting_down`) | 0 -> 0 | 0 -> 2 `Player seat not found` | 4 -> 18 (11 seat not found, 7 room not found) | 6 -> 37 (24 seat not found, 13 room not found) |
+| Database size at the end (MB) | 66.1 -> 64.5 | 237.5 -> 219.2 | 524.3 -> 411.7 | not recorded |
+
+"Per game started" divides by every game that began, including the 20% of pairs the harness deliberately abandons, so it is about 3x lower than the
+4-complete-games figure in section 4 (11.5 MB per complete 30-point game with S1 off); the comparison that matters is the off versus on ratio of the
+same measure. **Requests do not fall (about 220 per started game either way): S1 reduces bytes, not request count.**
+
+### Restart recovery with S1 on (and off), `server/scripts/rankedRestartChaos.ts`
+
+A real two-player ranked match (winning score 5, "cert mode") is played to a few moves, the server process is **SIGKILLed**, restarted, both
+players rejoin, and the match is played to game over. Four variants, each passed: with and without S1, and with and without one more action
+racing the kill. The script now also compares the recovered state with the **last state the clients saw before the kill** (15 top-level fields of
+the game state, ignoring volatile timestamps and sorting object keys, because the stored copy goes through a `jsonb` round trip that re-orders keys).
+
+| Variant | Storage after the kill | Last seen vs recovered sequence | State compared | Rejoin | Ranked rows | Archive |
+|---|---|---|---|---|---|---|
+| S1 off, action racing the kill | full row | 12 vs 12 | identical | host hydrated from the database | 2, one per player, Glicko applied | contiguous 1..30 |
+| S1 on, action racing the kill | entries | 14 vs 14 | identical | hydrated | 2, Glicko applied | contiguous |
+| S1 off, no action in flight | full row | 11 vs 11 | identical | hydrated | 2, Glicko applied | contiguous |
+| S1 on, no action in flight | entries | 10 vs 10 | identical | hydrated | 2, Glicko applied | contiguous |
+
+In every variant: each seat's stored move log passed strict verification, no `private_move_log_verification_failed` event, one `matches` row, and
+the script deleted everything it created (0 leftovers). The script fails if the recovered sequence is behind the last sequence the clients saw
+(an acknowledged state lost), or if the sequences are equal and any compared field differs. The graceful `SIGTERM` restarts inside the load runs also
+rejoined (3,399 to 3,427 rejoins at 1,600 players with S1 on).
+
+### What this shows, and what it does not
+
+- **Shown (on this machine, this stand-in database, one seeded run per cell and one rerun at 1,600):** S1 cuts database request bytes by about 82 to
+  83% at every level, WAL by about 30 to 36%, server CPU by about 5 to 35%, and the 1,600-player tail (p99 156 and 248 ms off; 40 and 21 ms on).
+  Recovery after a hard kill is correct in all four variants, including a finished ranked game.
+- **Cost:** server **memory goes up with S1**: peak RSS +14% at 200 players, +19% at 800, +45 to 57% at 1,600 (heap +9% / +56% / +59 to 87%). The cause
+  was not investigated. On the plan the readiness doc recommends (2 GB) that is fine at these loads; on 512 MB it was already over without S1 at 800.
+- **Watch item:** at 1,600 players with S1 on there were more `Player seat not found` and `Room not found` acks around the restart (18 and 37 versus 4
+  and 6) and a few more failed rejoins (6 and 4 versus 1 and 9: no consistent direction). The numbers are small (under 0.2% of rejoins) and may be noise;
+  they are not explained.
+- **Not shown:** anything about real Supabase (its PostgREST pool, network, `persist_room_live_session` under real latency); production data
+  volumes; flipping the flag **mid-game** and restarting (not tested: all rooms started under one setting); more than one match per chaos variant;
+  60-point games; tournaments, Quick Match queues and Daily Fritz. The harness does not attribute PostgREST and Postgres CPU in this stack (they show
+  as "background"), so the "background CPU" in the raw result files includes the database work and is higher when S1 is off; the external load on the Mac
+  (Chrome, Time Machine, system services) was moderate and is recorded in each result file (`bgStart.top5`).
+- **Disturbed runs:** the first 1,600-player S1-off run had the highest background figure (207% of a core) and the longest tail, so both 1,600 runs
+  were repeated; the repeat gave the same conclusion (S1-off tail worse, not better).
+
+### Recommendation
+
+S1 looks **safe to enable** on this evidence, as a staged change, not a switch to flip blind:
+
+1. **Prerequisite:** the migrations `2026-10-05_room_live_session_entries.sql` and `2026-10-16_room_live_session_generation_fence.sql` must be applied in
+   production. The server falls back to full-row writes with a warning if the RPC is missing (`roomLivePersistence.ts`), so a missing migration is
+   safe, just ineffective. Whether they are applied is **not known** from the repo (read-only check: the `persist_room_live_session` function exists).
+2. **Rollout:** set `LIVE_SESSION_LOG_ENTRIES=true` on the **dev** server first and run `npm run chaos:ranked-restart` against the real dev Supabase
+   project (that run has not been done: this was a stand-in), then on production in a quiet hour, with the server on a plan with at least 2 GB.
+3. **Rollback:** set `LIVE_SESSION_LOG_ENTRIES=false` (read per write, no redeploy of code; an env change restarts the Render service). New writes go back
+   to full rows. **Not tested:** rooms that began under S1 and finish after the flag is turned off, and the reverse; do not flip the flag while games are
+   in progress until that is tested.
+4. **Watch after enabling:** server RSS (expect +15 to 50% at load), `Player seat not found` and `Room not found` ack errors around deploys, the entries table
+   growth and its cleanup.
+
+### Reproducing this section
+
+Same stack as section 9 plus: `LT_SEED=1` for the same players' behaviour; `LIVE_SESSION_LOG_ENTRIES=true` in the runner's environment for S1 on;
+`SUPABASE_URL=http://127.0.0.1:<gateway port> SUPABASE_SERVICE_KEY=<key.txt> VITE_SUPABASE_ANON_KEY=<key.txt> node --import tsx
+scripts/rankedRestartChaos.ts` (optional `CHAOS_NO_INFLIGHT=1`) for the recovery check; the gateway now answers `/auth/v1/admin/users`, the password
+token grant and user delete for that script (loopback only). Raw result JSON per run is kept outside the repository.
+
 ## 9. Reproducing
 
 Everything is in `server/scripts/loadtest/` (tooling only; no server code changed). From a worktree that shares `node_modules`:
