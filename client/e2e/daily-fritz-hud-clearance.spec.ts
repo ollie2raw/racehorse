@@ -15,13 +15,15 @@ const TILE_COUNTS = [7, 9, 14];
 async function drawPregameTiles(page: Page) {
   const pickable = page.locator('.pre-game-draw-board__tile-slot.is-pickable').first();
   const hand = page.locator('.hand-area:not(.pre-game-draw-hand-dock)').first();
-  for (let i = 0; i < 24; i += 1) {
-    if (await hand.isVisible().catch(() => false)) break;
+  await expect.poll(async () => {
+    if (await hand.isVisible().catch(() => false)) return true;
     if (await pickable.isVisible().catch(() => false)) await pickable.click({ timeout: 4000, force: true }).catch(() => {});
-    await page.waitForTimeout(700);
-  }
-  await page.waitForTimeout(2500);
+    return false;
+  }, { timeout: 40_000, intervals: [400] }).toBe(true);
 }
+
+/** Two animation frames: the layout has been recomputed for the new viewport or class. */
+const settle = (page: Page) => page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
 
 const measure = (page: Page, counts: number[]) => page.evaluate((tileCounts) => {
   const rack = document.querySelector('.rh-tile-rack') as HTMLElement | null;
@@ -57,57 +59,59 @@ const measure = (page: Page, counts: number[]) => page.evaluate((tileCounts) => 
 
 test.beforeAll(async () => { await waitForGameServerReady(); });
 
-for (const shell of SHELLS) {
-  for (const size of SIZES) {
-    test(`Daily Fritz strip clears the GAME pill: ${shell.name} ${size.w}x${size.h}`, async ({ browser }) => {
-      test.setTimeout(180_000);
-      const context = await browser.newContext({ viewport: { width: size.w, height: size.h }, hasTouch: shell.name !== 'plain web' });
-      const userId = randomUUID();
-      await context.addInitScript(({ id, cls }) => {
-        localStorage.setItem('racehorse_e2e_user_id', id);
-        localStorage.setItem('racehorse_e2e_bearer', 'e2e-daily-fritz');
-        localStorage.setItem('hasSeenWelcome', '1');
-        if (cls) {
-          const add = () => { const el = document.documentElement; if (el && !el.classList.contains(cls)) el.classList.add(cls); };
-          add(); new MutationObserver(add).observe(document, { childList: true, attributes: true, attributeFilter: ['class'] });
-          document.addEventListener('DOMContentLoaded', add);
-        }
-      }, { id: userId, cls: shell.cls });
-      const page = await context.newPage();
-      try {
-        await page.route('**/api/game-reviews/access', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ enabled: true }) }));
-        await page.goto('/daily-fritz');
-        const start = page.locator('.df-pvf-start-btn');
-        await expect(start).toBeEnabled({ timeout: 30_000 });
-        await start.click();
-        await expect(page.locator('.bot-match-screen.bot-match-mode-daily-fritz')).toBeVisible({ timeout: 30_000 });
-        await drawPregameTiles(page);
-        await expect(page.locator('.daily-fritz-progress-pill')).toBeVisible({ timeout: 20_000 });
+// ONE Daily Fritz start per run (12 starts per repeat hit the e2e server's start limiter on CI: 38 of 40 runs never got an enabled start button). The shell
+// (plain web, phone browser, app) and the viewport are switched on the live page, and the layout is measured after each switch.
+test('Daily Fritz strip clears the GAME pill: plain web, phone browser and app, four sizes, 7, 9 and 14 tiles', async ({ browser }) => {
+  test.setTimeout(240_000);
+  const context = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true });
+  const userId = randomUUID();
+  await context.addInitScript((id) => {
+    localStorage.setItem('racehorse_e2e_user_id', id);
+    localStorage.setItem('racehorse_e2e_bearer', 'e2e-daily-fritz');
+    localStorage.setItem('hasSeenWelcome', '1');
+  }, userId);
+  const page = await context.newPage();
+  const problems: string[] = [];
+  const summary: string[] = [];
+  try {
+    await page.route('**/api/game-reviews/access', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ enabled: true }) }));
+    await page.goto('/daily-fritz');
+    const start = page.locator('.df-pvf-start-btn');
+    await expect(start).toBeEnabled({ timeout: 30_000 });
+    await start.click();
+    await expect(page.locator('.bot-match-screen.bot-match-mode-daily-fritz')).toBeVisible({ timeout: 30_000 });
+    await drawPregameTiles(page);
+    await expect(page.locator('.daily-fritz-progress-pill')).toBeVisible({ timeout: 20_000 });
+
+    for (const shell of SHELLS) {
+      await page.evaluate((cls) => {
+        const el = document.documentElement;
+        el.classList.remove('rh-web-phone', 'rh-native');
+        if (cls) el.classList.add(cls);
+      }, shell.cls);
+      for (const size of SIZES) {
+        await page.setViewportSize({ width: size.w, height: size.h });
+        await settle(page);
+        const m = await measure(page, TILE_COUNTS) as { out?: Record<number, { overlapX: number; overlapY: number; stripRight: number; pillLeft: number }>; missing?: unknown };
+        if (m.missing) { problems.push(`${shell.name} ${size.w}x${size.h}: rack, tile or GAME pill missing ${JSON.stringify(m.missing)}`); continue; }
+        const rows = Object.entries(m.out!).map(([n, v]) => `${n} tiles: strip right ${v.stripRight}, pill left ${v.pillLeft}, overlap ${v.overlapX}x${v.overlapY}`);
+        summary.push(`${shell.name} ${size.w}x${size.h} :: ${rows.join(' | ')}`);
+        console.log(`HUDCLEAR ${shell.name} ${size.w}x${size.h} :: ${rows.join(' | ')}`);
         if (process.env.HUD_SHOTS && shell.name !== 'phone browser') {
-          // Evidence screenshots (not part of CI): the top bar with Fritz's strip padded to 14 tiles and the longest label, then put back.
           await page.evaluate(() => {
             const rack = document.querySelector('.rh-tile-rack')!; const first = rack.querySelector('.rh-tile-rack__tile')!;
             while (rack.querySelectorAll('.rh-tile-rack__tile').length < 14) { const c = first.cloneNode(true) as Element; c.setAttribute('data-shot-clone', '1'); rack.appendChild(c); }
-            const t = document.querySelector('.wl-center-status .wl-turn-label, .rh-hud-turn'); const n = t ? document.createTreeWalker(t, NodeFilter.SHOW_TEXT).nextNode() : null;
-            if (n) { (window as unknown as { __lbl: string }).__lbl = n.nodeValue ?? ''; n.nodeValue = 'Fritz is thinking…'; }
           });
           await page.screenshot({ path: `${process.env.HUD_SHOTS}/${shell.name.replace(' ', '-')}-${size.w}x${size.h}.png`, clip: { x: 0, y: 0, width: size.w, height: Math.min(110, size.h) } });
-          await page.evaluate(() => {
-            document.querySelectorAll('[data-shot-clone]').forEach((e) => e.remove());
-            const t = document.querySelector('.wl-center-status .wl-turn-label, .rh-hud-turn'); const n = t ? document.createTreeWalker(t, NodeFilter.SHOW_TEXT).nextNode() : null;
-            if (n) n.nodeValue = (window as unknown as { __lbl: string }).__lbl;
-          });
+          await page.evaluate(() => document.querySelectorAll('[data-shot-clone]').forEach((e) => e.remove()));
         }
-        const m = await measure(page, TILE_COUNTS) as { out?: Record<number, { overlapX: number; overlapY: number; stripRight: number; pillLeft: number; tiles: number }>; missing?: unknown };
-        expect(m.missing, 'rack, tile and GAME pill must all exist on the real screen').toBeUndefined();
-        const rows = Object.entries(m.out!).map(([n, v]) => `${n} tiles: strip right ${v.stripRight}, pill left ${v.pillLeft}, overlap ${v.overlapX}x${v.overlapY}`);
-        test.info().annotations.push({ type: 'strip-vs-pill', description: rows.join(' | ') });
-        console.log(`HUDCLEAR ${shell.name} ${size.w}x${size.h} :: ${rows.join(' | ')}`);
         for (const [n, v] of Object.entries(m.out!)) {
           // Overlap means the boxes intersect in both axes; a few px of gap is required on the horizontal axis.
-          expect(v.overlapX > -4 && v.overlapY > 0, `${shell.name} ${size.w}x${size.h}: Fritz's ${n}-tile strip overlaps or touches the GAME pill (strip right ${v.stripRight}, pill left ${v.pillLeft}, overlap ${v.overlapX}px)`).toBe(false);
+          if (v.overlapX > -4 && v.overlapY > 0) problems.push(`${shell.name} ${size.w}x${size.h}: Fritz's ${n}-tile strip overlaps or touches the GAME pill (strip right ${v.stripRight}, pill left ${v.pillLeft}, overlap ${v.overlapX}px)`);
         }
-      } finally { await context.close(); }
-    });
-  }
-}
+      }
+    }
+    test.info().annotations.push({ type: 'strip-vs-pill', description: summary.join(' // ') });
+    expect(problems, problems.join('\n')).toEqual([]);
+  } finally { await context.close(); }
+});
