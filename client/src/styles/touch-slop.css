@@ -13,8 +13,6 @@
  * elementFromPoint across a 44 x 44 box around each control.
  */
 :where(
-    .dfd__btn,
-    .rr-pill,
     .mp-topbar__seg-btn,
     .rh-settings-toggle,
     .dfl-btn,
@@ -36,8 +34,6 @@
 }
 
 :is(
-    .dfd__btn,
-    .rr-pill,
     .mp-topbar__seg-btn,
     .rh-settings-toggle,
     .dfl-btn,
@@ -55,6 +51,26 @@
     .df-pvf-leaderboard-link,
     .rh-btn
   )::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+
+/*
+ * The result card's buttons (38px tall in the app shell). Scoped to the installed app's result overlays on purpose: `.dfd__btn` is also the
+ * review and training buttons, which sit in tight rows where a wider hit area would take it from the neighbour. The emote button (`.rr-pill`)
+ * is NOT listed: its neighbours in the board controls are 2px away outside phone landscape, so its slop covered part of zoom and mute
+ * (e2e/tiny-text-and-targets.spec.ts measures that).
+ */
+:where(.rh-native .df-result-overlay .dfd__btn) {
+  position: relative;
+}
+
+.rh-native .df-result-overlay .dfd__btn::before {
   content: '';
   position: absolute;
   top: 50%;

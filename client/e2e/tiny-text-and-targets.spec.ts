@@ -72,6 +72,20 @@ async function tinyText(page: Page, root: string, skip = '') {
   }, { rootSel: root, skipSel: skip });
 }
 
+/** Visible text that is cut: wider or taller than its own box (ellipsis or overflow clipping). */
+async function truncated(page: Page, selector: string) {
+  return page.evaluate((sel) => {
+    const out: string[] = [];
+    for (const el of Array.from(document.querySelectorAll(sel))) {
+      const b = el.getBoundingClientRect();
+      if (b.width <= 2 || b.height <= 2) continue;
+      const e = el as HTMLElement;
+      if (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1) out.push(`${el.tagName.toLowerCase()}.${String(e.className).split(' ')[0]} "${(el.textContent ?? '').trim().slice(0, 20)}" ${e.scrollWidth}x${e.scrollHeight} in ${e.clientWidth}x${e.clientHeight}`);
+    }
+    return out;
+  }, selector);
+}
+
 /** Per matching control: the box, and the extent of the central 42 x 42 around it that hit-tests to the control. */
 async function sweep(page: Page, selector: string) {
   return page.evaluate((sel) => {
@@ -102,12 +116,18 @@ for (const size of SIZES) {
     test('Settings: labels are 11px or more, fields and buttons have a 44pt hit area', async ({ page }) => {
       await open(page, size, '/settings', '.rh-settings-input', true);
       expect(await tinyText(page, 'body')).toEqual([]);
-      expect(await sweep(page, '.rh-settings-input, .rh-settings-page .rh-btn, .rh-settings-scroll .rh-btn')).toEqual([]);
+      // At rest (no scrolling), the first row of cards, Update password included, is fully on screen.
+      const update = await page.getByRole('button', { name: /update password/i }).boundingBox();
+      expect(update, 'Update password renders').not.toBeNull();
+      expect(update!.y + update!.height, 'Update password is on screen without scrolling').toBeLessThanOrEqual(size.h);
+      expect(await sweep(page, '.rh-settings-input,.rh-settings-page .rh-btn, .rh-settings-scroll .rh-btn')).toEqual([]);
     });
 
     test('How to Play: nothing under 11px', async ({ page }) => {
       await open(page, size, '/learn/how-to-play', '.learn-academy__path-node');
       expect(await tinyText(page, 'body')).toEqual([]);
+      // Bigger text must not turn into ellipsis or clipped lines: the step names, the rhythm cards and the takeaway.
+      expect(await truncated(page, '.learn-academy__path-name, .learn-academy__rhythm-title, .learn-academy__rhythm-desc, .learn-academy__takeaway-label, .learn-academy__section-label, .learn-academy__beats li')).toEqual([]);
     });
 
     test('Social feed: nothing under 11px outside the Highlights tiles', async ({ page }) => {
@@ -118,13 +138,67 @@ for (const size of SIZES) {
     test('multiplayer result card with its series strip: nothing under 11px, buttons have a 44pt hit area', async ({ page }) => {
       await open(page, size, '/e2e/harness/mp-result.html?series=2-1', '.dfd__btn');
       expect(await tinyText(page, 'body')).toEqual([]);
+      expect(await truncated(page, '.dfd__eyebrow, .dfd__stat dt, .dfd__tag, .rh-go-rating > span, .rh-series .rh-stat__label')).toEqual([]);
       expect(await sweep(page, '.dfd__btn')).toEqual([]);
     });
 
-    test('in-match: the Open chip label is 11px or more and the emote button has a 44pt hit area', async ({ page }) => {
+    test('in-match: the Open chip label is 11px or more', async ({ page }) => {
       await open(page, size, '/e2e/harness/live-match-rail.html?turn=me', '.open-ends-pill__label');
       expect(await tinyText(page, '.open-ends-pill')).toEqual([]);
-      expect(await sweep(page, '.rr-pill')).toEqual([]);
     });
   });
 }
+
+/**
+ * Hit area added for one control must never be taken from its neighbour. For each control, nine points spread over its own box (20%, 50%, 80%: clear of rounded corners)
+ * must hit-test to the control itself. The emote button's old 44px slop did not: it reached 8px past a 28px pill with only 2px between it and
+ * the zoom and mute buttons, so on desktop, tablets and portrait it covered part of them.
+ */
+async function ownBoxStolen(page: Page, selector: string) {
+  return page.evaluate((sel) => {
+    const out: string[] = [];
+    for (const el of Array.from(document.querySelectorAll(sel))) {
+      const b = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      if (b.width === 0 || b.height === 0 || cs.visibility === 'hidden' || cs.display === 'none') continue;
+      let stolen = 0;
+      for (const fx of [0.2, 0.5, 0.8]) for (const fy of [0.2, 0.5, 0.8]) {
+        const x = b.left + b.width * fx, y = b.top + b.height * fy;
+        if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
+        const hit = document.elementFromPoint(x, y);
+        if (!(hit && el.contains(hit))) stolen += 1;
+      }
+      if (stolen) out.push(`${el.tagName.toLowerCase()}.${String((el as HTMLElement).className).split(' ')[0]} "${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 16)}" ${Math.round(b.width)}x${Math.round(b.height)}: ${stolen} of 9 points are covered by something else`);
+    }
+    return out;
+  }, selector);
+}
+
+const LAYOUTS = [
+  { name: 'desktop 1280x800', w: 1280, h: 800, native: false },
+  { name: 'tablet portrait 820x1180', w: 820, h: 1180, native: false },
+  { name: 'app landscape 844x390', w: 844, h: 390, native: true },
+] as const;
+
+for (const layout of LAYOUTS) {
+  test(`board controls keep their whole hit area next to the emote button, ${layout.name}`, async ({ page }) => {
+    await page.setViewportSize({ width: layout.w, height: layout.h });
+    await page.addInitScript((native) => {
+      try { window.localStorage.setItem('hasSeenWelcome', '1'); } catch { /* storage blocked */ }
+      if (native) {
+        const apply = () => { const r = document.documentElement; if (!r) return false; r.classList.add('rh-native'); return true; };
+        if (!apply()) new MutationObserver((_m, obs) => { if (apply()) obs.disconnect(); }).observe(document, { childList: true });
+      }
+    }, layout.native);
+    await page.goto('/e2e/harness/live-match-rail.html?turn=me');
+    await page.locator('.rr-pill').first().waitFor({ state: 'visible' });
+    await page.evaluate(() => (document as Document & { fonts?: FontFaceSet }).fonts?.ready);
+    await page.mouse.move(1, 1);
+    expect(await ownBoxStolen(page, '.rr-pill, .wl-control-btn, .rh-board-control-btn')).toEqual([]);
+  });
+}
+
+test('result card buttons do not overlap each other (app shell, 844x390)', async ({ page }) => {
+  await open(page, SIZES[1], '/e2e/harness/mp-result.html?series=2-1', '.dfd__btn');
+  expect(await ownBoxStolen(page, '.dfd__btn')).toEqual([]);
+});
