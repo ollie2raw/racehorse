@@ -44,12 +44,7 @@ jobs:
       - name: review-engine tests
         run: npm run test -w @racehorse/review-engine
 
-      - name: Server tests
-        env:
-          TZ: America/Los_Angeles
-          # Also mirrored in server/vitest.config.ts poolOptions.forks.execArgv.
-          NODE_OPTIONS: --max-old-space-size=8192
-        run: npm run test --prefix server
+      # The server test suite itself runs in the four parallel `server-shards` jobs below (it used to run its four vitest shards one after another here).
 
       - name: Typecheck Daily Fritz authority soak harness
         run: npm run typecheck:scripts --prefix server
@@ -137,8 +132,43 @@ jobs:
       - name: Build review-engine
         run: npm run build -w @racehorse/review-engine
 
-      - name: Client tests
-        run: npm run test:all --prefix client
+      # `test:all` was `vitest run && node run-behavior-tests.mjs`. The vitest half runs in `unit-shards`; this job keeps the behaviour tests.
+      - name: Client behaviour tests
+        run: node run-behavior-tests.mjs
+        working-directory: client
+
+  # The client vitest suite as 4 parallel jobs (`vitest run --shard=N/4`). The behaviour tests that `test:all` ran after vitest (`run-behavior-tests.mjs`)
+  # stay in `unit-tests` below, which runs beside the shards. CI Gate needs both, so a failed shard fails the gate.
+  unit-shards:
+    name: Client unit tests (shard ${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build game-core
+        run: npm run build -w @racehorse/game-core
+
+      - name: Build review-engine
+        run: npm run build -w @racehorse/review-engine
+
+      - name: Client vitest (shard ${{ matrix.shard }}/4)
+        working-directory: client
+        run: npx vitest run --shard=${{ matrix.shard }}/4
 
   changes:
     name: Detect Non-Shipping-Only Diff
@@ -249,6 +279,45 @@ jobs:
           else
             echo "Every changed path is docs or non-shipping -- E2E skipped."
           fi
+
+  # The server tests, as 4 parallel jobs. `npm run test --prefix server` used to run `vitest run --shard=1/4 && ... 4/4` in sequence on one runner (one
+  # worker, one fork, to stay inside the runner's memory); each shard is now its own runner. CI Gate needs this job: one failed shard fails the gate.
+  server-shards:
+    name: Server tests (shard ${{ matrix.shard }}/4)
+    needs: [changes]
+    if: needs.changes.outputs.server_required == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build game-core
+        run: npm run build -w @racehorse/game-core
+
+      - name: Build review-engine
+        run: npm run build -w @racehorse/review-engine
+
+      - name: Server tests (shard ${{ matrix.shard }}/4)
+        working-directory: server
+        env:
+          TZ: America/Los_Angeles
+          # Also mirrored in server/vitest.config.ts poolOptions.forks.execArgv.
+          NODE_OPTIONS: --max-old-space-size=8192
+        run: npx vitest run --shard=${{ matrix.shard }}/4
 
   # Playwright E2E runs as 4 parallel shards (Playwright's --shard, balanced per test because fullyParallel is on in CI), plus one parallel job
   # for the 10x no-retry repeat of changed specs, and a small join job (`e2e`, still named "Playwright E2E") that merges the shard reports and fails if
@@ -788,7 +857,7 @@ jobs:
   ci-gate:
     name: CI Gate
     if: always()
-    needs: [changes, lint-and-static, unit-tests, build-and-audit, mobile-reachability, server, e2e-shards, e2e-repeat, e2e, mp-private-soak, migrations-apply-clean]
+    needs: [changes, lint-and-static, unit-tests, unit-shards, build-and-audit, mobile-reachability, server, server-shards, e2e-shards, e2e-repeat, e2e, mp-private-soak, migrations-apply-clean]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
