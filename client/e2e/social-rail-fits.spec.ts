@@ -91,12 +91,50 @@ for (const size of SIZES) {
       }
     });
 
-    test('signed in: the column reaches its end on screen and the tiles are not clipped sideways', async ({ page }) => {
+    test('signed in: the column is a scroll region, every card can be brought fully into view, and the cut card is the cue', async ({ page }) => {
       await open(page, size, true);
-      await page.evaluate(() => { const rail = document.querySelector('.social-right-rail') as HTMLElement; rail.scrollTop = rail.scrollHeight; });
+      const rest = await page.evaluate(() => {
+        const rail = document.querySelector('.social-right-rail') as HTMLElement;
+        const rb = rail.getBoundingClientRect();
+        const straddling = [...rail.children].filter((c) => { const b = c.getBoundingClientRect(); return b.top < rb.bottom - 1 && b.bottom > rb.bottom + 1; }).length;
+        return { scrolls: rail.scrollHeight > rail.clientHeight + 1, straddling, overflowY: getComputedStyle(rail).overflowY };
+      });
+      expect(rest.overflowY, 'the column scrolls vertically').toMatch(/auto|scroll/);
+      // Signed in, the cards outgrow the column: it must scroll, and at rest a card is cut by the column's bottom edge (the visible peek that says "more below").
+      expect(rest.scrolls, 'content is taller than the column').toBe(true);
+      expect(rest.straddling, 'a card straddles the bottom edge at rest').toBeGreaterThanOrEqual(1);
+      // Reachable: scrolling each card to the top of the column brings it fully inside the column's window (instant: the rail has smooth scrolling).
+      const unreachable = await page.evaluate(() => {
+        const rail = document.querySelector('.social-right-rail') as HTMLElement;
+        const out: string[] = [];
+        for (const c of Array.from(rail.children) as HTMLElement[]) {
+          rail.scrollTo({ top: c.offsetTop - rail.offsetTop, behavior: 'instant' });
+          const rb = rail.getBoundingClientRect(); const b = c.getBoundingClientRect();
+          if (b.height <= rail.clientHeight && (b.top < rb.top - 0.5 || b.bottom > rb.bottom + 0.5)) out.push(`${String(c.className).split(' ').pop()} ${Math.round(b.top)}-${Math.round(b.bottom)} not inside ${Math.round(rb.top)}-${Math.round(rb.bottom)}`);
+        }
+        return out;
+      });
+      expect(unreachable).toEqual([]);
+      await page.evaluate(() => { const rail = document.querySelector('.social-right-rail') as HTMLElement; rail.scrollTo({ top: rail.scrollHeight, behavior: 'instant' }); });
       const r = await readHighlights(page);
-      expect(r.last.bottom, 'last card ends on screen when scrolled to the end').toBeLessThanOrEqual(r.vh);
+      expect(r.last.bottom, 'last card ends inside the column at the end of the scroll').toBeLessThanOrEqual(r.rail.bottom + 0.5);
       for (const tile of r.tiles) for (const t of tile) expect(t.sw, `"${t.text}" is not truncated`).toBeLessThanOrEqual(t.cw + 1);
+    });
+
+    test('a very long handle stays inside its tile and does not grow the card', async ({ page }) => {
+      await open(page, size, false);
+      const before = await readHighlights(page);
+      const after = await page.evaluate(() => {
+        for (const s of Array.from(document.querySelectorAll('.rh-sf-highlights-grid article small'))) s.textContent = 'a_very_long_player_handle_name_2026';
+        const card = document.querySelector('.social-right-rail .rh-sf-highlights-grid')!.closest('.social-right-rail > *')!.getBoundingClientRect();
+        const loose = Array.from(document.querySelectorAll('.rh-sf-highlights-grid article')).filter((a) => {
+          const ab = a.getBoundingClientRect(); const sb = a.querySelector('small')!.getBoundingClientRect();
+          return sb.right > ab.right + 0.5 || sb.left < ab.left - 0.5;
+        }).length;
+        return { height: card.height, loose };
+      });
+      expect(after.loose, 'handles that spill out of their tile').toBe(0);
+      expect(after.height, 'card height').toBeLessThanOrEqual(before.card.bottom - before.card.top + 0.5);
     });
   });
 }

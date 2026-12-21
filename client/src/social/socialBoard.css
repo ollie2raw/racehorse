@@ -609,13 +609,27 @@
   line-height: 1.1;
 }
 
+/* Tiles are about 63px wide: a label ("Longest Streak") may wrap to two lines but never three, so a wider font cannot grow the card. */
+.rh-native .rh-sb-page .social-right-rail .rh-sf-highlights-grid article {
+  min-width: 0;
+  overflow: hidden;
+}
+
 .rh-native .rh-sb-page .social-right-rail .rh-sf-highlights-grid article p {
+  max-width: 100%;
+  max-height: 2.3em;
+  overflow: hidden;
   font-size: 11px;
   line-height: 1.15;
   letter-spacing: 0.02em;
 }
 
 .rh-native .rh-sb-page .social-right-rail .rh-sf-highlights-grid article small {
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 11px;
   line-height: 1.1;
 }
