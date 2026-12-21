@@ -58,6 +58,43 @@ async function drawPregameTiles(page: Page) {
   await page.waitForTimeout(2500);
 }
 
+/**
+ * DIAGNOSTICS for the web-case scrubber/YOU-card overlap seen only on CI (Linux Chromium, real self-hosted fonts). Attached to every run's test-results so
+ * the geometry can be read without a rerun: rects and computed layout styles of the HUD parts, the scrubber's ancestors, which fonts actually loaded, and
+ * the overlap in px. Read-only: no assertion depends on it.
+ */
+async function attachDiagnostics(page: Page, label: string) {
+  const diag = await page.evaluate(() => {
+    const q = (s: string) => document.querySelector(s) as HTMLElement | null;
+    const rect = (el: Element | null) => { if (!el) return null; const b = el.getBoundingClientRect(); return { l: +b.left.toFixed(2), t: +b.top.toFixed(2), r: +b.right.toFixed(2), b: +b.bottom.toFixed(2), w: +b.width.toFixed(2), h: +b.height.toFixed(2) }; };
+    const style = (el: Element | null) => {
+      if (!el) return null;
+      const c = getComputedStyle(el);
+      return Object.fromEntries(['display', 'position', 'left', 'right', 'width', 'minWidth', 'maxWidth', 'marginLeft', 'marginRight', 'paddingLeft', 'paddingRight', 'flex', 'gap', 'whiteSpace', 'overflow', 'fontFamily', 'fontSize', 'fontWeight', 'letterSpacing', 'transform'].map((k) => [k, (c as unknown as Record<string, string>)[k]]));
+    };
+    const parts: Record<string, HTMLElement | null> = {
+      you: q('.wl-player-pill.is-you'), opp: q('.wl-player-pill:not(.is-you)'), pill: q('.wl-center-status .wl-turn-label, .rh-hud-turn'),
+      scrub: q('.rh-scrubber'), scrubLive: q('.rh-scrubber-live'), centerStatus: q('.wl-center-status'), rail: q('.wl-top-rail, .rh-hud-rail'),
+    };
+    const chain: Array<{ tag: string; cls: string; rect: ReturnType<typeof rect>; style: ReturnType<typeof style> }> = [];
+    for (let el: HTMLElement | null = parts.scrub?.parentElement ?? null, i = 0; el && i < 5; el = el.parentElement, i += 1) {
+      chain.push({ tag: el.tagName.toLowerCase(), cls: el.className?.toString().slice(0, 90), rect: rect(el), style: style(el) });
+    }
+    const you = rect(parts.you); const scrub = rect(parts.scrub);
+    return {
+      viewport: { w: window.innerWidth, h: window.innerHeight, dpr: window.devicePixelRatio },
+      htmlClass: document.documentElement.className,
+      userAgent: navigator.userAgent,
+      fonts: [...document.fonts].map((f) => `${f.family} ${f.weight} ${f.status}`),
+      parts: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, { text: (v?.textContent ?? '').trim().slice(0, 40), rect: rect(v), style: style(v) }])),
+      scrubberAncestors: chain,
+      overlapScrubVsYou: you && scrub ? { x: +(Math.min(you.r, scrub.r) - Math.max(you.l, scrub.l)).toFixed(2), y: +(Math.min(you.b, scrub.b) - Math.max(you.t, scrub.t)).toFixed(2) } : null,
+    };
+  });
+  await test.info().attach(`hud-diagnostics-${label}.json`, { body: JSON.stringify(diag, null, 2), contentType: 'application/json' });
+  await test.info().attach(`hud-${label}.png`, { body: await page.screenshot(), contentType: 'image/png' });
+}
+
 /** Everything the invariants need, measured in one pass. */
 const measure = (page: Page) => page.evaluate(() => {
   const rect = (el: Element | null) => { if (!el) return null; const b = el.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height }; };
@@ -167,10 +204,12 @@ for (const c of CASES) {
   test(`compact landscape ${c.w}x${c.h} ${c.native ? 'native' : 'web'}${c.insets.left ? ' with safe-area insets' : ''}`, { tag: c.native ? [] : ['@quarantine'] }, async ({ page }) => {
     test.setTimeout(180_000);
     await start(page, c);
+    await attachDiagnostics(page, 'pre-game');
     assertLayout(await measure(page), c, 'pre-game');
     await drawPregameTiles(page);
     const active = await measure(page);
     expect(active.tiles.length, 'the dealt hand is on screen').toBeGreaterThanOrEqual(7);
+    await attachDiagnostics(page, 'active-match');
     assertLayout(active, c, 'active match');
     // eslint-disable-next-line no-undef -- Node env in Playwright; optional screenshot for manual review only
     const shotDir = (globalThis as unknown as { process?: { env?: Record<string, string | undefined> } }).process?.env?.SHOT_DIR;
