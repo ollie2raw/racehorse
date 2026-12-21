@@ -5445,3 +5445,18 @@
     color: var(--text-muted) !important;
   }
 }
+
+/* Play vs Fritz setup, phone landscape: with the real self-hosted fonts "Extended 14-tile format" is wider than its card and was cut by the panel. The text
+   column may shrink (min-width 0) and the subtitle wraps to a second line instead of being clipped. */
+@media (max-width: 900px) {
+  .rh-native .rh-presentation .pvf-deal-content {
+    min-width: 0;
+  }
+
+  .rh-native .rh-presentation .pvf-deal-sub {
+    overflow: visible;
+    white-space: normal;
+    text-overflow: clip;
+    line-height: 1.15;
+  }
+}

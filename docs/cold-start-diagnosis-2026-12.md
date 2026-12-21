@@ -70,7 +70,7 @@ so React still commits the fallback and starts the 300 ms clock. Reverted; no ch
 | Self-host the two fonts (already a deferred item in `native-surface-audit.md` §3) and drop the render-blocking Google `<link>` | removes the variable network term: +0.5 s at a 400 ms RTT disappears; also removes Google receiving the player's IP (see `app-privacy-answers.md` M3) | adds ~100-200 kB of font files to the app bundle (local, so no network); one HTML change plus `@font-face` |
 | `<link rel="preload">` / non-blocking `media="print" onload` pattern for the fonts stylesheet | stops the stylesheet blocking first paint and scripts | brief fallback-font flash; smaller than self-hosting but keeps the third-party request |
 
-The fonts option is the only one that also improves privacy, so it is the one to schedule first if cold start matters before launch.
+The fonts option is the only one that also improves privacy. **Done in the self-host-fonts change** (see `docs/ops/fonts-self-hosted.md`): measured on loopback, first contentful paint improves by about 60-160 ms and Home is unchanged within noise (the 300 ms React hold dominates); the larger effect is on a real network, where the stylesheet round trip is gone.
 
 ## 5. Not proven
 

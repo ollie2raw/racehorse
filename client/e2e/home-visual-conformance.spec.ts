@@ -10,7 +10,7 @@ async function openHome(page: Page, state: HomeState) {
   await page.goto('/');
   await waitForMobileVisualStability(page);
   fixture.assertNoUnexpectedApiCalls();
-  fixture.assertApiUsed('/api/home/daily-summary');
+  await fixture.assertApiUsed('/api/home/daily-summary');
 }
 
 async function assertReachable(page: Page, viewport: { width: number; height: number }) {
