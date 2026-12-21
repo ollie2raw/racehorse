@@ -13,6 +13,8 @@ const everything: Needs = {
   'build-and-audit': { result: 'success' },
   'mobile-reachability': { result: 'success' },
   e2e: { result: 'success' },
+  'e2e-shards': { result: 'success' },
+  'e2e-repeat': { result: 'success' },
   server: { result: 'success' },
   'mp-private-soak': { result: 'success' },
   'migrations-apply-clean': { result: 'success' },
@@ -21,6 +23,8 @@ const docsOnly: Needs = {
   ...everything,
   changes: { result: 'success', outputs: { e2e_required: 'false', server_required: 'false' } },
   e2e: { result: 'skipped' },
+  'e2e-shards': { result: 'skipped' },
+  'e2e-repeat': { result: 'skipped' },
   server: { result: 'skipped' },
   'mp-private-soak': { result: 'skipped' },
   'migrations-apply-clean': { result: 'skipped' },
@@ -37,11 +41,11 @@ describe('CI Gate decisions', () => {
   });
 
   it('passes a PR that needs E2E but not the server tests', () => {
-    const needs = with_(docsOnly, { changes: { result: 'success', outputs: { e2e_required: 'true', server_required: 'false' } }, e2e: { result: 'success' } });
+    const needs = with_(docsOnly, { changes: { result: 'success', outputs: { e2e_required: 'true', server_required: 'false' } }, e2e: { result: 'success' }, 'e2e-shards': { result: 'success' }, 'e2e-repeat': { result: 'success' } });
     expect(evaluateGate(needs).ok).toBe(true);
   });
 
-  it.each(['lint-and-static', 'unit-tests', 'build-and-audit', 'mobile-reachability', 'e2e', 'server', 'mp-private-soak', 'migrations-apply-clean'])(
+  it.each(['lint-and-static', 'unit-tests', 'build-and-audit', 'mobile-reachability', 'e2e', 'e2e-shards', 'e2e-repeat', 'server', 'mp-private-soak', 'migrations-apply-clean'])(
     'fails when %s fails',
     (job) => {
       const result = evaluateGate(with_(everything, { [job]: { result: 'failure' } }));
@@ -57,9 +61,19 @@ describe('CI Gate decisions', () => {
 
   it('fails when a job that `changes` said was required was skipped', () => {
     expect(evaluateGate(with_(everything, { e2e: { result: 'skipped' } })).ok).toBe(false);
+    expect(evaluateGate(with_(everything, { 'e2e-shards': { result: 'skipped' } })).ok).toBe(false);
     expect(evaluateGate(with_(everything, { server: { result: 'skipped' } })).ok).toBe(false);
     expect(evaluateGate(with_(everything, { 'mp-private-soak': { result: 'skipped' } })).ok).toBe(false);
     expect(evaluateGate(with_(everything, { 'migrations-apply-clean': { result: 'skipped' } })).ok).toBe(false);
+  });
+
+  it('accepts a skipped changed-spec repeat when E2E is required (a push has no PR diff), but not a cancelled one', () => {
+    expect(evaluateGate(with_(everything, { 'e2e-repeat': { result: 'skipped' } })).ok).toBe(true);
+    expect(evaluateGate(with_(everything, { 'e2e-repeat': { result: 'cancelled' } })).ok).toBe(false);
+  });
+
+  it('fails when one Playwright shard fails even though the join job passed (the matrix job reads as failure)', () => {
+    expect(evaluateGate(with_(everything, { 'e2e-shards': { result: 'failure' }, e2e: { result: 'success' } })).ok).toBe(false);
   });
 
   it('fails when `changes` itself failed (its dependents read as skipped, which GitHub counts as passing)', () => {

@@ -61,10 +61,8 @@ Only if row 2 reproducibly shows a blank screen longer than about **5 s**:
    `grep -c modulepreload dist/index.html` after `build:ios`). From the local
    `capacitor://` origin these should be fast; check whether any single chunk
    dominates parse/eval.
-3. **Fonts.** Google Fonts load over the network
-   ([native-surface-audit.md §3](native-surface-audit.md#3-font-audit-part-17));
-   with `display=swap` they shouldn't block paint, but confirm in the Timeline.
-   Self-hosting is the fix if they do.
+3. **Fonts.** Self-hosted since the fonts change ([fonts-self-hosted.md](../fonts-self-hosted.md)): confirm on a device in airplane mode that the app still
+   shows Barlow Condensed headings and Outfit body text (it used to fall back to the system font offline).
 4. **Auth restore.** Session restore from the Keychain (the in-repo
    `capacitor-keychain-storage` plugin) plus the Supabase token refresh: time
    from launch to the first authenticated request.

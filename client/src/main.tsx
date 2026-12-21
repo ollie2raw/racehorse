@@ -39,6 +39,7 @@ import { stripCacheBustParam } from './debug/moduleImportRecovery';
 import { reportWebVitals } from './debug/reportWebVitals';
 import { startRumAfterFirstPaint } from './rum/startRum';
 import { migrateLegacyHashRoute } from './routing/legacyHashRoute';
+import './styles/fonts.css';
 import './styles/tokens.css';
 import './styles/rh-mobile-chrome.css';
 import './styles/buttons.css';
