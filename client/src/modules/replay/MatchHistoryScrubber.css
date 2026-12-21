@@ -204,3 +204,21 @@
   font-variant-numeric: tabular-nums;
   color: rgba(247, 226, 181, 0.5);
 }
+
+/*
+ * Short landscape screens (667x375 .. 932x430), plain web layout. The docked scrubber hangs off the turn pill's right edge, 12px away, at a fixed width
+ * (chevrons + live chip), and the YOU score card sits wherever the grid puts it. While the pill carries its longest label ("Fritz is thinking…") the
+ * free space was less than the scrubber is wide: measured on CI (Linux Chromium, real fonts) the scrubber was 126.5px wide with 119.19px free at 932x430
+ * (7.31px into the YOU card), and the 10x CI repeat failed at 5px (667x375) and 7px (844x390, 932x430). A 4px gap (8px recovered) and slightly tighter
+ * tracking on the LIVE label (about 2px) leave the scrubber clear of the card with room to spare. Only the docked layout is affected: the native and
+ * web-phone rail layouts position the scrubber themselves (native-landscape.css).
+ */
+@media (max-height: 450px) {
+  .rh-scrubber--docked {
+    margin-left: 4px;
+  }
+
+  .rh-scrubber-readout--live {
+    letter-spacing: 0.12em;
+  }
+}
