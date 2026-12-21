@@ -10,7 +10,7 @@ needs a D-U-N-S number and moves everything 2 to 4 weeks right: `docs/LAUNCH_STA
 |---|---|---|
 | 1 | **Start Apple Developer Program enrolment** (DP 1) if you have not; tell me the date it started | It is the long pole. Everything below that needs Apple waits for it |
 | 2 | GitHub: Settings, General, tick **Allow auto-merge**; Settings, Branches, add a rule on `main` requiring the **CI Gate** check | Without it `--auto` merges before CI finishes (it did, twice, on 2026-12-20/21) and rules in files stop nothing |
-| 3 | Supabase SQL editor, **read-only**: the two queries in `docs/audits/migration-if-not-exists-drift-2026-12-21.md` section C; paste me the output | Settles whether #634 (7 telemetry names dropped) and the Daily Fritz constraint drift matter in production |
+| 3 | ~~Supabase SQL editor, read-only: the two queries~~ **DONE 2026-12-21.** Results recorded in `docs/audits/migration-if-not-exists-drift-2026-12-21.md` section D: production has no event CHECK on `mp_authority_events` (so #634 changed nothing there, and is merged), and the five Daily Fritz constraints exist by name (definitions not compared) | Closed |
 | 4 | Decide #639 (Vercel: only `main` deploys) and whether to delete the duplicate Vercel project `racehorsedominoes` in the Vercel dashboard | PR pushes used the 100-deployments-per-day quota and main showed "rate limited" |
 | 5 | Decide the write-volume path in `docs/CAPACITY_PHASE1_WRITE_VOLUME_DESIGN.md` section 9: turn on the existing append mode (S1) first, or go straight to the journal | It is the first thing that limits concurrent players |
 
@@ -20,7 +20,8 @@ needs a D-U-N-S number and moves everything 2 to 4 weeks right: `docs/LAUNCH_STA
 | 6 | Render: choose the plan (the readiness doc recommends Standard, 1 vCPU / 2 GB, always on, one instance); confirm the region matches Supabase | `docs/RENDER_SUPABASE_LAUNCH_READINESS.md`; DP 15 |
 | 7 | Supabase: verify daily backups exist and run one restore drill into the dev project; decide Pro | DP 20; readiness doc |
 | 8 | Confirm in Render whether `MP_RECORDS_ENABLED`, `TOURNAMENTS_ENABLED`, `DF_HAND_RECORDS_ENABLED` and `PROGRESS_SYNC_ENABLED` are set (their state is not visible to me) | `docs/LAUNCH_STATUS.md` section 0 |
-| 9 | Apply the production moderation migrations, run the 14-item live check with two test accounts, apply the E2 migration | DP 17, 18; any SQL is your approval |
+| 9 | Moderation: the tables `user_reports` and `user_blocks` already **exist** in production (your query), so apply nothing blindly. Still open: run the 14-item live check with two test accounts, and confirm E2 with the query in row 9a | DP 17, 18; any SQL that changes data is your approval |
+| 9a | **Run this ONE read-only statement** in the Supabase SQL editor (production) and paste the single result row back. It proves what "exists" does not: whether E2 is applied and which version of the S1 function is live. Expected when everything is applied: `e2_review_completion_jobs_user_id_fk` = `review_completion_jobs_user_id_fkey => CASCADE`; `s1_function_versions_with_p_restore` = 1; `s1_function_bodies_with_fence_marker` = 1; `s1_function_total` = 1; `fence_generations_table` = `room_live_session_generations`; `fence_generation_guard_function` = 1. `SET NULL` means E2 is not applied; a 0 in the p_restore or marker columns means the S1 function is the old version (do not enable S1 until the 2026-10-16 fence migration is applied, an owner-approved step). Validated on a scratch Postgres built from the repo's migrations (missing table, SET NULL, CASCADE, new and old function). See the SQL block under the table | Settles E2 and the S1 function version |
 | 10 | Support mailbox receiving mail; Supabase custom SMTP; Site URL; delete the **duplicate DMARC record** at Namecheap | DP 16 |
 | 11 | Commission or choose the 1024x1024 icon | DP 6 |
 | 12 | Check the Daily Fritz leaderboard on **Tue 12-22**: it should show the "How ranking works" line for the new ordering | `docs/LAUNCH_STATUS.md` section 0 |
@@ -42,3 +43,19 @@ Only P0 fixes merge, each its own PR with a stated bundle impact.
 
 ## Open owner decisions already recorded
 Accepted: the Quick Match offer's bundle cost (+6.5 kB raw, +2.4 kB gzip; flag off). Pending: #634 (migration), #639 (Vercel), the write path.
+
+## Query for row 9a (read-only, one statement, one result row)
+```sql
+select
+  (select coalesce(string_agg(c.conname || ' => ' || case c.confdeltype when 'c' then 'CASCADE' when 'n' then 'SET NULL' when 'a' then 'NO ACTION' when 'r' then 'RESTRICT' else c.confdeltype::text end, '; '), 'no foreign key on user_id (or table missing)')
+     from pg_constraint c
+    where c.conrelid = to_regclass('public.review_completion_jobs') and c.contype = 'f'
+      and c.conkey @> array[(select a.attnum from pg_attribute a where a.attrelid = c.conrelid and a.attname = 'user_id')]) as e2_review_completion_jobs_user_id_fk,
+  (select count(*) from pg_proc p
+    where p.proname = 'persist_room_live_session' and 'p_restore' = any (coalesce(p.proargnames, '{}'::text[]))) as s1_function_versions_with_p_restore,
+  (select count(*) from pg_proc p
+    where p.proname = 'persist_room_live_session' and pg_get_functiondef(p.oid) like '%racehorse.room_restore%') as s1_function_bodies_with_fence_marker,
+  (select count(*) from pg_proc p where p.proname = 'persist_room_live_session') as s1_function_total,
+  to_regclass('public.room_live_session_generations') as fence_generations_table,
+  (select count(*) from pg_proc p where p.proname = 'guard_room_live_session_generation') as fence_generation_guard_function;
+```

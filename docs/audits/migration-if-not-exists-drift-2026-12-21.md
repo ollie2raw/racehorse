@@ -34,9 +34,23 @@ that the fixture lacks; the `ghost_*` and `rush_*` tables differ in several colu
 a real file after, the real `create table if not exists` is a silent no-op, so that test exercises the fixture's shape, not production's. Whether a
 given test does this was **not verified** here; it is a test-fidelity question, not a production one.
 
+## D. Production results, run by the owner on 2026-12-21 (read-only queries in the Supabase SQL editor)
+
+| Question | Result | What it settles | What it does NOT settle |
+|---|---|---|---|
+| Event CHECK on `mp_authority_events` | **Only `mp_authority_events_source_type_check`.** No event-name check | The production table does not carry the 14-name CHECK, so production was not losing the 7 rejected telemetry names. The drift existed only on schemas built from the repo's migrations in file order (CI, fresh projects, the load-test schema). #634 (merged 2026-12-21 as `418c8866`) makes those schemas match production. **Closed.** Merging it applied nothing to any hosted database (no workflow applies migrations); it is a no-op on production by design (idempotent) | Nothing further |
+| Daily Fritz constraints | **Present by name:** `daily_fritz_attempt_operations_attempt_operation_key`, `..._user_challenge_operation_key`, `..._terminal_shape` on `daily_fritz_attempt_operations`; `daily_fritz_verified_games_operation_key` and `daily_fritz_verified_hands_operation_key` | The "constraints missing because the consolidated file ran first" worry is closed for **existence** | **Definitions were not compared.** A constraint of the right name could in principle differ from the repo's text. Optional low-priority check below |
+| Tables for S1 and moderation, and the S1 function (second query) | `room_live_session_entries`, `user_reports`, `user_blocks`, `room_command_receipts`, `mp_authority_events` exist; `persist_room_live_session` has 1 version | The tables the S1 and moderation migrations create are there | Which version of `persist_room_live_session` (the 2026-10-05 one, or the 2026-10-16 fence version with `p_restore`), whether the moderation policies and functions are complete, whether E2 is applied. The single-statement query in `docs/OWNER_CHECKLIST_2026-12-21.md` answers the first and third |
+
+**Optional definitions check (read-only, one grid).** Compare each `definition` with the repo text in `supabase/migrations/2026-08-01_daily_fritz_command_primitives.sql`
+(unique `(attempt_id, operation_id)` for the two `..._operation_key` constraints on verified games and hands; unique `(attempt_id, operation_id)` for
+`..._attempt_operation_key`; unique `(user_id, challenge_id, operation_id)` for `..._user_challenge_operation_key`; `terminal_shape` is
+`check ((status = 'committed' and committed_revision is not null and response is not null and error_code is null) or (status = 'rejected' and error_code is not null))`):
+`select conrelid::regclass as tbl, conname, pg_get_constraintdef(oid) as definition from pg_constraint where conrelid in ('public.daily_fritz_attempt_operations'::regclass, 'public.daily_fritz_verified_games'::regclass, 'public.daily_fritz_verified_hands'::regclass) and contype in ('u','c') order by 1, 2;`
+
 ## C. What to do
 
-1. **Owner, read-only, in the Supabase SQL editor** (changes nothing). First, the mp_authority_events question:
+1. **DONE 2026-12-21 (results in section D).** *Owner, read-only, in the Supabase SQL editor* (changes nothing). First, the mp_authority_events question:
    `select conname, pg_get_constraintdef(oid) from pg_constraint where conrelid='public.mp_authority_events'::regclass and contype='c';`
    Production should list only `mp_authority_events_source_type_check`. Then the Daily Fritz constraints:
    `select conrelid::regclass as tbl, conname from pg_constraint where conrelid in ('public.daily_fritz_attempt_operations'::regclass,'public.daily_fritz_verified_games'::regclass,'public.daily_fritz_verified_hands'::regclass) and contype in ('u','c') order by 1,2;`
