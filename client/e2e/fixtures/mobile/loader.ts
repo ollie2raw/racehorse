@@ -96,8 +96,9 @@ export async function installMobileFixture(page: Page, stateId: MobileFixtureSta
     assertNoUnexpectedApiCalls() {
       expect(unexpectedApiCalls, `Unmatched API calls in ${stateId}`).toEqual([]);
     },
-    assertApiUsed(path: string) {
-      expect(seenApiCalls, `Expected real loader call for ${path}`).toContain(`GET ${path}`);
+    /** Polls: the screen's loader request can land a moment after the page looks stable (the self-hosted fonts re-flow the first paint). */
+    async assertApiUsed(path: string) {
+      await expect.poll(() => seenApiCalls, { message: `Expected real loader call for ${path}`, timeout: 10_000 }).toContain(`GET ${path}`);
     },
   };
 }
