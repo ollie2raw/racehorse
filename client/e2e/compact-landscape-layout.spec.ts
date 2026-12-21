@@ -8,6 +8,7 @@
  * Two modes: plain web, and native-emulated (`html.rh-native`, what main.tsx sets inside the Capacitor app) with representative
  * safe-area insets, because the installed app lays out inside the inset box (App.css pads the gameplay shell by --rh-safe-*).
  */
+import { writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
 type Insets = { left: number; right: number; bottom: number };
@@ -91,8 +92,13 @@ async function attachDiagnostics(page: Page, label: string) {
       overlapScrubVsYou: you && scrub ? { x: +(Math.min(you.r, scrub.r) - Math.max(you.l, scrub.l)).toFixed(2), y: +(Math.min(you.b, scrub.b) - Math.max(you.t, scrub.t)).toFixed(2) } : null,
     };
   });
-  await test.info().attach(`hud-diagnostics-${label}.json`, { body: JSON.stringify(diag, null, 2), contentType: 'application/json' });
-  await test.info().attach(`hud-${label}.png`, { body: await page.screenshot(), contentType: 'image/png' });
+  // Written as files in the test's output folder (not body attachments): CI uploads client/test-results, not the JSON report that body attachments live in.
+  const jsonPath = test.info().outputPath(`hud-diagnostics-${label}.json`);
+  writeFileSync(jsonPath, JSON.stringify(diag, null, 2));
+  await test.info().attach(`hud-diagnostics-${label}.json`, { path: jsonPath, contentType: 'application/json' });
+  const pngPath = test.info().outputPath(`hud-${label}.png`);
+  await page.screenshot({ path: pngPath });
+  await test.info().attach(`hud-${label}.png`, { path: pngPath, contentType: 'image/png' });
 }
 
 /** Everything the invariants need, measured in one pass. */
