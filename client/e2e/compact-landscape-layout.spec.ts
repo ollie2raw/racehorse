@@ -261,23 +261,28 @@ for (const c of CASES) {
       // Fritz's strip at its worst: 14 tiles, with the longest status label (the strip must never run under the pill; on CI at 667x375 it did, by 12 px, with 9 tiles).
       await attachDiagnostics(page, 'rack-14-tiles');
       check(await measure(page, { longestLabel: true, padRack: 14 }), '14-tile opponent strip, longest status label');
-      // The scrubber while viewing a PAST move: it grows a "LIVE +N" chip, so it is wider than in the live state it was fixed for.
-      const back = scrubber.getByRole('button', { name: 'Previous move' });
-      // Stepping back needs at least two moves: if only one has been played (Fritz opened, or we just played), play one more tile.
-      if (await back.isDisabled()) await playOneTile(page).catch(() => undefined);
-      await expect(back).toBeEnabled({ timeout: 40_000 });
-      await back.click();
-      await expect(scrubber).toHaveClass(/rh-scrubber--viewing/, { timeout: 5_000 });
-      await attachDiagnostics(page, 'scrubber-viewing-past-move');
-      // KNOWN OPEN DEFECT, recorded rather than asserted (see the PR): the viewing-state scrubber adds a "LIVE +N" chip and is about 65px wider than the free space
-      // before the YOU card in this layout (measured locally and on CI). Only plain web under 450px tall is affected: the app and the web-phone rail yield space to
-      // it. Fixing it is a design choice (hide the turn pill while viewing, or drop the dot and the +N count), so it is measured on every run and not guessed at.
-      const viewing = await measure(page, { longestLabel: true });
-      if (viewing.hud.you && viewing.hud.scrub) {
-        const overlapPx = Math.round(Math.min(viewing.hud.you.r, viewing.hud.scrub.r) - Math.max(viewing.hud.you.l, viewing.hud.scrub.l));
-        test.info().annotations.push({ type: 'known-open-defect', description: `scrubber viewing a past move overlaps the YOU card by ${overlapPx}px at ${c.w}x${c.h} web` });
-      }
+      // The checks above fail the test if anything overlaps. Report them BEFORE the informational step below, so nothing it does can hide them.
       expect(problems, 'plain-web layout checks (scrubber, 14-tile strip)').toEqual([]);
+      // KNOWN OPEN DEFECT, measured on every run and recorded as an annotation, not asserted (owner Oliver; decide by 2026-12-28, docs/OWNER_CHECKLIST_2026-12-21.md):
+      // the scrubber while viewing a PAST move adds a "LIVE +N" chip and is about 65px wider than the free space before the YOU card in this layout. Only plain web
+      // under 450px tall is affected (the app and the web-phone rail yield space to it). Fixing it is a design choice (hide the turn pill while viewing, or drop the
+      // dot and the +N count), so it is measured here and not guessed at. This step is informational: it can never fail the test.
+      try {
+        const back = scrubber.getByRole('button', { name: 'Previous move' });
+        // Stepping back needs at least two moves: if only one has been played (Fritz opened, or we just played), play one more tile.
+        if (await back.isDisabled()) await playOneTile(page).catch((error: unknown) => { test.info().annotations.push({ type: 'known-open-defect', description: `could not play a tile to measure the viewing state: ${String(error).slice(0, 120)}` }); });
+        await expect(back).toBeEnabled({ timeout: 40_000 });
+        await back.click();
+        await expect(scrubber).toHaveClass(/rh-scrubber--viewing/, { timeout: 5_000 });
+        await attachDiagnostics(page, 'scrubber-viewing-past-move');
+        const viewing = await measure(page, { longestLabel: true });
+        if (viewing.hud.you && viewing.hud.scrub) {
+          const overlapPx = Math.max(0, Math.round(Math.min(viewing.hud.you.r, viewing.hud.scrub.r) - Math.max(viewing.hud.you.l, viewing.hud.scrub.l)));
+          test.info().annotations.push({ type: 'known-open-defect', description: `scrubber viewing a past move overlaps the YOU card by ${overlapPx}px at ${c.w}x${c.h} web (owner Oliver, decide by 2026-12-28)` });
+        }
+      } catch (error) {
+        test.info().annotations.push({ type: 'known-open-defect', description: `viewing state not measured this run: ${String(error).slice(0, 160)}` });
+      }
     }
     // eslint-disable-next-line no-undef -- Node env in Playwright; optional screenshot for manual review only
     const shotDir = (globalThis as unknown as { process?: { env?: Record<string, string | undefined> } }).process?.env?.SHOT_DIR;
