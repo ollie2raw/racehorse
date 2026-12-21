@@ -49,8 +49,14 @@ Class every PR before opening it, and write the tier in the PR description.
 - **Tier B: client-only UI, CSS and copy.** Merge it yourself when green, after an independent review and the definition of done below. The owner audits afterward.
 - **Tier C: ratings, persistence, game rules and scoring, matchmaking, auth, migrations, the Daily Fritz verifier.** Open the PR and wait for the owner's read. Never merge it.
 - A PR that spans tiers takes the highest tier among its files.
-- Always: no failing check is overridden or skipped; merge one PR at a time; after each deploy check `/healthz`, `/ready`, `/health`, the Vercel
-  deploy and the public daily endpoints; if anything is unhealthy, stop and tell the owner.
+- Always: no failing check is overridden or skipped; one PR merges at a time (GitHub's merge queue order, not several by hand at once).
+- **Auto-merge (owner-set 2026-12-20).** For every Tier A and Tier B PR, enable auto-merge (`gh pr merge --auto --squash`) as soon as it has its
+  independent review (Tier A has none to wait for) and the definition of done is stated. Do not poll it and do not wait on it: start the next
+  independent task. Tier C PRs are never auto-merged. If CI fails after auto-merge is armed, read the failure; do not re-arm over it.
+- **Health checks once per batch.** After a batch of code merges (anything that deploys the server or the client), check `/healthz`, `/ready`,
+  `/health`, the Vercel deploy and the public daily endpoints once, on the last merge of the batch; if anything is unhealthy, stop and tell the
+  owner. Docs-only and tests-only merges need no health check.
+- **Do not idle on CI.** While anything waits on CI, start the next independent task. Use at most one Monitor watch at a time.
 - There is no open-PR limit. Stale PRs still rot, so a PR that cannot merge within a day is merged, rebased by merge from main, or closed.
 - Worktrees: a clean, fully pushed worktree may be removed without asking. A dirty or unpushed one gets a verified `git bundle` backup in
   `~/Documents/racehorse-backups/` first (never pushed: the repo is public), and only then is removed. Never touch the main checkout or
