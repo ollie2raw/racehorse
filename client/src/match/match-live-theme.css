@@ -1202,7 +1202,7 @@
 @media (orientation: landscape) and (min-width: 600px) and (max-width: 843px) and (max-height: 430px) {
   :root:not(.rh-native):not(.rh-web-phone) .screen.game-screen.walnut-live.rh-match-live.bot-match-mode-daily-fritz:not(.learn-lesson-screen) .rh-tile-rack {
     max-width: max(44px, calc(50vw - 265px));
-    --rh-rack-gap: 1px; /* the short-landscape rack rule uses this for its !important gap (3px by default): 14 tiles at their 3px minimum then need 81px and the cap gives 68px at 667px wide */
+    --rh-rack-gap: 1px; /* the short-landscape rack rule uses this for its !important gap (3px by default): 14 tiles at their 3px minimum then need 81px with the 3px gap (59px with 1px) and the cap gives 68px at 667px wide */
   }
 
   :root:not(.rh-native):not(.rh-web-phone) .screen.game-screen.walnut-live.rh-match-live.bot-match-mode-daily-fritz:not(.learn-lesson-screen) .daily-fritz-progress-pill {
