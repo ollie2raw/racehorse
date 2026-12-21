@@ -14,7 +14,7 @@
  *   server/src/account/routes.ts      account deletion and what deliberately survives
  *   supabase/migrations/2026-10-12_user_reports_and_blocks.sql  reports / blocks
  *   client/src/components/RoomReactions.tsx  preset emotes, no free-text chat
- *   client/index.html                 Google Fonts
+ *   client/index.html, src/styles/fonts.css, public/fonts  fonts are self-hosted: no font request leaves the app or the website
  *   docs/ops/app-launch-readiness/app-store.md §3 (privacy data map)
  * If one of those changes, this copy has to change with it.
  *
@@ -109,7 +109,6 @@ const PRIVACY_POLICY_BASE = {
           'Vercel: hosts the website and keeps its request logs.',
           'PostHog: product analytics.',
           'Sentry: error and performance diagnostics.',
-          'Google Fonts: the website and the app load their fonts from Google’s servers, so Google receives your IP address and browser details when the fonts load.',
         ],
         'Some of these providers process data outside your country, including in the United States.',
       ],

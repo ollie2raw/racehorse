@@ -79,32 +79,7 @@ Sources: `AppMode` (`client/src/types.ts`), `STATIC_PATHS`
 
 ## 3. Font audit (Part 17)
 
-`client/index.html` loads Barlow Condensed 600–900 and Outfit 400–900 from
-`fonts.googleapis.com` / `fonts.gstatic.com` (`display=swap`). Both families
-are published on Google Fonts under the **SIL Open Font License 1.1**, which
-permits bundling and self-hosting (keep the OFL text alongside the files).
-
-**Decision: deferred, not done in 5B.3.**
-
-- The font files are **not available offline**: no `@fontsource/*` package in
-  `node_modules`, no local copies. Getting them means adding a dependency or
-  downloading binaries, which this phase does not do.
-- Doing it properly is not a one-liner: choose subsets (Google serves
-  per-`unicode-range` files: latin, latin-ext, vietnamese), write `@font-face`
-  rules matching today's weights, and visually diff the app.
-- Current behaviour is acceptable for TestFlight: with no network the WebView
-  falls back to the system sans (`font-display: swap`); with network the fonts
-  arrive after first paint.
-
-Why it is still worth doing before public launch: native cold start without a
-font fetch, no player IP sent to Google (the privacy policy must otherwise
-mention Google Fonts), and identical rendering offline.
-
-Recipe for the follow-up PR: add `@fontsource/barlow-condensed` (600, 700,
-800, 900) and `@fontsource-variable/outfit` (or `@fontsource/outfit` 400, 600,
-700, 800, 900) as dependencies, import their latin CSS from `main.tsx`, remove
-the three Google `<link>` tags from `client/index.html`, compare screenshots of
-Home, Play vs Fritz and a leaderboard. After that ships, the CSP in
-`vercel.json` can drop `https://fonts.googleapis.com` from `style-src` and
-`https://fonts.gstatic.com` from `font-src` (`'self'` already covers bundled
-fonts). Not edited here.
+**Done: the fonts are self-hosted** (see [fonts-self-hosted.md](../fonts-self-hosted.md)). Before this, `client/index.html` loaded Barlow Condensed 600-900 and
+Outfit 400-900 from `fonts.googleapis.com` / `fonts.gstatic.com`: Google received the player's IP address, the privacy policy had to say so, and with no network the
+WebView fell back to the system sans. Now the same files (same weights and unicode-ranges) are bundled in `client/public/fonts`, with their OFL licence texts;
+the render-blocking Google stylesheet, the preconnects and both CSP host entries are gone, and the policy no longer mentions Google.
