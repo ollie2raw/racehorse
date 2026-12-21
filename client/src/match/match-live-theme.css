@@ -1155,3 +1155,33 @@
     border-radius: 3px;
   }
 }
+
+/*
+ * Plain web (not the app, not the web-phone rail layout), short landscape: Fritz's tile strip must never run under the status pill.
+ * The app and the web-phone layout cap the strip at 9 tiles plus "+N" (native-landscape.css); plain web draws every tile, and the strip's
+ * max-width (min(42vw, 460px)) is far larger than the room before the pill. Measured (local and CI): with 14 tiles the strip overlapped the pill
+ * by 99, 63, 39 and 40px at 667x375, 740x360, 844x390 and 932x430, and by 12px with just 9 tiles at 667x375 on CI.
+ *
+ * The room is whatever is left of the pill's left edge. Up to 843px wide the status cluster is centred, and the pill is at most 160px wide
+ * (rule above), so its left edge is 50vw - 80px; the strip starts about 147px from the left edge and keeps an 8px gap: max-width 50vw - 240px
+ * (13px spare). From 844px the grid places the pill at about 452px (844) to 470px (932) and the strip starts at about 155px: 270px leaves 17px at 844px.
+ * Limits, not measured: the Daily Fritz "GAME n" pill sits in the same cluster and moves the pill's left edge further left; the tournament HUD uses different columns;
+ * from 16 tiles at 667px the last tiles are clipped (3px minimum); below 600px wide or above 430px tall these rules do not apply.
+ * Tiles may shrink (down to 3px) instead of being cut off at the edge, so every tile still shows and the count stays readable.
+ */
+@media (orientation: landscape) and (min-width: 600px) and (max-height: 430px) {
+  :root:not(.rh-native):not(.rh-web-phone) .screen.game-screen.walnut-live.rh-match-live:not(.learn-lesson-screen) .rh-tile-rack {
+    max-width: calc(50vw - 240px);
+  }
+
+  :root:not(.rh-native):not(.rh-web-phone) .screen.game-screen.walnut-live.rh-match-live:not(.learn-lesson-screen) .rh-tile-rack__tile {
+    flex-shrink: 1;
+    min-width: 3px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 430px) and (min-width: 844px) {
+  :root:not(.rh-native):not(.rh-web-phone) .screen.game-screen.walnut-live.rh-match-live:not(.learn-lesson-screen) .rh-tile-rack {
+    max-width: 270px;
+  }
+}
