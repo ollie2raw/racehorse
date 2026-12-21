@@ -2,7 +2,8 @@
  * E2E-only harness (served by Vite from e2e/harness, not part of the app build). Mounts the real private-lobby screen in the "room"
  * phase with two seated players and no socket, so the matchup cards and the footer button can be measured without a server.
  * Options: ?seat=guest (default: you are the joining guest, so the footer says "Waiting for host…") | seat=host (you are the host),
- * &names=same (both players are called "Guest", as in the audit capture).
+ * &names=same (both players are called "Guest", as in the audit capture) | &players=1 (only the host is seated: the footer says "Waiting for opponent", as a host who just created the room sees it).
+ * Tapping Leave Room increments window.__leaveTaps (no socket to leave).
  */
 import '../../src/styles/tokens.css';
 import '../../src/styles/rh-mobile-chrome.css';
@@ -32,10 +33,12 @@ import PrivateMatchLobbyScreen from '../../src/multiplayer/PrivateMatchLobbyScre
 const q = new URLSearchParams(location.search);
 const seat = q.get('seat') === 'host' ? 'host' : 'guest';
 const same = q.get('names') === 'same';
-const players = [
+const hostAlone = q.get('players') === '1';
+const seated = [
   { id: 'host-seat', username: same ? 'Guest' : 'Guest 4242', userId: 'u-host' },
   { id: 'guest-seat', username: same ? 'Guest' : 'Guest 4343', userId: 'u-guest' },
 ];
+const players = hostAlone ? seated.slice(0, 1) : seated;
 const noop = () => undefined;
 
 createRoot(document.getElementById('root')!).render(
@@ -61,14 +64,14 @@ createRoot(document.getElementById('root')!).render(
           players={players}
           you={seat === 'host' ? 'host-seat' : 'guest-seat'}
           isRoomHost={seat === 'host'}
-          onLeaveRoom={noop}
+          onLeaveRoom={() => { const w = window as unknown as { __leaveTaps?: number }; w.__leaveTaps = (w.__leaveTaps ?? 0) + 1; }}
           onStartGame={noop}
           pendingStart={false}
           onCopyInviteLink={noop}
           roomRecoveryState="idle"
           roomRecoveryMessage=""
           onRetryRoomRecovery={noop}
-          myUsername={players[seat === 'host' ? 0 : 1].username}
+          myUsername={seated[seat === 'host' ? 0 : 1].username}
           myRating={null}
         />
           </div>
