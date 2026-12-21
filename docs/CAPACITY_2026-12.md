@@ -198,6 +198,8 @@ Estimates are labelled: "measured" means taken from the tables above, "estimated
 | 3. Vertical scale | Bigger instance (more memory first: 563 MiB RSS at 800 players under `tsx`; more CPU only matters after phase 1). | Up to the point where one thread saturates; server CPU grew linearly at about 0.5 milli-cores per player here (measured at 400-1600), which puts one-core saturation well above 800 on this machine, but the database path failed first, so scaling the server alone does not move the 1600-player failure | Small | Low; cost not assessed; Render plan sizes and vCPU speed **NOT MEASURED** |
 | 4. Shard rooms across instances | Route each room to one instance (consistent hashing on room code, shared presence), keep per-room ordering. | Needed only when one process is the limit; not reached in these runs | Large | High: cross-instance presence, friend invites, spectators, reconnect routing and the tournament scheduler all assume one process today (assumption from the module map, not audited here) |
 
+Design for phases 1 and 2: `docs/CAPACITY_PHASE1_WRITE_VOLUME_DESIGN.md`. Note: an append-instead-of-snapshot mode for the logs already exists, merged and off (`LIVE_SESSION_LOG_ENTRIES`, S1); this harness ran with it off, so the table above is the flag-off baseline and S1 on versus off is NOT MEASURED here.
+
 Suggested order: phase 1 (and 1b) first, because every other limit measured here is downstream of write volume; phase 2 alongside
 because it is cheap; revisit 3 and 4 only after re-running this harness on the result.
 
