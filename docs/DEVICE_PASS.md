@@ -184,6 +184,30 @@ Expected: nothing under the notch, Dynamic Island or home indicator; Home PLAY b
 `@capacitor/keyboard` plugin, so the keyboard overlays the web view, `native-shell-status.md:39`); layout stays landscape on rotation; Privacy, Terms and
 Support open. On a fresh install Home shows the "New here?" card above two readable daily cards (defect E1, fixed only in a simulator, `LAUNCH_STATUS.md:35`).
 
+### Checks added 2026-12-21 (run during flows 2, 6 and 12; each answers a question automated tests could not)
+These three exist because CI cannot judge them: its runner is slow and silent, and the browser tests deliberately avoid sound and real network stalls.
+Record the answer for each phone in the report template.
+
+**D1. Tile sound timing (flow 2, sound on, ringer on, volume up).** Play ten tiles against Fritz, five by tapping a tile then the end, five by dragging.
+Watch and listen: the clack should come as the tile lands on the board, not when your finger touches it and not noticeably after it has stopped.
+To judge it properly, screen-record once with sound and step through it: the landing frame and the clack should be within about two frames (about 0.03 s at 60 fps).
+Expected: together, every time. Fail: the clack at take-off, a clack that is clearly late (more than about 0.15 s), a missing clack, or a double clack.
+Why a device: the web test only checks that the sound is never early; how late the audio engine starts the sound on a real iPhone is unmeasured (a CI run once recorded 1.6 s late on a loaded runner, which is the runner, not proof about the phone). Also try once right after returning from the background, and once with a Bluetooth speaker or AirPods connected, because both change when the audio engine wakes.
+
+**D2. Private lobby "Connecting…" in the app (flow 6, start of the flow).** Force-quit the app, then open it and go straight to Multi, Private, Create lobby within
+a few seconds, while the connection is still starting. Repeat three times: once on Wi-Fi, once on cellular, once after the server has been idle for more than 15
+minutes (the free server sleeps, so the first connection can take up to a minute; check `/healthz` first and note the time).
+Expected: the top bar shows "Connecting…", then an online count of at least 1 within the time the server needs to wake, and Create lobby works. After about 5 s
+without a connection the screen should say it is waking the server and retrying.
+Fail: still "Connecting…" or "0 online" 90 s after the server answers `/healthz`; or the "Retry now" button does nothing. If you see it, do not force-quit yet: tap Retry now, then leave the screen and come back, and note which of these recovered it; then record whether the same thing happens in Safari on the same phone.
+Why a device: in CI one run in forty stalled here and the cause was not found (`docs/CODE_HEALTH_2026-12.md` section 12c; investigation 2026-12-21: it did not reproduce locally in held-handshake runs; a code path that could produce it is described there). Nobody has yet tried it in the app.
+
+**D3. Leave Room in landscape (flow 6, both phones, Landscape Left and Landscape Right).** Create a private room and stay alone in it ("Waiting for opponent").
+Check Leave Room: fully visible, not under the home indicator or the notch side, big enough to hit one-handed with a thumb, and it leaves when tapped
+(then the Home screen is shown and the room code no longer works from the other phone). Check the room code is not covered by the bottom bar.
+Expected: reachable in both orientations on both phones. Fail: any part of Leave Room cut off, covered, or needing a second tap.
+Why a device: the automated check runs in a phone-browser layout at four sizes and passes; the installed-app layout (safe areas, `rh-native`) could not be reproduced in the test harness (Leave Room measured 0 to 38 px high there, which may be the harness, not the app), so the app layout is unverified until this check is done.
+
 ---
 
 ## 4. When something looks wrong
