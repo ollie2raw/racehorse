@@ -262,14 +262,14 @@ the repo. Who: **Owner** = only the account holder can act; **Eng** = a repo cha
 | 18 | E2 migration `review_completion_jobs.user_id` cascade | merged, **not applied** | Owner | `LAUNCH_V1.md:118`; `LAUNCH_STATUS.md:42` |
 | 19 | Test accounts A, B, C exist, each with a reachable inbox | unknown | Owner | `production-test-accounts.md:12-13`; `app-review-notes.md:31` |
 | 20 | Supabase backups verified | missing (never verified); not needed for the pass, needed before real players | Owner | `LAUNCH_V1.md:89` |
-| 21 | #604 (hidden surfaces compiled out of the iOS build) | open draft; owner decides whether the TestFlight build includes it | Owner decides, Eng merges | `LAUNCH_STATUS.md:48` |
+| 21 | #604 (hidden surfaces compiled out of the iOS build) | **merged 2026-12-20**, so the next `npm run build:ios` includes it | none | `LAUNCH_STATUS.md:48` |
 
 ### C. For App Store submission (after the device pass)
 
 | # | Prerequisite | State | Who | Where |
 |---|---|---|---|---|
 | 22 | Privacy, Support and Marketing URLs on the record | URLs chosen; `/privacy`, `/terms`, `/support` returned 200 on 2026-12-20; mailbox receiving unproven | Owner | `apple-owner-checklist.md:53-57`; `app-review-notes.md:47` |
-| 23 | App Privacy answers (privacy nutrition label) | drafted, **not entered**; six open mismatches M1 to M6, mainly Coarse Location declared while the live policy says IPs are discarded, and a missing `OtherUserContent` manifest entry (needs an Eng PR and a new build) | Both | `app-privacy-answers.md:3,10-19,83-87`; `posthog-location-decision.md:5-17`; `LAUNCH_V1.md:92` |
+| 23 | App Privacy answers (privacy nutrition label) | drafted, **not entered**; open mismatches M1, M4, M5, M6 (mainly Coarse Location declared while the live policy says IPs are discarded); M2 (`OtherUserContent` in the manifest, #621) and M3 (Google Fonts, #620) are resolved as of 2026-12-21, but the manifest change needs a new build | Both | `app-privacy-answers.md:3,10-19,83-87`; `posthog-location-decision.md:5-17`; `LAUNCH_V1.md:92` |
 | 24 | Manifest, App Privacy answers and policy agree; Xcode Privacy Report matches | missing | Both | `apple-owner-checklist.md:85-86`; `app-privacy-answers.md:83` |
 | 25 | Age rating questionnaire | drafted (no violence, no gambling, UGC limited to usernames with report and block, not for kids), not entered | Owner | `apple-owner-checklist.md:42-52`; `LAUNCH_V1.md:140` |
 | 26 | Category, copyright, price, countries | drafted; countries not decided; copyright must match the seller name | Owner | `apple-owner-checklist.md:43,52,58`; `store-listing-final.md:19-22` |
