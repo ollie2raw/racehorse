@@ -94,6 +94,32 @@ const server = http.createServer((req, res) => {
         const id = token.startsWith('syn.') ? token.slice(4) : '';
         return userIds.has(id) ? json(200, { id, aud: 'authenticated', role: 'authenticated' }) : json(401, { message: 'invalid token' });
       }
+      // Just enough admin and password-grant surface for scripts/rankedRestartChaos.ts (throwaway accounts, loopback only). Values are validated
+      // against strict patterns because they go into SQL text for the owned scratch database.
+      const SAFE_EMAIL = /^[a-z0-9._+-]{1,80}@[a-z0-9.-]{1,60}$/i;
+      const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      const q = (sql: string) => execFileSync(psqlBin, ['-X', '-At', dbUrl, '-c', sql], { encoding: 'utf8' }).trim();
+      if (method === 'POST' && p === '/auth/v1/admin/users') {
+        let b: { email?: string } = {};
+        try { b = JSON.parse(body.toString('utf8')) as { email?: string }; } catch { /* below */ }
+        if (!b.email || !SAFE_EMAIL.test(b.email)) return json(422, { message: 'bad email' });
+        const id = q(`insert into auth.users (id, email) values (gen_random_uuid(), '${b.email.toLowerCase()}') returning id`).split('\n')[0]!;
+        userIds.add(id);
+        return json(200, { id, email: b.email });
+      }
+      if (method === 'POST' && p === '/auth/v1/token' && url.includes('grant_type=password')) {
+        let b: { email?: string } = {};
+        try { b = JSON.parse(body.toString('utf8')) as { email?: string }; } catch { /* below */ }
+        if (!b.email || !SAFE_EMAIL.test(b.email)) return json(400, { message: 'bad email' });
+        const id = q(`select id from auth.users where email = '${b.email.toLowerCase()}'`);
+        return UUID.test(id) ? json(200, { access_token: `syn.${id}`, token_type: 'bearer', user: { id } }) : json(400, { message: 'invalid login' });
+      }
+      const del = /^\/auth\/v1\/admin\/users\/([0-9a-f-]{36})$/i.exec(p);
+      if (method === 'DELETE' && del && UUID.test(del[1]!)) {
+        try { q(`delete from auth.users where id = '${del[1]}'`); } catch { /* rows still reference it: the chaos script cleans its own rows first */ }
+        userIds.delete(del[1]!);
+        return json(200, {});
+      }
       return json(404, { message: 'not implemented by the load-test stand-in' });
     }
     const path = url.replace(/^\/rest\/v1/, '') || '/';
