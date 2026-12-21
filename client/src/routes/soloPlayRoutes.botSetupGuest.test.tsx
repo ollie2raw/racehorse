@@ -21,13 +21,14 @@ beforeEach(() => {
 function setup(authUser: unknown, ensureGuestSession: () => Promise<{ error: string | null }>) {
   const setAppMode = vi.fn();
   const setBotFritzTier = vi.fn();
+  const setBotUnratedPractice = vi.fn();
   const setBotDealSize = vi.fn();
   const shell = { withAuthModals: (node: React.ReactNode) => node, appRootClassName: 'app' } as unknown as AppRoutesShellProps;
   const navigation = { setAppMode } as unknown as AppRoutesNavigationProps;
   const auth = { authUser, ensureGuestSession, setAuthModalOpen: vi.fn(), handleSignOut: vi.fn() } as unknown as AppRoutesAuthProps;
-  const botMatch = { setBotFritzTier, setBotDealSize } as unknown as AppRoutesBotMatchProps;
+  const botMatch = { setBotFritzTier, setBotDealSize, setBotUnratedPractice } as unknown as AppRoutesBotMatchProps;
   render(<BotSetupRoute shell={shell} navigation={navigation} auth={auth} botMatch={botMatch} />);
-  return { setAppMode, setBotFritzTier, setBotDealSize };
+  return { setAppMode, setBotFritzTier, setBotDealSize, setBotUnratedPractice };
 }
 
 async function start() {
@@ -41,11 +42,13 @@ describe('Play vs Fritz start (the setup route)', () => {
   it('makes a guest session for a visitor with none, and starts the match once it exists', async () => {
     let finish!: () => void;
     const ensure = vi.fn(() => new Promise<{ error: null }>((resolve) => { finish = () => resolve({ error: null }); }));
-    const { setAppMode, setBotFritzTier, setBotDealSize } = setup(null, ensure);
+    const { setAppMode, setBotFritzTier, setBotDealSize, setBotUnratedPractice } = setup(null, ensure);
     await start();
     expect(ensure).toHaveBeenCalledTimes(1);
     expect(setBotFritzTier).toHaveBeenCalledWith('elite');
     expect(setBotDealSize).toHaveBeenCalledWith(7);
+    // A game started from setup is a normal one: it must never inherit an unrated-practice flag from an earlier Quick Match practice game.
+    expect(setBotUnratedPractice).toHaveBeenCalledWith(false);
     expect(setAppMode).not.toHaveBeenCalled();
     await act(async () => finish());
     expect(setAppMode).toHaveBeenCalledWith('bot');

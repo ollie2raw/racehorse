@@ -1,5 +1,9 @@
-import { expect, test } from '@playwright/test';
+import { expect as baseExpect, test } from '@playwright/test';
 import { assertDesktopNavRegionsDoNotOverlap } from './helpers/navOverlap';
+
+// Every first paint here is a cold route load against the Vite dev server (hundreds of unbundled modules): the 5 s default expectation timeout failed 1 of 260 repeats
+// (the home heading) on CI. Explicit per-call timeouts below still win.
+const expect = baseExpect.configure({ timeout: 15_000 });
 
 test.describe('browser routing', () => {
   test.beforeEach(async ({ page }) => {
@@ -36,6 +40,8 @@ test.describe('browser routing', () => {
   });
 
   test('approved routes survive direct loads and refreshes', async ({ page }) => {
+    // Eleven direct loads (and a reload) against the Vite dev server in one test: the default 30 s is a coin-flip on a loaded CI shard (it timed out in page.goto twice on #625).
+    test.slow();
     const paths = [
       '/multiplayer',
       '/multiplayer/private',

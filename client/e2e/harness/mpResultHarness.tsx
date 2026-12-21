@@ -37,6 +37,7 @@ import '../../src/styles/large-mode.css';
 import '../../src/styles/table-theme-toggle.css';
 import '../../src/styles/weekly-awards.css';
 import '../../src/styles/responsive.css';
+import '../../src/styles/touch-slop.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { GameOverOverlay } from '../../src/match/LiveMatchScreen';

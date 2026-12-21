@@ -1,6 +1,8 @@
 import React, { Suspense, startTransition, useState } from 'react';
 import { ScreenLoader } from '../ui/ScreenLoader';
 import AuthoringToolLockedScreen from '../screens/AuthoringToolLockedScreen';
+import { UnratedPracticeChip } from '../bot/UnratedPracticeChip';
+import { UnratedPracticeContext } from '../bot/unratedPracticeContext';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { ensureGuestBeforePlay } from '../auth/guestStart';
 import { isGuestUser } from '../auth/guestSession';
@@ -365,7 +367,7 @@ export function BotSetupRoute({
   const { withAuthModals, appRootClassName } = shell;
   const { setAppMode } = navigation;
   const { setAuthModalOpen, handleSignOut, authUser, ensureGuestSession } = auth;
-  const { setBotFritzTier, setBotDealSize } = botMatch;
+  const { setBotFritzTier, setBotDealSize, setBotUnratedPractice } = botMatch;
   return withAuthModals(
     <div className={appRootClassName}>
       <ErrorBoundary context="bot-setup">
@@ -374,6 +376,8 @@ export function BotSetupRoute({
           onStart={({ difficulty, dealSize }) => {
             setBotFritzTier(difficulty);
             setBotDealSize(dealSize);
+            // A game started from setup is a normal (rateable) one, whatever came before.
+            setBotUnratedPractice(false);
             // A visitor with no session gets a guest one first, so the game is recorded; it never holds up the match.
             // The match screen's first render is about 105 ms of synchronous work at 4x CPU (hooks, screen, commit); as a plain update it runs in
             // one task inside the click. As a transition React slices it and yields, so the tap is not blocked (the setup screen stays up until it is ready).
@@ -410,19 +414,26 @@ export function BotMatchRoute({
   const {
     botDealSize,
     botFritzTier,
+    botUnratedPractice,
     isGuidedMode,
     isAuthoringMode,
     isAuthoringV2Mode,
     isGuidedV2Mode,
   } = botMatch;
   const journeyChallenge = getJourneyActiveChallenge();
+  // The unrated Fritz practice game from Quick Match. It is handed NO user: the bot screen then behaves exactly as it does for a guest, which is the
+  // existing path that never registers a match with the server (no `bot-matches/local/start`), never reads or writes a rating, and deals locally.
+  // Nothing user-derived (rating, profile patch, "save this game") is passed either.
+  const unratedPractice =
+    botUnratedPractice && !journeyChallenge && !isGuidedMode && !isAuthoringMode && !isAuthoringV2Mode && !isGuidedV2Mode;
   // Bumped to remount the match screen as a brand-new regular game (nothing of the finished Guided Match survives).
   const [matchGeneration, setMatchGeneration] = useState(0);
   return withAuthModals(
     <div className={appRootClassName}>
+      {unratedPractice ? <UnratedPracticeChip /> : null}
       <Suspense fallback={<ScreenLoader label="Loading Fritz Match…" />}>
         <ErrorBoundary context="bot-match">
-        {auth.authLoading ? <ScreenLoader label="Loading player…" /> : <BotMatchScreen
+        {auth.authLoading ? <ScreenLoader label="Loading player…" /> : <UnratedPracticeContext.Provider value={unratedPractice}><BotMatchScreen
           key={matchGeneration}
           onBack={() => {
             if (journeyChallenge) {
@@ -431,6 +442,11 @@ export function BotMatchRoute({
               abandonJourneyMatchAttempt(getJourneyActiveChallenge()?.attemptId);
               clearJourneyActiveChallenge();
               setAppMode('journey');
+              return;
+            }
+            // The practice game came from Quick Match: leaving it goes back there (a new search is one tap away).
+            if (unratedPractice) {
+              setAppMode('multiplayer');
               return;
             }
             // Guided Match is launched from Learn, so leaving it goes back there.
@@ -519,14 +535,14 @@ export function BotMatchRoute({
             botFritzTier === 'standard' &&
             botDealSize === 7
           }
-          userId={authUser?.id ?? null}
-          username={authProfile?.username ?? null}
-          currentGlickoRating={authProfile?.glicko_rating ?? null}
-          currentGlickoRd={authProfile?.glicko_rd ?? null}
-          currentGlickoVol={authProfile?.glicko_vol ?? null}
-          rankedGamesPlayed={authProfile?.ranked_games_played ?? null}
-          onProfileRefresh={refreshAuthProfile}
-          onProfilePatch={applyProfilePatch}
+          userId={unratedPractice ? null : authUser?.id ?? null}
+          username={unratedPractice ? null : authProfile?.username ?? null}
+          currentGlickoRating={unratedPractice ? null : authProfile?.glicko_rating ?? null}
+          currentGlickoRd={unratedPractice ? null : authProfile?.glicko_rd ?? null}
+          currentGlickoVol={unratedPractice ? null : authProfile?.glicko_vol ?? null}
+          rankedGamesPlayed={unratedPractice ? null : authProfile?.ranked_games_played ?? null}
+          onProfileRefresh={unratedPractice ? undefined : refreshAuthProfile}
+          onProfilePatch={unratedPractice ? undefined : applyProfilePatch}
           onStartFirstRegularGame={
             (isGuidedMode || isGuidedV2Mode) && !journeyChallenge
               ? () =>
@@ -540,11 +556,11 @@ export function BotMatchRoute({
               : null
           }
           onSaveGuestGame={
-            isGuestUser(authUser) && !journeyChallenge && !isGuidedMode && !isGuidedV2Mode && !isAuthoringMode && !isAuthoringV2Mode
+            !unratedPractice && isGuestUser(authUser) && !journeyChallenge && !isGuidedMode && !isGuidedV2Mode && !isAuthoringMode && !isAuthoringV2Mode
               ? () => setAuthModalOpen(true)
               : null
           }
-        />}
+        /></UnratedPracticeContext.Provider>}
         </ErrorBoundary>
       </Suspense>
     </div>
