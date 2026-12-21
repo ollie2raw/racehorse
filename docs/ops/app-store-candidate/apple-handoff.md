@@ -90,10 +90,10 @@ Sources: `client/src/lib/analytics.ts`, `client/src/main.tsx`, `server/src/index
 | **PostHog** (`us.i.posthog.com`; only when `VITE_POSTHOG_KEY` is set) | Events `session_start`, `game_opened`, `game_completed`, `share_initiated` (props: `mode`, `run_date`, `context`); tournament events exist but are off. Super property `platform: ios`. `$pageleave`. SDK default device/page properties. A random anonymous id stored on-device; on sign-in `identify(<account uuid>)` with **no** extra properties; `reset()` on sign-out | Anonymous id before sign-in, then linked to the account uuid. `person_profiles: always` | Analytics. Autocapture, session replay, heatmaps, dead clicks, exceptions, surveys, performance capture are **off** in code | No (nothing crosses apps/sites) |
 | **Sentry** client (production only, when DSN set) | Errors and 10% performance traces, device/browser/OS context, release id, URLs with auth fragments redacted. **No user is ever set** (`setUser` is never called, `sendDefaultPii` not enabled) | Not tagged with the account | Diagnostics | No |
 | **Sentry** server | Errors and 20% traces with sensitive fields scrubbed; per the policy text can include account id and IP | Linked (account id) | Diagnostics | No |
-| Google Fonts | Fonts load from Google at runtime: Google sees IP and browser details | n/a | Rendering | No |
+| ~~Google Fonts~~ | **Removed:** fonts are self-hosted, nothing is requested from Google (fonts-self-hosted.md) | n/a | n/a | n/a |
 
 The shipped manifest declares, all **linked / not tracking**: Email Address (functionality), User ID (functionality + analytics), Gameplay Content
-(functionality), Product Interaction (analytics), **Coarse Location (analytics)**, Crash Data, Performance Data, Other Diagnostic Data
+(functionality), Other User Content (functionality: friends, activity feed, reports, blocks; added for M2, see app-privacy-answers.md), Product Interaction (analytics), **Coarse Location (analytics)**, Crash Data, Performance Data, Other Diagnostic Data
 (functionality). `NSPrivacyTracking = false`, no tracking domains, UserDefaults `CA92.1`.
 
 **Items that need your decision or verification (the code does not settle them)**

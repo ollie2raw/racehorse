@@ -14,7 +14,7 @@ resources, recoverability. Preserve game rules and ratings. No unnecessary infra
 - Verify current repo, branch and CI state before acting; never assume.
 - Find the real defect with a failing test first, then fix it. Show the test failing on old code. Use subagents for
   adversarial tests and for an independent review of the final diff. One owner per file.
-- Draft PRs only. Watch CI. Keep PRs small. Rebase-free: merge origin/main into branches, never force-push.
+- Open PRs as drafts unless the tier below lets you merge. Watch CI. Keep PRs small. Rebase-free: merge origin/main into branches, never force-push.
 - Public repo: PR text, commits and docs never describe how to exploit a gap.
 - Always report: branch, head, diff scope, CI results, bundle headroom, what you did NOT verify.
 
@@ -23,12 +23,12 @@ Investigate, read code, write tests and fixes, open draft PRs, watch CI, write d
 origin/main into your own branches, check public endpoints with read-only GETs.
 
 ### Ask first, always
-- Merge or deploy anything.
+- Merge or deploy anything not covered by the merge tiers below.
 - Any SQL, migration or database access (dev or prod).
 - Render, Vercel or Supabase settings.
 - Credentials of any kind: if a token fails, STOP and ask; never start a login flow.
 - Billing or plan changes.
-- Deleting worktrees or branches (list first, check what depends on them, including shared symlinks and dist folders).
+- Deleting worktrees or branches, except under the worktree rule in the merge tiers below (list first, check what depends on them, including shared symlinks and dist folders).
 - Touching the main checkout, the guided-to-second-game or Journey worktrees, or any dirty or unpushed worktree.
 - Anything not in the task. If unsure, ask.
 
@@ -43,11 +43,24 @@ Always use absolute paths, or `git -C <dir>`, `npm --prefix <dir>`, `npx vitest 
 one `cd` that is checked (`cd <abs> || exit 1`) at the start of its own command, and if any `cd` fails, stop immediately and
 report it; do not carry on.
 
-### Keep the PR queue short
-- No more than 3 open PRs at once. Do not stack a fourth: merge or close one first.
-- Merge each PR as soon as it is green (and its deploy is healthy, for code), rather than letting green PRs wait.
-- A PR that cannot merge within a day is closed, or merged into its parent PR. Stale PRs rot: their baselines, ratchets and
-  base commit drift (the Journey, TestFlight-preflight and Chapter One PRs each sat for weeks and had to be abandoned).
+### Merge tiers (owner-set 2026-12-20; replace the old 3-open-PR cap and merge limits)
+Class every PR before opening it, and write the tier in the PR description.
+- **Tier A: docs, tests, CI, tooling, baseline-only commits.** Merge it yourself when green.
+- **Tier B: client-only UI, CSS and copy.** Merge it yourself when green, after an independent review and the definition of done below. The owner audits afterward.
+- **Tier C: ratings, persistence, game rules and scoring, matchmaking, auth, migrations, the Daily Fritz verifier.** Open the PR and wait for the owner's read. Never merge it.
+- A PR that spans tiers takes the highest tier among its files.
+- Always: no failing check is overridden or skipped; one PR merges at a time (GitHub's merge queue order, not several by hand at once).
+- **Auto-merge (owner-set 2026-12-20).** For every Tier A and Tier B PR, enable auto-merge (`gh pr merge --auto --squash`) as soon as it has its
+  independent review (Tier A has none to wait for) and the definition of done is stated. Do not poll it and do not wait on it: start the next
+  independent task. Tier C PRs are never auto-merged. If CI fails after auto-merge is armed, read the failure; do not re-arm over it.
+- **Health checks once per batch.** After a batch of code merges (anything that deploys the server or the client), check `/healthz`, `/ready`,
+  `/health`, the Vercel deploy and the public daily endpoints once, on the last merge of the batch; if anything is unhealthy, stop and tell the
+  owner. Docs-only and tests-only merges need no health check.
+- **Do not idle on CI.** While anything waits on CI, start the next independent task. Use at most one Monitor watch at a time.
+- There is no open-PR limit. Stale PRs still rot, so a PR that cannot merge within a day is merged, rebased by merge from main, or closed.
+- Worktrees: a clean, fully pushed worktree may be removed without asking. A dirty or unpushed one gets a verified `git bundle` backup in
+  `~/Documents/racehorse-backups/` first (never pushed: the repo is public), and only then is removed. Never touch the main checkout or
+  `guided-to-second-game` (a bundle backup of the latter is fine).
 
 ## Launch triage rule (v1)
 

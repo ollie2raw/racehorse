@@ -28,8 +28,8 @@ for (const stateId of states) {
       await expect(scope.getByText(text).first()).toHaveCount(0);
     }
     if (stateId.startsWith('home/')) {
-      setup.assertApiUsed('/api/home/daily-summary');
-      setup.assertApiUsed('/api/daily-fritz/today');
+      await setup.assertApiUsed('/api/home/daily-summary');
+      await setup.assertApiUsed('/api/daily-fritz/today');
       // The e2e principal is not a registered-account UUID, so it has no ranked profile. Since 82418678 the client skips that
       // request (the server answered 400) instead of making it; assert the guard holds rather than the old call.
       expect(setup.seenApiCalls).not.toContain('GET /api/ranking/profile/e2e-mobile-user');
@@ -44,8 +44,8 @@ for (const stateId of states) {
         expect(today.set_result?.games.every((game) => game.seed.length > 0)).toBe(true);
       }
     } else {
-      setup.assertApiUsed('/api/ranking/history/e2e-mobile-user');
-      setup.assertApiUsed('/api/ghost/profile/e2e-mobile-user');
+      await setup.assertApiUsed('/api/ranking/history/e2e-mobile-user');
+      await setup.assertApiUsed('/api/ghost/profile/e2e-mobile-user');
       if (stateId === 'solo/empty') {
         await expect(page.locator('.sp-solo-mode-card').first().getByText('—')).toHaveCount(2);
       }
