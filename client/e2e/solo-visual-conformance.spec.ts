@@ -12,8 +12,8 @@ async function openSolo(page: Page, state: SoloState) {
   await page.goto('/solo');
   await waitForMobileVisualStability(page);
   fixture.assertNoUnexpectedApiCalls();
-  fixture.assertApiUsed('/api/ranking/history/e2e-mobile-user');
-  fixture.assertApiUsed('/api/ghost/profile/e2e-mobile-user');
+  await fixture.assertApiUsed('/api/ranking/history/e2e-mobile-user');
+  await fixture.assertApiUsed('/api/ghost/profile/e2e-mobile-user');
 }
 
 async function assertReachable(page: Page, viewport: { width: number; height: number }) {
