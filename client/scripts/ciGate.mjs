@@ -27,7 +27,7 @@ export const ALWAYS_ON = ['changes', 'lint-and-static', 'unit-tests', 'unit-shar
 // E2E is required. `e2e-repeat` (the 10x repeat of changed specs) only exists on a pull_request, so it may also be skipped when required.
 export const E2E_JOBS = ['e2e', 'e2e-shards'];
 export const E2E_PR_ONLY_JOBS = ['e2e-repeat'];
-export const SERVER_JOBS = ['server', 'server-shards', 'mp-private-soak', 'migrations-apply-clean'];
+export const SERVER_JOBS = ['server', 'server-shards', 'review-engine-shards', 'mp-private-soak', 'migrations-apply-clean'];
 export const ALL_JOBS = [...ALWAYS_ON, ...E2E_JOBS, ...E2E_PR_ONLY_JOBS, ...SERVER_JOBS];
 /**
  * Jobs that deliberately sit OUTSIDE the gate: they run and report, but a failure never blocks a merge. Only the quarantine run belongs here

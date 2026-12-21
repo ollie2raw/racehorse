@@ -18,6 +18,7 @@ const everything: Needs = {
   'e2e-repeat': { result: 'success' },
   server: { result: 'success' },
   'server-shards': { result: 'success' },
+  'review-engine-shards': { result: 'success' },
   'mp-private-soak': { result: 'success' },
   'migrations-apply-clean': { result: 'success' },
 };
@@ -29,6 +30,7 @@ const docsOnly: Needs = {
   'e2e-repeat': { result: 'skipped' },
   server: { result: 'skipped' },
   'server-shards': { result: 'skipped' },
+  'review-engine-shards': { result: 'skipped' },
   'mp-private-soak': { result: 'skipped' },
   'migrations-apply-clean': { result: 'skipped' },
 };
@@ -48,7 +50,7 @@ describe('CI Gate decisions', () => {
     expect(evaluateGate(needs).ok).toBe(true);
   });
 
-  it.each(['lint-and-static', 'unit-tests', 'unit-shards', 'build-and-audit', 'mobile-reachability', 'e2e', 'e2e-shards', 'e2e-repeat', 'server', 'server-shards', 'mp-private-soak', 'migrations-apply-clean'])(
+  it.each(['lint-and-static', 'unit-tests', 'unit-shards', 'build-and-audit', 'mobile-reachability', 'e2e', 'e2e-shards', 'e2e-repeat', 'server', 'server-shards', 'review-engine-shards', 'mp-private-soak', 'migrations-apply-clean'])(
     'fails when %s fails',
     (job) => {
       const result = evaluateGate(with_(everything, { [job]: { result: 'failure' } }));
@@ -67,6 +69,7 @@ describe('CI Gate decisions', () => {
     expect(evaluateGate(with_(everything, { 'e2e-shards': { result: 'skipped' } })).ok).toBe(false);
     expect(evaluateGate(with_(everything, { server: { result: 'skipped' } })).ok).toBe(false);
     expect(evaluateGate(with_(everything, { 'server-shards': { result: 'skipped' } })).ok).toBe(false);
+    expect(evaluateGate(with_(everything, { 'review-engine-shards': { result: 'skipped' } })).ok).toBe(false);
     expect(evaluateGate(with_(everything, { 'mp-private-soak': { result: 'skipped' } })).ok).toBe(false);
     expect(evaluateGate(with_(everything, { 'migrations-apply-clean': { result: 'skipped' } })).ok).toBe(false);
   });
