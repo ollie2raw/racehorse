@@ -160,8 +160,11 @@ function assertLayout(m: M, c: Case, label: string) {
   }
 }
 
+// The WEB cases stay QUARANTINED, owner: Oliver, expires 2026-12-28 (docs/CODE_HEALTH_2026-12.md section 4c): with the real self-hosted fonts the docked history
+// scrubber touches the YOU card by 5 to 7pt on CI (Linux Chromium) at 667x375, 844x390 and 932x430 web, and no fix for that is proven yet. The native cases are
+// blocking again (the status pill fix); their 10x no-retry CI repeat is the proof.
 for (const c of CASES) {
-  test(`compact landscape ${c.w}x${c.h} ${c.native ? 'native' : 'web'}${c.insets.left ? ' with safe-area insets' : ''}`, async ({ page }) => {
+  test(`compact landscape ${c.w}x${c.h} ${c.native ? 'native' : 'web'}${c.insets.left ? ' with safe-area insets' : ''}`, { tag: c.native ? [] : ['@quarantine'] }, async ({ page }) => {
     test.setTimeout(180_000);
     await start(page, c);
     assertLayout(await measure(page), c, 'pre-game');
