@@ -306,6 +306,10 @@ jobs:
       - name: Build game-core
         run: npm run build -w @racehorse/game-core
 
+      # The package entry resolves to its build output (the old step ran after this build).
+      - name: Build review-engine
+        run: npm run build -w @racehorse/review-engine
+
       - name: review-engine tests (shard ${{ matrix.shard }}/4)
         working-directory: packages/review-engine
         run: npx vitest run --shard=${{ matrix.shard }}/4
