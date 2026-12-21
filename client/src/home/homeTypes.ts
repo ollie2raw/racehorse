@@ -367,6 +367,8 @@ export type HomePersonalization = {
 export type HomeCommandCenterModel = {
   /** Re-requests Daily Fritz alone. Resolves false when the request failed. Absent on hand-built models. */
   refreshDailyFritz?: () => Promise<boolean>;
+  /** Re-requests every daily source (Daily Fritz and the summary that carries Puzzle Rush and the streak). Absent on hand-built models. */
+  refreshDaily?: () => Promise<boolean>;
   identity: HomeIdentity;
   daily: {
     summary: HomeSourceState<DailySummaryBaseModel>;

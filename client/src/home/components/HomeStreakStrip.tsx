@@ -1,14 +1,17 @@
 import { Check } from 'lucide-react';
 import { useAuth } from '../../auth/useAuth';
+import { Button } from '../../components/primitives';
 import type { HomeSourceState, DailySummaryBaseModel } from '../homeTypes';
 import './HomeStreakStrip.css';
 
 export type HomeStreakStripProps = {
   summary: HomeSourceState<DailySummaryBaseModel> | null;
   loading?: boolean;
+  /** Re-requests the daily sources; offered only when the streak could not be loaded (not when signed out). */
+  onRetry?: () => void;
 };
 
-export function HomeStreakStrip({ summary, loading = false }: HomeStreakStripProps) {
+export function HomeStreakStrip({ summary, loading = false, onRetry }: HomeStreakStripProps) {
   const { user, loading: authLoading } = useAuth();
   const signedOut = !user;
   const isLoading = loading || authLoading || !summary || summary.status === 'loading';
@@ -72,6 +75,11 @@ export function HomeStreakStrip({ summary, loading = false }: HomeStreakStripPro
             <div className="streak-sub">{sub}</div>
           </div>
         </div>
+        {!signedOut && onRetry && (
+          <Button variant="ghost" size="sm" type="button" onClick={onRetry} className="streak-retry" style={{ minHeight: 44, marginLeft: 'auto' }}>
+            Retry
+          </Button>
+        )}
       </section>
     );
   }

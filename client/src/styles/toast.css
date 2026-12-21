@@ -86,10 +86,30 @@
 }
 
 /* In a live multiplayer match the top edge is the status rail (turn pill, scores, notices). A toast there lands on the pill, so during that
-   match it sits at the bottom edge instead, above the home indicator, and ignores the pointer so it never blocks a tile. Only the live
+   match it sits mid-board instead and ignores the pointer so it never blocks a tile. Only the live
    match screen (rh-live-notices): Play vs Fritz, lessons and Puzzle Rush keep the toast where it was. */
 :is(.app, body):has(.screen.game-screen.rh-live-notices) .toast {
-  top: auto;
-  bottom: calc(var(--rh-safe-bottom, 0px) + 10px);
+  /* Centred on the board, not on an edge: the top is the status rail and the bottom edge is the player's tile rack (the first version of this
+     rule put it there and covered the rack). It is brief, ignores the pointer, and fades in place instead of sliding. */
+  top: 50%;
+  bottom: auto;
+  transform: translate(-50%, -50%);
   pointer-events: none;
+  animation: toast-fade 0.2s ease-out;
+}
+
+@keyframes toast-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.app, body):has(.screen.game-screen.rh-live-notices) .toast {
+    animation: none;
+  }
+}
+
+/* The live match already shows "Connection lost, reconnecting" in its status rail, and a pill at the bottom would sit on the player's rack. */
+:is(.app, body):has(.screen.game-screen.rh-live-notices) [data-ui="offline-banner"] {
+  display: none;
 }

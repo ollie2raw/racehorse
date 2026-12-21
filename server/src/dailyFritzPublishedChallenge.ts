@@ -17,9 +17,11 @@ import {
   type DailyFritzDrawTiles,
   type DailyFritzDrawWinner,
   type DailyFritzHandDeal,
+  type DailyFritzRankingVersion,
   type DailyFritzRunStatus,
   type DailyFritzSetGameNumber,
   type DailyFritzTier,
+  isSupportedDailyFritzRankingVersion,
 } from './dailyFritz';
 import {
   buildDailyFritzChallengeId,
@@ -30,7 +32,8 @@ import {
 
 export const DAILY_FRITZ_CHALLENGE_CONTRACT_VERSION = 1 as const;
 export const DAILY_FRITZ_GENERATION_VERSION = 1 as const;
-export const DAILY_FRITZ_RANKING_VERSION = 1 as const;
+/** The ordering new challenges are published with (see DailyFritzRankingVersion). Stored challenges keep the version they were published with. */
+export const DAILY_FRITZ_RANKING_VERSION = 2 as const;
 export const DAILY_FRITZ_PUBLISHED_HAND_SLOTS = 12 as const;
 export const DAILY_FRITZ_HAND_GENERATION_CONTRACT =
   'double-six-v1:{gameSeed}:hand:{handIndex}' as const;
@@ -58,7 +61,7 @@ export type DailyFritzPublishedChallengeContent = {
   verifierVersion: typeof DAILY_FRITZ_VERIFIER_VERSION;
   fritzPolicyVersion: typeof FRITZ_POLICY_VERSION;
   fritzPolicyContract: string;
-  rankingVersion: typeof DAILY_FRITZ_RANKING_VERSION;
+  rankingVersion: DailyFritzRankingVersion;
   seed: string;
   fritzTier: DailyFritzTier;
   dealSize: 7 | 14;
@@ -177,7 +180,8 @@ export function assertValidDailyFritzPublishedChallenge(
     // current `FRITZ_POLICY_VERSION` (see `buildDailyFritzPublishedChallenge`).
     || !isSupportedFritzPolicyVersion(challenge.fritzPolicyVersion)
     || challenge.fritzPolicyContract !== getFritzPolicyContract(challenge.fritzPolicyVersion)
-    || challenge.rankingVersion !== DAILY_FRITZ_RANKING_VERSION
+    // Like the Fritz policy: a stored challenge keeps the ranking version it was published with (version 1 days must stay readable).
+    || !isSupportedDailyFritzRankingVersion(challenge.rankingVersion)
   ) {
     throw new Error('Daily Fritz challenge versions are incompatible with this publisher.');
   }

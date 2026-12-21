@@ -366,7 +366,39 @@ export function buildDailyFritzCompletionHash(params: {
     .digest('hex');
 }
 
-export function sortDailyFritzLeaderboard<T extends DailyFritzLeaderboardEntry>(rows: readonly T[]): T[] {
+/**
+ * How a day's sets are ordered. A challenge is published with the version in force that day and every attempt pins it, so a day never
+ * changes its ordering after the fact:
+ *   1  skunk-first (the original rule): a player-earned skunk outranks any plain set win (earliest skunk first, then point margin), then games won,
+ *      games lost, margin.
+ *   2  fewest games lost first, then skunk tier (earliest skunk first), then total point margin. A clean 2-0 now beats a skunk that needed a third game.
+ * Losses are ordered the same way in both versions. docs/daily-fritz-skunk-source-of-truth.md has the full table.
+ */
+export type DailyFritzRankingVersion = 1 | 2;
+export const DAILY_FRITZ_SUPPORTED_RANKING_VERSIONS: readonly DailyFritzRankingVersion[] = [1, 2];
+
+export function isSupportedDailyFritzRankingVersion(value: unknown): value is DailyFritzRankingVersion {
+  return value === 1 || value === 2;
+}
+
+/**
+ * The ordering version for one day's board, from the versions its attempts pinned. A day whose attempts disagree, or that has none
+ * recorded (older rows carry null), keeps the original ordering: a board must never silently change its order.
+ */
+export function resolveDailyFritzLeaderboardRankingVersion(
+  versions: ReadonlyArray<number | null | undefined>,
+): DailyFritzRankingVersion {
+  const distinct = new Set(versions.filter((v): v is number => typeof v === 'number'));
+  if (distinct.size !== 1) return 1;
+  const [only] = [...distinct];
+  return isSupportedDailyFritzRankingVersion(only) ? only : 1;
+}
+
+export function sortDailyFritzLeaderboard<T extends DailyFritzLeaderboardEntry>(
+  rows: readonly T[],
+  rankingVersion: DailyFritzRankingVersion = 1,
+): T[] {
+  if (rankingVersion === 2) return sortDailyFritzLeaderboardV2(rows);
   return [...rows].sort((a, b) => {
     if (a.won !== b.won) return a.won ? -1 : 1;
     if (a.won) {
@@ -375,6 +407,28 @@ export function sortDailyFritzLeaderboard<T extends DailyFritzLeaderboardEntry>(
       if (skunkA !== skunkB) return skunkB - skunkA;
       if (skunkA > 0 && a.pointDiff !== b.pointDiff) return b.pointDiff - a.pointDiff;
     }
+    if (a.finalScore !== b.finalScore) return b.finalScore - a.finalScore;
+    if (a.opponentScore !== b.opponentScore) return a.opponentScore - b.opponentScore;
+    if (a.pointDiff !== b.pointDiff) return b.pointDiff - a.pointDiff;
+    return new Date(a.completedAt).getTime() - new Date(b.completedAt).getTime();
+  });
+}
+
+function sortDailyFritzLeaderboardV2<T extends DailyFritzLeaderboardEntry>(rows: readonly T[]): T[] {
+  return [...rows].sort((a, b) => {
+    if (a.won !== b.won) return a.won ? -1 : 1;
+    if (a.won) {
+      // 1. fewest games lost (published score: a first-game skunk reads 2-0, a second-game skunk after a loss reads 1-1)
+      if (a.opponentScore !== b.opponentScore) return a.opponentScore - b.opponentScore;
+      // 2. skunk tier: a player-earned skunk outranks none, an earlier game outranks a later one (skunkWinRank = 4 - game number)
+      const skunkA = a.skunkWinRank ?? 0;
+      const skunkB = b.skunkWinRank ?? 0;
+      if (skunkA !== skunkB) return skunkB - skunkA;
+      // 3. total point margin
+      if (a.pointDiff !== b.pointDiff) return b.pointDiff - a.pointDiff;
+      return new Date(a.completedAt).getTime() - new Date(b.completedAt).getTime();
+    }
+    // Losses: unchanged from version 1.
     if (a.finalScore !== b.finalScore) return b.finalScore - a.finalScore;
     if (a.opponentScore !== b.opponentScore) return a.opponentScore - b.opponentScore;
     if (a.pointDiff !== b.pointDiff) return b.pointDiff - a.pointDiff;

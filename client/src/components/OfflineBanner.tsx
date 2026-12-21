@@ -15,22 +15,25 @@ export function OfflineBanner({ online }: { online: boolean }) {
     <div
       role="alert"
       aria-live="assertive"
+      data-ui="offline-banner"
       style={{
+        // A compact pill at the bottom: the full-width bar that sat at the top covered the logo and the navigation tabs on every screen.
         position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
+        bottom: 'max(var(--rh-safe-bottom, 0px), 8px)',
+        left: '50%',
+        transform: 'translateX(-50%)',
+        width: 'max-content',
+        maxWidth: 'calc(100% - 32px)',
         zIndex: 9999,
         background: 'rgba(220, 38, 38, 0.96)',
         color: '#fff',
-        padding: '10px 16px',
+        padding: '6px 6px 6px 14px',
         display: 'flex',
         alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: 12,
-        fontSize: '0.9rem',
+        gap: 8,
+        fontSize: '0.85rem',
         fontWeight: 600,
-        backdropFilter: 'blur(4px)',
+        borderRadius: 'var(--radius-control)',
         boxShadow: '0 2px 12px rgba(0,0,0,0.4)',
       }}
     >
@@ -47,6 +50,10 @@ export function OfflineBanner({ online }: { online: boolean }) {
           padding: '2px 10px',
           cursor: 'pointer',
           fontSize: '0.85rem',
+          // A 44pt tap target that does not make the pill taller.
+          minWidth: 44,
+          minHeight: 44,
+          margin: '-8px -2px -8px 0',
         }}
       >
         ✕

@@ -12,7 +12,7 @@ import {
   persistVerifiedSinglePlayerMatch,
 } from '../../shared/verifiedSinglePlayerMatch';
 import {
-  buildDailyFritzLeaderboard,
+  buildDailyFritzLeaderboardWithVersion,
   dailyFritzRunCache,
   getDailyFritzAttempt,
   getDailyFritzAttemptById,
@@ -193,12 +193,13 @@ export function registerDailyFritzAdminRoutes(app: Application): void {
       res.status(400).json({ error: 'Valid date is required.' });
       return;
     }
-    const leaderboard = await buildDailyFritzLeaderboard(runDate);
+    const { rows: leaderboard, rankingVersion } = await buildDailyFritzLeaderboardWithVersion(runDate);
     // Carries the per-viewer is_current_user flag: must never sit in a shared cache keyed only by URL.
     setPrivateShortCache(res, 60);
     res.json({
       ok: true,
       run_date: runDate,
+      ranking_version: rankingVersion,
       leaderboard: leaderboard.map(({ userId, ...entry }) => ({
         ...entry,
         is_current_user: userId === authenticatedUserId,

@@ -405,6 +405,27 @@
   color: var(--dfl-ink);
 }
 
+.dfl-set__skunk {
+  display: block;
+  margin: 1px 0 0;
+  white-space: nowrap;
+  line-height: 1.1;
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--dfl-accent);
+}
+
+.dfl-ranking-note {
+  margin: 0;
+  padding: 5px 14px;
+  border-bottom: 1px solid var(--dfl-line);
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--dfl-muted);
+}
+
 .dfl-set__margin {
   font-size: 11.5px;
   font-weight: 600;
