@@ -19,6 +19,8 @@ import type {
   MultiplayerControllerConnectionBundle,
 } from './multiplayer/runtime/connectionRuntime';
 import type { MultiplayerControllerLobbySnapshot } from './multiplayer/runtime/roomRuntime';
+import { isQuickMatchFritzOfferEnabled } from './config/quickMatchFritzOffer';
+import type { PracticeTier } from './matchmaking/QuickMatchFritzOffer';
 
 type AppRoutesHostSource = {
   multiplayerConnectionHostParams: UseMultiplayerConnectionParams;
@@ -98,6 +100,22 @@ export function useAppRoutesProps(source: UseAppRoutesPropsSource): AppRoutesPro
     ],
   );
 
+  // Unrated Fritz practice from Quick Match (docs/quick-match-fritz-backfill-design.md). The flag and the mode change are ONE batched update (never a
+  // transition): the bot screen must see the flag on its very first render, because that render is what decides whether the game is registered for rating.
+  const { setBotFritzTier, setBotDealSize, setBotUnratedPractice } = botMatch;
+  const { setAppMode } = navigation;
+  const startFritzPractice = useMemo(
+    () => (isQuickMatchFritzOfferEnabled()
+      ? (tier: PracticeTier) => {
+          setBotFritzTier(tier);
+          setBotDealSize(7);
+          setBotUnratedPractice(true);
+          setAppMode('bot');
+        }
+      : undefined),
+    [setBotFritzTier, setBotDealSize, setBotUnratedPractice, setAppMode],
+  );
+
   const multiplayerModeViewProps = useMemo(
     (): MultiplayerModeViewProps => ({
       authView: {
@@ -108,6 +126,7 @@ export function useAppRoutesProps(source: UseAppRoutesPropsSource): AppRoutesPro
         onSignOut: handleSignOut,
       },
       matchmakingView: {
+        onStartFritzPractice: startFritzPractice,
         overlayPayload: source.overlayPayload,
         setOverlayPayload: source.setOverlayPayload,
         handleMatchmakingAutoJoin: source.handleMatchmakingAutoJoin,
@@ -203,6 +222,7 @@ export function useAppRoutesProps(source: UseAppRoutesPropsSource): AppRoutesPro
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the memo keys on the specific source fields it reads; adding the parent objects would rebuild it every render
     [
+      startFritzPractice,
       auth.authUser,
       auth.authProfile,
       source.overlayPayload,

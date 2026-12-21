@@ -44,6 +44,15 @@ describe('multiplayer game-over modal when the opponent leaves', () => {
     expect(props.onPostGame).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps naming the opponent after they leave (the roster no longer has them), never "Player 2"', () => {
+    overlay({ players: [me], opponentName: '@them' });
+    expect(screen.getAllByText('@them').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Player \d/)).toBeNull();
+    cleanup();
+    overlay({ players: [me] });
+    expect(screen.getAllByText('Opponent').length).toBeGreaterThan(0);
+  });
+
   it('shows the pending request while the opponent is still present', () => {
     overlay({ rematchRequested: true, rematchWaitingText: 'Waiting for opponent...' });
     expect(screen.getByRole('button', { name: 'Rematch Requested' })).toBeTruthy();

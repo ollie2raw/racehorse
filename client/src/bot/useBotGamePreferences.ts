@@ -20,6 +20,9 @@ export type UseBotGamePreferencesResult = {
   setBotDealSize: React.Dispatch<React.SetStateAction<BotDealSize>>;
   botFritzTier: FritzTier;
   setBotFritzTier: React.Dispatch<React.SetStateAction<FritzTier>>;
+  /** The unrated Fritz practice game started from Quick Match (see appRouteTypes). */
+  botUnratedPractice: boolean;
+  setBotUnratedPractice: React.Dispatch<React.SetStateAction<boolean>>;
   isGuidedMode: boolean;
   setIsGuidedMode: React.Dispatch<React.SetStateAction<boolean>>;
   isAuthoringMode: boolean;
@@ -44,6 +47,7 @@ export function useBotGamePreferences(
   const [botFritzTier, setBotFritzTier] = useState<FritzTier>(() =>
     resolveDefaultPvfFritzTier(),
   );
+  const [botUnratedPractice, setBotUnratedPractice] = useState(false);
   const [isGuidedMode, setIsGuidedMode] = useState(false);
   const [isAuthoringMode, setIsAuthoringMode] = useState(false);
   const [isAuthoringV2Mode, setIsAuthoringV2Mode] = useState(false);
@@ -64,6 +68,13 @@ export function useBotGamePreferences(
     isMutedRef.current = isMuted;
   }, [isMuted, isMutedRef]);
 
+  // Practice ends with the bot screen: never carry the flag into a later game. (Stale-on at worst leaves a rated game unregistered, never the reverse.)
+  useEffect(() => {
+    if (appMode === 'bot') return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- clears the practice flag whenever the bot screen is left
+    setBotUnratedPractice(false);
+  }, [appMode]);
+
   // Reset deal size to default when entering bot setup
   useEffect(() => {
     if (appMode !== 'botSetup') return;
@@ -79,6 +90,8 @@ export function useBotGamePreferences(
     setBotDealSize,
     botFritzTier,
     setBotFritzTier,
+    botUnratedPractice,
+    setBotUnratedPractice,
     isGuidedMode,
     setIsGuidedMode,
     isAuthoringMode,

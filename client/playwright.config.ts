@@ -301,6 +301,8 @@ export default defineConfig({
             // Guest play is off in every shipped build. It only ever changes how an ANONYMOUS user is treated, and no
             // other spec seeds one, so turning it on for the e2e dev server lets guest-play.spec.ts exercise the guest UI.
             VITE_ENABLE_GUEST_PLAY: 'true',
+            // Quick Match "Play Fritz instead (unrated)" is off in every shipped build until a device pass; the e2e dev server turns it on so the state spec can see it.
+            VITE_ENABLE_QUICKMATCH_FRITZ_OFFER: 'true',
             // journey-premium-*.spec.ts run anonymously and need to reach
             // Journey content, which is otherwise gated to the admin
             // account (see isAdminUser.ts) — never set outside this

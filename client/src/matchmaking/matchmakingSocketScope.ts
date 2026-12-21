@@ -5,5 +5,7 @@ export const matchmakingSocketScopeRef: { current: MatchmakingSocketScope } = {
   current: {
     matchmaking: null,
     queueCounts: null,
+    declineLateOffers: false,
+    declineOffer: null,
   },
 };

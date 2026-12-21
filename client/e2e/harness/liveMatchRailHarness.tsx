@@ -39,6 +39,7 @@ import '../../src/styles/large-mode.css';
 import '../../src/styles/table-theme-toggle.css';
 import '../../src/styles/weekly-awards.css';
 import '../../src/styles/responsive.css';
+import '../../src/styles/touch-slop.css';
 import { createRef, StrictMode, useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';

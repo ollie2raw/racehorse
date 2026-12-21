@@ -600,7 +600,7 @@ export function PrivateMatchLobbyControlPanel({
               </Button>
             ) : null}
             {players.length === 2 && !isRoomHost ? (
-              <Button variant="outline" size="lg" type="button" className="pml-start-btn" disabled>
+              <Button variant="outline" size="lg" type="button" className="pml-start-btn pml-start-btn--passive" disabled>
                 Waiting for host…
               </Button>
             ) : null}

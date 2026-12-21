@@ -5,7 +5,9 @@ import type { AppMode } from '../types';
 import { isGameServerSameOriginAsPage } from '../lib/gameServerUrl';
 import { GlobalNav } from '../components';
 import { useSyncNow } from '../ui/useSyncNow';
-import { useMatchmaking } from './useMatchmaking';
+import { QuickMatchFritzOffer, type PracticeTier } from './QuickMatchFritzOffer';
+import { useQuickMatchFritzOffer } from './useQuickMatchFritzOffer';
+import { useMatchmaking, type PracticeLeaveResult } from './useMatchmaking';
 import type { MatchFoundPayload } from './types';
 import { MultiplayerTopBar } from './MultiplayerTopBar';
 import { ArenaRings } from '../multiplayer/ArenaRings';
@@ -34,6 +36,11 @@ export interface MatchmakingScreenProps {
   /** Current ranked win streak for the signed-in user (same source as private lobby). */
   myWinStreak?: number | null;
   onNavigate?: (mode: AppMode) => void;
+  /**
+   * Starts the unrated Fritz practice game (the screen leaves the queue first). Provided only when the feature flag is on; without it no offer is shown.
+   * docs/quick-match-fritz-backfill-design.md
+   */
+  onStartFritzPractice?: (tier: PracticeTier) => void;
   onOpenAuth?: () => void;
   onSignOut?: () => void;
   onBackHome: () => void;
@@ -266,6 +273,24 @@ export default function MatchmakingScreen(props: MatchmakingScreenProps) {
   const isIdle = mm.state === 'idle';
   const isSearching = mm.state === 'searching';
   const isTimeout = mm.state === 'timeout';
+
+  // "Play Fritz instead (unrated)": 8 s when nobody else is searching, else 20 s (fritzOfferTiming).
+  const { onStartFritzPractice } = props;
+  const fritzOfferVisible = useQuickMatchFritzOffer({
+    enabled: Boolean(onStartFritzPractice) && Boolean(props.identity),
+    searching: isSearching,
+    searchStartedAtMs: mm.searchStartedAtMs,
+    counts: { countsKnown: mm.countsKnown, queued: mm.queued },
+  });
+  // The leave can take up to a few seconds. If the player navigated away meanwhile (this screen's own unmount cleanup also leaves the queue), the practice
+  // game must not launch over whatever they opened.
+  const mountedRef = useRef(true);
+  useEffect(() => { mountedRef.current = true; return () => { mountedRef.current = false; }; }, []);
+  const startFritzPractice = async (tier: PracticeTier): Promise<PracticeLeaveResult> => {
+    const result = await mm.leaveForPractice();
+    if (result === 'left' && mountedRef.current) onStartFritzPractice?.(tier);
+    return result;
+  };
 
   const myRating = myRatingProp ?? null;
   const myWinStreak = myWinStreakProp ?? null;
@@ -619,6 +644,10 @@ export default function MatchmakingScreen(props: MatchmakingScreenProps) {
               <button type="button" className="mm-cta mm-cta--cancel" onClick={mm.cancel}>
                 Cancel Search
               </button>
+            ) : null}
+
+            {isSearching && fritzOfferVisible && onStartFritzPractice ? (
+              <QuickMatchFritzOffer onConfirm={startFritzPractice} suspended={mm.state !== 'searching'} />
             ) : null}
 
             {isTimeout ? (

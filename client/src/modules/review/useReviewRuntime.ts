@@ -11,6 +11,7 @@ import { usePostGamePivotalReview } from './usePostGamePivotalReview.ts';
 import { ReviewSnapshotRecorder } from './ReviewSnapshotRecorder.ts';
 import { useGameRecordSave } from './useGameRecordSave.ts';
 import { useAuth } from '../../auth/useAuth.ts';
+import { useIsUnratedPractice } from '../../bot/unratedPracticeContext';
 import { createLocalMatchId } from '../match/hooks/useBotMatchBootstrap.ts';
 import type { BotMatchScreenProps } from '../match/types.ts';
 import type { UseBotMatchBootstrapResult } from '../match/hooks/useBotMatchBootstrap.ts';
@@ -48,9 +49,13 @@ export function useReviewRuntime({
     isJourneyTrial,
   } = bootstrap;
 
-  const { user: authUser, accessToken, loading: authLoading } = useAuth();
+  const { user: authUser, accessToken: sessionAccessToken, loading: authLoading } = useAuth();
+  // An unrated practice game from Quick Match counts nowhere: this hook reads the signed-in account from useAuth itself (the bot screen's `userId` prop is
+  // null for it), so it must be told explicitly. No game record, no review capture, no review persistence, no post-game review.
+  const isUnratedPractice = useIsUnratedPractice();
+  const accessToken = isUnratedPractice ? null : sessionAccessToken;
   const authenticatedReviewEnabled =
-    !authLoading && (Boolean(authUser?.id) || import.meta.env.DEV) && isPostGameReviewAudience(authUser?.email);
+    !isUnratedPractice && !authLoading && (Boolean(authUser?.id) || import.meta.env.DEV) && isPostGameReviewAudience(authUser?.email);
   const durableReviewEnabled = isDurablePvfReviewEnabled({
     production: import.meta.env.PROD,
     authenticated: Boolean(accessToken),
@@ -73,7 +78,7 @@ export function useReviewRuntime({
     authenticatedReviewEnabled,
   });
 
-  const reviewCaptureEnabled = isReviewCaptureEnabled(reviewModeContext);
+  const reviewCaptureEnabled = !isUnratedPractice && isReviewCaptureEnabled(reviewModeContext);
 
   // Stable session bag — read via recorder.getSnapshots() outside render (A5/A6).
   const [reviewSnapshotRecorder] = useState(() => {
@@ -94,7 +99,7 @@ export function useReviewRuntime({
   // Every finished standard Play vs Fritz game is saved to the server (the review is derived from it later), whether or
   // not the review UI is shown to this player.
   useGameRecordSave({
-    enabled: reviewCaptureEnabled && Boolean(authUser?.id),
+    enabled: reviewCaptureEnabled && !isUnratedPractice && Boolean(authUser?.id),
     match,
     moveLog,
     sourceMatchId,

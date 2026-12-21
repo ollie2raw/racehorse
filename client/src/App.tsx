@@ -506,6 +506,13 @@ export default function App() {
     enabled: Boolean(socket),
     getScope: () => matchmakingSocketScopeRef.current,
   });
+  // Lets the registrar refuse an offer that arrives after the player left Quick Match for an unrated Fritz game (see matchmakingSocketTypes).
+  useEffect(() => {
+    matchmakingSocketScopeRef.current.declineOffer = socket
+      ? (roomCode: string) => { if (socket.connected) socket.emit('queue:decline', { roomCode }, () => undefined); }
+      : null;
+    return () => { matchmakingSocketScopeRef.current.declineOffer = null; };
+  }, [socket]);
 
   useRegisterFriendsSocketHandlers({
     enabled: Boolean(socket),
@@ -519,6 +526,8 @@ export default function App() {
     setBotDealSize,
     botFritzTier,
     setBotFritzTier,
+    botUnratedPractice,
+    setBotUnratedPractice,
     isGuidedMode,
     setIsGuidedMode,
     isAuthoringMode,
@@ -982,6 +991,8 @@ export default function App() {
       botMatch: {
         setBotFritzTier,
         setBotDealSize,
+        botUnratedPractice,
+        setBotUnratedPractice,
         botDealSize,
         botFritzTier,
         isGuidedMode,

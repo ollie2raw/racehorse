@@ -487,3 +487,16 @@
 @media (prefers-reduced-motion: reduce) {
   .dfd__btn { transition: none; }
 }
+
+/*
+ * Polish batch 5 (docs/POLISH_AUDIT_2026-12.md P2-6): in the installed app the result card's captions (eyebrow, stat labels, WINNER tag,
+ * rating label, the series strip's names) were 9 to 10.5px. 11px is the floor. Scoped to the app shell: the card in a phone's browser at
+ * 568x320 is already fitted to the pixel and is not the shipped surface.
+ */
+.rh-native .dfd__eyebrow,
+.rh-native .dfd__stat dt,
+.rh-native .dfd__tag,
+.rh-native .rh-go-rating > span,
+.rh-native .rh-series .rh-stat .rh-stat__label {
+  font-size: 11px;
+}
