@@ -1079,7 +1079,7 @@
 
 .pml-roomcode-cell__label {
   font-family: var(--font-display);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -2821,4 +2821,50 @@
   :root:not(.rh-native) .pml-root .mp-hub-pvf-layout.pvf-layout {
     --pml-left-basis: 34%;
   }
+}
+
+/*
+ * Polish batch 5 (docs/POLISH_AUDIT_2026-12.md P2-3): who is who in the private lobby, and a footer button that does not look pressable.
+ * "You" marks the viewer's own seat (both seats can read "Guest"); the guest's "Waiting for host..." is a disabled, matte, muted outline,
+ * not the blue primary it used to be painted as; labels stay at 11px or above; Leave Room (26 to 28px tall) gets a 44px hit area that
+ * extends downward only, so it never takes the bottom of the Start / Waiting button above it.
+ */
+.pml-duel-you {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border: 1px solid color-mix(in srgb, var(--tier-standard) 55%, transparent);
+  border-radius: var(--radius-control);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  color: var(--tier-standard);
+}
+
+.pml-start-btn.rh-btn.pml-start-btn--passive {
+  background: transparent;
+  background-image: none;
+  border: 1px dashed var(--border-subtle);
+  box-shadow: none;
+  color: var(--text-secondary);
+  opacity: 1;
+}
+
+.pml-root {
+  --fritz-summary-key-size: 11px;
+}
+
+.pml-invite-leave-row .pml-invite-leave-room {
+  position: relative;
+}
+
+.pml-invite-leave-row .pml-invite-leave-room::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 44px;
 }
