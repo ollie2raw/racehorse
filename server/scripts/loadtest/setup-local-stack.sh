@@ -92,7 +92,8 @@ if [ "${LT_SKIP_SERVICES:-0}" = 1 ]; then echo "services skipped (LT_SKIP_SERVIC
 
 echo "5/6 PostgREST on 127.0.0.1:$PGRST_PORT"
 # exec: the saved pid is PostgREST itself, and its output goes to its own log (not to this script's stdout, which would keep a calling pipe open).
-( cd "$STACK" && exec nohup postgrest postgrest.conf > "$STACK/postgrest.log" 2>&1 < /dev/null ) &
+# The ABSOLUTE config path matters: runner.ts finds PostgREST (and Postgres, by its data dir) by "<stack>/postgrest.conf" in the process list.
+( cd "$STACK" && exec nohup postgrest "$STACK/postgrest.conf" > "$STACK/postgrest.log" 2>&1 < /dev/null ) &
 echo $! > "$STACK/postgrest.pid"
 for _ in $(seq 1 40); do curl -s -o /dev/null -m 2 "http://127.0.0.1:$PGRST_PORT/" && break; sleep 0.5; done
 curl -s -o /dev/null -m 5 -w '' -H "Authorization: Bearer $(cat "$STACK/key.txt")" "http://127.0.0.1:$PGRST_PORT/room_live_sessions?limit=1" || die "PostgREST did not answer"
