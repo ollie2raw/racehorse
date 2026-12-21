@@ -2349,8 +2349,9 @@
 
   /* 667px wide (iPhone SE/8) only: Fritz's tile strip (up to 9 tiles, 136px) ends at x=255 and the single-line status pill
      ("FRITZ IS THINKING…", 185px) starts at x=241, so a full strip ran under it. Wrap the pill to two lines inside 150px, as the
-     844px web layout does, at a fixed 36px so its height is the same in every state. 740px+ is unchanged. */
-  @media (max-width: 700px) {
+     844px web layout does, at a fixed 36px so its height is the same in every state. Now also up to 900px wide (the 812x375 native screen): with the
+     real self-hosted fonts the longest label ("Fritz is drawing…") ran up to 17pt out of its single-line pill on CI (Linux Chromium). */
+  @media (max-width: 900px) {
     :is(.rh-native, .rh-web-phone) .screen.game-screen.walnut-live.rh-match-live:not(.learn-lesson-screen) .rh-hud-turn {
       white-space: normal !important;
       max-width: 128px !important;
