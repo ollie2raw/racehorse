@@ -305,6 +305,41 @@ Same stack as section 9 plus: `LT_SEED=1` for the same players' behaviour; `LIVE
 scripts/rankedRestartChaos.ts` (optional `CHAOS_NO_INFLIGHT=1`) for the recovery check; the gateway now answers `/auth/v1/admin/users`, the password
 token grant and user delete for that script (loopback only). Raw result JSON per run is kept outside the repository.
 
+## 11. S1 off versus on, one quiet window (2026-12-21)
+
+Window: **11:22:05 to 11:56:57 local**, one script, nothing else started by me (the first attempt, 11:17, was aborted: my own leftover CPU burners were still running, loadavg 88). Machine idle at start: 90.9% idle, loadavg 3.6. Stack built from nothing by `setup-local-stack.sh`; same session; `LT_SEED=1`; 1,600 players, 300 s, phase 0 mix, one SIGTERM restart at 62%. Background CPU (everything not belonging to the stack or load generators, from the runner's `ps` sampling): means 94, 52, 31, 67 percent of one core for the four 1,600 runs (the first includes Spotlight and CloudKit after the earlier burn-in), max 250-310; end-of-window machine CPU 94% idle. Not a perfectly quiet machine, and not production.
+
+| run | ack p50 / p95 / p99 (ms) | post-restart p99 | server CPU mean | Postgres CPU | DB request bytes | RSS max | heapUsed max |
+|---|---|---|---|---|---|---|---|
+| S1 off, a | 2.0 / 17.4 / 65.3 | 2,346 | 71% | 81% | 7,241 MB | 610 MiB | 348 |
+| S1 on, a | 1.0 / 4.4 / 176.8 | 112 | 46% | 39% | 1,311 MB | 950 MiB | 645 |
+| S1 off, b | 1.8 / 11.6 / 55.9 | 46 | 68% | 78% | 7,818 MB | 723 MiB | 375 |
+| S1 on, b | 1.2 / 7.2 / 45.8 | 91 | 49% | 42% | 1,241 MB | 930 MiB | 617 |
+| S1 off, 800 (GC probe) | 1.5 / 5.5 / 9.5 | 16 | 37% | 36% | 4,130 MB | 492 MiB | 319 (after forced GC: 124) |
+| S1 on, 800 (GC probe) | 1.1 / 3.2 / 6.1 | 9 | 31% | 20% | 833 MB | 405 MiB | 227 (after forced GC: 125) |
+
+**Does the tail-latency improvement hold?** Partly. p95 improves in both pairs (17.4 -> 4.4, 11.6 -> 7.2) and server and Postgres CPU fall by about a third and a half. **p99 does not improve reliably**: 65 -> 177 in pair a (worse), 56 -> 46 in pair b. The section 10 claim "S1 improves tail latency at 1,600" is **not confirmed at p99**; keep only p95, CPU and bytes (-82% / -84%).
+
+**Does phase 0's degradation reproduce?** **No.** S1 off at 1,600 gave p99 of 65 and 56 ms (section 2: 2,377 ms; section 10: 156 and 248 ms), event-loop lag p99 2.6 and 2.2 ms. The only slow figure is the first run's post-restart p99 (2,346 ms), not repeated in run b (46 ms). Likeliest reading remains that phase 0 ran on a contended machine (section 6), but this is an inference: three sessions with three different tails under "the same" settings means ack tail on this laptop is not a stable number, and only bytes, request counts and CPU should be quoted.
+
+**Memory.** With S1 on, at 1,600 players RSS max was 950 / 930 MiB versus 610 / 723 off, and heapUsed 645 / 617 versus 348 / 375. At 800 the picture reversed (RSS 405 versus 492), and the heap that **survives a forced collection** is the same: 124 MiB off, 125 MiB on (first to last sample 92 -> 7 and 88 -> 7 MiB: it is not growing). So at 800 S1 retains nothing extra. The 1,600 gap is unexplained: it was measured without the forced-collection probe, so it may be uncollected garbage that V8 left because it had room. S1's own retained state is one `{length, last}` pair per log stream per room (`persistedLogLengthsByRoomCode`, `roomLivePersistence.ts`), which cannot account for hundreds of MiB. Not measured: after-GC heap at 1,600 (rerun with `LT_GC_PROBE=1`; expect ~10 min). Treat the +300 MiB as the planning figure until then.
+
+**"Room not found." and "Player seat not found for socket." acks with S1 on.** Read from the server logs of the S1-on run b: every "Room not found." (32, one per distinct room) and every "seat not found" (151, over 37 s) was logged by the **restarted process** (pid 86612), none before the restart; with S1 off the same restart produced 1 and 1. Both messages come from a client acting on a room the new process has not yet hydrated (`getRoom` in `rooms.ts`) or whose seat has not yet re-attached to its new socket (`resolveActorSeatId`, `roomSession.ts`). They are acks to retriable actions, no state was lost (chaos runs above). Why S1 makes the window longer is **not proven**; the likely cause is that hydration with S1 reads the entries table in addition to the row (more round trips per room, 800 rooms at once). **Recommended fix (Tier C, not built):** make the game-action path await hydration of the room when it is not in memory, instead of failing at once.
+
+**Restart chaos with flag flips** (`rankedRestartChaos.ts`, one real two-player ranked match, SIGKILL mid-hand, restart with the flag set as listed). All PASS: recovered state equals the last state seen (`differingFields: []`), two ranked rows with rating applied, archive contiguous.
+
+| variant | game | kill at (sequence) | outcome |
+|---|---|---|---|
+| off -> off | 60 pts, 10 hands | 55 | pass |
+| on -> on | 60 pts, 5 hands | 69 | pass |
+| off -> on | 60 pts, 10 hands | 66 | pass |
+| on -> off (rollback) | 60 pts, 12 hands | 68 | pass |
+| off -> on, on -> off, with and without a request in flight | 5 pts | | 4 pass |
+
+Limits: local Postgres/PostgREST, a gateway standing in for Supabase, one game per variant, tournament and Fritz paths not exercised.
+
+Runbook: `docs/S1_ENABLE_AND_ROLLBACK.md`.
+
 ## 9. Reproducing
 
 Everything is in `server/scripts/loadtest/` (tooling only; no server code changed). **One script builds the whole local stack from nothing** (added 2026-12-21; before that this section was a manual recipe that depended on files kept outside the repository):
