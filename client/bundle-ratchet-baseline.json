@@ -1,15 +1,15 @@
 {
-  "total": 3568891,
+  "total": 3569721,
   "chunks": {
     "ActivityFeedLobbyBridge": 33759,
     "analyzer": 106411,
     "AppRoutes": 62461,
     "bot-engine": 227757,
     "bot-guided": 113248,
-    "bot-hand-lifecycle": 53547,
+    "bot-hand-lifecycle": 53604,
     "bot-heuristics": 24269,
     "BotMatchScreen": 262197,
-    "DailyFritzLeaderboardRoute": 20785,
+    "DailyFritzLeaderboardRoute": 21141,
     "DailyFritzScreen": 54673,
     "FriendsScreenLobbyBridge": 20712,
     "game-reviewer": 146662,
