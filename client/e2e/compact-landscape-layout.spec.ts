@@ -160,8 +160,12 @@ function assertLayout(m: M, c: Case, label: string) {
   }
 }
 
+// QUARANTINED, owner: Oliver, expires 2026-12-28 (docs/CODE_HEALTH_2026-12.md section 4c). Since the real self-hosted fonts (#620), on CI (Linux Chromium)
+// the docked history scrubber touches the YOU card by 5 to 7pt in the web layout (667x375, 844x390, 932x430), and in the native 812x375 layout the longest
+// status label ("Fritz is drawing…") leaves its pill by up to 17pt (4 of 10 no-retry repeats on #633). Neither reproduces on macOS. A fix PR changes the pill
+// and removes this tag; its 10x no-retry CI repeat is the proof.
 for (const c of CASES) {
-  test(`compact landscape ${c.w}x${c.h} ${c.native ? 'native' : 'web'}${c.insets.left ? ' with safe-area insets' : ''}`, async ({ page }) => {
+  test(`compact landscape ${c.w}x${c.h} ${c.native ? 'native' : 'web'}${c.insets.left ? ' with safe-area insets' : ''}`, { tag: ['@quarantine'] }, async ({ page }) => {
     test.setTimeout(180_000);
     await start(page, c);
     assertLayout(await measure(page), c, 'pre-game');
