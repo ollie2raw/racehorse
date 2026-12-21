@@ -160,12 +160,12 @@ function assertLayout(m: M, c: Case, label: string) {
   }
 }
 
-// QUARANTINED (web cases only), owner: Oliver, expires 2026-12-28 (docs/CODE_HEALTH_2026-12.md section 4c). Since the real self-hosted fonts (#620) the docked
-// history scrubber touches the YOU card by 5 to 7pt on CI (Linux Chromium) in the unchanged web layout at 667x375, 844x390 and 932x430: it flaked on #620's
-// own run, failed both attempts on main run 50716176891 (shard 1), and passed on main run 50715920691. Not reproducible on macOS. The native cases stay blocking.
-// Fix: find the right lever for the HUD rail on a Linux render, then remove the tag.
+// QUARANTINED, owner: Oliver, expires 2026-12-28 (docs/CODE_HEALTH_2026-12.md section 4c). Since the real self-hosted fonts (#620), on CI (Linux Chromium)
+// the docked history scrubber touches the YOU card by 5 to 7pt in the web layout (667x375, 844x390, 932x430), and in the native 812x375 layout the longest
+// status label ("Fritz is drawing…") leaves its pill by up to 17pt (4 of 10 no-retry repeats on #633). Neither reproduces on macOS. A fix PR changes the pill
+// and removes this tag; its 10x no-retry CI repeat is the proof.
 for (const c of CASES) {
-  test(`compact landscape ${c.w}x${c.h} ${c.native ? 'native' : 'web'}${c.insets.left ? ' with safe-area insets' : ''}`, { tag: c.native ? [] : ['@quarantine'] }, async ({ page }) => {
+  test(`compact landscape ${c.w}x${c.h} ${c.native ? 'native' : 'web'}${c.insets.left ? ' with safe-area insets' : ''}`, { tag: ['@quarantine'] }, async ({ page }) => {
     test.setTimeout(180_000);
     await start(page, c);
     assertLayout(await measure(page), c, 'pre-game');
