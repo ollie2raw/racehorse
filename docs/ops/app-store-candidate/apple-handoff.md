@@ -93,7 +93,7 @@ Sources: `client/src/lib/analytics.ts`, `client/src/main.tsx`, `server/src/index
 | Google Fonts | Fonts load from Google at runtime: Google sees IP and browser details | n/a | Rendering | No |
 
 The shipped manifest declares, all **linked / not tracking**: Email Address (functionality), User ID (functionality + analytics), Gameplay Content
-(functionality), Product Interaction (analytics), **Coarse Location (analytics)**, Crash Data, Performance Data, Other Diagnostic Data
+(functionality), Other User Content (functionality: friends, activity feed, reports, blocks; added for M2, see app-privacy-answers.md), Product Interaction (analytics), **Coarse Location (analytics)**, Crash Data, Performance Data, Other Diagnostic Data
 (functionality). `NSPrivacyTracking = false`, no tracking domains, UserDefaults `CA92.1`.
 
 **Items that need your decision or verification (the code does not settle them)**

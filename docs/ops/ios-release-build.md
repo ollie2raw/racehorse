@@ -90,7 +90,8 @@ Then in Xcode: bump **Build** (Target → General), select **Any iOS Device
   required-reason APIs; there are no other native SDKs.
 - Collected data (all linked to the account, none used for tracking):
   email address and user ID (app functionality; user ID also analytics),
-  gameplay content (app functionality), product interaction (analytics),
+  gameplay content and other user content (friends, activity feed, reports and
+  blocks; app functionality), product interaction (analytics),
   coarse location (analytics; PostHog derives it from the IP address unless
   "discard client IP data" is on in the PostHog project), crash data,
   performance data and other diagnostic data (app functionality; Sentry).
