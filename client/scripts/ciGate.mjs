@@ -8,7 +8,9 @@
  *
  *   always-on jobs        must be `success`
  *   changes               must be `success`, and its outputs must say what the diff needs
- *   Playwright E2E        `success` when changes says e2e_required=true, otherwise `skipped` or `success`
+ *   Playwright E2E, its     `success` when changes says e2e_required=true, otherwise `skipped` or `success`
+ *   shards (e2e-shards)
+ *   changed-spec repeat   `success` or `skipped` (it is skipped on a push), never failed or cancelled
  *   Server Validation and
  *   MP Private Soak       `success` when changes says server_required=true, otherwise `skipped`
  *   anything else (failure, cancelled, missing from `needs`)    fails the gate
@@ -21,9 +23,12 @@
 import { pathToFileURL } from 'node:url';
 
 export const ALWAYS_ON = ['changes', 'lint-and-static', 'unit-tests', 'build-and-audit', 'mobile-reachability'];
-export const E2E_JOBS = ['e2e'];
+// `e2e-shards` (the four Playwright shards, one matrix job) and `e2e` (the join that merges their reports and fails if any shard failed) must succeed when
+// E2E is required. `e2e-repeat` (the 10x repeat of changed specs) only exists on a pull_request, so it may also be skipped when required.
+export const E2E_JOBS = ['e2e', 'e2e-shards'];
+export const E2E_PR_ONLY_JOBS = ['e2e-repeat'];
 export const SERVER_JOBS = ['server', 'mp-private-soak', 'migrations-apply-clean'];
-export const ALL_JOBS = [...ALWAYS_ON, ...E2E_JOBS, ...SERVER_JOBS];
+export const ALL_JOBS = [...ALWAYS_ON, ...E2E_JOBS, ...E2E_PR_ONLY_JOBS, ...SERVER_JOBS];
 /**
  * Jobs that deliberately sit OUTSIDE the gate: they run and report, but a failure never blocks a merge. Only the quarantine run belongs here
  * (docs/CODE_HEALTH_2026-12.md section 4c). ciGate.test.ts requires every other job of ci.yml to be gated and these to be absent from the
@@ -54,6 +59,11 @@ export function evaluateGate(needs) {
     if (e2eRequired === null) expect(job, ['success'], 'needs unknown, so it must have run');
     else if (e2eRequired) expect(job, ['success'], 'changes said e2e_required=true');
     else expect(job, ['skipped', 'success'], 'changes said e2e_required=false');
+  }
+  for (const job of E2E_PR_ONLY_JOBS) {
+    // A failure or cancellation is never allowed; `skipped` is (a push has no PR diff to repeat).
+    if (e2eRequired === null) expect(job, ['success', 'skipped'], 'needs unknown');
+    else expect(job, ['success', 'skipped'], e2eRequired ? 'changes said e2e_required=true (skipped only on a push)' : 'changes said e2e_required=false');
   }
   for (const job of SERVER_JOBS) {
     if (serverRequired === null) expect(job, ['success'], 'needs unknown, so it must have run');

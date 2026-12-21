@@ -47,23 +47,29 @@ async function openNativeHome(page: Page, firstGameCard: CardState) {
   await waitForMobileVisualStability(page);
   // The native shell class is set after load (as the app does once Capacitor reports a native platform).
   // Landscape safe areas on a notched iPhone: home indicator below, camera cutout at the sides.
+  await page.locator('.home-shell').waitFor();
+  await page.evaluate(() => document.fonts.ready); // real fonts re-flow Home; inject the footer only once they have loaded
   await page.evaluate(() => {
     const root = document.documentElement;
     root.classList.add('rh-native');
     root.style.setProperty('--rh-safe-bottom', '21px');
     root.style.setProperty('--rh-safe-left', '59px');
     root.style.setProperty('--rh-safe-right', '59px');
-    // Home renders its legal footer only when Capacitor reports a native platform, which a browser never does:
-    // add the same element (same classes and content) so its height is part of the measured layout.
-    const shell = document.querySelector('.home-shell');
-    if (shell && !shell.querySelector('.home-legal-footer')) {
-      const footer = document.createElement('footer');
-      footer.className = 'rh-site-footer home-legal-footer';
-      footer.innerHTML = '<span class="rh-site-footer__copyright">© 2026 Racehorse Dominoes</span><nav aria-label="Legal"><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/support">Support</a></nav>';
-      shell.appendChild(footer);
-    }
   });
-  await expect(page.locator('.home-legal-footer')).toBeVisible();
+  await expect(async () => {
+    await page.evaluate(() => {
+      // Home renders its legal footer only when Capacitor reports a native platform, which a browser never does:
+      // add the same element (same classes and content) so its height is part of the measured layout.
+      const shell = document.querySelector('.home-shell');
+      if (shell && !shell.querySelector('.home-legal-footer')) {
+        const footer = document.createElement('footer');
+        footer.className = 'rh-site-footer home-legal-footer';
+        footer.innerHTML = '<span class="rh-site-footer__copyright">© 2026 Racehorse Dominoes</span><nav aria-label="Legal"><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/support">Support</a></nav>';
+        shell.appendChild(footer);
+      }
+    });
+    await expect(page.locator('.home-legal-footer')).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 10_000 });
 }
 
 type Box = { x: number; y: number; width: number; height: number };
