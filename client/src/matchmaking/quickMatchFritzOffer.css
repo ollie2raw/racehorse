@@ -1,0 +1,68 @@
+/* Quick Match "Play Fritz instead (unrated)". Tokens and the Button/Modal primitives only. */
+.mm-fritz-offer__cta {
+  margin-top: 6px;
+  align-self: center;
+}
+
+.mm-fritz-offer__panel .rh-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mm-fritz-offer__note {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.mm-fritz-offer__tiers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.mm-fritz-offer__tier {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 6px 4px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  cursor: pointer;
+}
+
+.mm-fritz-offer__tier.is-selected {
+  border-color: var(--tier-elite);
+  color: rgba(255, 255, 255, 0.95);
+}
+
+.mm-fritz-offer__tier-name {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.mm-fritz-offer__tier-blurb {
+  font-family: var(--font-body);
+  font-size: 11px;
+}
+
+.mm-fritz-offer__error {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--tier-elite);
+}
+
+.mm-fritz-offer__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

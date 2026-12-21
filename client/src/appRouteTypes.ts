@@ -102,6 +102,9 @@ export type AppRoutesLearnProps = {
 export type AppRoutesBotMatchProps = {
   setBotFritzTier: Dispatch<SetStateAction<FritzTier>>;
   setBotDealSize: Dispatch<SetStateAction<BotDealSize>>;
+  /** True only for the unrated Fritz practice game started from Quick Match; cleared whenever the bot screen is left. */
+  botUnratedPractice: boolean;
+  setBotUnratedPractice: Dispatch<SetStateAction<boolean>>;
   botDealSize: BotDealSize;
   botFritzTier: FritzTier;
   isGuidedMode: boolean;

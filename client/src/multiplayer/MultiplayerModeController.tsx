@@ -7,6 +7,7 @@ import type { GameState, Move, PlacementPosition, Tile } from '../types';
 import type { MoveEntry } from '../game/moveLogger';
 import type { PreGameDrawState } from '../match/preGameDraw/preGameDrawLogic';
 import type { MatchFoundPayload } from '../matchmaking/types';
+import type { PracticeTier } from '../matchmaking/QuickMatchFritzOffer';
 import type { TournamentMatchContext } from '../match/session/useTournamentMatchSession';
 import type { MultiplayerControllerConnectionBundle } from './runtime/connectionRuntime';
 import type { MultiplayerControllerLobbySnapshot } from './runtime/roomRuntime';
@@ -58,6 +59,8 @@ export type MultiplayerAuthView = {
 };
 
 export type MultiplayerMatchmakingView = {
+  /** Starts the unrated Fritz practice game from Quick Match; undefined when the feature flag is off. */
+  onStartFritzPractice?: (tier: PracticeTier) => void;
   overlayPayload: MatchFoundPayload | null;
   setOverlayPayload: Dispatch<SetStateAction<MatchFoundPayload | null>>;
   handleMatchmakingAutoJoin: (payload: MatchFoundPayload) => void;
@@ -203,7 +206,7 @@ export default function MultiplayerModeController({
 
   const { authUser, authProfile, onOpenAuth, onOpenAuthModal, onSignOut } = authView;
 
-  const { overlayPayload, setOverlayPayload, handleMatchmakingAutoJoin } = matchmakingView;
+  const { overlayPayload, setOverlayPayload, handleMatchmakingAutoJoin, onStartFritzPractice } = matchmakingView;
 
   const {
     joinedRoom,
@@ -324,6 +327,7 @@ export default function MultiplayerModeController({
               }
               myWinStreak={privateLobbyHostWinStreak}
               onNavigate={setAppMode}
+              onStartFritzPractice={onStartFritzPractice}
               onOpenAuth={onOpenAuth}
               onSignOut={onSignOut}
               onBackHome={() => setAppMode('home')}

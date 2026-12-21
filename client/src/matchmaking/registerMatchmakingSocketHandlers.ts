@@ -37,7 +37,18 @@ export function registerMatchmakingSocketHandlers(
     scope.matchmaking?.onQueueOnline(evt);
     scope.queueCounts?.onQueueOnline(evt);
   });
-  register('queue:matched', (payload: MatchFoundPayload) => getScope().matchmaking?.onQueueMatched(payload));
+  register('queue:matched', (payload: MatchFoundPayload) => {
+    const delegate = getScope().matchmaking;
+    if (delegate) {
+      delegate.onQueueMatched(payload);
+      return;
+    }
+    // No matchmaking screen is mounted. Only when the player has gone off to an unrated Fritz game (a confirmed leave set the flag) is that a stray
+    // offer nobody will answer: refuse it now, so the other player is re-queued at once instead of after the seat deadline. In every other case
+    // (a match already entered, a reconnect re-sending the same offer) it is left alone.
+    const scope = getScope();
+    if (scope.declineLateOffers && typeof payload?.roomCode === 'string' && payload.roomCode) scope.declineOffer?.(payload.roomCode);
+  });
   register('queue:timeout', () => getScope().matchmaking?.onQueueTimeout());
   register('queue:offer_cancelled', (evt: QueueOfferCancelledEvent) => getScope().matchmaking?.onQueueOfferCancelled(evt));
   register('queue:ended', () => getScope().matchmaking?.onQueueEnded());

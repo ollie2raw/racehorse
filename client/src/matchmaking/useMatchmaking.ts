@@ -23,6 +23,8 @@ export type UseMatchmakingReturn = {
   searchStartedAtMs: number | null;
   online: number;
   queued: number;
+  /** True once a `queue:online` count has been received on this connection (the initial 0 is not a count). */
+  countsKnown: boolean;
   matched: MatchFoundPayload | null;
   error: string | null;
   findMatch: () => void;
@@ -33,7 +35,18 @@ export type UseMatchmakingReturn = {
   markEntering: () => void;
   /** Ask the server for current online / queue counts (also used on socket connect). */
   refreshOnlineCounts: () => void;
+  /**
+   * Leave the queue for the unrated Fritz practice game and report whether it is now safe to start it. Resolves `left` only after the server
+   * confirmed the ticket is gone, `offered` when an opponent was already found (the match flow takes over, practice must not start), and `failed`
+   * when the leave could not be confirmed (stay in the search: a ticket may still be live).
+   */
+  leaveForPractice: () => Promise<PracticeLeaveResult>;
 };
+
+export type PracticeLeaveResult = 'left' | 'offered' | 'failed';
+
+/** How long one `queue:leave` may take to answer before it is retried once. */
+export const PRACTICE_LEAVE_ACK_MS = 3_000;
 
 /**
  * React hook around the matchmaking socket protocol.
@@ -51,6 +64,7 @@ export function useMatchmaking({ socket, identity, onMatchReady }: UseMatchmakin
   const [searchStartedAtMs, setSearchStartedAtMs] = useState<number | null>(null);
   const [online, setOnline] = useState(0);
   const [queued, setQueued] = useState(0);
+  const [countsKnown, setCountsKnown] = useState(false);
   const [matched, setMatched] = useState<MatchFoundPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const onMatchReadyRef = useRef(onMatchReady);
@@ -99,6 +113,7 @@ export function useMatchmaking({ socket, identity, onMatchReady }: UseMatchmakin
   const applyOnlineAck = useCallback((resp: { online?: number; queued?: number } | undefined) => {
     if (typeof resp?.online === 'number') setOnline(resp.online);
     if (typeof resp?.queued === 'number') setQueued(resp.queued);
+    if (typeof resp?.online === 'number' && typeof resp?.queued === 'number') setCountsKnown(true);
   }, []);
 
   const refreshOnlineCounts = useCallback(() => {
@@ -108,6 +123,12 @@ export function useMatchmaking({ socket, identity, onMatchReady }: UseMatchmakin
     });
   }, [socket, applyOnlineAck]);
 
+  // A matchmaking screen is mounted: it answers offers itself, so the no-screen decline is off. Only on mount: the flag is set at the very end of a confirmed
+  // leave and must survive the re-render that follows, until the screen is actually gone.
+  useLayoutEffect(() => {
+    matchmakingSocketScopeRef.current.declineLateOffers = false;
+  }, []);
+
   // Delegates are re-assigned every render (handlers close over fresh state), so no deps array.
   useLayoutEffect(() => {
     matchmakingSocketScopeRef.current.matchmaking = socket
@@ -115,6 +136,7 @@ export function useMatchmaking({ socket, identity, onMatchReady }: UseMatchmakin
           onQueueOnline: (evt: OnlineCountEvent) => {
             setOnline(evt?.online ?? 0);
             setQueued(evt?.queued ?? 0);
+            if (typeof evt?.online === 'number' && typeof evt?.queued === 'number') setCountsKnown(true);
           },
           onQueueMatched: (payload: MatchFoundPayload) => {
             if (acceptedRoomRef.current === payload.roomCode) return;
@@ -156,6 +178,7 @@ export function useMatchmaking({ socket, identity, onMatchReady }: UseMatchmakin
           onDisconnect: () => {
             setOnline(0);
             setQueued(0);
+            setCountsKnown(false);
             if (queueUiStateRef.current === 'searching' || queueUiStateRef.current === 'matched') {
               endSearch('idle', 'Lost connection to the game server.');
             }
@@ -207,6 +230,40 @@ export function useMatchmaking({ socket, identity, onMatchReady }: UseMatchmakin
     send('queue:leave');
   }, [endSearch, send]);
 
+  const leaveForPractice = useCallback((): Promise<PracticeLeaveResult> => {
+    const s = socketRef.current;
+    if (queueUiStateRef.current === 'matched') return Promise.resolve('offered');
+    if (queueUiStateRef.current !== 'searching' || !s?.connected) return Promise.resolve('failed');
+    const gen = joinGenerationRef.current;
+    // One leave request. The search stays `searching` until the answer, so an offer that was already on its way is still accepted (and then
+    // wins: the ack below reads `offered`). Ending the search first would decline that offer and make the other player wait for nothing.
+    const askOnce = () => new Promise<{ ok?: boolean; error?: string } | 'timeout'>((resolve) => {
+      const timer = window.setTimeout(() => resolve('timeout'), PRACTICE_LEAVE_ACK_MS);
+      s.emit('queue:leave', {}, (resp: { ok?: boolean; error?: string } | undefined) => {
+        window.clearTimeout(timer);
+        resolve(resp ?? {});
+      });
+    });
+    return (async () => {
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const resp = await askOnce();
+        if (joinGenerationRef.current !== gen) return queueUiStateRef.current === 'matched' ? 'offered' : 'failed';
+        if (queueUiStateRef.current === 'matched') return 'offered';
+        if (resp === 'timeout') continue;
+        if (resp.error === 'offered') return 'offered';
+        // `{ ok: true }`: the ticket was cancelled. `{ ok: false }` with no error: no ticket (it had already ended). Either way nothing is queued.
+        if (resp.ok === true || (resp.ok === false && !resp.error)) {
+          endSearch('idle');
+          // The practice game is about to replace this screen: anything that still arrives for this account is refused, not left to expire.
+          matchmakingSocketScopeRef.current.declineLateOffers = true;
+          return 'left';
+        }
+        return 'failed';
+      }
+      return 'failed';
+    })();
+  }, [endSearch]);
+
   const reset = useCallback(() => endSearch('idle'), [endSearch]);
   const markEntering = () => { enteringRoomRef.current = true; };
 
@@ -226,6 +283,7 @@ export function useMatchmaking({ socket, identity, onMatchReady }: UseMatchmakin
     searchStartedAtMs,
     online,
     queued,
+    countsKnown,
     matched,
     error,
     findMatch,
@@ -234,6 +292,7 @@ export function useMatchmaking({ socket, identity, onMatchReady }: UseMatchmakin
     reset,
     markEntering,
     refreshOnlineCounts,
+    leaveForPractice,
   };
 }
 

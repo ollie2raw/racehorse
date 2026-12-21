@@ -43,6 +43,8 @@ export default defineConfig({
         VITE_SUPABASE_URL: STUB_URL,
         VITE_SUPABASE_ANON_KEY: 'local-playtest-anon-key',
         VITE_ENABLE_GUEST_PLAY: 'true',
+        // The Quick Match "Play Fritz instead (unrated)" offer (scenario 12); off in every shipped build until a device pass.
+        VITE_ENABLE_QUICKMATCH_FRITZ_OFFER: 'true',
         VITE_POSTHOG_KEY: '',
         VITE_POSTHOG_HOST: '',
         VITE_SENTRY_DSN: '',
