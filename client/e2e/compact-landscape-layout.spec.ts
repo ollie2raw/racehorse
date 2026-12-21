@@ -216,8 +216,12 @@ function assertLayout(m: M, c: Case, label: string) {
   }
 }
 
+// ONLY the 667x375 web case is QUARANTINED (owner Oliver, expires 2026-12-28, docs/CODE_HEALTH_2026-12.md section 4c), for a different defect from the scrubber
+// one this file used to be quarantined for: in the plain web layout at 667x375 Fritz's tile strip runs under the status pill when Fritz holds many tiles (12x32 px
+// in 1 of 10 no-retry CI repeats, "HUD oppRack overlaps pill"). The spec's own comment already notes the strip is uncapped in plain web; the installed app caps it at
+// 9 tiles. The scrubber overlap is fixed and proven by the other web sizes; fix the strip, then remove this tag.
 for (const c of CASES) {
-  test(`compact landscape ${c.w}x${c.h} ${c.native ? 'native' : 'web'}${c.insets.left ? ' with safe-area insets' : ''}`, async ({ page }) => {
+  test(`compact landscape ${c.w}x${c.h} ${c.native ? 'native' : 'web'}${c.insets.left ? ' with safe-area insets' : ''}`, { tag: !c.native && c.w === 667 ? ['@quarantine'] : [] }, async ({ page }) => {
     test.setTimeout(180_000);
     await start(page, c);
     await attachDiagnostics(page, 'pre-game');

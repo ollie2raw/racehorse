@@ -85,7 +85,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('a legitimate win settles and completes the right stage', () => {
+// These tests mount the journey screen and import its heavy graph: 5 s (the default) timed out on a loaded CI shard (PR #644 run).
+describe('a legitimate win settles and completes the right stage', { timeout: 30_000 }, () => {
   it('marks only the won stage complete, settles the attempt, and leaves no obligation behind', async () => {
     const tab = await openTab();
     tab.storage.markJourneyNodeCompleted(GATE);
