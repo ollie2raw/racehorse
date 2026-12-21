@@ -572,3 +572,64 @@
   .rh-sb-page .rh-sb-tagline { display: none; }
   .rh-sb-page .rh-sb-meta { display: none; }
 }
+
+/*
+ * Polish batch 5 (docs/POLISH_AUDIT_2026-12.md P2-7): in the installed app held sideways the right-hand column has about 295 to 350px
+ * of height, and the three always-present cards (Online Now, Trending Players, Recent Highlights) took about 400px, so Recent
+ * Highlights showed only its icons. Tighter padding and gaps, and 11px labels in a single short row of tiles, bring the three to about
+ * 280px. The column still scrolls (it holds a fourth card, and more rows once signed in).
+ */
+.rh-native .rh-sb-page .social-right-rail .rh-sf-widget,
+.rh-native .rh-sb-page .social-right-rail .rh-hub-rail-card {
+  gap: 4px;
+  padding: 8px 12px;
+}
+
+.rh-native .rh-sb-page .social-right-rail .rh-sf-widget-empty {
+  margin: 0;
+  line-height: 1.25;
+}
+
+.rh-native .rh-sb-page .social-right-rail .rh-sf-highlights-grid {
+  gap: 6px;
+}
+
+.rh-native .rh-sb-page .social-right-rail .rh-sf-highlights-grid article {
+  gap: 1px;
+  padding: 4px 2px;
+}
+
+.rh-native .rh-sb-page .social-right-rail .rh-sf-highlights-grid article span[aria-hidden] {
+  font-size: 13px;
+  line-height: 1.1;
+}
+
+.rh-native .rh-sb-page .social-right-rail .rh-sf-highlights-grid article strong {
+  font-size: 16px;
+  line-height: 1.1;
+}
+
+/* Tiles are about 63px wide: a label ("Longest Streak") may wrap to two lines but never three, so a wider font cannot grow the card. */
+.rh-native .rh-sb-page .social-right-rail .rh-sf-highlights-grid article {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.rh-native .rh-sb-page .social-right-rail .rh-sf-highlights-grid article p {
+  max-width: 100%;
+  max-height: 2.3em;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+}
+
+.rh-native .rh-sb-page .social-right-rail .rh-sf-highlights-grid article small {
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  line-height: 1.1;
+}
