@@ -80,5 +80,19 @@ describe('buildPrivateLobbyDuelViewModel', () => {
     expect(vm.leftPlainName).toBe('me');
     expect(vm.leftRatingStr).toBe('1,500');
     expect(vm.guestPresent).toBe(false);
+    expect(vm.youSeat).toBeNull();
+  });
+
+  it('says which seat is the viewer in a room, even when both seats share a name', () => {
+    const players = [
+      { id: 'h', username: 'Guest', userId: 'u-h' },
+      { id: 'g', username: 'Guest', userId: 'u-g' },
+    ];
+    const asGuest = buildPrivateLobbyDuelViewModel({ phase: 'room', players, you: 'g', myUsername: 'Guest', myRating: null });
+    const asHost = buildPrivateLobbyDuelViewModel({ phase: 'room', players, you: 'h', myUsername: 'Guest', myRating: null });
+    const unseated = buildPrivateLobbyDuelViewModel({ phase: 'room', players, you: null, myUsername: 'Guest', myRating: null });
+    expect(asGuest.youSeat).toBe('guest');
+    expect(asHost.youSeat).toBe('host');
+    expect(unseated.youSeat).toBeNull();
   });
 });

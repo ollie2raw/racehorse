@@ -71,6 +71,8 @@ export type PrivateLobbyDuelViewModel = {
   leftRatingStr: string;
   guestPresent: boolean;
   guestDisplayName: string | null;
+  /** Which seat is the viewer in a room ('host' = left card, 'guest' = right card); null outside a room or when unknown. */
+  youSeat: 'host' | 'guest' | null;
 };
 
 export function buildPrivateLobbyDuelViewModel(params: {
@@ -103,6 +105,9 @@ export function buildPrivateLobbyDuelViewModel(params: {
   const guestDisplayName =
     guestPresent && roomGuest ? normalizeLobbyUsername(roomGuest.username) : null;
 
+  const youSeat: PrivateLobbyDuelViewModel['youSeat'] =
+    !inRoom || !you ? null : roomHost?.id === you ? 'host' : roomGuest?.id === you ? 'guest' : null;
+
   return {
     inRoom,
     leftPlainName,
@@ -110,6 +115,7 @@ export function buildPrivateLobbyDuelViewModel(params: {
     leftRatingStr,
     guestPresent,
     guestDisplayName,
+    youSeat,
   };
 }
 

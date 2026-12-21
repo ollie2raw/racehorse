@@ -23,7 +23,7 @@ export function PrivateMatchLobbyMatchupView({
   pendingInviteName,
   pendingChallenge = null,
 }: PrivateMatchLobbyMatchupViewProps) {
-  const { leftPlainName, leftCardIsCurrentUser, leftRatingStr, guestPresent, guestDisplayName } =
+  const { leftPlainName, leftCardIsCurrentUser, leftRatingStr, guestPresent, guestDisplayName, youSeat } =
     duelViewModel;
   const { guestRankedLoading, guestRating, guestWinStreak } = guestProfile;
 
@@ -40,6 +40,7 @@ export function PrivateMatchLobbyMatchupView({
             </div>
             <div className="pml-duel-name">
               <span className="pml-duel-name-text">{leftPlainName}</span>
+              {youSeat === 'host' ? <span className="pml-duel-you">You</span> : null}
             </div>
             <div
               className="pml-duel-rating"
@@ -87,6 +88,7 @@ export function PrivateMatchLobbyMatchupView({
                 </div>
                 <div className="pml-duel-name">
                   <span className="pml-duel-name-text">{guestDisplayName}</span>
+                  {youSeat === 'guest' ? <span className="pml-duel-you">You</span> : null}
                 </div>
                 <div
                   className="pml-duel-rating"

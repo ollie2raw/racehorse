@@ -209,14 +209,15 @@ export function GameOverOverlay({
     myId,
   });
   const winner = state.winnerId;
-  const getName = (pid: string, idx: number) => {
+  // Once the opponent has left, the roster no longer has them: fall back to the name the match showed all game, never "Player 2".
+  const getName = (pid: string) => {
     const p = players.find((pl) => pl.id === pid);
     if (p?.username) return `@${p.username}`;
-    return pid === myId ? 'You' : `Player ${idx + 1}`;
+    return pid === myId ? 'You' : opponentName || 'Opponent';
   };
-  const playerScores = state.playerIds.map((pid, idx) => ({
+  const playerScores = state.playerIds.map((pid) => ({
     pid,
-    name: getName(pid, idx),
+    name: getName(pid),
     score: state.players[pid]?.score ?? 0,
   }));
   const myScore = state.players[myId]?.score ?? 0;

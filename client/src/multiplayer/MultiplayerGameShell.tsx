@@ -662,13 +662,17 @@ function MultiplayerGameShellComponent({
   });
 
   const opponent = players.find((pl) => pl.id !== you) ?? null;
+  // Remembered so the game-over card can still name an opponent who has left the room (the roster drops their seat).
+  const [lastOpponentLabel, setLastOpponentLabel] = useState<string | null>(null);
+  const liveOpponentLabel = opponent?.username
+    ? opponent.username.startsWith('@')
+      ? opponent.username
+      : `@${opponent.username}`
+    : null;
+  if (liveOpponentLabel && liveOpponentLabel !== lastOpponentLabel) setLastOpponentLabel(liveOpponentLabel);
   const opponentName = tournamentMatch
     ? tournamentOpponentLabel ?? 'Opponent'
-    : opponent?.username
-      ? opponent.username.startsWith('@')
-        ? opponent.username
-        : `@${opponent.username}`
-      : 'Rival';
+    : liveOpponentLabel ?? lastOpponentLabel ?? 'Rival';
 
   useEffect(() => {
     if (!state) return;
