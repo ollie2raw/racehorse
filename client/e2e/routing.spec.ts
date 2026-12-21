@@ -36,6 +36,8 @@ test.describe('browser routing', () => {
   });
 
   test('approved routes survive direct loads and refreshes', async ({ page }) => {
+    // Eleven direct loads (and a reload) against the Vite dev server in one test: the default 30 s is a coin-flip on a loaded CI shard (it timed out in page.goto twice on #625).
+    test.slow();
     const paths = [
       '/multiplayer',
       '/multiplayer/private',
