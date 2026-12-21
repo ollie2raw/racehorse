@@ -10,12 +10,15 @@ const everything: Needs = {
   changes: { result: 'success', outputs: { e2e_required: 'true', server_required: 'true' } },
   'lint-and-static': { result: 'success' },
   'unit-tests': { result: 'success' },
+  'unit-shards': { result: 'success' },
   'build-and-audit': { result: 'success' },
   'mobile-reachability': { result: 'success' },
   e2e: { result: 'success' },
   'e2e-shards': { result: 'success' },
   'e2e-repeat': { result: 'success' },
   server: { result: 'success' },
+  'server-shards': { result: 'success' },
+  'review-engine-shards': { result: 'success' },
   'mp-private-soak': { result: 'success' },
   'migrations-apply-clean': { result: 'success' },
 };
@@ -26,6 +29,8 @@ const docsOnly: Needs = {
   'e2e-shards': { result: 'skipped' },
   'e2e-repeat': { result: 'skipped' },
   server: { result: 'skipped' },
+  'server-shards': { result: 'skipped' },
+  'review-engine-shards': { result: 'skipped' },
   'mp-private-soak': { result: 'skipped' },
   'migrations-apply-clean': { result: 'skipped' },
 };
@@ -45,7 +50,7 @@ describe('CI Gate decisions', () => {
     expect(evaluateGate(needs).ok).toBe(true);
   });
 
-  it.each(['lint-and-static', 'unit-tests', 'build-and-audit', 'mobile-reachability', 'e2e', 'e2e-shards', 'e2e-repeat', 'server', 'mp-private-soak', 'migrations-apply-clean'])(
+  it.each(['lint-and-static', 'unit-tests', 'unit-shards', 'build-and-audit', 'mobile-reachability', 'e2e', 'e2e-shards', 'e2e-repeat', 'server', 'server-shards', 'review-engine-shards', 'mp-private-soak', 'migrations-apply-clean'])(
     'fails when %s fails',
     (job) => {
       const result = evaluateGate(with_(everything, { [job]: { result: 'failure' } }));
@@ -54,7 +59,7 @@ describe('CI Gate decisions', () => {
     },
   );
 
-  it.each(['lint-and-static', 'unit-tests', 'build-and-audit', 'mobile-reachability'])('fails when the always-on job %s is skipped or cancelled', (job) => {
+  it.each(['lint-and-static', 'unit-tests', 'unit-shards', 'build-and-audit', 'mobile-reachability'])('fails when the always-on job %s is skipped or cancelled', (job) => {
     expect(evaluateGate(with_(everything, { [job]: { result: 'skipped' } })).ok).toBe(false);
     expect(evaluateGate(with_(everything, { [job]: { result: 'cancelled' } })).ok).toBe(false);
   });
@@ -63,6 +68,8 @@ describe('CI Gate decisions', () => {
     expect(evaluateGate(with_(everything, { e2e: { result: 'skipped' } })).ok).toBe(false);
     expect(evaluateGate(with_(everything, { 'e2e-shards': { result: 'skipped' } })).ok).toBe(false);
     expect(evaluateGate(with_(everything, { server: { result: 'skipped' } })).ok).toBe(false);
+    expect(evaluateGate(with_(everything, { 'server-shards': { result: 'skipped' } })).ok).toBe(false);
+    expect(evaluateGate(with_(everything, { 'review-engine-shards': { result: 'skipped' } })).ok).toBe(false);
     expect(evaluateGate(with_(everything, { 'mp-private-soak': { result: 'skipped' } })).ok).toBe(false);
     expect(evaluateGate(with_(everything, { 'migrations-apply-clean': { result: 'skipped' } })).ok).toBe(false);
   });
