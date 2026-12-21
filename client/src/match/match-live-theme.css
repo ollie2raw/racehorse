@@ -319,7 +319,7 @@
 
 .screen.game-screen.walnut-live.bot-match-screen.rh-match-live:not(.learn-lesson-screen) .rh-board-meta-bar .open-ends-pill__label {
   font-family: var(--font-display);
-  font-size: clamp(calc(1.25rem - 3px), calc(1.85vw - 2px), calc(1.55rem - 3px)) !important;
+  font-size: max(11px, clamp(calc(1.25rem - 3px), calc(1.85vw - 2px), calc(1.55rem - 3px))) !important;
   font-weight: 900 !important;
   letter-spacing: 0.1em !important;
   line-height: 1 !important;

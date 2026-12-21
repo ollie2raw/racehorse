@@ -13,6 +13,8 @@
  * elementFromPoint across a 44 x 44 box around each control.
  */
 :where(
+    .dfd__btn,
+    .rr-pill,
     .mp-topbar__seg-btn,
     .rh-settings-toggle,
     .dfl-btn,
@@ -34,6 +36,8 @@
 }
 
 :is(
+    .dfd__btn,
+    .rr-pill,
     .mp-topbar__seg-btn,
     .rh-settings-toggle,
     .dfl-btn,
