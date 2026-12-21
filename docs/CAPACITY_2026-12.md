@@ -275,6 +275,14 @@ rejoined (3,399 to 3,427 rejoins at 1,600 players with S1 on).
 - **Disturbed runs:** the first 1,600-player S1-off run had the highest background figure (207% of a core) and the longest tail, so both 1,600 runs
   were repeated; the repeat gave the same conclusion (S1-off tail worse, not better).
 
+### Unexplained gap with phase 0 (read before relying on the tail-latency numbers)
+
+Section 10's S1-**off** tails are far below this document's phase 0 tails for the same nominal setup: **800 players: p99 9.6 ms here versus 110.8 ms in section 2; 1,600 players: p99 156 ms and 248 ms here (two runs) versus 2,377 ms in section 2** (p95 38.6 and 99.8 ms versus 1,399 ms). The harness code, mix (70/20/10), think time (mean about 2.5 s) and 30-point rooms are the same; the differences I know of are the seeded load, the freshly built database, and the background load, which was heavy in both. **I have not explained the gap**, so:
+
+- **Still holds (does not depend on latency):** the DB request-byte reduction (-82% to -83%, measured per run from the gateway's counters, consistent in all seven S1-on/off pairs); WAL; the unchanged request count; that the whole-room snapshot upsert dominates bytes; the memory increase with S1; the four hard-kill recovery results and their state comparison.
+- **Provisional:** that S1 improves tail latency at 1,600 players (156 and 248 ms off versus 40 and 21 ms on). At 800 and 200 players both modes are already fast. A same-session rerun of S1 off and on at 800 and 1,600 under the phase 0 conditions is needed before this is quoted; it is queued for the next measurement run.
+- **Not affected:** nothing in section 8's phased plan depends on these tails; the plan's ranking rests on the byte and request numbers.
+
 ### Recommendation
 
 S1 looks **safe to enable** on this evidence, as a staged change, not a switch to flip blind:
