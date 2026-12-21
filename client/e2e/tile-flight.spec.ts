@@ -212,9 +212,7 @@ test("a tapped tile's clack plays as it lands, not when it is tapped", async ({ 
   await expect.poll(() => boardTiles(page), { timeout: 5000 }).toBe(before + 1);
   await waitForFlightLanded(page, clickedAt);
 
-  const frames = flying(await readSamples(page), clickedAt);
-  expect(frames.length, 'a copy of the tile should have flown').toBeGreaterThan(5);
-
+  // (The flight itself is asserted by the test above; counting rAF frames here failed once in ten on a starved runner: 5 frames seen.)
   const readClacks = async () => (await page.evaluate(() => (window as unknown as { __clacks: number[] }).__clacks)).filter((t) => t >= clickedAt);
   // The clack is recorded when the sound starts, which can be a beat after the copy is removed: wait for it to exist, then judge when it fired.
   await expect.poll(async () => (await readClacks()).length, { timeout: 5000, message: 'the placement should make a sound' }).toBeGreaterThan(0);
