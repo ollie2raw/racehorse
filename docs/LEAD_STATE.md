@@ -1,6 +1,6 @@
 # LEAD STATE (read this first; every lead run updates it before it reports)
 
-Last updated: 2026-12-22 (run: fast gate + merge train). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
+Last updated: 2026-12-22 (run: close parked PRs, read the train). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
 
 ## Product in three lines
 Racehorse is a premium, competitive dominoes game: race the Fritz bot to 60, ranked multiplayer, a Daily Fritz challenge and Puzzle Rush, free to play (solo needs no account).
@@ -21,17 +21,17 @@ How to check without credentials: `curl https://racehorse.onrender.com/health` (
 Update this table from `gh pr list --state open`.
 | PR | What | Tier | State |
 |---|---|---|---|
-| train/2026-12-22 | the merge train (12 reviewed PRs) | C | CI on the fast gate; merge at liveRooms 0 when green |
+| #702 | the merge train: 12 reviewed PRs (#692 #675 #674 #679 #680 #681 #682 #698 #699 #683 #687 #689) + one BASELINE commit | C | CI on the fast gate still queued (8 jobs listed, none finished); merge at liveRooms 0 when CI Gate is green, then close the 12 constituents |
 | #676 | synthetic production health check | A | HELD until the Actions queue clears and the owner adds the secrets |
 | #678 | account deletion calls the anonymise function | C | open until the owner applies the #681 migration |
-| #688 | Quick Match `--play-moves` harness | A | parked |
 | #690 | guided-board tile proposal | B | parked, draft for the device pass |
-| #694 | hosted-target load harness + staging docs | A | parked |
 | #695 | owner's Dec 11 Journey work (restored) | C | parked draft, owner decides |
-| #697 | Leave Room clipped at 667 | B | not reviewed, not in the train |
+| the 12 constituents | superseded by #702 | | open until #702 merges (CI cancelled on them on purpose) |
+
+Closed 2026-12-22 for the WIP limit, branches kept: #688 (`test/quickmatch-play-moves`), #694 (`ci/loadtest-hosted-target`), #697 (`fix/leaveroom-clip`).
 
 ## Parked, with the reason
-- #695: owner's own unreviewed Journey work, not wired into the app. #690: needs the device pass. #688/#694: measurement and staging are cut from scope. #676: starts a 15-minute scheduled run that would refill the CI queue; also needs owner secrets. #678: needs the #681 migration applied first (an unapplied function only logs a warning, but the owner asked to wait).
+- #695: owner's own unreviewed Journey work, not wired into the app. #690: needs the device pass. #688/#694/#697 (closed, branches kept): measurement, staging and the Leave Room fix are cut from scope. #676: starts a 15-minute scheduled run that would refill the CI queue; also needs owner secrets. #678: needs the #681 migration applied first (an unapplied function only logs a warning, but the owner asked to wait).
 - Polish branches `wip/compact`, `wip/guided`, `wip/leaveroom`, `wip/dispfix2`, `wip/healthfix2`: partial work saved, not scheduled.
 - Backups (never delete): `backup/owner-wip-from-main-checkout`, `~/Documents/racehorse-backups/`.
 
@@ -69,3 +69,4 @@ Pull requests run the **fast gate** (`docs/ci-fast-gate.md`: lint and typecheck,
 | 2026-12-22, run B | 55 / 2 | #677 | none (server hardening) |
 | 2026-12-22, run C | 52 to 38 / 1 to 5 | #696 #700 #684 #693 | none (CI and docs) |
 | 2026-12-22, run D (this) | 28 / 5 after cancels | #701 (fast gate), the train (pending) | pending: the train carries the rating, Puzzle Rush copy and tournament time-zone fixes |
+| 2026-12-22, run E (this) | 17 / 1 | #703; closed #688 #694 #697 | pending in #702 (not yet on main): one rating everywhere (header, profile, history), Puzzle Rush rules and goal copy, tournament cards at 977 px and time zones on event times, display names from the verified profile, Daily Fritz leaderboard names for 350+ finishers, and the server hardening PRs |
