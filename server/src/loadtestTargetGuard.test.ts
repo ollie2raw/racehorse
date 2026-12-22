@@ -78,7 +78,7 @@ describe('loadtest target guard: supabase target', () => {
   it('refuses http and refuses a key that belongs to the production project', () => {
     expect(() => assertSupabaseTarget('http://throwaway123.supabase.co', env(ok))).toThrow(/https/);
     const jwt = (ref: string) => `h.${Buffer.from(JSON.stringify({ ref })).toString('base64url')}.s`;
-    expect(() => assertSupabaseTarget('https://throwaway123.supabase.co', env(ok), [jwt('fisfadjqllojdzibcdfx')])).toThrow(/production/);
+    expect(() => assertSupabaseTarget('https://throwaway123.supabase.co', env(ok), [jwt('fisfadjqllojdzibcdfx')])).toThrow(/production/i);
     expect(() => assertSupabaseTarget('https://throwaway123.supabase.co', env(ok), [jwt('throwaway123')])).not.toThrow();
   });
 });
@@ -86,5 +86,30 @@ describe('loadtest target guard: supabase target', () => {
 describe('requestLineLength', () => {
   it('counts method, path+query and protocol', () => {
     expect(requestLineLength('GET', '/a?b=c')).toBe('GET /a?b=c HTTP/1.1'.length);
+  });
+});
+
+describe('urlLengthProbe (fake loopback server, no hosted service)', () => {
+  it('records status per size and stops at the first non-2xx', async () => {
+    const http = await import('node:http');
+    const { runProbe } = await import('../scripts/loadtest/urlLengthProbe');
+    const seen: string[] = [];
+    const srv = http.createServer((req, res) => {
+      seen.push(`${req.method} ${req.url!.length}`);
+      if (req.method !== 'GET') { res.statusCode = 405; res.end(); return; }
+      res.statusCode = (req.url ?? '').length > 12_000 ? 414 : 200;
+      res.end('[]');
+    });
+    await new Promise<void>((r) => srv.listen(0, '127.0.0.1', r));
+    const port = (srv.address() as { port: number }).port;
+    try {
+      const out = await runProbe(`http://127.0.0.1:${port}`, 'k', [50, 100, 400, 800]);
+      expect(out.rows.map((r) => r.status)).toEqual([200, 200, 414]);
+      expect(out.firstNon2xx?.ids).toBe(400);
+      expect(out.lastOk?.ids).toBe(100);
+      expect(out.rows[0]!.requestLineLength).toBeGreaterThan(50 * 36);
+      expect(seen.every((s) => s.startsWith('GET '))).toBe(true);
+      expect(JSON.stringify(out)).not.toContain('"k"');
+    } finally { srv.close(); }
   });
 });

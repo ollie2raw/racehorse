@@ -24,15 +24,18 @@
  * --baseline-seconds (idle CPU baseline before arrivals, 8) ; --s1 0|1 (LIVE_SESSION_LOG_ENTRIES, 1) ; --seed N ; --max-error-pct (1) ; --max-p99-ms (wait p99 breaking rule, 45000) ;
  * --out DIR.
  */
+import './hostedEnv';
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { io, type Socket } from 'socket.io-client';
 import { findPairs } from '../../src/matchmaking/pairing';
 import type { QueuedPlayer } from '../../src/matchmaking/types';
 import {
-  BASE, OpBook, Sampler, ServerUnderTest, arg, diskFreeGiB, ensureUsers, fmt, gw, loadavg, machineInfo, mean, num, pct, preflight, psAll, psql, seeded, sleep,
+  BASE, HOSTED, OpBook, Sampler, ServerUnderTest, arg, diskFreeGiB, ensureUsers, fmt, gw, loadavg, machineInfo, mean, num, pct, localOnly, preflight, psAll, psql, seeded, sleep,
   summariseSamples, token, uid, writeResult,
 } from './launchCommon';
+import { cleanupHostedUsers } from './hostedUsers';
+import { targetInfo } from './hostedEnv';
 
 const PLAYERS = num('players', 40);
 const RAMP_S = num('ramp-seconds', 30);
@@ -181,15 +184,15 @@ async function main() {
   const diskStart = preflight(PLAYERS, OUT);
   console.log(`quickMatchLoad: ${PLAYERS} searchers, ${ARRIVAL} arrival over ${RAMP_S}s, rating sd ${RATING_SD}, give up ${GIVEUP_S > 0 ? `${GIVEUP_ALONE_S}s alone / ${GIVEUP_S}s` : 'never (server 90s timeout)'}, out ${OUT}`);
   await ensureUsers(PLAYERS, RATING_SD, SEED);
-  psql(`truncate matchmaking_matches, room_live_session_entries, room_live_session_generations, room_live_sessions, room_command_receipts, mp_authority_events, matches, room_match_logs, game_records restart identity cascade`);
-  psql(`select pg_stat_statements_reset()`);
+  if (!HOSTED) psql(`truncate matchmaking_matches, room_live_session_entries, room_live_session_generations, room_live_sessions, room_command_receipts, mp_authority_events, matches, room_match_logs, game_records restart identity cascade`);
+  if (!HOSTED) psql(`select pg_stat_statements_reset()`);
   await gw('/__stats/reset');
   const server = new ServerUnderTest(OUT, `qm-${PLAYERS}`, { ...(S1 ? { LIVE_SESSION_LOG_ENTRIES: 'true' } : {}) });
   const sampler = new Sampler(() => server.proc?.pid, () => []);
   const bgStart = loadavg();
   const bootMs = await server.start();
   await sleep(3000);
-  const idleRssKb = psAll().find((p) => p.pid === server.proc!.pid)?.rssKb ?? 0;
+  const idleRssKb = HOSTED ? 0 : psAll().find((p) => p.pid === server.proc!.pid)?.rssKb ?? 0;
   try {
     // monitor socket: polls queue:online each second (queue depth + sockets online); also what searchers consult for the "alone" give-up rule
     const mon = io(BASE, { transports: ['websocket'], reconnection: false });
@@ -209,9 +212,9 @@ async function main() {
     for (let i = 0; i < Math.max(1, Math.round(BASELINE_S / 2)); i += 1) { await sleep(2000); sampler.tick(); }
     const baseTo = Date.now();
     await gw('/__stats/reset');
-    psql(`select pg_stat_statements_reset()`);
-    const lsn0 = psql(`select pg_current_wal_lsn()`);
-    const db0 = psql(`select xact_commit, tup_inserted, tup_updated, tup_deleted from pg_stat_database where datname='racehorse_cap'`).split('\t').map(Number);
+    localOnly(() => psql(`select pg_stat_statements_reset()`), '');
+    const lsn0 = localOnly(() => psql(`select pg_current_wal_lsn()`), '');
+    const db0 = localOnly(() => psql(`select xact_commit, tup_inserted, tup_updated, tup_deleted from pg_stat_database where datname='racehorse_cap'`).split('\t').map(Number), [NaN, NaN, NaN, NaN]);
 
     const runStart = Date.now();
     const deadline = runStart + MAX_S * 1000;
@@ -234,11 +237,10 @@ async function main() {
     void allDone;
     const runEnd = Date.now();
     mon.close();
-    const lsn1 = psql(`select pg_current_wal_lsn()`);
-    const walBytes = Number(psql(`select pg_wal_lsn_diff('${lsn1}','${lsn0}')`));
-    const db1 = psql(`select xact_commit, tup_inserted, tup_updated, tup_deleted from pg_stat_database where datname='racehorse_cap'`).split('\t').map(Number);
+    const walBytes = localOnly(() => Number(psql(`select pg_wal_lsn_diff('${psql(`select pg_current_wal_lsn()`)}','${lsn0}')`)), NaN);
+    const db1 = localOnly(() => psql(`select xact_commit, tup_inserted, tup_updated, tup_deleted from pg_stat_database where datname='racehorse_cap'`).split('\t').map(Number), [NaN, NaN, NaN, NaN]);
     const gwStats = await gw('/__stats');
-    const matchRows = psql(`select count(*) from matchmaking_matches`);
+    const matchRows = localOnly(() => psql(`select count(*) from matchmaking_matches`), 'NaN');
     const bgEnd = loadavg();
     const topBg = sampler.topBackground();
     const lag = server.report(runStart, runEnd);
@@ -258,7 +260,7 @@ async function main() {
     if ((outcomes.unresolved ?? 0) + (outcomes.connect_failed ?? 0) + (outcomes.identify_failed ?? 0) + (outcomes.join_failed ?? 0) > 0) reasons.push('some searchers never got an outcome or could not join (see outcomes)');
     if (lag.lagP99MsWorstWindow > 500) reasons.push(`event loop lag worst-window p99 ${lag.lagP99MsWorstWindow.toFixed(0)} ms > 500 ms`);
     const result = {
-      kind: 'quick-match', at: new Date().toISOString(), machine: machineInfo(),
+      kind: 'quick-match', at: new Date().toISOString(), target: targetInfo(), machine: machineInfo(),
       config: { players: PLAYERS, rampSeconds: RAMP_S, arrival: ARRIVAL, bursts: BURSTS, ratingSd: RATING_SD, giveUpAloneS: GIVEUP_ALONE_S, giveUpS: GIVEUP_S, holdMs: HOLD_MS, s1: S1, seed: SEED, maxErrPct: MAX_ERR_PCT, maxWaitP99Ms: MAX_WAIT_P99 },
       bootMs, diskFreeGiBStart: diskStart, diskFreeGiBEnd: diskFreeGiB(), bgStart, bgEnd, topBackgroundAtEnd: topBg, wallSeconds: (runEnd - runStart) / 1000,
       outcomes, pairedPct: (100 * paired) / PLAYERS, unpairedPct: (100 * unpaired) / PLAYERS,
@@ -287,4 +289,4 @@ async function main() {
   }
 }
 void fmt;
-main().then(() => process.exit(0)).catch((e) => { console.error(`quickMatchLoad failed: ${(e as Error)?.stack ?? e}`); process.exit(1); });
+main().then(() => cleanupHostedUsers()).then(() => process.exit(0)).catch(async (e) => { console.error(`quickMatchLoad failed: ${(e as Error)?.stack ?? e}`); await cleanupHostedUsers(); process.exit(1); });

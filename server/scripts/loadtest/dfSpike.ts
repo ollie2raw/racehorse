@@ -23,6 +23,7 @@
  * --script FILE (reuse a recorded run; only valid for the same run date and tier) ; --policy longest|first_legal|last_legal|mirror (how the recorded player plays; default tries all three and keeps the longest set) ; --seed N ; --max-error-pct (breaking-point rule, default 1) ;
  * --max-p99-ms (breaking-point rule, default 10000) ; --out DIR.
  */
+import './hostedEnv';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
@@ -37,9 +38,11 @@ import { resolveDailyFritzDrawWinner, type DailyFritzSetGameNumber, type DailyFr
 import { appendDailyFritzGameToSet } from '../../src/dailyFritzSkunk';
 import { buildHonestDailyFritzHandTranscript, type DailyFritzProtocolHandInput } from '../../src/testing/dailyFritzTranscriptDriver';
 import {
-  BASE, GW, OpBook, STACK, Sampler, ServerUnderTest, arg, diskFreeGiB, ensureUsers, fmt, gw, killAll, loadavg, machineInfo, mean, num, pct, preflight, printOps, printProcs,
-  psAll, psql, seeded, sleep, summariseSamples, token, uid, writeResult,
+  BASE, GW, HOSTED, OpBook, STACK, Sampler, ServerUnderTest, arg, diskFreeGiB, ensureUsers, fmt, gw, killAll, loadavg, machineInfo, mean, num, pct, preflight, printOps, printProcs,
+  localOnly, psAll, psql, seeded, sleep, summariseSamples, token, uid, writeResult,
 } from './launchCommon';
+import { cleanupHostedUsers } from './hostedUsers';
+import { targetInfo } from './hostedEnv';
 
 const PLAYERS = num('players', 40);
 const RAMP_S = num('ramp-seconds', 10);
@@ -223,8 +226,8 @@ async function main() {
   const diskStart = preflight(PLAYERS, OUT);
   console.log(`dfSpike: ${PLAYERS} players, ramp ${RAMP_S}s, think ${THINK_MS}ms, transactional=${TRANSACTIONAL}, S1=${S1}, out ${OUT}`);
   await ensureUsers(PLAYERS + 1, 150, SEED);
-  psql(`truncate daily_fritz_attempt_operations, daily_fritz_attempts, daily_fritz_events, daily_fritz_hand_records, daily_fritz_outbox, daily_fritz_verified_games, daily_fritz_verified_hands, verified_single_player_matches restart identity cascade`);
-  psql(`select pg_stat_statements_reset()`);
+  if (!HOSTED) psql(`truncate daily_fritz_attempt_operations, daily_fritz_attempts, daily_fritz_events, daily_fritz_hand_records, daily_fritz_outbox, daily_fritz_verified_games, daily_fritz_verified_hands, verified_single_player_matches restart identity cascade`);
+  if (!HOSTED) psql(`select pg_stat_statements_reset()`);
   await gw('/__stats/reset');
   const server = new ServerUnderTest(OUT, `df-${PLAYERS}`, {
     DAILY_FRITZ_TRANSACTIONAL_COMMANDS: TRANSACTIONAL ? 'true' : 'false', ...(S1 ? { LIVE_SESSION_LOG_ENTRIES: 'true' } : {}),
@@ -234,7 +237,7 @@ async function main() {
   const bgStart = loadavg();
   const bootMs = await server.start();
   await sleep(3000);
-  const idleRssKb = psAll().find((p) => p.pid === server.proc!.pid)?.rssKb ?? 0;
+  const idleRssKb = HOSTED ? 0 : psAll().find((p) => p.pid === server.proc!.pid)?.rssKb ?? 0;
   try {
     // ---- pilot: the first user plays the day once (not counted); it also creates the day's run, which in production is pre-generated ----
     const pilotStart = await call('start', 'POST', '/api/daily-fritz/start', 1, START_BODY, pilotBook);
@@ -264,9 +267,9 @@ async function main() {
     // ---- the spike ----
     currentBook = book;
     await gw('/__stats/reset');
-    psql(`select pg_stat_statements_reset()`);
-    const lsn0 = psql(`select pg_current_wal_lsn()`);
-    const db0 = psql(`select xact_commit, tup_inserted, tup_updated, tup_deleted from pg_stat_database where datname='racehorse_cap'`).split('\t').map(Number);
+    localOnly(() => psql(`select pg_stat_statements_reset()`), '');
+    const lsn0 = localOnly(() => psql(`select pg_current_wal_lsn()`), '');
+    const db0 = localOnly(() => psql(`select xact_commit, tup_inserted, tup_updated, tup_deleted from pg_stat_database where datname='racehorse_cap'`).split('\t').map(Number), [NaN, NaN, NaN, NaN]);
     const runStart = Date.now();
     const deadline = runStart + MAX_S * 1000;
     const users: Array<Promise<void>> = [];
@@ -294,11 +297,10 @@ async function main() {
     const hardStopped = !allDone;
     if (hardStopped) { stopAll = true; await sleep(Math.min(TIMEOUT_MS, 15_000)); }
     const runEnd = Date.now();
-    const lsn1 = psql(`select pg_current_wal_lsn()`);
-    const walBytes = Number(psql(`select pg_wal_lsn_diff('${lsn1}','${lsn0}')`));
-    const db1 = psql(`select xact_commit, tup_inserted, tup_updated, tup_deleted from pg_stat_database where datname='racehorse_cap'`).split('\t').map(Number);
+    const walBytes = localOnly(() => Number(psql(`select pg_wal_lsn_diff('${psql(`select pg_current_wal_lsn()`)}','${lsn0}')`)), NaN);
+    const db1 = localOnly(() => psql(`select xact_commit, tup_inserted, tup_updated, tup_deleted from pg_stat_database where datname='racehorse_cap'`).split('\t').map(Number), [NaN, NaN, NaN, NaN]);
     const gwStats = await gw('/__stats');
-    const attemptsDone = psql(`select count(*) from daily_fritz_attempts where status='completed'`);
+    const attemptsDone = localOnly(() => psql(`select count(*) from daily_fritz_attempts where status='completed'`), 'NaN');
     const bgEnd = loadavg();
     const topBg = sampler.topBackground();
     const lag = server.report(runStart, runEnd);
@@ -316,7 +318,7 @@ async function main() {
     if (hardStopped) reasons.push(`hit --max-seconds ${MAX_S}`);
     const wallS = (runEnd - runStart) / 1000;
     const result = {
-      kind: 'df-spike', at: new Date().toISOString(),
+      kind: 'df-spike', at: new Date().toISOString(), target: targetInfo(),
       machine: machineInfo(),
       config: { players: PLAYERS, rampSeconds: RAMP_S, thinkMeanMs: THINK_MS, timeoutMs: TIMEOUT_MS, transactional: TRANSACTIONAL, s1: S1, seed: SEED, runDate, fritzTier: script.fritzTier, winningScore: script.winningScore, games: script.games.length, handsPerUser: nHands, maxErrPct: MAX_ERR_PCT, maxP99Ms: MAX_P99 },
       script: { buildMs: scriptMs },
@@ -343,4 +345,4 @@ async function main() {
   }
 }
 void mean; void GW; void STACK; void uid;
-main().then(() => process.exit(process.exitCode ?? 0)).catch((e) => { console.error(`dfSpike failed: ${(e as Error)?.stack ?? e}`); process.exit(1); });
+main().then(() => cleanupHostedUsers()).then(() => process.exit(process.exitCode ?? 0)).catch(async (e) => { console.error(`dfSpike failed: ${(e as Error)?.stack ?? e}`); await cleanupHostedUsers(); process.exit(1); });

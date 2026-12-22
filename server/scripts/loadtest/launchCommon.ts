@@ -3,11 +3,16 @@
  * process sampling (the SAME `ps` + probe.cjs sampling as runner.ts), server start/stop, user seeding, percentiles, result files and
  * the printed summary. No server code is changed or imported here.
  *
+ * HOSTED MODE (--target-url / LT_TARGET_URL, see hostedEnv.ts and targetGuard.ts): the same scripts drive an already-running THROWAWAY hosted server; the
+ * local server, gateway, database, process sampling and SQL are skipped, and synthetic accounts come from the throwaway Supabase project.
+ *
  * Env (as for runner.ts): LT_STACK_DIR (folder holding key.txt), LT_PG_PORT (55471), LT_GW_PORT (55473), LT_PORT (3199, the server under test).
  */
 import { spawn, execFileSync, type ChildProcess } from 'node:child_process';
 import { createWriteStream, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { HOSTED } from './hostedEnv';
+import { hostedUsers, seedHostedUsers } from './hostedUsers';
 
 const args = process.argv.slice(2);
 export const arg = (name: string, d: string): string => { const i = args.indexOf(`--${name}`); return i >= 0 && args[i + 1] !== undefined ? args[i + 1]! : d; };
@@ -23,14 +28,17 @@ export const DB = `postgresql://postgres@127.0.0.1:${PG_PORT}/${DB_NAME}`;
 export const PSQL = process.env.PSQL_BIN || '/opt/homebrew/opt/postgresql@16/bin/psql';
 export const SERVER_DIR = resolve(__dirname, '../..');
 export const GW = `http://127.0.0.1:${GW_PORT}`;
-export const BASE = `http://127.0.0.1:${PORT}`;
-export const uid = (i: number) => `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`;
-export const token = (i: number) => `syn.${uid(i)}`;
+export const BASE = HOSTED ? HOSTED.target.url : `http://127.0.0.1:${PORT}`;
+export const uid = (i: number) => (HOSTED ? hostedUsers[i - 1]!.id : `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`);
+export const token = (i: number) => (HOSTED ? hostedUsers[i - 1]!.token : `syn.${uid(i)}`);
+export { HOSTED };
+/** Runs `f` on the local stack; in hosted mode returns `d` (no SQL, gateway or process access exists there). */
+export const localOnly = <T>(f: () => T, d: T): T => (HOSTED ? d : f());
 
 export const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 export const sh = (cmd: string, a: string[]) => execFileSync(cmd, a, { encoding: 'utf8', maxBuffer: 64 << 20 });
-export const psql = (q: string) => sh(PSQL, ['-X', '-At', '-F', '\t', DB, '-c', q]).trim();
-export const gw = async (p: string) => (await fetch(`${GW}${p}`)).json() as Promise<any>;
+export const psql = (q: string) => { if (HOSTED) throw new Error('psql is local-only (hosted mode never runs SQL)'); return sh(PSQL, ['-X', '-At', '-F', '\t', DB, '-c', q]).trim(); };
+export const gw = async (p: string): Promise<any> => (HOSTED ? {} : (await fetch(`${GW}${p}`)).json());
 export const diskFreeGiB = () => Number(sh('df', ['-k', '/System/Volumes/Data']).trim().split('\n')[1]!.split(/\s+/)[3]) / 1024 / 1024;
 
 export function pct(a: number[], p: number): number | null {
@@ -48,6 +56,7 @@ export function seeded(seed: number): () => number {
 }
 
 export function preflight(players: number, out: string): number {
+  if (HOSTED) { if (players < 1) throw new Error('--players must be at least 1'); mkdirSync(out, { recursive: true }); return diskFreeGiB(); }
   if (!STACK) throw new Error('LT_STACK_DIR is not set: source <stack-dir>/env.sh first (see docs/CAPACITY_2026-12.md section 12)');
   if (!/^[0-9]+$/.test(PG_PORT)) throw new Error('refusing: bad LT_PG_PORT');
   const free = diskFreeGiB();
@@ -62,6 +71,7 @@ export function preflight(players: number, out: string): number {
  * Box-Muller, `ratingSd`), then tells the gateway to reload its user list. Needs the FULL schema (LT_FULL_SCHEMA=1) because of `profiles`.
  */
 export async function ensureUsers(n: number, ratingSd: number, seed: number): Promise<void> {
+  if (HOSTED) { await seedHostedUsers(n, ratingSd, seeded(seed + 17)); return; }
   psql(`insert into auth.users (id) select ('00000000-0000-4000-8000-' || lpad(g::text, 12, '0'))::uuid from generate_series(1, ${n}) g on conflict (id) do nothing`);
   const r = seeded(seed + 17);
   const rows: string[] = [];
@@ -101,6 +111,7 @@ export class Sampler {
   private tPrev = Date.now();
   private gwPid: number | undefined; private prPid: number | undefined; private pgPid: number | undefined;
   constructor(private serverPid: () => number | undefined, private extraMine: () => number[] = () => []) {
+    if (HOSTED) return; // no local processes to sample
     const all = psAll();
     this.gwPid = pidOfCmd(all, 'loadtest/gateway.ts');
     this.prPid = pidOfCmd(all, `${STACK}/postgrest.conf`);
@@ -109,6 +120,7 @@ export class Sampler {
   }
   /** One sample; call every ~2 s. */
   tick(): Sample {
+    if (HOSTED) { const z: Sample = { t: Date.now(), server: 0, serverRssKb: 0, gw: 0, pgrst: 0, pg: 0, loadgen: 0, bg: 0 }; this.samples.push(z); return z; }
     const now = Date.now();
     const all = psAll();
     const dt = (now - this.tPrev) / 1000; this.tPrev = now;
@@ -132,6 +144,7 @@ export class Sampler {
     return s;
   }
   topBackground(): Array<{ pid: number; cpu: number; cmd: string }> {
+    if (HOSTED) return [];
     const all = psAll();
     const mine = new Set<number>([process.pid]);
     const sp = this.serverPid(); if (sp) descendants(all, sp).forEach((x) => mine.add(x));
@@ -159,6 +172,14 @@ export class ServerUnderTest {
   constructor(private out: string, private label: string, private extraEnv: Record<string, string>) {}
   probeFile() { return join(this.out, `probe-${this.label}.jsonl`); }
   async start(): Promise<number> {
+    if (HOSTED) { // the server is already running: only wait for it to answer /healthz
+      const t = Date.now();
+      for (let i = 0; i < 120; i += 1) {
+        try { const r = await fetch(`${BASE}/healthz`, { signal: AbortSignal.timeout(5000) }); if (r.ok) return Date.now() - t; } catch { /* not up */ }
+        await sleep(1000);
+      }
+      throw new Error('the hosted server did not answer /healthz');
+    }
     const KEY = readFileSync(join(STACK, 'key.txt'), 'utf8').trim();
     writeFileSync(this.probeFile(), '');
     const logPath = join(this.out, `server-${this.label}.log`);
@@ -186,7 +207,7 @@ export class ServerUnderTest {
     throw new Error('server did not start (see server log in the out folder)');
   }
   async stop(): Promise<void> {
-    const p = this.proc; if (!p) return;
+    const p = this.proc; if (!p) return; // hosted: nothing was started, nothing is stopped
     const exited = new Promise<void>((r) => p.once('exit', () => r()));
     p.kill('SIGTERM');
     await Promise.race([exited, sleep(20_000)]);
@@ -194,6 +215,7 @@ export class ServerUnderTest {
   }
   /** Event-loop lag and warn/error log lines from the in-process probe and the server log. */
   report(from: number, to: number) {
+    if (HOSTED) return { lagMeanMs: 0, lagP99MsMedianWindow: 0, lagP99MsWorstWindow: 0, lagMaxMs: 0, probeCpuPctMean: 0, probeCpuPctMax: 0, heapMiBPeak: 0, series: [] as Array<{ t: number; lagP99: number; lagMax: number; cpu: number; rssMiB: number }>, logWarnErr: {} as Record<string, number> };
     const probe = readFileSync(this.probeFile(), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as { t: number; lagMeanMs: number; lagP99Ms: number; lagMaxMs: number; cpuPct: number; rss: number; heapUsed: number });
     const w = probe.filter((r) => r.t >= from && r.t < to);
     const adj = (v: number) => Math.max(0, v - 10); // the probe's 10 ms resolution is subtracted, as in runner.ts
