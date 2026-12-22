@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { test, type Page } from '@playwright/test';
 
 /**
  * Waits until the page has been visually quiet for `quietMs`: no FINITE CSS animation, CSS transition or Web Animation running or pending, and
@@ -21,7 +21,7 @@ export async function waitForAnimationsSettled(page: Page, { quietMs = 150, time
   try {
   await page.waitForFunction(
     (quiet) => {
-      const w = window as unknown as { __rhSettle?: { lastBusy: number; signature: string } };
+      const w = window as unknown as { __rhSettle?: { lastBusy: number; signature: string; log?: string[] } };
       const now = performance.now();
       const animating = document.getAnimations().some((a) => {
         if (a.playState !== 'running' && !a.pending) return false;
@@ -36,6 +36,10 @@ export async function waitForAnimationsSettled(page: Page, { quietMs = 150, time
         .join('|');
       const state = (w.__rhSettle ??= { lastBusy: now, signature });
       if (animating || signature !== state.signature) {
+        // What reset the quiet clock, newest last (kept to 12): the predicate's own inputs, read by the timeout report below.
+        const log = (state.log ??= []);
+        log.push(`${Math.round(now)}ms ${animating ? 'animating' : 'layout moved'} tiles=${document.querySelectorAll('.hand-area .domino-tile').length}`);
+        if (log.length > 12) log.shift();
         state.lastBusy = now;
         state.signature = signature;
       }
@@ -46,13 +50,29 @@ export async function waitForAnimationsSettled(page: Page, { quietMs = 150, time
   );
   } catch (error) {
     // Say what kept the page busy, so a CI-only timeout names its cause instead of just "waitForFunction timed out".
-    const busy = await page.evaluate(() => ({
-      finiteAnimations: document.getAnimations()
-        .filter((a) => (a.playState === 'running' || a.pending) && a.effect?.getComputedTiming().endTime !== Infinity)
-        .slice(0, 8)
-        .map((a) => `${(a as CSSAnimation).animationName ?? (a as CSSTransition).transitionProperty ?? a.id ?? 'web-animation'} on ${((a.effect as KeyframeEffect | null)?.target as Element | null)?.className ?? '?'}`),
-      tiles: document.querySelectorAll('.hand-area .domino-tile').length,
-    })).catch(() => null);
+    const busy = await page.evaluate(() => {
+      const w = window as unknown as { __rhSettle?: { lastBusy: number; log?: string[] } };
+      const rect = (el: Element) => { const r = el.getBoundingClientRect(); return `${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}`; };
+      return {
+        now: Math.round(performance.now()),
+        lastBusy: Math.round(w.__rhSettle?.lastBusy ?? -1),
+        resetLog: w.__rhSettle?.log ?? [],
+        finiteAnimations: document.getAnimations()
+          .filter((a) => (a.playState === 'running' || a.pending) && a.effect?.getComputedTiming().endTime !== Infinity)
+          .slice(0, 8)
+          .map((a) => `${(a as CSSAnimation).animationName ?? (a as CSSTransition).transitionProperty ?? a.id ?? 'web-animation'} on ${((a.effect as KeyframeEffect | null)?.target as Element | null)?.className ?? '?'}`),
+        infiniteAnimations: document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime === Infinity).length,
+        tiles: document.querySelectorAll('.hand-area .domino-tile').length,
+        rackRows: [...document.querySelectorAll('.hand-area .hand-row')].map((row) => row.querySelectorAll('.domino-tile').length),
+        handTileBoxes: [...document.querySelectorAll('.hand-area .domino-tile')].slice(0, 16).map(rect),
+        boardTiles: document.querySelectorAll('.board-tile-wrapper').length,
+        placementZones: document.querySelectorAll('.placement-zone').length,
+        turn: document.querySelector('.rh-hud-turn')?.textContent?.trim() ?? null,
+        viewport: `${innerWidth}x${innerHeight}`,
+      };
+    }).catch(() => null);
+    // Attached to the test output as well, so a CI-only timeout names its cause even when the error text is truncated.
+    try { await test.info().attach('settle-timeout-diagnostics.json', { body: JSON.stringify({ timeout, busy }, null, 2), contentType: 'application/json' }); } catch { /* outside a test */ }
     throw new Error(`waitForAnimationsSettled: not quiet within ${timeout} ms. ${busy ? JSON.stringify(busy) : 'page not evaluable'}. ${(error as Error).message}`);
   }
   await page.evaluate(() => { delete (window as unknown as { __rhSettle?: unknown }).__rhSettle; });
