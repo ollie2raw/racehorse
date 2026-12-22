@@ -1,6 +1,6 @@
 import { AuthUnavailableError, resolveAccessToken } from '../platform/auth/authResolution';
 import type { RoomJoinConfig } from './roomSession';
-import { guestDisplayLabel } from './profileDisplayName';
+import { NEUTRAL_PLAYER_LABEL, guestDisplayLabel } from './profileDisplayName';
 
 /** Longest display name a socket may carry. The name is client-supplied, so it is bounded before it reaches rosters and invites. */
 export const MAX_SOCKET_DISPLAY_NAME_LENGTH = 32;
@@ -21,6 +21,8 @@ export type SocketIdentityHelpers = {
   displayNameFromProfile?: boolean;
   /** Reads profiles.username for a verified user id; throws when the lookup fails. */
   lookupProfileUsername?: (userId: string) => Promise<string | null>;
+  /** How long to wait for the profile read before showing the neutral label (default 2500 ms). */
+  lookupTimeoutMs?: number;
 };
 
 /**
@@ -35,7 +37,7 @@ export async function resolveSocketIdentityFromConfig(
   const claimedUserId = h.normalizeUserId(config.userId);
   const authToken = h.normalizeAuthToken(config.authToken);
   const fromProfile = h.displayNameFromProfile === true;
-  const guestName = () => guestDisplayLabel(username, claimedUserId, h.normalizeUsername(undefined));
+  const guestName = () => guestDisplayLabel(claimedUserId, h.normalizeUsername(undefined));
   if (!authToken) {
     // Do not trust client-claimed production UUIDs without a verified token.
     // Non-UUID ids are kept for local smoke tests and legacy guest-style flows.
@@ -49,7 +51,7 @@ export async function resolveSocketIdentityFromConfig(
   const resolution = await resolveAccessToken(authToken);
   switch (resolution.kind) {
     case 'authenticated':
-      return { username: fromProfile ? await profileOrClientName(resolution.userId, username, h) : username, userId: resolution.userId };
+      return { username: fromProfile ? await profileOrNeutralName(resolution.userId, h) : username, userId: resolution.userId };
     case 'auth_unavailable':
       throw new AuthUnavailableError(resolution.retryAfterMs, resolution.reason);
     case 'auth_rejected':
@@ -62,17 +64,23 @@ export async function resolveSocketIdentityFromConfig(
 }
 
 /**
- * The name of a token-verified player is their profile username, not what the socket payload says. If the profile
- * cannot be read right now (or has no username) this fails closed to the bounded client-sent name, which is what
- * every player saw before this change, and the next event looks the profile up again (failures are not cached).
+ * The name of a token-verified player is their profile username, never what the socket payload says. If the profile
+ * cannot be read right now (throws or times out) or has no username, the player is shown the neutral label (or the
+ * last name successfully read for them, which the lookup supplies); failures are not cached, so the next event retries.
  */
-async function profileOrClientName(userId: string, clientName: string, h: SocketIdentityHelpers): Promise<string> {
-  if (!h.lookupProfileUsername) return clientName;
+async function profileOrNeutralName(userId: string, h: SocketIdentityHelpers): Promise<string> {
+  if (!h.lookupProfileUsername) return NEUTRAL_PLAYER_LABEL;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const profileName = await h.lookupProfileUsername(userId);
-    if (profileName) return boundDisplayName(profileName, clientName);
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('profile lookup timed out')), h.lookupTimeoutMs ?? 2500);
+    });
+    const profileName = await Promise.race([h.lookupProfileUsername(userId), timeout]);
+    if (profileName) return boundDisplayName(profileName, NEUTRAL_PLAYER_LABEL);
   } catch {
-    /* fall through to the bounded client name */
+    /* fall through to the neutral label */
+  } finally {
+    if (timer) clearTimeout(timer);
   }
-  return clientName;
+  return NEUTRAL_PLAYER_LABEL;
 }

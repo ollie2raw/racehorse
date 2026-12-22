@@ -1,5 +1,5 @@
 import { trackProcessWork, isProcessClosing, onProcessStop, processInterval, cancelProcessInterval } from '../platform/processLifecycle';
-import { displayNameFromProfileEnabled, guestDisplayLabel } from '../multiplayer/profileDisplayName';
+import { NEUTRAL_PLAYER_LABEL, displayNameFromProfileEnabled, guestDisplayLabel } from '../multiplayer/profileDisplayName';
 import { childLogger } from '../logger';
 import type { Server, Socket } from 'socket.io';
 import * as rooms from '../rooms';
@@ -88,13 +88,15 @@ export function resolveQueueIdentity(
   const payloadUsername = typeof payload?.username === 'string' ? payload.username.trim() : '';
   const socketUserId = typeof socket.data?.userId === 'string' ? socket.data.userId.trim() : '';
   const socketUsername = typeof socket.data?.username === 'string' ? socket.data.username.trim() : '';
-  const username = socketUsername || payloadUsername;
+  const fromProfile = displayNameFromProfileEnabled();
+  // Signed in: the verified socket name only. With the switch on, a missing one is the neutral label, never the payload.
+  const username = fromProfile ? socketUsername : socketUsername || payloadUsername;
 
   if (socketUserId) {
     if (payloadUserId && payloadUserId !== socketUserId) {
       return { ok: false, error: 'user_mismatch' };
     }
-    return { ok: true, userId: socketUserId, username: username || 'player', authenticated: true };
+    return { ok: true, userId: socketUserId, username: username || (fromProfile ? NEUTRAL_PLAYER_LABEL : 'player'), authenticated: true };
   }
 
   if (!payloadUserId || !payloadUsername) {
@@ -105,9 +107,7 @@ export function resolveQueueIdentity(
     return { ok: false, error: 'not_authenticated' };
   }
 
-  const guestName = displayNameFromProfileEnabled()
-    ? guestDisplayLabel(payloadUsername.slice(0, 32), payloadUserId, 'Guest')
-    : payloadUsername;
+  const guestName = fromProfile ? guestDisplayLabel(payloadUserId, 'Guest') : payloadUsername;
   return { ok: true, userId: payloadUserId, username: guestName, authenticated: false };
 }
 
