@@ -1,0 +1,8 @@
+# Core-flow Playwright specs a PULL REQUEST runs (plus the changed-spec 10x repeat). The full e2e suite (all four shards) runs on main, nightly and manual dispatch.
+# One spec file per line (paths under client/); lines starting with # are ignored; a missing file fails the job loudly.
+e2e/smoke.spec.ts
+e2e/fritz-play-to-completion.spec.ts
+e2e/truthful-home-signed-out.spec.ts
+e2e/truthful-home-signed-in.spec.ts
+e2e/home-first-regular-game.spec.ts
+e2e/mobile-shell-contract.spec.ts

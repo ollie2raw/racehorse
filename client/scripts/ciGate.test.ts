@@ -13,7 +13,6 @@ const everything: Needs = {
   'unit-shards': { result: 'success' },
   'build-and-audit': { result: 'success' },
   'mobile-reachability': { result: 'success' },
-  e2e: { result: 'success' },
   'e2e-shards': { result: 'success' },
   'e2e-repeat': { result: 'success' },
   server: { result: 'success' },
@@ -26,7 +25,6 @@ const docsOnly: Needs = {
   ...everything,
   changes: { result: 'success', outputs: { e2e_required: 'false', server_required: 'false', full: 'false', review_engine_required: 'false', migrations_required: 'false' } },
   'mobile-reachability': { result: 'skipped' },
-  e2e: { result: 'skipped' },
   'e2e-shards': { result: 'skipped' },
   'e2e-repeat': { result: 'skipped' },
   server: { result: 'skipped' },
@@ -47,11 +45,11 @@ describe('CI Gate decisions', () => {
   });
 
   it('passes a PR that needs E2E but not the server tests', () => {
-    const needs = with_(docsOnly, { changes: { result: 'success', outputs: { e2e_required: 'true', server_required: 'false', full: 'false', review_engine_required: 'false', migrations_required: 'false' } }, e2e: { result: 'success' }, 'e2e-shards': { result: 'success' }, 'e2e-repeat': { result: 'success' } });
+    const needs = with_(docsOnly, { changes: { result: 'success', outputs: { e2e_required: 'true', server_required: 'false', full: 'false', review_engine_required: 'false', migrations_required: 'false' } }, 'e2e-shards': { result: 'success' }, 'e2e-repeat': { result: 'success' } });
     expect(evaluateGate(needs).ok).toBe(true);
   });
 
-  it.each(['lint-and-static', 'unit-tests', 'unit-shards', 'build-and-audit', 'mobile-reachability', 'e2e', 'e2e-shards', 'e2e-repeat', 'server', 'server-shards', 'review-engine-shards', 'mp-private-soak', 'migrations-apply-clean'])(
+  it.each(['lint-and-static', 'unit-tests', 'unit-shards', 'build-and-audit', 'mobile-reachability', 'e2e-shards', 'e2e-repeat', 'server', 'server-shards', 'review-engine-shards', 'mp-private-soak', 'migrations-apply-clean'])(
     'fails when %s fails',
     (job) => {
       const result = evaluateGate(with_(everything, { [job]: { result: 'failure' } }));
@@ -66,7 +64,6 @@ describe('CI Gate decisions', () => {
   });
 
   it('fails when a job that `changes` said was required was skipped', () => {
-    expect(evaluateGate(with_(everything, { e2e: { result: 'skipped' } })).ok).toBe(false);
     expect(evaluateGate(with_(everything, { 'e2e-shards': { result: 'skipped' } })).ok).toBe(false);
     expect(evaluateGate(with_(everything, { server: { result: 'skipped' } })).ok).toBe(false);
     expect(evaluateGate(with_(everything, { 'server-shards': { result: 'skipped' } })).ok).toBe(false);
@@ -80,7 +77,7 @@ describe('CI Gate decisions', () => {
     expect(evaluateGate(with_(everything, { 'e2e-repeat': { result: 'cancelled' } })).ok).toBe(false);
   });
 
-  it('fails when one Playwright shard fails even though the join job passed (the matrix job reads as failure)', () => {
+  it('fails when the Playwright job fails even if the (non-gating) join job passed', () => {
     expect(evaluateGate(with_(everything, { 'e2e-shards': { result: 'failure' }, e2e: { result: 'success' } })).ok).toBe(false);
   });
 
@@ -102,7 +99,7 @@ describe('CI Gate decisions', () => {
   });
 
   it('fails when a needed job is missing from the needs object', () => {
-    const { e2e: _omitted, ...rest } = everything;
+    const { 'e2e-shards': _omitted, ...rest } = everything;
     expect(evaluateGate(rest).ok).toBe(false);
   });
 
