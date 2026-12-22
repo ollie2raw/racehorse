@@ -1,4 +1,5 @@
 import { trackProcessWork, isProcessClosing, onProcessStop, processInterval, cancelProcessInterval } from '../platform/processLifecycle';
+import { displayNameFromProfileEnabled, guestDisplayLabel } from '../multiplayer/profileDisplayName';
 import { childLogger } from '../logger';
 import type { Server, Socket } from 'socket.io';
 import * as rooms from '../rooms';
@@ -104,7 +105,10 @@ export function resolveQueueIdentity(
     return { ok: false, error: 'not_authenticated' };
   }
 
-  return { ok: true, userId: payloadUserId, username: payloadUsername, authenticated: false };
+  const guestName = displayNameFromProfileEnabled()
+    ? guestDisplayLabel(payloadUsername.slice(0, 32), payloadUserId, 'Guest')
+    : payloadUsername;
+  return { ok: true, userId: payloadUserId, username: guestName, authenticated: false };
 }
 
 export function getOnlineCount(io: Server): number {

@@ -313,6 +313,7 @@ import {
   registerPrivateMatchResultRoutes,
 } from './http/routes/privateMatchResult';
 import { resolveSocketIdentityFromConfig } from './multiplayer/socketIdentity';
+import { createProfileUsernameLookup, displayNameFromProfileEnabled } from './multiplayer/profileDisplayName';
 import type { BotMatchPendingRow } from './supabaseTypes';
 import {
   listDailyFritzHomeDatesForUser,
@@ -693,8 +694,17 @@ function normalizeAuthToken(value: unknown): string | null {
 }
 
 /** Throws AuthUnavailableError when a present token could not be verified right now (see multiplayer/socketIdentity.ts). */
+const lookupProfileUsername = createProfileUsernameLookup();
+
 async function resolveSocketIdentity(config: RoomJoinConfig): Promise<{ username: string; userId: string | null }> {
-  return resolveSocketIdentityFromConfig(config, { normalizeUsername, normalizeUserId, normalizeAuthToken, isUuidLike });
+  return resolveSocketIdentityFromConfig(config, {
+    normalizeUsername,
+    normalizeUserId,
+    normalizeAuthToken,
+    isUuidLike,
+    displayNameFromProfile: displayNameFromProfileEnabled(),
+    lookupProfileUsername,
+  });
 }
 
 function isUuidLike(value: string | null | undefined): boolean {
