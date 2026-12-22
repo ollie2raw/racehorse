@@ -6,7 +6,7 @@ vi.mock('../moderation/blockStore', () => ({ blockStatus: blockStatusMock }));
 
 import { createRoom, resetRoomRuntimeForTests } from '../rooms';
 import { resetRoomSessionStoresForTests, setRoomRoster } from '../multiplayer/roomSession';
-import { FRIEND_INVITE_MATCH_SUMMARY, registerFriendInviteHandlers } from './registerFriendInviteHandlers';
+import { FRIEND_INVITE_MATCH_SUMMARY, registerFriendInviteHandlers, resetPendingFriendInvitesForTests } from './registerFriendInviteHandlers';
 
 const USER_A = '11111111-1111-4111-8111-111111111111';
 const USER_B = '22222222-2222-4222-8222-222222222222';
@@ -213,5 +213,53 @@ describe('registerFriendInviteHandlers', () => {
 
     expect(ack).toHaveBeenCalledWith({ ok: false, error: 'invite_unavailable' });
     expect(delivered.size).toBe(0);
+  });
+});
+
+describe('friend:invite:decline', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    blockStatusMock.mockResolvedValue('clear');
+    resetRoomRuntimeForTests();
+    resetRoomSessionStoresForTests();
+    resetPendingFriendInvitesForTests();
+  });
+
+  /** USER_A (in a room) invites USER_B; returns the two sockets and a delivery log. */
+  async function invited() {
+    const room = createRoom('seat-host');
+    const inviter = makeSocket(USER_A, 'Alice');
+    setRoomRoster(room.code, [{ id: 'seat-host', socketId: inviter.socket.id, username: 'Alice', userId: USER_A }]);
+    const { io, delivered } = makeIo();
+    const socketsByUserId = new Map([[USER_A, new Set(['sock-inviter'])], [USER_B, new Set(['sock-invitee'])]]);
+    registerFriendInviteHandlers(io, inviter.socket, socketsByUserId, deps);
+    await inviter.handlers.get('friend:invite')?.({ toUserId: USER_B, roomCode: room.code }, vi.fn());
+    const register = (userId: string | null) => {
+      const s = makeSocket(userId, 'Bob');
+      registerFriendInviteHandlers(io, s.socket, socketsByUserId, deps);
+      return s;
+    };
+    const declinedFor = () => (delivered.get('sock-inviter') ?? []).filter((d) => d.event === 'friend:invite:declined');
+    return { room, register, declinedFor };
+  }
+
+  it('tells the inviter when the invited player declines, once', async () => {
+    const { room, register, declinedFor } = await invited();
+    const invitee = register(USER_B);
+    invitee.handlers.get('friend:invite:decline')?.({ toUserId: USER_A, roomCode: room.code });
+    invitee.handlers.get('friend:invite:decline')?.({ toUserId: USER_A, roomCode: room.code });
+    expect(declinedFor()).toHaveLength(1);
+  });
+
+  it('ignores a decline from a socket with no verified sign-in', async () => {
+    const { room, register, declinedFor } = await invited();
+    register(null).handlers.get('friend:invite:decline')?.({ toUserId: USER_A, roomCode: room.code });
+    expect(declinedFor()).toHaveLength(0);
+  });
+
+  it('ignores a decline from a signed-in player who was not sent that invite', async () => {
+    const { room, register, declinedFor } = await invited();
+    register(USER_C).handlers.get('friend:invite:decline')?.({ toUserId: USER_A, roomCode: room.code });
+    expect(declinedFor()).toHaveLength(0);
   });
 });

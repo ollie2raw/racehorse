@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({ getRoom: vi.fn(), listBlocked: vi.fn() }));
 vi.mock('../rooms', () => ({ getRoom: mocks.getRoom }));
 vi.mock('../moderation/blockStore', () => ({ listBlockCounterpartiesOrNull: mocks.listBlocked }));
 
+import { resetRoomSessionStoresForTests, setRoomRoster } from './roomSession';
 import { EMOTE_BLOCK_CACHE_MS, __roomEmoteTestUtils, registerRoomEmoteHandlers } from './registerRoomEmoteHandlers';
 import { ROOM_REACTION_EMOTES, isRoomReactionEmote } from './roomReactionEmotes';
 
@@ -304,3 +305,54 @@ describe('tournament rooms: reactions never cross a block (launch gate, option B
   });
 });
 
+
+/** Plain stub: `vi.restoreAllMocks()` in the suite above strips the implementation from `vi.fn(impl)` stubs. */
+function plainSocket(opts: { data: Record<string, unknown> }) {
+  const handlers: HandlerMap = {};
+  const sent: unknown[] = [];
+  const socket = {
+    data: opts.data,
+    id: 'sender-socket',
+    on: (event: string, handler: (payload: unknown) => void) => { handlers[event] = handler; },
+    to: () => ({ emit: (_e: string, evt: unknown) => { sent.push(evt); } }),
+  } as unknown as Socket;
+  const roomEmit = { get length() { return sent.length; } };
+  return { socket, handlers, sent, roomEmit };
+}
+
+describe('room:emote:send is for seated participants', () => {
+  beforeEach(() => {
+    mocks.getRoom.mockReset();
+    mocks.getRoom.mockReturnValue(undefined);
+  });
+  afterEach(() => {
+    resetRoomSessionStoresForTests();
+    delete process.env.ROOM_EMOTE_PARTICIPANTS_ONLY;
+  });
+
+  it('relays for a seated player and drops it for a socket that only watches the room', () => {
+    setRoomRoster('ROOMX', [
+      { id: 'seat-a', socketId: 'sender-socket', username: 'A', userId: 'u1' },
+      { id: 'seat-b', socketId: 'other-socket', username: 'B', userId: 'u2' },
+    ] as never);
+    const seated = plainSocket({ data: { roomId: 'ROOMX', userId: 'u1', username: 'A' } });
+    registerRoomEmoteHandlers(seated.socket);
+    seated.handlers['room:emote:send']({ emote: '👍' });
+    expect(seated.sent).toHaveLength(1);
+
+    const watcher = plainSocket({ data: { roomId: 'ROOMX', userId: 'u9', username: 'W' } });
+    (watcher.socket as { id: string }).id = 'watcher-socket';
+    registerRoomEmoteHandlers(watcher.socket);
+    watcher.handlers['room:emote:send']({ emote: '👍' });
+    expect(watcher.sent).toHaveLength(0);
+  });
+
+  it('the kill switch restores the old behaviour', () => {
+    process.env.ROOM_EMOTE_PARTICIPANTS_ONLY = 'false';
+    setRoomRoster('ROOMX', [{ id: 'seat-b', socketId: 'other-socket', username: 'B', userId: 'u2' }] as never);
+    const watcher = plainSocket({ data: { roomId: 'ROOMX', userId: 'u9', username: 'W' } });
+    registerRoomEmoteHandlers(watcher.socket);
+    watcher.handlers['room:emote:send']({ emote: '👍' });
+    expect(watcher.sent).toHaveLength(1);
+  });
+});

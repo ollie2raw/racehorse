@@ -332,3 +332,31 @@ describe('presence:identify in flight (Phase 4A)', () => {
     }
   });
 });
+
+describe('presence:online bounds', () => {
+  it('looks at no more than a bounded number of ids per request, and only well-formed ones', () => {
+    const socket = createSocketStub();
+    const handlers = captureHandlers(socket);
+    const { io } = createIo();
+    registerPresenceHandlers(socket, { io, socketsByUserId: registrySockets, resolveSocketIdentity: vi.fn(), normalizeUserId, isUuidLike });
+    const many = Array.from({ length: 5_000 }, (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`);
+    const lastId = many[many.length - 1]!;
+    addSocket(many[0]!, 'sock-first');
+    addSocket(lastId, 'sock-last');
+    const cb = vi.fn();
+    handlers['presence:online']([...many, 'not-a-uuid', { id: 1 }], cb);
+    const answer = cb.mock.calls[0]![0] as { ok: boolean; onlineUserIds: string[] };
+    expect(answer.ok).toBe(true);
+    expect(answer.onlineUserIds).toEqual([many[0]]);
+  });
+
+  it('answers an empty list for a payload that is not an array', () => {
+    const socket = createSocketStub();
+    const handlers = captureHandlers(socket);
+    const { io } = createIo();
+    registerPresenceHandlers(socket, { io, socketsByUserId: registrySockets, resolveSocketIdentity: vi.fn(), normalizeUserId, isUuidLike });
+    const cb = vi.fn();
+    handlers['presence:online']('x'.repeat(100_000), cb);
+    expect(cb).toHaveBeenCalledWith({ ok: true, onlineUserIds: [] });
+  });
+});
