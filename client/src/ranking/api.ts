@@ -1,4 +1,5 @@
 import { apiGet } from '../api/client';
+import { resolveDisplayRating } from './displayRating';
 import { supabase } from '../lib/supabase';
 import { readE2eDevAuth } from '../auth/e2eDevAuth';
 
@@ -72,12 +73,19 @@ export async function fetchRatingHistory(
     return { data: null, error: 'Failed to fetch rating history.' };
   }
 
+  const games = Array.isArray(body.games) ? body.games : [];
+  const shown = resolveDisplayRating({
+    rating: Number(body.currentRating ?? 800),
+    peak: Number(body.peakRating ?? body.currentRating ?? 800),
+    games: games.length,
+    provisional: Boolean(body.provisional),
+  });
   return {
     data: {
-      games: Array.isArray(body.games) ? body.games : [],
-      currentRating: Number(body.currentRating ?? 800),
-      peakRating: Number(body.peakRating ?? body.currentRating ?? 800),
-      provisional: Boolean(body.provisional),
+      games,
+      currentRating: shown.rating ?? 800,
+      peakRating: shown.peak ?? 800,
+      provisional: Boolean(shown.provisional),
       rd: Number(body.rd ?? 200),
     },
     error: null,

@@ -1,4 +1,5 @@
 import React, { Fragment, useContext, useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { formatRating } from '../ranking/displayRating';
 import { hidesReviewSurfaces } from '../config/reviewSurface';
 import { BrandLogo } from './BrandLogo';
 import { Button } from './primitives';
@@ -154,7 +155,7 @@ function GlobalNavChrome({
     if (!authUser?.id) return;
     if (authProfile?.glicko_rating == null) return;
     globalNavHudCache.userId = authUser.id;
-    globalNavHudCache.ratingDisplay = Math.round(Number(authProfile.glicko_rating)).toLocaleString();
+    globalNavHudCache.ratingDisplay = formatRating(Number(authProfile.glicko_rating));
   }, [authUser?.id, authProfile?.glicko_rating]);
 
   useEffect(() => {
@@ -190,7 +191,7 @@ function GlobalNavChrome({
 
   const rating =
     authProfile?.glicko_rating != null
-      ? Math.round(Number(authProfile.glicko_rating)).toLocaleString()
+      ? formatRating(Number(authProfile.glicko_rating))
       : cachedRating != null
         ? cachedRating
         : authSettled && !authUser

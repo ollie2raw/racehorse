@@ -101,7 +101,7 @@ Render dashboard. `?` = unknown from the repo.
 | `SOFT_GAME_INVARIANTS` | `game/invariants.ts`, `platform/gameCoreConsistency.ts` | log-don't-block on game-state corruption (GC-9) | `false` | emergency safety valve. `smoke-test.yml` actively asserts it is **not** `true` in prod. Keep as an operator escape hatch. |
 | `RATE_WIN_VS_DELETED_PLAYER` | `multiplayer/ratedForfeitCompletion.ts` | rating the remaining player's forfeit result when the opponent deleted their account mid-match, against the deleted player's last known rating and RD | `true` (off only when exactly `false`) | kill switch for a rating-write path; off restores the old behaviour (that match stays unrated). Keep until the path has run in production. |
 | `ENABLE_STARTUP_FRITZ_WARMUP` | `scheduled/dailyWarmup.ts` | run the Daily Fritz warmup on server boot (vs. on the scheduled tick only) | `false` | operational choice, clearly documented "off by default in production". Permanent. |
-| `TOURNAMENT_SCHEDULER_ENABLED` sibling: `ROOM_CLEANUP_GRACE_MS` (int, not bool) | `config.ts` | grace period before an empty room is cleaned up | `0` | tuning knob, not a feature gate. |
+| `DISPLAY_NAME_FROM_PROFILE` | `multiplayer/profileDisplayName.ts` (used by `index.ts` `resolveSocketIdentity`, `matchmaking/index.ts` guest queue identity) | live-match display names (rosters, spectator views, friend invites, tournament attach, queue): on, a token-verified player is shown by `profiles.username` (60 s cache; a failed, timed-out or empty lookup shows the last name read for that user, else the neutral label `Unknown player`, never the client name) and a guest as `Guest NNNN` derived from the guest id (any client-sent guest name is ignored); off, the length-capped client name as before. Follow-up (not in this PR): retry the lookup once mid-match; until then a failed lookup shows `Unknown player` for the rest of the match (fail closed, accepted for launch) | on unless exactly `false` | kill switch for a name-resolution change; keep until the profile path has run in prod without surprises || `TOURNAMENT_SCHEDULER_ENABLED` sibling: `ROOM_CLEANUP_GRACE_MS` (int, not bool) | `config.ts` | grace period before an empty room is cleaned up | `0` | tuning knob, not a feature gate. |
 
 ### Debug / audit (keep — verbose-logging toggles, off in prod)
 
@@ -191,3 +191,20 @@ logs a warning.
 On unless exactly `false`. `/api/ranking/profile/:userId` reads the ranked ordering (ids only) once per 30 s across callers instead of once per request, and
 reads at most the 500 most recent matches for the win streak. A rank can therefore lag a rating change by up to 30 s. `GET /api/ghost/profile/:userId`
 no longer creates a `ghost_profiles` row (rows are created when a ghost game completes) and answers 400 for an id that is not a registered player id.
+## Public health endpoints (`HEALTH_PROBE_CACHE`, `HEALTH_PROBE_CACHE_MS`, `HEALTH_RATE_LIMIT_MAX`)
+
+`/healthz` and `/ready` share one database check, reused for 5 s (`HEALTH_PROBE_CACHE_MS`, default 5000). `HEALTH_PROBE_CACHE=false`
+(exactly) checks on every call as before. `/health`, `/ping`, `/healthz` and `/ready` share a per-address limit of
+`HEALTH_RATE_LIMIT_MAX` requests per minute (default 600; over it the answer is 429 with `Retry-After`). Public answers carry a status and a
+short code only (`code: "db_unavailable"`), and `/ready` reports `requiredEnv` / `recommendedEnv` as `{ ok }` without naming settings.
+`/health` fields (including `reviewYield.liveRooms` and `liveRoomsNow`) are unchanged.
+## Socket event bounds (`FRIEND_DECLINE_REQUIRES_INVITE`, `ROOM_EMOTE_PARTICIPANTS_ONLY`)
+
+Both on unless exactly `false`.
+
+- `FRIEND_DECLINE_REQUIRES_INVITE`: `friend:invite:decline` is relayed only for a signed-in socket, and only when this process delivered that invite (inviter, room) to that player in the last 30 minutes; each invite can be declined once. A decline after a server restart is dropped (the inviter is simply not told).
+- `ROOM_EMOTE_PARTICIPANTS_ONLY`: `room:emote:send` is relayed only for a socket that holds a seat in the room's roster. Spectating is off in shipped builds (`ENABLE_SPECTATOR_MODE`, `VITE_ENABLE_SPECTATOR_MODE`; see the runbook row "Feature unfinished") and the client has no spectator emote surface.
+- `presence:online` has no switch: it now looks at the first 200 ids only, drops duplicates and anything that is not a user id. It still answers for any user id (no friends-only filter: that would need a database read per call).
+## `MODERATION_NEUTRAL_UNKNOWN_TARGET`
+
+On unless exactly `false`. `POST /api/moderation/reports` and `POST /api/moderation/blocks/:userId` answer `{ ok: true }` for an id that is not an account (nothing is stored), the same as for a real account, so the endpoints do not tell a caller which ids exist. `false` restores the 404 "Player not found." Self-report, self-block, malformed id and daily-cap answers are unchanged. The server also no longer sends the `X-Powered-By` header.

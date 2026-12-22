@@ -1,4 +1,5 @@
 import { useMemo, useState, useCallback, useEffect, useRef, useSyncExternalStore, type Dispatch, type SetStateAction } from 'react';
+import { DISPLAY_DEFAULT_RATING, formatRating } from './ranking/displayRating';
 import './App.css';
 import './match/match-live.css';
 import './styles/room-lobby.css';
@@ -742,7 +743,7 @@ export default function App() {
     authProfile,
   });
   const myHandle = authProfile?.username ? `@${authProfile.username}` : '@player';
-  const homeRatingLabel = (authProfile?.glicko_rating != null ? Math.round(Number(authProfile.glicko_rating)) : 800).toLocaleString();
+  const homeRatingLabel = formatRating(authProfile?.glicko_rating ?? DISPLAY_DEFAULT_RATING);
   useRenderProfiler('AppNonGame');
   const isRoomHost = players[0]?.id === you;
 

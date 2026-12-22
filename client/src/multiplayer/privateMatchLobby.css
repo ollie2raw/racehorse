@@ -2843,6 +2843,42 @@
   color: var(--tier-standard);
 }
 
+/*
+ * The native lobby draws the duel scene at zoom 0.5 (native-landscape.css), so at 667 wide a card has only about 113px of text room:
+ * "Guest" plus the marker came to 116px and WebKit wrapped "You" onto a second row that the card clipped. Tighter spacing keeps it
+ * on the name line (about 8px saved: 2px letter-spacing, 4px padding, 2px gap); wider phones are untouched.
+ */
+@media (max-width: 700px) {
+  .rh-native .rh-presentation .pml-duel-name {
+    gap: 4px;
+  }
+
+  .rh-native .rh-presentation .pml-duel-you {
+    padding-inline: 4px;
+    letter-spacing: 0.08em;
+  }
+}
+
+/*
+ * Whatever the name's length ("Guest 4821", a 20-character username), the marker stays on the name's own row and inside the card: the name
+ * gives way first and ends in an ellipsis. Without min-width: 0 a flex child never shrinks below its text, so the marker wrapped or was
+ * pushed past the card edge and clipped.
+ */
+.pml-duel-name:has(> .pml-duel-you) {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.pml-duel-name:has(> .pml-duel-you) > .pml-duel-name-text {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
 .pml-start-btn.rh-btn.pml-start-btn--passive {
   background: transparent;
   background-image: none;

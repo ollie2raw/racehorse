@@ -142,17 +142,17 @@ describe('Tournament Hub: Fritz Cup', () => {
 });
 
 describe('Tournament Hub: Live Events', () => {
-  it('shows the local time (New York: 8:00 PM), the count and Fritz fill, the countdown; no PT label', () => {
+  it('shows the local time (New York: 8:00 PM), the count and Fritz fill, the countdown', () => {
     const { container } = renderHub();
-    expect(screen.getByText('Today · 8:00 PM')).toBeTruthy();
+    expect(screen.getByText('Today · 8:00 PM EDT')).toBeTruthy();
     expect(screen.getByText('3 registered · Fritz fills open seats')).toBeTruthy();
     expect(screen.getByText('Starts in 8h 00m')).toBeTruthy();
-    expect(container.textContent).not.toMatch(/\bPT\b|\bET\b|Pacific|30 minutes/);
+    expect(container.textContent).not.toMatch(/\bPT\b|Pacific|30 minutes/);
   });
 
   it('California sees the same event at 5:00 PM', () => {
     renderHub({ timeZone: 'America/Los_Angeles' });
-    expect(screen.getByText('Today · 5:00 PM')).toBeTruthy();
+    expect(screen.getByText('Today · 5:00 PM PDT')).toBeTruthy();
   });
 
   it('before registration opens: no Register, no "Be the first to register"', () => {
@@ -363,7 +363,7 @@ describe('Tournament Hub v2: how it works and the schedule', () => {
     const soon = screen.getByRole('region', { name: 'Coming up' });
     expect(soon.textContent).toMatch(/Tomorrow/);
     expect(soon.querySelectorAll('li')).toHaveLength(1);
-    expect(soon.querySelector('.th-soon__times')?.textContent).toMatch(/^\d{1,2}:\d{2} [AP]M · \d{1,2}:\d{2} [AP]M$/);
+    expect(soon.querySelector('.th-soon__times')?.textContent).toMatch(/^\d{1,2}:\d{2} [AP]M [A-Z]{2,5} · \d{1,2}:\d{2} [AP]M [A-Z]{2,5}$/);
   });
 
   it('has no "Coming up" when the two cards are all there is', () => {

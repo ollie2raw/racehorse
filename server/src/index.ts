@@ -1,6 +1,7 @@
 import { beginRatingCompletion } from './ranking/ratingCutoverGate';
 import './platform/env/refuseProductionSupabaseInDev'; // B4: must stay the first import
 import { processAdmissionMiddleware, trackSocketHandlers, isProcessClosing, processInterval, onProcessStop } from './platform/processLifecycle';
+import { applyAppHardening } from './platform/http/applyAppHardening';
 import * as Sentry from '@sentry/node';
 import { config } from './config';
 import { runBootEnvCheck } from './envBootCheck';
@@ -313,6 +314,7 @@ import {
   registerPrivateMatchResultRoutes,
 } from './http/routes/privateMatchResult';
 import { resolveSocketIdentityFromConfig } from './multiplayer/socketIdentity';
+import { createProfileUsernameLookup, displayNameFromProfileEnabled } from './multiplayer/profileDisplayName';
 import type { BotMatchPendingRow } from './supabaseTypes';
 import {
   listDailyFritzHomeDatesForUser,
@@ -362,6 +364,7 @@ const corsOptions: CorsOptions = {
 runBootEnvCheck();
 
 const app = express();
+applyAppHardening(app);
 // AU-3 (HARDENING_PLAN §6.3), corrected 2026-09-04. Render fronts this app with
 // its platform Cloudflare AND an internal load balancer — the real chain is two
 // hops (`X-Forwarded-For` = `<client>, <cloudflare>, <render-internal>`), not
@@ -693,8 +696,17 @@ function normalizeAuthToken(value: unknown): string | null {
 }
 
 /** Throws AuthUnavailableError when a present token could not be verified right now (see multiplayer/socketIdentity.ts). */
+const lookupProfileUsername = createProfileUsernameLookup();
+
 async function resolveSocketIdentity(config: RoomJoinConfig): Promise<{ username: string; userId: string | null }> {
-  return resolveSocketIdentityFromConfig(config, { normalizeUsername, normalizeUserId, normalizeAuthToken, isUuidLike });
+  return resolveSocketIdentityFromConfig(config, {
+    normalizeUsername,
+    normalizeUserId,
+    normalizeAuthToken,
+    isUuidLike,
+    displayNameFromProfile: displayNameFromProfileEnabled(),
+    lookupProfileUsername,
+  });
 }
 
 function isUuidLike(value: string | null | undefined): boolean {
@@ -765,26 +777,6 @@ io.on('connection', (socket: Socket) => {
     normalizeUsername,
     isAuthenticatedUserId: isUuidLike,
   });
-
-  socket.on(
-    'friend:invite:decline',
-    (payload: { toUserId?: string; roomCode?: string; inviteId?: string }) => {
-      const challengerUserId = normalizeUserId(payload?.toUserId);
-      if (!challengerUserId) return;
-      const challengerSockets = socketsByUserId.get(challengerUserId);
-      if (!challengerSockets) return;
-      const fromUsername = normalizeUsername(socket.data?.username as string | undefined);
-      const roomCode = String(payload?.roomCode ?? '').trim().toUpperCase();
-      const inviteId = String(payload?.inviteId ?? '').slice(0, 80);
-      for (const socketId of challengerSockets) {
-        io.to(socketId).emit('friend:invite:declined', {
-          inviteId: inviteId || undefined,
-          fromUsername,
-          roomCode: roomCode || undefined,
-        });
-      }
-    },
-  );
 
   // Preset reactions only; there is no free-text match chat (App Store 1.2).
   registerRoomEmoteHandlers(socket);

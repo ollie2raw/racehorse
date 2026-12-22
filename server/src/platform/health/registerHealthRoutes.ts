@@ -28,14 +28,49 @@ const READY_RECOMMENDED_ENV_VARS = [
   'SERVER_URL',
 ] as const;
 
-function getEnvPresence(names: readonly string[]): Record<string, boolean> {
-  return Object.fromEntries(names.map((name) => [name, Boolean(process.env[name]?.trim())]));
+function allEnvPresent(names: readonly string[]): boolean {
+  return names.every((name) => Boolean(process.env[name]?.trim()));
 }
 
-function getSafeErrorMessage(error: unknown): string {
-  if (error instanceof Error) return error.message;
-  if (typeof error === 'string') return error;
-  return 'Unknown error';
+/** Public probes may be answered from one shared check for a few seconds (HEALTH_PROBE_CACHE, default on; exactly "false" turns it off). */
+const DEFAULT_PROBE_CACHE_MS = 5_000;
+function probeCacheMs(): number {
+  if (process.env.HEALTH_PROBE_CACHE === 'false') return 0;
+  const raw = process.env.HEALTH_PROBE_CACHE_MS?.trim();
+  if (!raw) return DEFAULT_PROBE_CACHE_MS;
+  const n = Number(raw);
+  if (Number.isInteger(n) && n >= 0) return n;
+  if (!warnedBadCacheMs) {
+    warnedBadCacheMs = true;
+    log.warn({ default: DEFAULT_PROBE_CACHE_MS }, 'HEALTH_PROBE_CACHE_MS is not a whole number of milliseconds; using the default');
+  }
+  return DEFAULT_PROBE_CACHE_MS;
+}
+let warnedBadCacheMs = false;
+
+/** Per address, per minute, across all public health paths. Far above any monitor (one call every 30 to 60 s). */
+const DEFAULT_RATE_LIMIT_MAX = 600;
+const RATE_WINDOW_MS = 60_000;
+const RATE_TRACKED_MAX = 5_000;
+function rateLimitMax(): number {
+  const n = Number(process.env.HEALTH_RATE_LIMIT_MAX);
+  return Number.isInteger(n) && n >= 1 ? n : DEFAULT_RATE_LIMIT_MAX;
+}
+
+function createHealthRateLimiter() {
+  let windowStart = Date.now();
+  let counts = new Map<string, number>();
+  return (ip: string | undefined): boolean => {
+    const now = Date.now();
+    if (now - windowStart >= RATE_WINDOW_MS || counts.size > RATE_TRACKED_MAX) {
+      windowStart = now;
+      counts = new Map();
+    }
+    const key = ip ?? 'unknown';
+    const next = (counts.get(key) ?? 0) + 1;
+    counts.set(key, next);
+    return next <= rateLimitMax();
+  };
 }
 
 function getProcessErrorLogPayload(error: unknown): { name?: string; message: string; stack?: string } {
@@ -58,7 +93,15 @@ function getProcessErrorLogPayload(error: unknown): { name?: string; message: st
  */
 const SUPABASE_READINESS_TIMEOUT_MS = 2_000;
 
-async function getSupabaseReadiness(): Promise<{ ok: boolean; latencyMs: number; error?: string }> {
+type ProbeResult = { ok: boolean; latencyMs: number; error?: string; detail?: string };
+
+/** Short, sanitized text for Sentry only; never returned publicly. */
+function probeErrorDetail(error: unknown): string {
+  const raw = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  return raw.replace(/\s+/g, ' ').slice(0, 200);
+}
+
+async function probeSupabase(): Promise<ProbeResult> {
   const startedAt = Date.now();
   try {
     await supabaseFetch('/rest/v1/profiles?select=id&limit=1', {
@@ -73,9 +116,50 @@ async function getSupabaseReadiness(): Promise<{ ok: boolean; latencyMs: number;
     return {
       ok: false,
       latencyMs: Date.now() - startedAt,
-      error: getSafeErrorMessage(error),
+      error: 'db_unavailable',
+      detail: probeErrorDetail(error),
     };
   }
+}
+
+/** While a failure lasts, Sentry hears about it again at most this often. */
+const SENTRY_REPEAT_MS = 5 * 60_000;
+
+/**
+ * One probe at a time. Only an OK answer is reused for a few seconds; a failure is probed again on the next request
+ * (still sharing one in-flight probe), so restart and readiness polls are never held back by a stale failure.
+ * Sentry is told when the probe changes from ok to failed, and again every 5 minutes while it stays failed.
+ */
+function createSharedReadinessProbe() {
+  let inFlight: Promise<ProbeResult> | null = null;
+  let lastOk: { at: number; value: ProbeResult } | null = null;
+  let wasFailing = false;
+  let lastReportedAt = 0;
+  const record = (value: ProbeResult) => {
+    const now = Date.now();
+    if (value.ok) {
+      wasFailing = false;
+      lastOk = { at: now, value };
+      return;
+    }
+    lastOk = null;
+    if (!wasFailing || now - lastReportedAt >= SENTRY_REPEAT_MS) {
+      lastReportedAt = now;
+      Sentry.captureException(new Error('/healthz DB probe failed'), { extra: { detail: value.detail } });
+    }
+    wasFailing = true;
+  };
+  const strip = ({ detail: _detail, ...rest }: ProbeResult) => rest;
+  return async (): Promise<{ ok: boolean; latencyMs: number; error?: string }> => {
+    const ttl = probeCacheMs();
+    if (ttl > 0 && lastOk && Date.now() - lastOk.at < ttl) return strip(lastOk.value);
+    if (!inFlight) {
+      inFlight = probeSupabase()
+        .then((value) => { record(value); return value; })
+        .finally(() => { inFlight = null; });
+    }
+    return strip(await inFlight);
+  };
 }
 
 export type HealthRouteDeps = {
@@ -111,13 +195,22 @@ export function registerHealthRoutes(deps: HealthRouteDeps): void {
     probeDailyFritzAuthoritySchema,
   } = deps;
 
+  const getSupabaseReadiness = createSharedReadinessProbe();
+  const allow = createHealthRateLimiter();
+  /** Answers 429 and returns false when this address is over the (generous) limit. */
+  const admit = (req: { ip?: string }, res: express.Response): boolean => {
+    if (allow(req.ip)) return true;
+    res.setHeader('Retry-After', '60');
+    res.status(429).json({ status: 'rate_limited' });
+    return false;
+  };
+
   const getRuntimeStatusPayload = () => {
     const { roomCount, gamesInProgress } = getRoomRuntimeStats();
     return {
       ok: true,
       release: resolveReleaseVersion(),
       nodeEnv: process.env.NODE_ENV ?? 'development',
-      pid: process.pid,
       uptimeSeconds: Math.round(process.uptime()),
       connectedSockets: io.sockets.sockets.size,
       roomCount,
@@ -125,7 +218,8 @@ export function registerHealthRoutes(deps: HealthRouteDeps): void {
     };
   };
 
-  app.get('/health', (_, res) => {
+  app.get('/health', (req, res) => {
+    if (!admit(req, res)) return;
     res.json({
       ok: true,
       release: resolveReleaseVersion(),
@@ -146,16 +240,17 @@ export function registerHealthRoutes(deps: HealthRouteDeps): void {
     });
   });
 
-  app.get('/ping', (_, res) => {
+  app.get('/ping', (req, res) => {
+    if (!admit(req, res)) return;
     res.json({ status: 'ok', release: resolveReleaseVersion() });
   });
 
-  app.get('/healthz', async (_req, res) => {
+  app.get('/healthz', async (req, res) => {
+    if (!admit(req, res)) return;
     res.setHeader('Cache-Control', 'no-store');
     const db = await getSupabaseReadiness();
     if (!db.ok) {
-      Sentry.captureException(new Error(`/healthz DB probe failed: ${db.error ?? 'unknown'}`));
-      res.status(503).json({ status: 'degraded', db: 'error', error: db.error ?? 'db probe failed' });
+      res.status(503).json({ status: 'degraded', db: 'error', code: 'db_unavailable' });
       return;
     }
     res.status(200).json({
@@ -166,15 +261,17 @@ export function registerHealthRoutes(deps: HealthRouteDeps): void {
     });
   });
 
-  app.get('/ready', async (_req, res) => {
+  app.get('/ready', async (req, res) => {
+    if (!admit(req, res)) return;
     res.setHeader('Cache-Control', 'no-store');
 
-    const requiredEnv = getEnvPresence(READY_REQUIRED_ENV_VARS);
-    const recommendedEnv = getEnvPresence(READY_RECOMMENDED_ENV_VARS);
-    const requiredEnvOk = Object.values(requiredEnv).every(Boolean);
+    // Only whether the settings are present: the names stay out of a public answer.
+    const requiredEnvOk = allEnvPresent(READY_REQUIRED_ENV_VARS);
+    const requiredEnv = { ok: requiredEnvOk };
+    const recommendedEnv = { ok: allEnvPresent(READY_RECOMMENDED_ENV_VARS) };
     const supabase = requiredEnvOk
       ? await getSupabaseReadiness()
-      : { ok: false, latencyMs: 0, error: 'missing_required_env' };
+      : { ok: false, latencyMs: 0, error: 'not_configured' };
     const roomMatchLogs =
       requiredEnvOk && supabase.ok
         ? await (async () => {
@@ -232,7 +329,7 @@ export function registerHealthRoutes(deps: HealthRouteDeps): void {
         requiredThroughDate: '',
         lookaheadDays: null,
         shouldAlert: true,
-        alertReason: error instanceof Error ? error.message : String(error),
+        alertReason: 'probe_failed',
       };
       log.error(getProcessErrorLogPayload(error), 'daily-puzzle generation health probe failed');
     }
@@ -241,7 +338,9 @@ export function registerHealthRoutes(deps: HealthRouteDeps): void {
     // the database fence refuses for every room a real epoch has touched: neither should take traffic (a deploy keeps the old
     // instance serving and replaces this one). A database without the fence migration is legacy by design and stays ready.
     const epochStatus = getLiveRoomWriterEpochStatus();
-    const writerEpochCheck = { ok: epochStatus.state !== 'pending' && epochStatus.state !== 'failed', ...epochStatus };
+    // The raw error text can name a setting, so it stays in the logs and out of this public answer.
+    const { lastError: _lastError, ...epochPublic } = epochStatus;
+    const writerEpochCheck = { ok: epochStatus.state !== 'pending' && epochStatus.state !== 'failed', ...epochPublic };
 
     const shuttingDown = isGracefulShutdownInProgress();
     // `dailyPuzzleGeneration` is intentionally NOT in this gate (§CQ9.1.6.4): it
@@ -258,7 +357,7 @@ export function registerHealthRoutes(deps: HealthRouteDeps): void {
       checks: {
         requiredEnv,
         recommendedEnv,
-        supabase,
+        supabase: { ok: supabase.ok, latencyMs: supabase.latencyMs, ...(supabase.ok ? {} : { code: supabase.error }) },
         roomMatchLogs,
         dailyFritzEvents,
         dailyFritzAuthority,

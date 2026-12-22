@@ -223,6 +223,13 @@ describe('useHomeCommandCenter', () => {
       expect(loadDailyFritz).toHaveBeenCalledTimes(2);
     });
 
+    it('a failed Daily Fritz load records the HTTP status on the source (the Home card decides "busy" on 429 only)', async () => {
+      loadDailyFritz.mockRejectedValue(Object.assign(new Error('Too many requests.'), { status: 429 }));
+      const { result } = renderHook(() => useHomeCommandCenter(tournament));
+      await waitFor(() => expect(result.current.daily.fritz.status).toBe('error'));
+      expect(result.current.daily.fritz.errorStatus).toBe(429);
+    });
+
     it('a failed rollover refetch keeps the old data as stale, retries with backoff, and does not storm', async () => {
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
       vi.setSystemTime(new Date('2026-07-11T06:59:50Z'));

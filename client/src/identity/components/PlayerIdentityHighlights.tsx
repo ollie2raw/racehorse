@@ -22,11 +22,11 @@ function renderSignal(signal: PlayerIdentitySignal, isCurrentUser: boolean): Hig
     case 'fritz_most_played_difficulty':
       return signal.details.kind === 'record' ? { heading: 'MOST-PLAYED FRITZ', value: signal.details.difficulty ? `${signal.details.difficulty} · ${signal.details.games} games` : `${signal.details.games} games`, evidence: signal.evidence } : null;
     case 'fritz_best_record':
-      return signal.details.kind === 'record' ? { heading: 'BEST FRITZ RECORD', value: signal.details.difficulty ? `${signal.details.difficulty} · ${signal.details.wins}W–${signal.details.losses}L` : `${signal.details.wins}W–${signal.details.losses}L`, evidence: `${signal.details.games} games` } : null;
+      return signal.details.kind === 'record' ? { heading: 'BEST SOLO FRITZ RECORD', value: signal.details.difficulty ? `${signal.details.difficulty} · ${signal.details.wins}W–${signal.details.losses}L` : `${signal.details.wins}W–${signal.details.losses}L`, evidence: `${signal.details.games} games` } : null;
     case 'fritz_all_difficulties':
       return signal.details.kind === 'count' ? { heading: 'FRITZ DEPTH', value: 'All four difficulties', evidence: signal.evidence } : null;
     case 'fritz_overall_record':
-      return signal.details.kind === 'record' ? { heading: 'FRITZ RECORD', value: `${signal.details.wins}W–${signal.details.losses}L`, evidence: `${signal.details.games} games` } : null;
+      return signal.details.kind === 'record' ? { heading: 'SOLO FRITZ RECORD', value: `${signal.details.wins}W–${signal.details.losses}L`, evidence: `${signal.details.games} games` } : null;
     case 'fritz_average_score':
       return signal.details.kind === 'score' ? { heading: 'FRITZ AVERAGE SCORE', value: String(signal.details.score), evidence: signal.evidence } : null;
     case 'fritz_best_score':

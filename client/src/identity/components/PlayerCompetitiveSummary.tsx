@@ -1,4 +1,5 @@
 import type { PlayerIdentityModel } from '../playerIdentityTypes';
+import { PROVISIONAL_NOTE } from '../../ranking/displayRating';
 import { AnimatedScore } from '../../components/AnimatedScore';
 
 type Props = { competitive: PlayerIdentityModel['competitive'] };
@@ -18,7 +19,12 @@ export function PlayerCompetitiveSummary({ competitive }: Props) {
         <div className="identity-rating-block">
           <span className="identity-stat-label">RATING</span>
           <strong>{value(competitive.rating)}</strong>
-          {competitive.provisional === true && <span className="identity-provisional">Provisional</span>}
+          {competitive.provisional === true && (
+            <>
+              <span className="identity-provisional">Provisional</span>
+              <small className="identity-provisional-note">{PROVISIONAL_NOTE}</small>
+            </>
+          )}
         </div>
         <div className="identity-rating-block identity-rating-block--secondary">
           <span className="identity-stat-label">PEAK RATING</span>
