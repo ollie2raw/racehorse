@@ -5,7 +5,7 @@ import type { DailyFritzRunRecord } from '../stores/dailyFritzStore';
 // Before starting, the hub must show the tier the account will ACTUALLY get: a newcomer (fewer than 3 completed sets) is shown the warm-up
 // (Standard) tier, not the day's Elite. Same decision as the start route (decideDailyFritzNewcomerRamp), same flag.
 
-const { previousTx, authUserMock, getAttemptMock, getRunMock, getRunSummaryMock, countMock } = vi.hoisted(() => {
+const { previousTx, authUserMock, getAttemptMock, getRunMock, getRunSummaryMock, countMock, getPublishedMock } = vi.hoisted(() => {
   const previousTx = process.env.DAILY_FRITZ_TRANSACTIONAL_COMMANDS;
   process.env.DAILY_FRITZ_TRANSACTIONAL_COMMANDS = 'true'; // production runs the transactional path; the route reads it once at import
   return {
@@ -15,10 +15,15 @@ const { previousTx, authUserMock, getAttemptMock, getRunMock, getRunSummaryMock,
   getRunMock: vi.fn(),
   getRunSummaryMock: vi.fn(),
   countMock: vi.fn(),
+  getPublishedMock: vi.fn(),
   };
 });
 
 vi.mock('../../platform/auth/supabaseAuth', () => ({ getAuthenticatedUserId: authUserMock }));
+vi.mock('../stores/dailyFritzPublishedChallengeStore', async () => {
+  const actual = await vi.importActual<typeof import('../stores/dailyFritzPublishedChallengeStore')>('../stores/dailyFritzPublishedChallengeStore');
+  return { ...actual, getDailyFritzPublishedChallenge: getPublishedMock };
+});
 vi.mock('../stores/dailyFritzStore', async () => {
   const actual = await vi.importActual<typeof import('../stores/dailyFritzStore')>('../stores/dailyFritzStore');
   return {
@@ -68,11 +73,12 @@ describe('GET /api/daily-fritz/today before the set is started: the tier the acc
     delete process.env.DAILY_FRITZ_NEWCOMER_RAMP;
     authUserMock.mockResolvedValue('user-1');
     getAttemptMock.mockResolvedValue(null);
+    getPublishedMock.mockResolvedValue({ status: 'live' }); // the newcomer variant challenge exists and is live
     getRunMock.mockResolvedValue(run);
     getRunSummaryMock.mockResolvedValue({ runDate: run.runDate, fritzTier: run.fritzTier, dealSize: run.dealSize, winningScore: run.winningScore, status: run.status });
   });
   afterEach(() => {
-    for (const m of [authUserMock, getAttemptMock, getRunMock, getRunSummaryMock, countMock]) m.mockReset();
+    for (const m of [authUserMock, getAttemptMock, getRunMock, getRunSummaryMock, countMock, getPublishedMock]) m.mockReset();
     if (previous.fixtures === undefined) delete process.env.DAILY_FRITZ_TEST_FIXTURES_ENABLED; else process.env.DAILY_FRITZ_TEST_FIXTURES_ENABLED = previous.fixtures;
     if (previous.ramp === undefined) delete process.env.DAILY_FRITZ_NEWCOMER_RAMP; else process.env.DAILY_FRITZ_NEWCOMER_RAMP = previous.ramp;
   });
@@ -115,5 +121,21 @@ describe('GET /api/daily-fritz/today before the set is started: the tier the acc
     countMock.mockResolvedValue(1);
     const { body } = await makeRequest()({ debugDate: RUN_DATE });
     expect(body.fritz_tier).toBe('rookie');
+  });
+
+  it('start would fall back to the day\'s challenge when the variant is not live, so the preview must not promise a warm-up', async () => {
+    countMock.mockResolvedValue(0);
+    getPublishedMock.mockResolvedValue({ status: 'retired' });
+    const { body } = await makeRequest()({ debugDate: RUN_DATE });
+    expect(body.newcomer_ramp).toBe(false);
+    expect(body.fritz_tier).toBe('elite');
+  });
+
+  it('and when the variant cannot be read at all (migration missing)', async () => {
+    countMock.mockResolvedValue(0);
+    getPublishedMock.mockRejectedValue(new Error('relation missing'));
+    const { body } = await makeRequest()({ debugDate: RUN_DATE });
+    expect(body.newcomer_ramp).toBe(false);
+    expect(body.fritz_tier).toBe('elite');
   });
 });

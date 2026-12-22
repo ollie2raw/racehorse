@@ -79,7 +79,10 @@ let warnedNewcomerVariantUnavailable = false;
  * per process) whenever it cannot be had, e.g. the database migration that allows a second challenge per day is not applied yet:
  * the caller then starts today's normal challenge, so a start never fails because of the ramp.
  */
-async function resolveNewcomerVariantChallenge(run: DailyFritzRunRecord): Promise<DailyFritzPublishedChallenge | null> {
+export async function resolveNewcomerVariantChallenge(
+  run: DailyFritzRunRecord,
+  options: { publish?: boolean } = {},
+): Promise<DailyFritzPublishedChallenge | null> {
   try {
     const variantId = buildDailyFritzChallengeId(run.runDate, DAILY_FRITZ_NEWCOMER_VARIANT);
     const existing = await getDailyFritzPublishedChallenge(variantId);
@@ -93,7 +96,8 @@ async function resolveNewcomerVariantChallenge(run: DailyFritzRunRecord): Promis
       publishedAt: run.generatedAt,
     });
     if (canonicalizeDailyFritzChallenge(variant.games[0].hands) !== canonicalizeDailyFritzChallenge(run.handDeals)) return null;
-    return await publishDailyFritzChallenge(variant);
+    // The hub preview asks the same question without writing: it passes publish false.
+    return options.publish === false ? variant : await publishDailyFritzChallenge(variant);
   } catch (error) {
     if (!warnedNewcomerVariantUnavailable) {
       warnedNewcomerVariantUnavailable = true;

@@ -8,6 +8,7 @@ import {
 import type { Application } from 'express';
 import { getAuthenticatedUserId } from '../../platform/auth/supabaseAuth';
 import { setPrivateShortCache } from './cacheControl';
+import { resolveNewcomerVariantChallenge } from './dailyFritzStartRoute';
 import { getPacificDateKey } from '../../shared/pacificDate';
 import { decideDailyFritzNewcomerRamp, isDailyFritzNewcomerAttempt, resolveNewcomerRampTier } from '../../dailyFritzNewcomerRamp';
 import { buildDailyFritzChallengeId, DAILY_FRITZ_RULES_VERSION, DAILY_FRITZ_SEED_VERSION, DAILY_FRITZ_TIME_ZONE } from '../../dailyFritzIdentity';
@@ -190,7 +191,9 @@ export function registerDailyFritzTodayRoutes(app: Application): void {
         userId: authenticatedUserId,
         countCompletedSets: countCompletedDailyFritzSetsForUser,
         warn: (message, detail) => log.warn(detail ?? {}, message),
-      });
+      })
+      // Start only pins the warm-up when the variant challenge can be had (live row, or buildable from the same hands): ask the same, read-only.
+      && (await resolveNewcomerVariantChallenge(run, { publish: false })) !== null;
     const showNewcomerTier = attemptIsNewcomer || previewIsNewcomer;
     const attemptSetResult = attempt ? normalizeDailyFritzSetResult(attempt.result) : null;
     const attemptAuthorityContract = readDailyFritzAuthorityContract(attempt?.result ?? null);
