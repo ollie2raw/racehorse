@@ -3,11 +3,14 @@ const BLOCKS = ['nav', 'title', 'card', 'card', 'card'];
 
 export function HubSkeleton() {
   return (
-    <div className="rh-hub-skeleton" aria-busy="true">
+    <>
+      {/* The announcement sits outside the busy region so a screen reader that skips aria-busy content still says it. */}
       <span role="status" className="rh-hs-sr">Loading</span>
-      {BLOCKS.map((k, i) => (
-        <div key={i} className={`rh-skeleton rh-hs-${k}`} />
-      ))}
-    </div>
+      <div className="rh-hub-skeleton" aria-busy="true">
+        {BLOCKS.map((k, i) => (
+          <div key={i} className={`rh-skeleton rh-hs-${k}`} />
+        ))}
+      </div>
+    </>
   );
 }
