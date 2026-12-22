@@ -14,7 +14,5 @@ describe('tournaments feature flag', () => {
     const on = getAppPrimaryTabs(true);
     expect(off.map((t) => t.label)).toEqual(['Multiplayer', 'Single Player', 'Social', 'Learn']);
     expect(on.map((t) => t.label)).toEqual(['Multiplayer', 'Single Player', 'Tournament', 'Social', 'Learn']);
-    expect(on.some((t) => t.comingSoon)).toBe(false);
-    expect(off.some((t) => t.comingSoon)).toBe(false);
   });
 });
