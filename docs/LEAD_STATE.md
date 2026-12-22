@@ -1,5 +1,7 @@
 # LEAD STATE (read this first; every lead run updates it before it reports)
 
+Owner actions: see `docs/OWNER_ACTIONS.md` (one page, exact clicks).
+
 Last updated: 2026-12-22 (run I: live client confirmed at the train, funnel and analysis/guided PRs in CI). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
 
 ## Product in three lines
