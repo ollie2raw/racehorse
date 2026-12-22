@@ -18,32 +18,33 @@ const DEFAULT_SETTLE_TIMEOUT = process.env.PW_WEBKIT === '1' ? 30_000 : 10_000;
 export async function waitForAnimationsSettled(page: Page, { quietMs = 150, timeout = DEFAULT_SETTLE_TIMEOUT }: { quietMs?: number; timeout?: number } = {}): Promise<void> {
   // Start from a clean slate: a previous call that timed out must not leave a "quiet since" time behind.
   await page.evaluate(() => { delete (window as unknown as { __rhSettle?: unknown }).__rhSettle; });
+  const startedAt = Date.now();
   try {
-  await page.waitForFunction(
-    (quiet) => {
-      const w = window as unknown as { __rhSettle?: { lastBusy: number; signature: string } };
-      const now = performance.now();
-      const animating = document.getAnimations().some((a) => {
-        if (a.playState !== 'running' && !a.pending) return false;
-        const end = a.effect?.getComputedTiming().endTime;
-        return end !== Infinity; // an infinite pulse is not "still landing"
-      });
-      const signature = [...document.querySelectorAll('.hand-area .domino-tile, .board-tile-wrapper, .placement-zone')]
-        .map((el) => {
-          const r = el.getBoundingClientRect();
-          return `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}`;
-        })
-        .join('|');
-      const state = (w.__rhSettle ??= { lastBusy: now, signature });
-      if (animating || signature !== state.signature) {
-        state.lastBusy = now;
-        state.signature = signature;
-      }
-      return now - state.lastBusy >= quiet;
-    },
-    quietMs,
-    { polling: 'raf', timeout },
-  );
+    await page.waitForFunction(
+      (quiet) => {
+        const w = window as unknown as { __rhSettle?: { lastBusy: number; signature: string } };
+        const now = performance.now();
+        const animating = document.getAnimations().some((a) => {
+          if (a.playState !== 'running' && !a.pending) return false;
+          const end = a.effect?.getComputedTiming().endTime;
+          return end !== Infinity; // an infinite pulse is not "still landing"
+        });
+        const signature = [...document.querySelectorAll('.hand-area .domino-tile, .board-tile-wrapper, .placement-zone')]
+          .map((el) => {
+            const r = el.getBoundingClientRect();
+            return `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}`;
+          })
+          .join('|');
+        const state = (w.__rhSettle ??= { lastBusy: now, signature });
+        if (animating || signature !== state.signature) {
+          state.lastBusy = now;
+          state.signature = signature;
+        }
+        return now - state.lastBusy >= quiet;
+      },
+      quietMs,
+      { polling: 'raf', timeout },
+    );
   } catch (error) {
     // Say what kept the page busy, so a CI-only timeout names its cause instead of just "waitForFunction timed out".
     const busy = await page.evaluate(() => ({
@@ -55,6 +56,9 @@ export async function waitForAnimationsSettled(page: Page, { quietMs = 150, time
     })).catch(() => null);
     throw new Error(`waitForAnimationsSettled: not quiet within ${timeout} ms. ${busy ? JSON.stringify(busy) : 'page not evaluable'}. ${(error as Error).message}`);
   }
+  // A slow runner that still passes is invisible otherwise; name the helper and the time so a creeping settle shows in the test output.
+  const elapsed = Date.now() - startedAt;
+  if (elapsed > 10_000) console.warn(`waitForAnimationsSettled: slow settle, ${elapsed} ms (passed; the default budget off WebKit is 10 s)`);
   await page.evaluate(() => { delete (window as unknown as { __rhSettle?: unknown }).__rhSettle; });
 }
 
