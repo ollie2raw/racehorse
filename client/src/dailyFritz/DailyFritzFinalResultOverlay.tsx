@@ -1,3 +1,6 @@
+import { useSharePreview } from '../lib/useSharePreview';
+import { getDailyFritzShareCardVariant } from '../config/dailyFritzShareCard';
+import { buildShareText } from './shareCard';
 import { AnimatedScore } from '../components/AnimatedScore';
 import { buildDossierGameRows } from './dossierGameRows';
 import type { DailyFritzSetOverlayViewModel } from './setOverlayViewModel';
@@ -10,7 +13,8 @@ export type DailyFritzFinalResultOverlayProps = {
   shareFailed?: boolean;
   /** The native share sheet completed (nothing was copied): label says Shared, not Copied. */
   shareShared?: boolean;
-  onShare: () => void;
+  /** Receives the exact payload the player previewed; a parent shares THAT text (single source), falling back to its own only when called without one. */
+  onShare: (payload?: { text: string }) => void;
 };
 
 /**
@@ -28,17 +32,20 @@ export function DailyFritzFinalResultOverlay({
   shareShared = false,
   onShare,
 }: DailyFritzFinalResultOverlayProps) {
+  // With the spoiler-free card flag on, Share first shows the exact text (the same buildShareText call the parent shares). Flag off: unchanged.
+  const { request, element: sharePreview } = useSharePreview({ enabled: getDailyFritzShareCardVariant() !== null, share: onShare });
   const rows = buildDossierGameRows(overlay.games);
   const ranked = overlay.ranked !== false;
   const marginTone = overlay.marginTone === 'win' ? 'is-win' : overlay.marginTone === 'loss' ? 'is-loss' : '';
   const shareButton = (
-    <button type="button" className={`dfd__btn${overlay.savePrompt ? '' : ' dfd__btn--primary'}`} onClick={onShare}>
+    <button type="button" className={`dfd__btn${overlay.savePrompt ? '' : ' dfd__btn--primary'}`} onClick={() => request({ text: buildShareText(overlay) })}>
       {shareShared ? 'Shared' : shareDone ? 'Copied' : shareFailed ? 'Couldn’t copy' : 'Share Result'}
     </button>
   );
 
   return (
     <div className="game-over-overlay df-result-overlay" role="dialog" aria-label="Daily Fritz result">
+      {sharePreview}
       <div
         className={`dfd${ranked ? '' : ' dfd--unranked'}`}
         onClick={(event) => event.stopPropagation()}

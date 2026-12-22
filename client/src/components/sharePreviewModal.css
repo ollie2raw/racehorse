@@ -1,0 +1,16 @@
+.rh-share-preview {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--rh-border, rgba(255, 255, 255, 0.1));
+  background: rgba(0, 0, 0, 0.28);
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.rh-share-preview-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
