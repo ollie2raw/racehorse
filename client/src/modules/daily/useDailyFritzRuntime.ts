@@ -80,9 +80,10 @@ export function useDailyFritzRuntime({
     [dailyFritzSetOverlay],
   );
 
-  const handleShareResult = useCallback(() => {
-    if (!dailyFritzShareText) return;
-    void shareText({ title: 'Daily Fritz', text: dailyFritzShareText });
+  const handleShareResult = useCallback((payload?: { text: string }) => {
+    const text = payload?.text || dailyFritzShareText;
+    if (!text) return;
+    void shareText({ title: 'Daily Fritz', text });
   }, [dailyFritzShareText, shareText]);
 
   useEffect(() => {

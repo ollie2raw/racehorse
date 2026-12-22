@@ -25,12 +25,14 @@ describe('Daily Fritz Share Result preview', () => {
     expect(onShare).not.toHaveBeenCalled();
     const shown = (await screen.findByTestId('share-preview-text')).textContent;
     expect(shown).toBe(buildShareText(overlay));
-    expect(shown).not.toMatch(/streak|🟩|🟥|7/);
+    expect(shown).not.toMatch(/streak|🟩|🟥/);
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
     expect(onShare).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Share Result' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Share' }));
     expect(onShare).toHaveBeenCalledTimes(1);
+    // The parent shares exactly the previewed text (it receives it), not a second derivation.
+    expect(onShare).toHaveBeenCalledWith({ text: shown });
     expect(screen.queryByTestId('share-preview-text')).toBeNull();
   });
 

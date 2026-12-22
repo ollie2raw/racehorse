@@ -410,10 +410,11 @@ export default function DailyFritzLeaderboardScreen({
     [resultOverlayConfig],
   );
 
-  const handleShareResult = useCallback(() => {
-    if (!resultShareText) return;
+  const handleShareResult = useCallback((payload?: { text: string }) => {
+    const text = payload?.text || resultShareText;
+    if (!text) return;
     track('share_initiated', { mode: 'daily_fritz', run_date: runDate });
-    void shareResult({ text: resultShareText });
+    void shareResult({ text });
   }, [resultShareText, runDate, shareResult]);
 
   useEffect(() => {

@@ -13,7 +13,8 @@ export type DailyFritzFinalResultOverlayProps = {
   shareFailed?: boolean;
   /** The native share sheet completed (nothing was copied): label says Shared, not Copied. */
   shareShared?: boolean;
-  onShare: () => void;
+  /** Receives the exact payload the player previewed; a parent shares THAT text (single source), falling back to its own only when called without one. */
+  onShare: (payload?: { text: string }) => void;
 };
 
 /**
