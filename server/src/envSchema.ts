@@ -105,6 +105,7 @@ export const ENV_SPECS: readonly EnvSpec[] = [
   runtime('ENABLE_STARTUP_FRITZ_WARMUP', 'Warms the Daily Fritz engine on boot.', { kind: 'flagTruthy' }),
   runtime('IDLE_FORFEIT_ENABLED', 'Idle forfeit for rated Quick Match (a connected player who makes no move is warned at 2:00 and forfeits at 3:00). On unless exactly false; false stops warnings and forfeits at once, including turns already being timed.', { kind: 'flagUnlessFalse' }),
   runtime('GHOST_DEFERRED_DRAIN_ENABLED', 'The deferred ghost-completion drain. On unless exactly false.', { kind: 'flagUnlessFalse' }),
+  runtime('ANONYMISE_ON_ACCOUNT_DELETE', 'Account deletion first calls anonymise_deleted_user(uuid) to scrub the player\'s id and username from old match logs. On unless exactly false; false is exactly the behaviour before the function existed.', { kind: 'flagUnlessFalse' }),
   runtime('ROOM_RETENTION_REAPER_ENABLED', 'The room retention reaper. On unless exactly false.', { kind: 'flagUnlessFalse' }),
   runtime('TERMINAL_COMPLETION_RECOVERY_ENABLED', 'Boot recovery of terminal rows. On unless exactly false.', { kind: 'flagUnlessFalse' }),
   runtime('REVIEW_COMPLETION_REQUIRE_DURABLE', 'Requires the durable review store outside production too.', { kind: 'flagOne' }),
