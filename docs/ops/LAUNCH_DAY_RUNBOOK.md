@@ -188,7 +188,7 @@ Why: Sentry cannot tell you the server is down, because a dead server reports no
 6. **OWNER: GitHub.** Make sure failure emails for Actions are on (the post-deploy smoke test runs on every push to `main`; `.github/workflows/smoke-test.yml`).
 
 **What a 3 a.m. alert means.**
-- UptimeRobot says `/healthz` is down: the game server is not answering, or Supabase is unreachable. Players cannot play Quick Match or sign in. A free Render instance that crashed
+- UptimeRobot says `/healthz` is down: the game server is not answering, or Supabase is unreachable. Games and saves may fail (what exactly breaks is UNVERIFIED). A free Render instance that crashed
   stays down until the next monitor hit (readiness doc).
 - Sentry error email: something threw in the app or server. One issue is usually not an emergency; a flood is.
 **First two checks, in this order:**
