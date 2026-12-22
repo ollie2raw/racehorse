@@ -19,7 +19,7 @@ export async function deleteAccount(confirmation: string): Promise<{ error: stri
       confirm: confirmation,
     });
     if (error) return { error: explain(error, status) };
-    if (!data?.ok) return { error: 'Account deletion did not complete. Nothing was deleted. Try again.' };
+    if (!data?.ok) return { error: 'Account deletion did not complete, and we can\'t confirm whether your account was deleted. Try again.' };
     return finish();
   } catch (err) {
     return { error: err instanceof Error ? err.message : 'Unable to delete your account.' };
