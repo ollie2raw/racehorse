@@ -188,7 +188,10 @@ export function buildDailyFritzHubViewModel(
     ? classifyFinishedFritzSet({ rank: today?.rank ?? null, verificationStatus: today?.verification_status })
     : null;
   const streakCredit: DailyFritzStreakCredit | null = standing ? (standing.rejected ? 'none' : today ? 'earned' : 'unknown') : null;
-  const leaderboardSupportLine = leaderboardRankLabel
+  const isWarmUp = today?.newcomer_ramp === true;
+  const leaderboardSupportLine = isWarmUp
+    ? 'Warm-up set: counts toward your streak, not the board'
+    : leaderboardRankLabel
     ? `${leaderboardRankLabel} today`
     : isComplete
       ? standing?.leaderboard === 'ranked'
@@ -206,6 +209,8 @@ export function buildDailyFritzHubViewModel(
       : isStarted ? 'In Progress' : 'Ready';
   const setStakesLabel = isComplete
     ? 'Return tomorrow for a new set'
+    : isWarmUp
+      ? 'Warm-up set'
     : today?.competitive_verification_available === false
       ? 'Daily challenge — unranked'
       : 'Verified Daily Challenge';

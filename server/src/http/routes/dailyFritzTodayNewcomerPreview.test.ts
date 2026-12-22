@@ -1,17 +1,22 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Application } from 'express';
 import type { DailyFritzRunRecord } from '../stores/dailyFritzStore';
 
 // Before starting, the hub must show the tier the account will ACTUALLY get: a newcomer (fewer than 3 completed sets) is shown the warm-up
 // (Standard) tier, not the day's Elite. Same decision as the start route (decideDailyFritzNewcomerRamp), same flag.
 
-const { authUserMock, getAttemptMock, getRunMock, getRunSummaryMock, countMock } = vi.hoisted(() => ({
+const { previousTx, authUserMock, getAttemptMock, getRunMock, getRunSummaryMock, countMock } = vi.hoisted(() => {
+  const previousTx = process.env.DAILY_FRITZ_TRANSACTIONAL_COMMANDS;
+  process.env.DAILY_FRITZ_TRANSACTIONAL_COMMANDS = 'true'; // production runs the transactional path; the route reads it once at import
+  return {
+  previousTx,
   authUserMock: vi.fn(),
   getAttemptMock: vi.fn(),
   getRunMock: vi.fn(),
   getRunSummaryMock: vi.fn(),
   countMock: vi.fn(),
-}));
+  };
+});
 
 vi.mock('../../platform/auth/supabaseAuth', () => ({ getAuthenticatedUserId: authUserMock }));
 vi.mock('../stores/dailyFritzStore', async () => {
@@ -53,6 +58,8 @@ const run: DailyFritzRunRecord = {
   runDate: RUN_DATE, seed: 'seed-x', fritzTier: 'elite', dealSize: 7, winningScore: 60, status: 'live', handDeals: [],
   generatedAt: '2026-08-10T00:00:00.000Z', invalidatedAt: null, metadata: {},
 };
+
+afterAll(() => { if (previousTx === undefined) delete process.env.DAILY_FRITZ_TRANSACTIONAL_COMMANDS; else process.env.DAILY_FRITZ_TRANSACTIONAL_COMMANDS = previousTx; });
 
 describe('GET /api/daily-fritz/today before the set is started: the tier the account will get', () => {
   const previous = { fixtures: process.env.DAILY_FRITZ_TEST_FIXTURES_ENABLED, ramp: process.env.DAILY_FRITZ_NEWCOMER_RAMP, tx: process.env.DAILY_FRITZ_TRANSACTIONAL_COMMANDS };

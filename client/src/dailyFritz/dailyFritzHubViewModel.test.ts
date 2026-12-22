@@ -178,3 +178,27 @@ describe('buildDailyFritzHubViewModel leaderboard line vs streak credit', () => 
     expect(vm.streakCredit).toBeNull();
   });
 });
+
+describe('hub before the set starts: the tier the account will actually get (newcomer warm-up)', () => {
+  const warmUpToday = { ...makeToday('none', 'play_hand'), fritz_tier: 'standard' as const, newcomer_ramp: true };
+
+  it('shows Standard and the warm-up line, never the day\'s Elite, and does not promise a leaderboard place', () => {
+    const vm = buildDailyFritzHubViewModel(warmUpToday, null, 0, false, true);
+    expect(vm.tierLabel).toBe('Standard · Balanced');
+    expect(vm.leaderboardSupportLine).toBe('Warm-up set: counts toward your streak, not the board');
+    expect(vm.leaderboardSupportLine).not.toMatch(/appear on the leaderboard/i);
+    expect(vm.setStakesLabel).toBe('Warm-up set');
+  });
+
+  it('a finished warm-up set keeps the warm-up line (it is not ranked, and that is not a fault)', () => {
+    const vm = buildDailyFritzHubViewModel({ ...warmUpToday, attempt_status: 'completed', next_action: 'view_results' }, emptySetResult, 0, false, true);
+    expect(vm.leaderboardSupportLine).toBe('Warm-up set: counts toward your streak, not the board');
+  });
+
+  it('a veteran still sees the day\'s tier and the normal leaderboard line', () => {
+    const vm = buildDailyFritzHubViewModel(makeToday('none', 'play_hand'), null, 0, false, true);
+    expect(vm.tierLabel).toBe('Elite · Competitive');
+    expect(vm.leaderboardSupportLine).toBe('Play today to appear on the leaderboard');
+  });
+});
+
