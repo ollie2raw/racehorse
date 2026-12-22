@@ -1,0 +1,2 @@
+# Specs (file names under client/e2e/) that passed 10 repeats with no retries in WebKit, one per line. The "stable x10" job of
+# .github/workflows/webkit-preflight.yml runs exactly these. Empty until the first full preflight run has been read; add a spec here only with the run that proves it.

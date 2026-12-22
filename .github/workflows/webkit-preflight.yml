@@ -1,0 +1,107 @@
+# Device-pass preflight (docs/ops/webkit-device-pass-preflight.md): the e2e specs that stand in for a docs/DEVICE_PASS.md flow, run in WebKit (the iPhone's
+# engine) at iPhone landscape sizes, against the same local e2e servers as the Chromium jobs. INFORMATIONAL: it is a separate workflow, so it is not part of
+# CI Gate and can never block a merge. Once a spec has passed 10 repeats with no retries it is listed in client/e2e/webkit-preflight-stable.txt and the
+# "stable x10" job keeps proving it; making a job blocking is a deliberate later change (see the doc).
+name: WebKit device-pass preflight
+
+on:
+  pull_request:
+    paths:
+      - 'client/**'
+      - 'server/**'
+      - 'packages/**'
+      - '.github/workflows/webkit-preflight.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: webkit-preflight-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  webkit:
+    name: WebKit preflight (${{ matrix.project }}, shard ${{ matrix.shard }}/2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [webkit-iphone-844, webkit-iphone-667]
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - run: npm run build -w @racehorse/game-core
+      - run: npm run build --prefix server
+      - name: Install WebKit
+        run: npx playwright install webkit --with-deps
+      # continue-on-error: this run reports, it never fails the PR. Retries are 0 so a flaky spec shows as a failure.
+      - name: Run the preflight specs in WebKit
+        continue-on-error: true
+        working-directory: client
+        env:
+          PW_WEBKIT: '1'
+          SUPABASE_URL: ${{ secrets.DEV_SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.DEV_SUPABASE_SERVICE_KEY }}
+          MP_PRIVATE_CERT_MODE: '1'
+          PLAYWRIGHT_JSON_OUTPUT_NAME: webkit-report.json
+        run: npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}/2 --retries=0 --reporter=json,line
+      - name: Summary by spec
+        if: always()
+        working-directory: client
+        run: node scripts/webkitPreflightSummary.mjs webkit-report.json "${{ matrix.project }} shard ${{ matrix.shard }}/2" >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Upload failure artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: webkit-preflight-${{ matrix.project }}-${{ matrix.shard }}
+          path: |
+            client/test-results
+            client/webkit-report.json
+          retention-days: 7
+          if-no-files-found: ignore
+
+  stable-x10:
+    name: WebKit preflight, stable specs x10 (no retries)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+      - name: Is there a stable list yet?
+        id: stable
+        run: |
+          specs=$(grep -v '^#' client/e2e/webkit-preflight-stable.txt | grep -v '^$' | tr '\n' ' ' || true)
+          echo "specs=$specs" >> "$GITHUB_OUTPUT"
+          if [ -z "$specs" ]; then echo "present=false" >> "$GITHUB_OUTPUT"; else echo "present=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-node@v6
+        if: steps.stable.outputs.present == 'true'
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - if: steps.stable.outputs.present == 'true'
+        run: npm ci
+      - if: steps.stable.outputs.present == 'true'
+        run: npm run build -w @racehorse/game-core
+      - if: steps.stable.outputs.present == 'true'
+        run: npm run build --prefix server
+      - if: steps.stable.outputs.present == 'true'
+        run: npx playwright install webkit --with-deps
+      - name: Stable specs, 10 repeats, no retries
+        if: steps.stable.outputs.present == 'true'
+        continue-on-error: true
+        working-directory: client
+        env:
+          PW_WEBKIT: '1'
+          SUPABASE_URL: ${{ secrets.DEV_SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.DEV_SUPABASE_SERVICE_KEY }}
+          MP_PRIVATE_CERT_MODE: '1'
+        run: npx playwright test --project=webkit-iphone-844 --repeat-each=10 --retries=0 --reporter=line ${{ steps.stable.outputs.specs }}
