@@ -2,7 +2,7 @@
 
 Owner actions: see `docs/OWNER_ACTIONS.md` (one page, exact clicks).
 
-Last updated: 2026-12-22 (run L: funnel and analysis/guided merged; ramp implemented as a draft; #716 open). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
+Last updated: 2026-12-22 (run N: #678 and #716 merged, ramp server half in CI, share preview parked on bundle size). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
 
 ## Product in three lines
 Racehorse is a premium, competitive dominoes game: race the Fritz bot to 60, ranked multiplayer, a Daily Fritz challenge and Puzzle Rush, free to play (solo needs no account).
@@ -12,8 +12,8 @@ Launch gate is `docs/LAUNCH_V1.md`; device pass starts 2027-01-11, code freeze 2
 ## Production now
 | What | Value | Checked |
 |---|---|---|
-| Server release | `37ba1a51` (the merge train; Render deployed it, uptime 138 s at 10:24 PST) | 2026-12-22 |
-| Live web client | `0e6a9132` at 10:57 PST (the funnel `259ab9bd` and analysis/guided `f6a08ef3` merged ~10:56; their Vercel deploy had not landed: re-check the bundle hash) | 2026-12-22 |
+| Server release | `4a998aad` (#678 deployed, uptime 26 s at 11:38 PST; includes the account-deletion anonymise calls, inert until a deletion) | 2026-12-22 |
+| Live web client | `4432e564` at 11:38 PST (#716 merged at `2d981f1d` and was deploying: re-check the bundle hash is at or past it) | 2026-12-22 |
 | `/health` liveRooms | 0 | 2026-12-22 10:24 PST |
 | Daily Fritz flag `DAILY_FRITZ_TRANSACTIONAL_COMMANDS` | ON, stays on (rollback does not freeze players: `docs/ops/daily-fritz-transactional-rollback.md`) | owner ruling |
 
@@ -24,10 +24,9 @@ Update this table from `gh pr list --state open`.
 | PR | What | Tier | State |
 |---|---|---|---|
 | #676 | synthetic production health check | A | HELD until the Actions queue clears and the owner adds the secrets |
-| #678 | account deletion calls the anonymise function (before and after the auth delete) | C | UNBLOCKED: the owner applied the #681 migration on 2026-12-22 (backup table `room_match_logs_backup_pre681`, 124 rows; backfill 8 then 0). Branch needs main merged and a fresh CI run; merge when substantively green at liveRooms 0, then verify production |
 | branch `fix/profile-daily-best-rush-refetch` (no PR yet: WIP is at 5) | (1) Profile Daily Fritz Best finish now = today's placement from the same read as the Home card (keeps the better of it and an earlier value), Best margin = best over ANY completed set (a lost set gives a negative number, not a dash); (2) Puzzle Rush hub re-reads its stats when the auth user changes (sign-in), no reload | B | tests failing first, passing (identity + puzzleRush: 36 files, 227 tests; `tsc -b` clean); open the PR when #706 or #711 merges; needs a non-author review; found by the lead's live verification 2026-12-22 |
-| #710 (draft) | Daily Fritz newcomer ramp, MIGRATION ROUTE, implemented (head `5e4d7b15`): migration + rollback (file only), start route decides once and pins a Standard variant challenge, skunk exception in the SQL finalize guard and server resolution, leaderboard excludes warm-up sets, flag read with fallback if the migration is missing, verifier replay test (verifier untouched) | C | lead-reviewed (no blockers); DRAFT; owner steps in `docs/ops/daily-fritz-newcomer-ramp-owner-steps.md`: backup, BEFORE query, apply migration, AFTER query, then merge the server at liveRooms 0, confirm flag, verify with a fresh account; the lead merges only after the owner has applied the migration | **MIGRATION APPLIED 2026-12-22 by the owner** (backups 750/750 and 145/145; AFTER row identical on counts): the server half (#710) is the next merge, at liveRooms 0, then verify with a fresh account.
-| #716 | Profile Daily Fritz Best finish (today's placement) and Best margin (any completed set); Puzzle Rush hub re-reads stats on sign-in | B | opened; independent review requested; merge when substantively green |
+| #710 | Daily Fritz newcomer ramp, server half (migration APPLIED by the owner 2026-12-22) | C | head `1e0eca46`: main merged; one CI failure fixed (the 24-day verifier replay test timed out at the 5 s default on CI; now 180 s, 4 s locally); CI re-running; merge at liveRooms 0 when substantively green, then verify with a fresh account |
+| branch `feat/share-result-v2` (no PR) | share preview before copy (Daily Fritz + Puzzle Rush), spoiler-free, native cancel = dismissed; flags `VITE_DAILY_FRITZ_SHARE_CARD` (Daily Fritz) and new `VITE_SHARE_PREVIEW` (Puzzle Rush) | B | PARKED: bundle +3.0 kB (cap is 1.5 kB per PR; the modal chunk is 1.9 kB); needs trimming (about 0.6 kB at minimum to fit a 1.5 kB baseline, 2 kB to fit the tolerance) or an owner-approved larger baseline; head `75333e98`; unreviewed |
 
 The merge train #702 merged on 2026-12-22 (commit `37ba1a51`); its 12 constituents (#692 #675 #674 #679 #680 #681 #682 #698 #699 #683 #687 #689) are closed. #708 (Playwright diet) merged.
 
@@ -84,3 +83,4 @@ Pull requests run the **fast gate** (`docs/ci-fast-gate.md`: lint and typecheck,
 | 2026-12-22, run L (this) | 4 / 1 | #706 (funnel), #711 (analysis never stalls; guided tile backstop + reason line) | pending deploy: signed-out homepage hero and permanent guided-match entry, honest Daily Puzzles label, review card no longer stalls on 'paused while games are live', Play Move always explains itself. Smoke-gate wall clock measured: #711 8.7 min, #706 10.5 min (its run included a 90-run repeat of its own new spec); long pole = the Playwright smoke job (5 to 6 min) plus 2 to 3 min of queue wait |
 | 2026-12-22, run M (this) | | owner applied the #681 migration in production (8 deleted accounts anonymised) | database change, not a code deploy: old match logs of deleted players now read 'Deleted player'; the account-deletion route (#678) still to merge |
 | 2026-12-22, run N | 5 / 2 | owner applied the ramp migration in production | database only; no player-visible change until the #710 server code deploys |
+| 2026-12-22, run N (this) | 3 / 4 | #678 (account deletion anonymises old logs), #716 (Profile best finish/margin labels, Puzzle Rush refetch on sign-in) | pending deploy of #716; server `4a998aad` live; gate wall clock this run not measured (runs were queued behind each other) |
