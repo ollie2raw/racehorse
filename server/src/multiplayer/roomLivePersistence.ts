@@ -1620,6 +1620,15 @@ export async function deleteLiveRoomSession(roomCode: string): Promise<void> {
   }
 }
 
+/** When this process last restored a room from the database (not when it was created live). Read by the post-restart action wait. */
+const restoredAtMsByRoomCode = new Map<string, number>();
+
+/** True when this process restored the room from the database within the last `withinMs`. */
+export function roomWasRestoredWithin(roomCode: string, withinMs: number): boolean {
+  const at = restoredAtMsByRoomCode.get(roomCode.trim().toUpperCase());
+  return at !== undefined && Date.now() - at <= withinMs;
+}
+
 /**
  * Restart hydration contract for active gameplay rooms.
  * Returns explicit outcomes so callers can distinguish durable gameplay restore,
@@ -1723,6 +1732,7 @@ async function runLiveRoomHydration(code: string, expectedMatchId?: string): Pro
           });
         }
       }
+      restoredAtMsByRoomCode.set(code, Date.now());
       return {
         kind: 'hydrated',
         room: applied.room,

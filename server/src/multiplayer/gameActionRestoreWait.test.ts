@@ -179,6 +179,21 @@ describe('game:action right after a restart', () => {
     expect(cb).toHaveBeenCalledWith(expect.objectContaining({ ok: false, code: 'not_active', error: expect.stringMatching(/still restoring/i) }));
   });
 
+  it('an unseated socket in a room created live (not restored) is refused at once: spectators and forged claims never wait', async () => {
+    const roomCode = 'LIVE1';
+    const room = restoreRoom(roomCode);
+    stubAct(room);
+    setRoomRoster(roomCode, [{ id: 'seat-1', socketId: 'sock-owner', username: 'P1', userId: 'u1' }]);
+    const { handlers } = mount('sock-stranger');
+    const hydrate = vi.spyOn(livePersistence, 'ensureRoomHydrated');
+    const cb = vi.fn();
+    const t0 = Date.now();
+    await handlers.get('game:action')?.(roomCode, { type: 'PASS', requestId: 'live-1' }, cb);
+    expect(Date.now() - t0).toBeLessThan(500);
+    expect(hydrate).not.toHaveBeenCalled();
+    expect(cb).toHaveBeenCalledWith(expect.objectContaining({ ok: false, code: 'unauthorized' }));
+  });
+
   it('kill switch: GAME_ACTION_RESTORE_WAIT=false restores the old immediate answers and never touches the database', async () => {
     vi.stubEnv('GAME_ACTION_RESTORE_WAIT', 'false');
     const { handlers } = mount('sock-off');

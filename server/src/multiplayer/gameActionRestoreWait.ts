@@ -9,7 +9,8 @@
  *
  * This waits, boundedly, for the two things the client is already doing, instead of failing:
  *   1. the room: `ensureRoomHydrated` (the same single-flight, fenced restore `room:join` uses), one wait per socket and room at a time, shared by its later actions;
- *   2. the seat: polls the in-memory roster until `resolveActorSeatId` succeeds for this socket.
+ *   2. the seat: polls the in-memory roster until `resolveActorSeatId` succeeds for this socket, only for a room this process restored from the
+ *      database within the window (an unseated socket in a room created live is a spectator or a forged claim and is refused at once).
  * It only applies in the first RESTORE_WINDOW_MS after the process started (that is when "not restored yet" is the likely reason); later, and with
  * the kill switch off, the old immediate answers are unchanged. A room that does not exist is refused at once (hydration answers `not_found`), so
  * a wrong code is never delayed. On timeout the ack is a clear, retryable error ("The game is still restoring. Try again in a moment.", code
@@ -19,7 +20,7 @@
  */
 import type { Socket } from 'socket.io';
 import { peekRoom } from '../rooms';
-import { ensureRoomHydrated } from './roomLivePersistence';
+import { ensureRoomHydrated, roomWasRestoredWithin } from './roomLivePersistence';
 import { resolveActorSeatId } from './roomSession';
 
 export const DEFAULT_RESTORE_WAIT_MS = 4_000;
@@ -60,7 +61,12 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 export async function awaitRoomAndSeatAfterRestart(roomCode: string, socket: Socket): Promise<void> {
   if (!restoreWaitEnabled()) return;
   if (process.uptime() * 1000 > RESTORE_WINDOW_MS) return;
-  if (peekRoom(roomCode) && seatResolves(roomCode, socket)) return;
+  if (peekRoom(roomCode)) {
+    if (seatResolves(roomCode, socket)) return;
+    // A room created live in this process (not restored from the database) has no seat "still on its way back": an unseated socket there is a spectator or a
+    // forged claim and gets the immediate answer. Only a room this process restored recently can be waiting for its players' new sockets.
+    if (!roomWasRestoredWithin(roomCode, RESTORE_WINDOW_MS)) return;
+  }
   const key = `${socket.id}|${roomCode}`;
   const running = waitBySocket.get(key);
   if (running) return running;
