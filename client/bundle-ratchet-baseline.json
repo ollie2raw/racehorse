@@ -1,5 +1,5 @@
 {
-  "total": 3582230,
+  "total": 3583192,
   "chunks": {
     "ActivityFeedLobbyBridge": 33760,
     "analyzer": 106411,
@@ -8,7 +8,7 @@
     "bot-guided": 113248,
     "bot-hand-lifecycle": 53729,
     "bot-heuristics": 24269,
-    "BotMatchScreen": 262268,
+    "BotMatchScreen": 262959,
     "DailyFritzLeaderboardRoute": 21143,
     "DailyFritzScreen": 54672,
     "FriendsScreenLobbyBridge": 20712,
@@ -29,7 +29,7 @@
     "MatchmakingScreen": 29327,
     "MultiplayerModeController": 12757,
     "NoBrainerLabScreen": 18700,
-    "pivotal-review": 27899,
+    "pivotal-review": 28073,
     "PlayVsFritz": 14037,
     "privateMatchLobby": 10135,
     "PrivateMatchLobbyScreen": 32809,
@@ -44,7 +44,7 @@
     "StatsScreen": 16453,
     "TournamentHubScreen": 24398,
     "usePlayerIdentityModel": 18509,
-    "usePostGamePivotalReview": 14563,
+    "usePostGamePivotalReview": 14609,
     "useSeriesTally": 31939,
     "vendor-charts": 394981,
     "vendor-confetti": 10729,

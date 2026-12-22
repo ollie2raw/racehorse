@@ -290,8 +290,19 @@
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 8px;
   flex: 0 0 auto;
+}
+
+.learn-guided-hero-card__action-hint {
+  flex: 1 0 100%;
+  margin: 0;
+  text-align: right;
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
 }
 
 .learn-guided-hero-card__action-primary,
