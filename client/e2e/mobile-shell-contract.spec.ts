@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { installMobileFixture } from './fixtures/mobile/loader';
 
-// Tourny stays in the bar while live tournaments are off; it opens the coming-soon screen.
+// Tourny is left out of the bar while live tournaments are off (no Soon dead end).
 const tournamentsOn = process.env.VITE_ENABLE_TOURNAMENTS === 'true';
-const tabOrder = ['Multi', 'Solo', 'Tourny', 'Social', 'Learn'];
+const tabOrder = tournamentsOn ? ['Multi', 'Solo', 'Tourny', 'Social', 'Learn'] : ['Multi', 'Solo', 'Social', 'Learn'];
 const visibleTabs = (page: import('@playwright/test').Page) => page.locator('.rh-bottom-tab-bar:visible .rh-bottom-tab');
 
 for (const [route, area] of [
@@ -17,11 +17,9 @@ for (const [route, area] of [
     await expect(page.locator('[data-surface-shell="hub"]')).toBeVisible();
     await expect(visibleTabs(page)).toHaveCount(tabOrder.length);
     expect(await visibleTabs(page).allTextContents()).toEqual(tabOrder);
-    const tourny = visibleTabs(page).nth(tabOrder.indexOf('Tourny'));
-    await expect(tourny.locator('.rh-soon-pill')).toHaveCount(tournamentsOn ? 0 : 1);
-    if (!tournamentsOn) await expect(tourny).toHaveAccessibleName('Tournament, soon');
+    await expect(page.locator('.rh-bottom-tab-bar .rh-soon-pill')).toHaveCount(0);
     const selected = page.locator('.rh-bottom-tab-bar [aria-current="page"]');
-    if (area) await expect(selected).toHaveText(area);
+    if (area && (tournamentsOn || area !== 'Tourny')) await expect(selected).toHaveText(area);
     else await expect(selected).toHaveCount(0);
     await expect(page.locator('.rh-global-nav')).toHaveCount(1);
     await expect(page.locator('.rh-nav-center-desktop')).toBeHidden();

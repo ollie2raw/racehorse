@@ -52,7 +52,7 @@ describe('GlobalNav for a guest', () => {
   it('offers creating an account first, and leaving the session last, with no Profile or Sign out', () => {
     render(<GlobalNav />);
     openMenu();
-    expect(items()).toEqual(['Create account', 'My games', 'Settings', 'Privacy', 'Terms', 'Support', 'Leave guest session']);
+    expect(items()).toEqual(['Create account', 'My games', 'Settings', 'Leave guest session']);
   });
 
   it('Create account opens the sign-up dialog and closes the menu', () => {
@@ -107,7 +107,7 @@ describe('GlobalNav is unchanged for everyone else', () => {
     render(<GlobalNav />);
     expect(screen.getByRole('button', { name: /account menu/i })).toHaveTextContent('oliver');
     openMenu();
-    expect(items()).toEqual(['Profile', 'My games', 'Settings', 'Privacy', 'Terms', 'Support', 'Sign out']);
+    expect(items()).toEqual(['Profile', 'My games', 'Settings', 'Sign out']);
   });
 
   it('an anonymous session gets NO guest wording while the flag is off', () => {

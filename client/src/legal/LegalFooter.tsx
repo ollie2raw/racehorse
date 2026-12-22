@@ -1,10 +1,7 @@
 import { LegalLinks } from './LegalLinks';
 import type { LegalMode } from './legalModes';
 
-/** What Racehorse is, in one line (claims must hold on every screen the footer shows on: a test pins them). */
-export const RACEHORSE_TAGLINE = 'Competitive dominoes. Race Fritz to 60. Free to play, no wagering.';
-
-/** Shared quiet footer for Home and the legal/support reading pages. */
+/** Shared quiet footer for Home, the mode hubs and the legal/support reading pages: one line, copyright left, legal links right. */
 export function LegalFooter({ current, onNavigate, className }: {
   current?: LegalMode;
   onNavigate?: (mode: LegalMode) => void;
@@ -12,8 +9,7 @@ export function LegalFooter({ current, onNavigate, className }: {
 }) {
   return (
     <footer className={['rh-site-footer', className].filter(Boolean).join(' ')}>
-      <span className="rh-site-footer__tagline">{RACEHORSE_TAGLINE}</span>
-      <span className="rh-site-footer__copyright">© 2026 Racehorse Dominoes</span>
+      <span className="rh-site-footer__copyright">© 2026 Racehorse<span className="rh-site-footer__tail"> Dominoes</span></span>
       <LegalLinks current={current} onNavigate={onNavigate} />
     </footer>
   );

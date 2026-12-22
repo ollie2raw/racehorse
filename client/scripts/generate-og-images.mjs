@@ -44,11 +44,11 @@ const CARDS = [
   {
     out: 'dailypuzzleHOMEBG.png',
     art: 'dailypuzzleHOMEBG.webp',
-    eyebrow: 'Daily Puzzle',
+    eyebrow: 'Puzzle Rush',
     title: 'Three puzzles.\nOne a day.',
     kicker: 'playracehorse.com',
   },
-  // One card per mode, so a shared link says what is behind it instead of every page showing the home or Daily Puzzle card.
+  // One card per mode, so a shared link says what is behind it instead of every page showing the home or puzzle card.
   {
     out: 'og-play-vs-fritz.png',
     art: 'fritz-robot.webp',

@@ -2,7 +2,6 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { SUPPORT_PAGE, TERMS_OF_USE } from './legalContent.mjs';
-import { RACEHORSE_TAGLINE } from './LegalFooter';
 
 vi.mock('../components/GlobalNav', () => ({ GlobalNav: () => null }));
 const { default: LegalScreen } = await import('./LegalScreen');
@@ -42,7 +41,6 @@ it('the free and no-gambling answer says what the Terms and the footer tagline s
   for (const claim of ['free to play', 'no wagering', 'no real-money', 'no prizes', 'nothing to buy']) {
     expect(faq.toLowerCase()).toContain(claim);
   }
-  expect(RACEHORSE_TAGLINE.toLowerCase()).toContain('free to play, no wagering');
   expect(faq).not.toMatch(/\b(ads?|subscriptions?|premium|age|kids)\b/i);
 });
 

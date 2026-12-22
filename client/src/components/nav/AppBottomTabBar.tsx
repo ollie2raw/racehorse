@@ -60,7 +60,10 @@ export function AppBottomTabBar({
       className="rh-bottom-tab-bar"
       aria-label="Primary sections"
     >
-      <div className="rh-bottom-tab-bar__inner">
+      <div
+        className="rh-bottom-tab-bar__inner"
+        style={{ '--rh-tab-count': APP_PRIMARY_TABS.length } as CSSProperties}
+      >
         {APP_PRIMARY_TABS.map((tab) => {
           const isActive = primaryArea === tab.area;
           const accent =

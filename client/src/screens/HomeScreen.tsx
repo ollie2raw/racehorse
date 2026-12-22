@@ -16,7 +16,6 @@ import { getFirstRegularGameState, markFirstRegularGameNew } from '../home/first
 import './RacehorseHomeArt.css';
 import { isSpectatorModeEnabled } from '../config/spectatorModeFeature.ts';
 import { isTournamentsEnabled } from '../config/tournamentsFeature.ts';
-import { hidesComingSoonSurfaces } from '../config/nativeAppSurface';
 import { isGuestPlayEnabled } from '../config/guestPlayFeature';
 import { LegalFooter } from '../legal/LegalFooter';
 // One AppMode, defined in ../types. A local copy here drifted the moment a
@@ -48,14 +47,9 @@ const coreTabs: { label: string; color: string; icon: 'robot' | 'users' | 'cap' 
 export function getHomeTabs(
   spectatorEnabled = isSpectatorModeEnabled(),
   tournamentsEnabled = isTournamentsEnabled(),
-  hideComingSoon = hidesComingSoonSurfaces(),
 ) {
-  // Tournaments off: "Soon" on the website, no tab at all in the iOS app.
-  const tabs = tournamentsEnabled
-    ? coreTabs
-    : hideComingSoon
-      ? coreTabs.filter((tab) => tab.mode !== 'tournament')
-      : coreTabs.map((tab) => (tab.mode === 'tournament' ? { ...tab, comingSoon: true } : tab));
+  // Tournaments off: no tab at all (a "Soon" tab would be a dead end).
+  const tabs = tournamentsEnabled ? coreTabs : coreTabs.filter((tab) => tab.mode !== 'tournament');
   return spectatorEnabled
     ? [{ label: 'Live Now', color: TOKEN.accentBlue, icon: 'users' as const, mode: 'live' as const }, ...tabs]
     : tabs;
