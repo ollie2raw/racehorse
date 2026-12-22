@@ -25,9 +25,9 @@ import { pathToFileURL } from 'node:url';
 export const ALWAYS_ON = ['changes', 'lint-and-static', 'unit-tests', 'unit-shards', 'build-and-audit'];
 // FAST GATE: `mobile-reachability` runs only in the full suite (pushes to main, nightly, manual dispatch), not on a pull request.
 export const FULL_ONLY = ['mobile-reachability'];
-// `e2e-shards` (the four Playwright shards, one matrix job) and `e2e` (the join that merges their reports and fails if any shard failed) must succeed when
-// E2E is required. `e2e-repeat` (the 10x repeat of changed specs) only exists on a pull_request, so it may also be skipped when required.
-export const E2E_JOBS = ['e2e', 'e2e-shards'];
+// `e2e-shards` (the Playwright matrix job: one smoke job on a pull request, four shards on main) must succeed when E2E is required. The `e2e` join (it only merges
+// the shard reports and was a second, slower copy of this verdict) is no longer a gate input: it sits in NON_BLOCKING_JOBS. `e2e-repeat` (the 10x repeat of changed specs) only exists on a pull_request, so it may also be skipped when required.
+export const E2E_JOBS = ['e2e-shards'];
 export const E2E_PR_ONLY_JOBS = ['e2e-repeat'];
 export const SERVER_JOBS = ['server', 'server-shards', 'review-engine-shards', 'mp-private-soak', 'migrations-apply-clean'];
 // Of the server jobs, a pull request needs only these; the others run when the full suite runs, or (review-engine, migrations) when `changes` says the diff touches them.
@@ -38,7 +38,7 @@ export const ALL_JOBS = [...ALWAYS_ON, ...FULL_ONLY, ...E2E_JOBS, ...E2E_PR_ONLY
  * (docs/CODE_HEALTH_2026-12.md section 4c). ciGate.test.ts requires every other job of ci.yml to be gated and these to be absent from the
  * gate's needs, so a new job can never end up outside the gate by accident.
  */
-export const NON_BLOCKING_JOBS = ['e2e-quarantine'];
+export const NON_BLOCKING_JOBS = ['e2e-quarantine', 'e2e'];
 
 /** @param {Record<string, {result?: string, outputs?: Record<string, string>}>} needs */
 export function evaluateGate(needs) {
