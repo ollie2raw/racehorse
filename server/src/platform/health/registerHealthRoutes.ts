@@ -97,6 +97,8 @@ async function probeSupabase(): Promise<{ ok: boolean; latencyMs: number; error?
     return { ok: true, latencyMs: Date.now() - startedAt };
   } catch (error) {
     log.error(getProcessErrorLogPayload(error), 'supabase readiness check failed');
+    // Once per real probe: the shared probe answers repeated requests from its cached result.
+    Sentry.captureException(new Error('/healthz DB probe failed'));
     return {
       ok: false,
       latencyMs: Date.now() - startedAt,
@@ -210,7 +212,6 @@ export function registerHealthRoutes(deps: HealthRouteDeps): void {
     res.setHeader('Cache-Control', 'no-store');
     const db = await getSupabaseReadiness();
     if (!db.ok) {
-      Sentry.captureException(new Error('/healthz DB probe failed'));
       res.status(503).json({ status: 'degraded', db: 'error', code: 'db_unavailable' });
       return;
     }
@@ -299,7 +300,9 @@ export function registerHealthRoutes(deps: HealthRouteDeps): void {
     // the database fence refuses for every room a real epoch has touched: neither should take traffic (a deploy keeps the old
     // instance serving and replaces this one). A database without the fence migration is legacy by design and stays ready.
     const epochStatus = getLiveRoomWriterEpochStatus();
-    const writerEpochCheck = { ok: epochStatus.state !== 'pending' && epochStatus.state !== 'failed', ...epochStatus };
+    // The raw error text can name a setting, so it stays in the logs and out of this public answer.
+    const { lastError: _lastError, ...epochPublic } = epochStatus;
+    const writerEpochCheck = { ok: epochStatus.state !== 'pending' && epochStatus.state !== 'failed', ...epochPublic };
 
     const shuttingDown = isGracefulShutdownInProgress();
     // `dailyPuzzleGeneration` is intentionally NOT in this gate (§CQ9.1.6.4): it

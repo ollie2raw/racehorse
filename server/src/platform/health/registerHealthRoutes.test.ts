@@ -384,6 +384,16 @@ describe('public health endpoints: bounded and quiet', () => {
     expect(JSON.stringify(body)).not.toContain('secret-ish-text');
   });
 
+  it('reports a failed database check to Sentry once per probe, not once per request', async () => {
+    supabaseFetchMock.mockReset().mockRejectedValue(new Error('down'));
+    const request = makeHarness();
+    await request('GET', '/healthz');
+    await request('GET', '/healthz');
+    await request('GET', '/healthz');
+    expect(supabaseFetchMock.mock.calls.filter(([p]) => String(p).startsWith('/rest/v1/profiles?select=id')).length).toBe(1);
+    expect(captureExceptionMock).toHaveBeenCalledTimes(1);
+  });
+
   it('/ready names no environment variables, process id or raw error text', async () => {
     delete process.env.SUPABASE_URL;
     const { status, body } = await makeHarness()('GET', '/ready');
