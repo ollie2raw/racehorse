@@ -611,3 +611,47 @@ No breaking point up to 1,600 searchers: no errors, the queue never holds more t
 **What was not measured:** Render or hosted Supabase speeds, TLS, mobile networks; 1,000 and 1,600 Daily Fritz players (stopped at the first breaking point as designed); `--transactional 0`; poisson arrival; the server's 90 s `queue:timeout`; a spike that arrives while live games run; per-user variation in play.
 
 **Reproduce:** section 12.1 to 12.3 (commands above). The Daily Fritz harness now records the network error cause code (`ECONNRESET`, `EPIPE`) per failure.
+
+## 13. Second window: human pace, resets, pairing cost, Quick Match with moves (2026-12-22)
+
+**Window:** 07:00:36 to 07:30:44 local, one script, nothing else of mine running (a stack left over from an aborted first launch was killed at 07:00 before the real start). Same laptop as section 12 (8 GB, busy: the macOS background mean during runs was 21% to 57% of one core, peaks 109% to 330%; load average 1.5 to 2.9, never above 3). Local stack with the full schema, S1 on, `DAILY_FRITZ_TRANSACTIONAL_COMMANDS` on. Per-run start/end times, loads and the top background processes are in the run files (not committed). The Quick Match moves runs use the harness of PR #688 (`--play-moves`), first run in this window, so it is new tooling.
+
+### 13.1 Daily Fritz at human pace versus the 300 ms profile (400 players)
+| Profile | Wall | Completed and ranked | Failures | Server CPU mean/max | Event-loop lag mean / worst-window p99 | Requests/s |
+|---|---|---|---|---|---|---|
+| 300 ms think, 10 s ramp (the spike) | 34.5 s | 349 | 51 (network resets 49, p99 14 s) | 113% / 151% | 29.9 ms / 220 ms | 201 |
+| About 8 s think (exponential), starts spread over 10 minutes | 745 s | 350 | 50, **all one error: `/complete` answered HTTP 500** | 13% / 25% | 0.9 ms / 20.5 ms | 10 |
+
+**Verdict.** The connection resets are a property of the spike, not of 400 players: at human pace the same 400 players cause no network error and the server uses about a seventh of a core. **But the human-pace run found a different, real defect:** exactly the first 350 players completed and the last 50 all got a 500 on `/complete`, with the server idle. Cause (from the server log and the code, reproduced here): building the leaderboard fetches every finisher's name with one request whose URL lists all ids (`fetchProfileNames` in `dailyFritzStore.ts`, no chunking). At about 350 finishers the URL passes 15.8 kB and the receiving HTTP layer rejects it (the local gateway's 16 kB header limit; the failing request was 15,882 characters); the database circuit breaker then opened three times. The leaderboard is rebuilt on every attempt write, so once a day holds about 350 completed attempts, every later finisher's `/complete` fails and the leaderboard cannot be read. **Not verified:** Supabase's own limit (the hosted gateway, PostgREST or Cloudflare may allow a longer or shorter URL; the real limit decides whether the production number is 350 or something else). The fix (chunk the id list) is a small change in a Daily Fritz store file: draft PR, Tier C, neutral title.
+
+**Cause of the resets in the spike (a):** the checks that could be run locally: the TCP listen queue (`netstat -s`: 0 overflows before and after), file limits (`ulimit -n` 1,048,576), the server's keep-alive and header timeouts (120 s and 125 s, set in `server/src/index.ts`) and the harness (one connection per player reused; no limiter) do not explain it. What does fit: during the spike the server process used 1.1 cores with a 220 ms worst-window loop lag and a throughput plateau near 200 req/s, so it is saturated; the resets (ECONNRESET/EPIPE) come from the server side of the connection. **Not proven** (no packet capture); the staging plan (`docs/ops/staging-measurement-plan.md`) is where to repeat it on a real instance.
+
+### 13.2 The 10 to 16 minute stalls of section 12 (b)
+Not reproduced: no stall in 30 minutes of load, largest event-loop gap 220 ms (probe samples every second, none missing). The earlier stalls stopped the server's own probe and the harness together while macOS background daemons used 270% or more of the CPU, which points at the machine (a whole-process stall), not at something the server blocks on. **Verdict: laptop contention, not a server defect; not proven** (the earlier runs left no per-second record that separates the two).
+
+### 13.3 Quick Match pairing cost
+`findPairs` (`server/src/matchmaking/pairing.ts`) compares every searcher with every other (two nested loops over the queue) and runs synchronously on the server's single thread; the harness times the real function.
+| Searchers waiting | 200 | 400 | 800 | 1,600 |
+|---|---|---|---|---|
+| One pass, worst case (nobody pairs), ms | 2.0 to 2.8 | 3.7 to 4.5 | 16.4 to 18.5 | 82 to 121 |
+End to end (200, 400, 800, 1,600 searchers, bursty 60 s, rating spread 300): 99.0%, 99.0%, 99.5%, 99.9% paired, the rest gave up and would play Fritz; pairing wait p50 7 to 13 ms, p95 315 / 167 / 88 ms at 400/800/1,600 (13 s at 200, one small burst), 0 errors; queue never above 7; server CPU mean 6/8/14/19%, worst-window loop lag 3 to 17 ms.
+**Verdict.** It blocks the event loop for the length of the pass, and the cost grows faster than linearly (1.6x searchers between 800 and 1,600 cost about 5x). With rating windows the queue stays tiny (at most 7 here), so launch traffic never gets near the worst case; it matters only if the queue is deep for a long time (a rating band nobody else is in, or an outage that stops pairing). **Recommendation (not built):** cap one pass to the oldest 400 searchers (about 4 ms) and carry the rest to the next tick, or sort by rating and only compare neighbours. Either keeps the pass under 5 ms at any depth.
+
+### 13.4 Quick Match followed by real moves through the room protocol, S1 on
+| Searchers | Seats playing | Moves sent | Rejected | `game:action` ack p50/p95/p99 | Server CPU mean/max | Loop lag worst-window p99 | RSS peak |
+|---|---|---|---|---|---|---|---|
+| 20 (no pause) | 20 | 1,841 | 0 | 3/10/16 ms | 20% / 29% | 17.8 ms | 371 MiB |
+| 400 (1 to 4 s between moves, 120 s) | 398 | 7,661 | 0 | 2/5/7 ms | 17% / 33% | 20 ms | 529 MiB |
+| 800 (1 to 4 s between moves, 120 s) | 798 | 15,481 | 0 | 1/4/11 ms | 24% / 63% | 29 ms | **625 MiB** |
+**Verdict.** 800 simultaneous players in 400 live games cost one quarter of a core and no rejected action, with S1 on. The tool reports a "breaking point" (1.89% request errors): those errors are 99% `hand_ready` acknowledgements saying "stale or duplicate" (the harness sends `hand:ready` from both seats), also present in the 20-player run, so this is the harness, not the server. No game finished in 120 s at human pace (a game needs about 180 moves at 1 to 4 s per move, so several minutes). **The number to check on the real plan is memory:** 625 MiB resident and a 467 MiB heap at 800 players; if production's Render plan has less than about 1 GiB, memory, not CPU, is the limit. **Not verified:** the plan's memory; game endings, rated-game writes and hand boundaries at scale (no game finished); hosted database latency.
+
+### 13.5 Commands
+```
+LT_FULL_SCHEMA=1 LT_USERS=1700 server/scripts/loadtest/setup-local-stack.sh <new-empty-folder-outside-the-repo> ; . <folder>/env.sh ; cd server
+node --import tsx scripts/loadtest/dfSpike.ts --players 1 --ramp-seconds 0 --out <folder>/runs/s1          # records the valid run
+node --import tsx scripts/loadtest/dfSpike.ts --players 400 --ramp-seconds 10 --think-ms 300 --script <folder>/runs/s1/df-script-<date>.json --out <folder>/runs/df400fast
+node --import tsx scripts/loadtest/dfSpike.ts --players 400 --ramp-seconds 600 --think-ms 8000 --max-seconds 1800 --script <same> --out <folder>/runs/df400human
+node --import tsx scripts/loadtest/quickMatchLoad.ts --players <200|400|800|1600> --ramp-seconds 60 --arrival bursty --bursts 4 --rating-sd 300 --out <folder>/runs/qm<N>
+node --import tsx scripts/loadtest/quickMatchLoad.ts --players <400|800> --ramp-seconds 60 --arrival bursty --bursts 4 --rating-sd 100 --play-moves --play-seconds 120 --out <folder>/runs/qmplay<N>   # needs PR #688
+netstat -s -p tcp | grep -i "listen queue"      # before and after a run
+```
