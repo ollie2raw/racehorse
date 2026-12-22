@@ -69,7 +69,7 @@ function makeHarness(overrides: Partial<HealthRouteDeps> = {}) {
   };
   registerHealthRoutes(deps);
 
-  return async function request(method: 'GET', path: string) {
+  return async function request(method: 'GET', path: string, ip?: string) {
     const handler = routes.get(`${method} ${path}`);
     if (!handler) throw new Error(`Missing route ${method} ${path}`);
     let status = 200;
@@ -79,7 +79,7 @@ function makeHarness(overrides: Partial<HealthRouteDeps> = {}) {
       status(code: number) { status = code; return res; },
       json(value: unknown) { body = value as Record<string, unknown>; return res; },
     };
-    await handler({ headers: {}, params: {}, query: {}, body: {}, method, path }, res);
+    await handler({ headers: {}, params: {}, query: {}, body: {}, method, path, ip }, res);
     return { status, body };
   };
 }
@@ -351,6 +351,8 @@ describe('public health endpoints: bounded and quiet', () => {
     delete process.env.SUPABASE_URL;
     delete process.env.SUPABASE_SERVICE_KEY;
     delete process.env.HEALTH_PROBE_CACHE;
+    delete process.env.HEALTH_PROBE_CACHE_MS;
+    vi.useRealTimers();
     delete process.env.HEALTH_RATE_LIMIT_MAX;
   });
 
@@ -384,14 +386,65 @@ describe('public health endpoints: bounded and quiet', () => {
     expect(JSON.stringify(body)).not.toContain('secret-ish-text');
   });
 
-  it('reports a failed database check to Sentry once per probe, not once per request', async () => {
+  const profileProbes = () =>
+    supabaseFetchMock.mock.calls.filter(([p]) => String(p).startsWith('/rest/v1/profiles?select=id')).length;
+
+  it('treats a blank or non-numeric HEALTH_PROBE_CACHE_MS as unset (cache stays on)', async () => {
+    for (const value of ['', '   ', 'abc']) {
+      process.env.HEALTH_PROBE_CACHE_MS = value;
+      supabaseFetchMock.mockClear();
+      const request = makeHarness();
+      await request('GET', '/healthz');
+      await request('GET', '/healthz');
+      expect(profileProbes(), `value "${value}"`).toBe(1);
+    }
+  });
+
+  it('does not cache a failed probe: the next request probes again', async () => {
     supabaseFetchMock.mockReset().mockRejectedValue(new Error('down'));
     const request = makeHarness();
     await request('GET', '/healthz');
     await request('GET', '/healthz');
+    expect(profileProbes()).toBe(2);
+    supabaseFetchMock.mockReset().mockResolvedValue(undefined);
+    expect((await request('GET', '/healthz')).status).toBe(200);
+  });
+
+  it('shares one in-flight probe between concurrent calls even when it fails', async () => {
+    supabaseFetchMock.mockReset().mockRejectedValue(new Error('down'));
+    const request = makeHarness();
+    await Promise.all([request('GET', '/healthz'), request('GET', '/ready'), request('GET', '/healthz')]);
+    expect(profileProbes()).toBe(1);
+  });
+
+  it('reports to Sentry once when the probe turns from ok to failed, not once per request or probe', async () => {
+    const request = makeHarness();
     await request('GET', '/healthz');
-    expect(supabaseFetchMock.mock.calls.filter(([p]) => String(p).startsWith('/rest/v1/profiles?select=id')).length).toBe(1);
+    expect(captureExceptionMock).not.toHaveBeenCalled();
+    supabaseFetchMock.mockReset().mockRejectedValue(new Error('connect ECONNREFUSED 10.0.0.5'));
+    for (let i = 0; i < 5; i += 1) await request('GET', i % 2 ? '/ready' : '/healthz');
     expect(captureExceptionMock).toHaveBeenCalledTimes(1);
+    const [, hint] = captureExceptionMock.mock.calls[0] as [unknown, { extra?: Record<string, unknown> }];
+    expect(JSON.stringify(hint?.extra)).toContain('ECONNREFUSED');
+  });
+
+  it('reports again after a recovery, and once more every 5 minutes while it stays failed', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-22T10:00:00Z'));
+    supabaseFetchMock.mockReset().mockRejectedValue(new Error('down'));
+    const request = makeHarness();
+    await request('GET', '/healthz');
+    await request('GET', '/healthz');
+    expect(captureExceptionMock).toHaveBeenCalledTimes(1);
+    vi.setSystemTime(new Date('2026-12-22T10:05:01Z'));
+    await request('GET', '/healthz');
+    expect(captureExceptionMock).toHaveBeenCalledTimes(2);
+    supabaseFetchMock.mockReset().mockResolvedValue(undefined);
+    await request('GET', '/healthz');
+    supabaseFetchMock.mockReset().mockRejectedValue(new Error('down again'));
+    vi.setSystemTime(new Date('2026-12-22T10:05:10Z'));
+    await request('GET', '/healthz');
+    expect(captureExceptionMock).toHaveBeenCalledTimes(3);
   });
 
   it('/ready names no environment variables, process id or raw error text', async () => {
@@ -406,10 +459,12 @@ describe('public health endpoints: bounded and quiet', () => {
     expect((body.checks as Record<string, { ok: boolean }>).requiredEnv.ok).toBe(false);
   });
 
-  it('keeps answering at a generous rate and then answers 429 for one address', async () => {
+  it('keeps answering at a generous rate and then answers 429, with a separate budget per address', async () => {
     process.env.HEALTH_RATE_LIMIT_MAX = '120';
     const request = makeHarness();
-    for (let i = 0; i < 120; i += 1) expect((await request('GET', '/ping')).status).toBe(200);
-    expect((await request('GET', '/healthz')).status).toBe(429);
+    for (let i = 0; i < 120; i += 1) expect((await request('GET', '/ping', '10.0.0.1')).status).toBe(200);
+    expect((await request('GET', '/healthz', '10.0.0.1')).status).toBe(429);
+    expect((await request('GET', '/ping', '10.0.0.2')).status).toBe(200);
+    expect((await request('GET', '/healthz', '10.0.0.2')).status).toBe(200);
   });
 });
