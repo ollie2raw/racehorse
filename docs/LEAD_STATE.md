@@ -2,7 +2,7 @@
 
 Owner actions: see `docs/OWNER_ACTIONS.md` (one page, exact clicks).
 
-Last updated: 2026-12-22 (run I: live client confirmed at the train, funnel and analysis/guided PRs in CI). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
+Last updated: 2026-12-22 (run J: funnel and analysis/guided re-running on the smoke gate; ramp real implementation in progress). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
 
 ## Product in three lines
 Racehorse is a premium, competitive dominoes game: race the Fritz bot to 60, ranked multiplayer, a Daily Fritz challenge and Puzzle Rush, free to play (solo needs no account).
@@ -23,11 +23,11 @@ How to check without credentials: `curl https://racehorse.onrender.com/health` (
 Update this table from `gh pr list --state open`.
 | PR | What | Tier | State |
 |---|---|---|---|
-| #706 | signed-out homepage funnel | B | CI in progress at 10:33 PST on the OLD gate (Playwright shard 1 and the changed-spec repeat were the only jobs pending; run created 18:23 UTC, started before the smoke diet merged); lead-reviewed; merge when substantively green (owner ruling) |
+| #706 | signed-out homepage funnel | B | first CI run failed ONE of 90 repeats of its own new e2e case (`the entry leaves Home...`); fixed (wait, retry the click, wait for Home to be left) at head `9c90288b`; re-running on the smoke gate (created 18:37 UTC); merge when substantively green |
 | #676 | synthetic production health check | A | HELD until the Actions queue clears and the owner adds the secrets |
 | #678 | account deletion calls the anonymise function | C | open until the owner applies the #681 migration |
-| #710 (draft) | gentler first three Daily Fritz sets: eligibility function, flag `DAILY_FRITZ_NEWCOMER_RAMP`, design doc and draft migration SQL (nothing applied) | C | lead-reviewed, left DRAFT: the flag is read by nothing; the real change needs a migration (marker column + Standard challenge variant), the skunk exception pinned per attempt, a verifier transcript run and a leaderboard filter; owner decides whether to take the migration route or defer past launch |
-| #711 | analysis never stalls silently (bounded pause, 'busy, try again'); guided match: face-down tile backstop and a reason line beside a disabled Play Move | B | lead-reviewed (no blockers); CI just started; merge when substantively green; stuck-tile root cause NOT reproduced |
+| #710 (draft) | Daily Fritz newcomer ramp, MIGRATION ROUTE (owner ruling): marker column + Standard challenge variant, skunk exception pinned per attempt, leaderboard filter, flag read, owner steps | C | real implementation in progress on the branch by the one subagent; draft only; nothing applied; owner steps will be in `docs/ops/daily-fritz-newcomer-ramp-owner-steps.md` |
+| #711 | analysis never stalls silently; guided match tile backstop + reason line | B | bundle ratchet failed by 1.2 kB in CI; fixed with a labelled BASELINE commit (+962 B, head `4822f8bd`); re-running on the smoke gate; merge when substantively green; stuck-tile cause to be checked on the device pass (owner ruling) |
 
 The merge train #702 merged on 2026-12-22 (commit `37ba1a51`); its 12 constituents (#692 #675 #674 #679 #680 #681 #682 #698 #699 #683 #687 #689) are closed. #708 (Playwright diet) merged.
 
@@ -54,6 +54,7 @@ Closed 2026-12-22, branches kept: #688 (`test/quickmatch-play-moves`), #694 (`ci
 | The 14 px rule gap on the lobby "You" marker (11 px, zoomed scene) | 2026-12-22 |
 
 ## Standing rulings (do not re-ask)
+- **Ramp takes the migration route before launch** (lead reviews, owner applies, never auto-applied). **Guided-tile backstop merges;** its real cause is checked on the device pass. **Smoke list tuned by the lead from timings** (`client/e2e/pr-smoke.txt`).
 - **Merge on substantive green:** if every real job passes and only the join or CI Gate summary job is pending, merge. The em dash in the funnel copy stays. The Daily Puzzles card below the fold at 375x667 is fine for launch. A merge train is the default way to land a reviewed backlog (merge at liveRooms 0 when its CI Gate is green; close constituents with a link).
 - Main has no branch protection; merge by hand, never `--auto`. Tier A merges when green; Tier B after a non-author review; Tier C only as approved by the owner in a run prompt. Docs-only and CI-config PRs merge without the full gate. Server merges and deploys only when public `/health` shows `liveRooms` 0.
 - No paid runners. Fritz Record stays solo-only. Daily Fritz rollback: no code fix before launch, docs are the fix. Neutral label for a whole match after a profile-lookup failure is accepted for launch (follow-up: retry once mid-match). A blank `HEALTH_PROBE_CACHE_MS` falls back to the default.
@@ -78,3 +79,4 @@ Pull requests run the **fast gate** (`docs/ci-fast-gate.md`: lint and typecheck,
 | 2026-12-22, run G (this) | 3 / 1 | docs only (#706 opened; train pending) | pending: everything in #702 and the funnel (#706) |
 | 2026-12-22, run H (this) | 6 / 4 | #702 (train: 12 PRs), #708 (Playwright diet), #707; closed the 12 constituents | rating unified everywhere, Puzzle Rush rules and goal copy, tournament cards at 977 px plus time zones, display names from the verified profile, leaderboard names for 350+ finishers, server hardening (server live at `37ba1a51`; the web client deploy was still pending). Gate wall clock before the diet: 18.6 min (4.8 min queued; Playwright shard 1 longest at 11.4 min); after-diet figure pending the first PR run |
 | 2026-12-22, run I (this) | 13 queued / 4 running at the start | none merged yet (funnel #706 and #711 in CI) | confirmed live: the train (rating, Puzzle Rush copy, tournament cards and zones, display names, leaderboard fix); gate timing on the smoke gate: pending a PR run that started after #708 |
+| 2026-12-22, run J (this) | 4 / 1 after cancelling stale runs | #713 (owner actions page), #712; #706 and #711 re-running after CI fixes (one flaky repeat; one bundle baseline) | nothing new on main; live client confirmed at the train; smoke-gate wall clock: pending the #706/#711 runs (created 18:37 and 18:38 UTC) |
