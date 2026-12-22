@@ -2843,6 +2843,22 @@
   color: var(--tier-standard);
 }
 
+/*
+ * The native lobby draws the duel scene at zoom 0.5 (native-landscape.css), so at 667 wide a card has only about 113px of text room:
+ * "Guest" plus the marker came to 116px and WebKit wrapped "You" onto a second row that the card clipped. Tighter spacing keeps it
+ * on the name line (about 8px saved: 2px letter-spacing, 4px padding, 2px gap); wider phones are untouched.
+ */
+@media (max-width: 700px) {
+  .rh-native .rh-presentation .pml-duel-name {
+    gap: 4px;
+  }
+
+  .rh-native .rh-presentation .pml-duel-you {
+    padding-inline: 4px;
+    letter-spacing: 0.08em;
+  }
+}
+
 .pml-start-btn.rh-btn.pml-start-btn--passive {
   background: transparent;
   background-image: none;
