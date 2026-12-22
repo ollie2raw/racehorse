@@ -188,7 +188,8 @@ export function applyDailyFritzHistory(
 ): PlayerIdentityModel {
   const done = entries.filter((e) => e.completed_at != null && e.verification_status !== 'rejected' && e.verification_status !== 'in_progress');
   const wins = done.filter((e) => e.won);
-  const margins = wins.map((e) => e.player_score - e.fritz_score).filter(Number.isFinite);
+  // Best margin over every completed set (a lost set has a negative margin, still a number to show), not only wins.
+  const margins = done.map((e) => e.player_score - e.fritz_score).filter(Number.isFinite);
   return {
     ...model,
     dailyFritz: {
@@ -198,6 +199,15 @@ export function applyDailyFritzHistory(
       bestMargin: margins.length ? Math.max(...margins) : null,
     },
   };
+}
+
+/** Today's placement, from the same Daily Fritz read the Home card uses; keeps the better of it and an earlier best finish. */
+export function applyDailyFritzToday(model: PlayerIdentityModel, today: { rank: number | null }): PlayerIdentityModel {
+  const rank = today.rank;
+  if (rank == null || !Number.isInteger(rank) || rank < 1) return model;
+  const earlier = Number(/^#(\d+)$/.exec(model.dailyFritz.bestFinish ?? '')?.[1] ?? Infinity);
+  if (earlier <= rank) return model;
+  return { ...model, dailyFritz: { ...model.dailyFritz, bestFinish: `#${rank}` } };
 }
 
 export function applyRivals(model: PlayerIdentityModel, rivals: PlayerRivalSummary[]): PlayerIdentityModel {

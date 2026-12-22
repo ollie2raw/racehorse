@@ -31,8 +31,8 @@ export function DailyFritzPerformanceSection({
           label="sets completed (last 10)"
         />
         <StatsFigure value={dailyFritz.wins ?? DASH} label="sets won" />
-        <StatsFigure value={dailyFritz.bestFinish ?? DASH} label="best finish" />
-        <StatsFigure value={dailyFritz.bestMargin ?? DASH} label="best margin" />
+        <StatsFigure value={dailyFritz.bestFinish ?? DASH} label="today's finish" />
+        <StatsFigure value={dailyFritz.bestMargin == null ? DASH : dailyFritz.bestMargin < 0 ? `\u2212${Math.abs(dailyFritz.bestMargin)}` : dailyFritz.bestMargin} label="best set margin (last 10)" />
       </StatsFigureGrid>
     </StatsModeCard>
   );

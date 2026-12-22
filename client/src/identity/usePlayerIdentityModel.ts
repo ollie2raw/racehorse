@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiGet } from '../api/client';
-import { loadJourney } from '../home/homeDataLoaders';
+import { loadDailyFritz, loadJourney } from '../home/homeDataLoaders';
 import { fetchPersonalStatsInsightsByUserId } from '../stats/statsApi';
 import type { PersonalStatsInsights } from '../stats/statsTypes';
 import { fetchPublicProfile, fetchRivals } from '../social/socialApi';
@@ -8,6 +8,7 @@ import type { HomeJourneyModel } from '../home/homeTypes';
 import { derivePlayerIdentity } from './playerIdentityDerivation';
 import {
   applyDailyFritzHistory,
+  applyDailyFritzToday,
   applyJourney,
   applyPersonalInsights,
   applyPublicProfile,
@@ -115,6 +116,12 @@ async function loadModel(request: PlayerIdentityRequest, generatedAt: number): P
       model = applyDailyFritzHistory(model, (await apiGet<{ results?: DailyFritzHistoryRow[] }>('/api/daily-fritz/history?limit=10', { cache: 'no-store' })).data?.results ?? []);
     } catch {
       /* the Daily Fritz card keeps its empty state; the other sources are unaffected */
+    }
+    try {
+      // The placement the Home card shows comes from this same read.
+      model = applyDailyFritzToday(model, await loadDailyFritz(true));
+    } catch {
+      /* no placement: best finish stays a dash */
     }
   }
 
