@@ -23,6 +23,7 @@ describe('deleteAccount', () => {
     apiDelete.mockResolvedValue({
       data: null,
       error: 'Type your username exactly to confirm deletion.',
+      status: 400, // an HTTP answer always carries its status; a missing status means the request never got one (see deleteAccount.recovery.test.ts)
     });
 
     expect(await deleteAccount('olivia')).toEqual({

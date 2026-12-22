@@ -1,5 +1,5 @@
 {
-  "total": 3577583,
+  "total": 3578596,
   "chunks": {
     "ActivityFeedLobbyBridge": 33759,
     "analyzer": 106411,
@@ -18,7 +18,7 @@
     "GuidedMatchSourceEditor": 11234,
     "HistoricalGameReviewPortal": 25285,
     "HomeScreen": 31873,
-    "index": 609424,
+    "index": 610193,
     "LearnHome": 15051,
     "LearnHowToPlayRacehorse": 36075,
     "LegalScreen": 23788,
@@ -40,7 +40,7 @@
     "RacehorseJourneyScreen": 295954,
     "RatingHistoryPage": 12595,
     "reviewWorker": 38850,
-    "SettingsScreen": 14239,
+    "SettingsScreen": 14483,
     "StatsScreen": 16394,
     "TournamentHubScreen": 24397,
     "usePlayerIdentityModel": 17717,

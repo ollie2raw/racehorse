@@ -13,13 +13,38 @@ import { apiDelete } from '../api/client';
  */
 export async function deleteAccount(confirmation: string): Promise<{ error: string | null }> {
   try {
-    const { data, error } = await apiDelete<{ ok?: boolean }>('/api/account', {
+    const { data, error, status } = await apiDelete<{ ok?: boolean }>('/api/account', {
       confirm: confirmation,
     });
-    if (error) return { error };
-    if (!data?.ok) return { error: 'Account deletion did not complete. Try again.' };
-    return { error: null };
+    if (error) return { error: explain(error, status) };
+    if (!data?.ok) return { error: 'Account deletion did not complete, and we can\'t confirm whether your account was deleted. Try again.' };
+    return finish();
   } catch (err) {
     return { error: err instanceof Error ? err.message : 'Unable to delete your account.' };
   }
+}
+
+/** The account is gone. (Wiping what the app stored on this device is a separate change, so the bundle growth of each stays small.) */
+function finish(): { error: null } {
+  return { error: null };
+}
+
+/**
+ * What the player sees when deletion fails. Only claim "nothing was deleted" where the server refused BEFORE it touched the account (a wrong typed
+ * confirmation, too many attempts, no profile). A lost connection, a timeout or a server error can happen after the account was already deleted, so
+ * those say that we cannot confirm, and how the player can find out.
+ *
+ * Deliberately NOT treated as success: a 404 "Account not found." (the server answers it for a signed-in account that has no profile row, before it deletes
+ * anything), or a 401 on a retry. Signing the player out and wiping the device on an ambiguous answer could do it to an account that still exists.
+ */
+function explain(error: string, status: number | undefined): string {
+  const help = ' If it keeps failing, contact Support (Settings, Support).';
+  if (status === 400) return error; // the server's own wording about the typed confirmation (nothing was deleted)
+  if (status === 429) return 'Too many attempts. Wait a few minutes and try again. Nothing was deleted.';
+  if (status === 404) return `We couldn't find your profile, so nothing was deleted.${help}`;
+  if (status === 401 || status === 403) {
+    return 'Your sign-in is no longer valid, as expected if the account was just deleted. To check, sign out and try to sign in: if sign-in fails, the account is gone.';
+  }
+  if (status === undefined) return `We couldn't reach the server, so we can't confirm whether your account was deleted. Check your connection and try again.${help}`;
+  return `Something went wrong and we can't confirm whether your account was deleted. Try again in a moment.${help}`;
 }

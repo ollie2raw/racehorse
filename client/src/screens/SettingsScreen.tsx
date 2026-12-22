@@ -259,6 +259,9 @@ function DangerZoneSection({
         This erases your profile, your handle, your friends, and your rating history. It cannot be
         undone, and the handle becomes available for someone else to take.
       </p>
+      <p className="rh-settings-section-note">
+        What stays: game results against other players (without your name) and records our analytics and error tools hold. See the Privacy Policy.
+      </p>
 
       {confirming ? (
         <>
@@ -294,7 +297,7 @@ function DangerZoneSection({
               disabled={!matches || pending}
               onClick={() => void run(() => onDeleteAccount!(confirmation.trim()))}
             >
-              {pending ? 'Deleting…' : 'Delete my account'}
+              {pending ? 'Deleting…' : status.error ? 'Try again' : 'Delete my account'}
             </Button>
           </div>
         </>
