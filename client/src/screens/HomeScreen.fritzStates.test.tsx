@@ -109,6 +109,14 @@ describe('Home Daily Fritz card states', () => {
     expect(refreshDailyFritz).toHaveBeenCalledTimes(1);
   });
 
+  it('unavailable because of an HTTP 429: says to wait a moment (not "Status unavailable"), Retry still offered', () => {
+    const rateLimited = { ...src(null, 'error'), error: 'Too many requests. Please slow down.' };
+    const card = mount(rateLimited);
+    expect(card.getByText('Busy. Wait a moment')).toBeTruthy();
+    expect(card.queryByText('Status unavailable')).toBeNull();
+    expect(card.getByRole('button', { name: /Retry/ })).toBeTruthy();
+  });
+
   it('Retry is a separate 44px control', () => {
     const card = mount(src(null, 'error'));
     const retry = card.getByRole('button', { name: /Retry/ });

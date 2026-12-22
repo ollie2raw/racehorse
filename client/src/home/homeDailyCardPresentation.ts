@@ -102,6 +102,9 @@ export function getHomeFritzCardState(input: HomeFritzCardInput): HomeFritzCardS
   return { kind: 'notStarted' };
 }
 
+/** The server's HTTP 429 body ("Too many requests. Please slow down."), as carried in the Home source's `error` text. */
+export const isRateLimitedMessage = (message: string | null | undefined): boolean => /too many requests|slow down|rate limit/i.test(message ?? '');
+
 /** What the Fritz card shows for a state, kept out of the component (plain function, not compiled per render). */
 export function getHomeFritzCardView(card: HomeFritzCardState) {
   const completed = card.kind === 'completedVerified' || card.kind === 'completedUnranked';
