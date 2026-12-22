@@ -290,6 +290,73 @@ d('anonymise_deleted_user', () => {
     expect(trgExists()).toBe(true);
   });
 
+  it('FAIL SAFE: if the scrub raises inside the trigger, the save still succeeds and the row is stored unscrubbed', () => {
+    const dead = randomUUID(); const live = randomUUID(); const m = randomUUID();
+    addUser(live);
+    const events = [{ id: randomUUID(), sequence: 1, type: 'player_joined', matchId: m, actorSocketId: 's', actorUserId: dead, payload: { username: 'fs_name' } }];
+    // Inside one transaction that is rolled back: replace the helper with one that raises, then save a log with a deleted participant.
+    const out = psql(`begin;
+      create or replace function public.room_match_log_scrub_users(r public.room_match_logs, p_ids uuid[]) returns public.room_match_logs
+        language plpgsql as $f$ begin raise exception 'forced scrub failure'; end $f$;
+      insert into public.room_match_logs(match_id, room_code, status, event_log_version, last_event_sequence, event_count, participant_user_ids, participants, events)
+        values (${q(m)}, 'RFS01', 'completed', 1, 1, 1, ${q(`{${dead},${live}}`)}::uuid[],
+          ${lit([{ id: 's0', username: 'fs_name', userId: dead, seatIndex: 0 }])}, ${lit(events)});
+      select (select count(*) from public.room_match_logs where match_id = ${q(m)}) || '|' || (select participant_user_ids::text from public.room_match_logs where match_id = ${q(m)});
+      rollback;`);
+    expect(out).toBe(`1|{${dead},${live}}`); // saved, ids as given (the owner backfill cleans up later)
+    expect(psql(`select count(*) from public.room_match_logs where match_id = ${q(m)}`)).toBe('0'); // the transaction was rolled back
+    // and the trigger still works afterwards (helper restored by the rollback)
+    insertLog({ matchId: m, seats: [{ id: 's0', userId: dead, username: 'fs_name' }, { id: 's1', userId: live, username: 'fs_live' }] });
+    expect(rowText(m)).not.toContain(dead);
+    psql(`delete from public.room_match_logs where match_id = ${q(m)}; delete from auth.users where id = ${q(live)};`);
+  });
+
+  describe('owner step 4 (batched backfill), extracted from the owner-steps doc and executed', () => {
+    const doc = readFileSync(join(__dirname, '..', '..', 'docs', 'ops', 'anonymise-deleted-player-owner-steps.md'), 'utf8');
+    const block = (marker: string, startsWith: string): string => {
+      const from = doc.indexOf(marker);
+      const rest = doc.slice(from);
+      const re = /```sql\n([\s\S]*?)\n```/g;
+      for (let mt = re.exec(rest); mt; mt = re.exec(rest)) if (mt[1]!.trimStart().startsWith(startsWith)) return mt[1]!;
+      throw new Error(`block not found: ${marker}`);
+    };
+    const step4 = block('**4. ', 'select count(*) as accounts_done');
+    const step1 = block('**1. ', 'select');
+    const step3 = block('**3. ', 'select');
+
+    it('step 4 returns a shrinking count with a limit smaller than the number of deleted accounts, reaches 0, and leaves no deleted id', () => {
+      const limit = Number(/limit (\d+)/.exec(step4)![1]);
+      const n = limit + 7; // more deleted accounts than one batch
+      const live = randomUUID(); addUser(live);
+      const ids = Array.from({ length: n }, () => randomUUID());
+      const matches = ids.map(() => randomUUID());
+      ids.forEach((id, i) => { addUser(id); insertLog({ matchId: matches[i]!, seats: [{ id: 'a', userId: id, username: `bf_${i}` }, { id: 'b', userId: live, username: 'bf_live' }] }); });
+      ids.forEach((id) => deleteUser(id));
+      // the doc's own before-query runs and sees at least these accounts
+      const before = psql(step1);
+      const [applied, rowsBefore, acctsBefore] = before.split('|').map(Number);
+      expect(applied).toBe(1);
+      expect(rowsBefore).toBeGreaterThanOrEqual(n);
+      expect(acctsBefore).toBeGreaterThanOrEqual(n);
+      const counts: number[] = [];
+      for (let i = 0; i < 10; i++) {
+        const c = Number(psql(step4));
+        counts.push(c);
+        if (c === 0) break;
+      }
+      expect(counts[0]).toBe(limit);           // a full batch
+      expect(counts[1]).toBeGreaterThanOrEqual(7); // the rest (plus any unrelated leftovers)
+      expect(counts[counts.length - 1]).toBe(0);
+      expect(counts.length).toBeGreaterThanOrEqual(3);
+      for (let i = 1; i < counts.length; i++) expect(counts[i]).toBeLessThanOrEqual(counts[i - 1]!);
+      expect(psql(`select count(*) from public.room_match_logs where match_id in (${matches.map(q).join(',')}) and participant_user_ids && ${q(`{${ids.join(',')}}`)}::uuid[]`)).toBe('0');
+      const after = psql(step1);
+      expect(after).toBe('1|0|0'); // the doc's after-query agrees with step 4: nothing left to clean
+      expect(psql(step3)).toBe('3|t|f|f|t|1');
+      psql(`delete from public.room_match_logs where match_id in (${matches.map(q).join(',')}); delete from auth.users where id = ${q(live)};`);
+    }, 60_000);
+  });
+
   it('cleans up its test rows', () => {
     psql(`delete from public.room_match_logs where match_id in (${[logA, logB, logC].map(q).join(',')}); delete from public.mp_authority_events where room_code = 'RX1'; delete from auth.users where id in (${q(u1)}, ${q(u2)}, ${q(u3)});`);
   });

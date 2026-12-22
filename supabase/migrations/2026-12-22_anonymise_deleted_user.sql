@@ -29,6 +29,8 @@
 -- same way. Cost: one primary-key lookup per participant per write; results, ordering and every other column are untouched.
 -- auth.users is used (not profiles) so signed-in guests, which have no profile, are never scrubbed. Kill switch: alter table
 -- public.room_match_logs disable trigger room_match_logs_scrub_deleted_users (enable ... to turn it back on), or run the rollback.
+-- Fail safe: the trigger body has an exception handler, so if the scrub ever raises, the save still succeeds (the row is stored as given, a warning
+-- 'room_match_logs scrub skipped' is logged) and the owner backfill cleans it later. A trigger problem can never block saving a match log.
 -- One gap remains by design: a save that lands between this function running and the auth user being deleted is not caught by the
 -- trigger; the owner backfill (docs/ops/anonymise-deleted-player-owner-steps.md, step 4) is idempotent and closes it.
 --
@@ -153,15 +155,21 @@ begin
   if new.participant_user_ids is null or cardinality(new.participant_user_ids) = 0 then
     return new;
   end if;
-  select array_agg(distinct u) into v_dead
-    from unnest(new.participant_user_ids) as u
-   where u is not null
-     and left(u::text, 8) <> 'de1e7ed0'
-     and not exists (select 1 from auth.users a where a.id = u);
-  if v_dead is null then
+  -- Fail safe: if anything in the scrub raises, the save still succeeds with the row as given (the owner backfill covers it later).
+  begin
+    select array_agg(distinct u) into v_dead
+      from unnest(new.participant_user_ids) as u
+     where u is not null
+       and left(u::text, 8) <> 'de1e7ed0'
+       and not exists (select 1 from auth.users a where a.id = u);
+    if v_dead is null then
+      return new;
+    end if;
+    return public.room_match_log_scrub_users(new, v_dead);
+  exception when others then
+    raise warning 'room_match_logs scrub skipped: %', sqlstate;
     return new;
-  end if;
-  return public.room_match_log_scrub_users(new, v_dead);
+  end;
 end
 $fn$;
 
