@@ -7,7 +7,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const SHOTS = '../docs/polish-audit/fixes/about-footer';
-const COPYRIGHT = '© 2026 Racehorse Dominoes';
+const COPYRIGHT = '© 2026 Racehorse';
 const HUBS = [
   { name: 'home', route: '/' },
   { name: 'daily-fritz', route: '/daily-fritz', lockedDesktop: true },
@@ -52,7 +52,7 @@ for (const hub of HUBS) {
         return;
       }
       const footer = await revealFooter(page);
-      await expect(footer.getByText(COPYRIGHT)).toBeVisible();
+      await expect(footer.locator('.rh-site-footer__copyright')).toContainText(COPYRIGHT);
       await expect(footer).not.toContainText(/competitive dominoes|free to play/i);
       for (const name of ['Privacy', 'Terms', 'Support']) {
         await expect(footer.getByRole('link', { name })).toBeVisible();

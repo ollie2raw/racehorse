@@ -14,7 +14,7 @@ afterEach(cleanup);
 
 function expectFooter(onNavigate: ReturnType<typeof vi.fn>) {
   const footer = screen.getByRole('contentinfo');
-  expect(within(footer).getByText('© 2026 Racehorse Dominoes')).toBeTruthy();
+  expect(footer.querySelector('.rh-site-footer__copyright')?.textContent).toBe('© 2026 Racehorse Dominoes');
   expect(footer.textContent).not.toMatch(/competitive dominoes|free to play/i);
   for (const [name, href] of [['Privacy', '/privacy'], ['Terms', '/terms'], ['Support', '/support']]) {
     expect(within(footer).getByRole('link', { name }).getAttribute('href')).toBe(href);

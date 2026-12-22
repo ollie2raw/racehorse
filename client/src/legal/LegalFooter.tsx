@@ -9,7 +9,7 @@ export function LegalFooter({ current, onNavigate, className }: {
 }) {
   return (
     <footer className={['rh-site-footer', className].filter(Boolean).join(' ')}>
-      <span className="rh-site-footer__copyright">© 2026 Racehorse Dominoes</span>
+      <span className="rh-site-footer__copyright">© 2026 Racehorse<span className="rh-site-footer__tail"> Dominoes</span></span>
       <LegalLinks current={current} onNavigate={onNavigate} />
     </footer>
   );

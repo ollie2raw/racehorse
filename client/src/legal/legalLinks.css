@@ -115,6 +115,13 @@
   padding-right: 0;
 }
 
+/* Narrow phones: the brand's second word drops out so the copyright and the links always fit on one row, whatever font renders. */
+@media (max-width: 419px) {
+  .rh-site-footer__tail {
+    display: none;
+  }
+}
+
 /* 320px: the gaps shrink, nothing wraps or clips. */
 @media (max-width: 359px) {
   .rh-site-footer {
