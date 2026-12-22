@@ -4,13 +4,11 @@
 # "stable x10" job keeps proving it; making a job blocking is a deliberate later change (see the doc).
 name: WebKit device-pass preflight
 
+# Not on every pull request: with a dozen open PRs the four matrix jobs plus the 75-minute repeat job queued dozens of runs and delayed the blocking CI
+# checks (2026-12-22). It runs nightly on main and on demand (Actions, Run workflow, pick a branch).
 on:
-  pull_request:
-    paths:
-      - 'client/**'
-      - 'server/**'
-      - 'packages/**'
-      - '.github/workflows/webkit-preflight.yml'
+  schedule:
+    - cron: '30 5 * * *'
   workflow_dispatch:
 
 concurrency:
