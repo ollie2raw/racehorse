@@ -64,8 +64,8 @@ export function displayNameFromProfileEnabled(): boolean {
   return process.env.DISPLAY_NAME_FROM_PROFILE !== 'false';
 }
 
-/** Shown for a signed-in player whose profile name cannot be read; never anything the client sent. */
-export const NEUTRAL_PLAYER_LABEL = 'Player';
+/** Shown for a signed-in player whose profile name cannot be read; never anything the client sent. Has a space, which the username policy rejects, so no account can carry it. */
+export const NEUTRAL_PLAYER_LABEL = 'Unknown player';
 
 /**
  * A guest has no profile, so the name is never client text: it is always `Guest NNNN` derived from the guest id with

@@ -56,17 +56,17 @@ describe('display name from the verified profile', () => {
       { username: 'Spoofed Admin', authToken: 'good-token' },
       helpers({ lookupProfileUsername: async () => { throw new Error('db down'); } }),
     );
-    expect(thrown.username).toBe('Player');
+    expect(thrown.username).toBe('Unknown player');
     const none = await resolveSocketIdentityFromConfig(
       { username: 'Spoofed Admin', authToken: 'good-token' },
       helpers({ lookupProfileUsername: async () => null }),
     );
-    expect(none.username).toBe('Player');
+    expect(none.username).toBe('Unknown player');
     const slow = await resolveSocketIdentityFromConfig(
       { username: 'Spoofed Admin', authToken: 'good-token' },
       helpers({ lookupProfileUsername: () => new Promise<string | null>(() => {}), lookupTimeoutMs: 20 }),
     );
-    expect(slow.username).toBe('Player');
+    expect(slow.username).toBe('Unknown player');
   });
 
   it('with the flag off, behaves as before plus the cap (client name wins)', async () => {

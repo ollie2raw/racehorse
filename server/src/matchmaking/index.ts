@@ -42,7 +42,7 @@ const DEFAULT_RATING = 800;
 
 export type QueueIdentityResolution =
   | { ok: true; userId: string; username: string; authenticated: boolean }
-  | { ok: false; error: 'missing_identity' | 'not_authenticated' | 'user_mismatch' };
+  | { ok: false; error: 'missing_identity' | 'not_authenticated' | 'user_mismatch' | 'synthetic_forbidden' };
 
 function matchmakingDebugEnabled(): boolean {
   return process.env.MATCHMAKING_DEBUG === '1';
@@ -105,6 +105,11 @@ export function resolveQueueIdentity(
 
   if (isUuidLike(payloadUserId)) {
     return { ok: false, error: 'not_authenticated' };
+  }
+
+  // The legacy sim-bot name is checked on the raw client name, before it is replaced by the guest label.
+  if (isForbiddenMatchmakingPlayer({ userId: payloadUserId, username: payloadUsername })) {
+    return { ok: false, error: 'synthetic_forbidden' };
   }
 
   const guestName = fromProfile ? guestDisplayLabel(payloadUserId, 'Guest') : payloadUsername;

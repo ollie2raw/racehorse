@@ -21,7 +21,7 @@ export type SocketIdentityHelpers = {
   displayNameFromProfile?: boolean;
   /** Reads profiles.username for a verified user id; throws when the lookup fails. */
   lookupProfileUsername?: (userId: string) => Promise<string | null>;
-  /** How long to wait for the profile read before showing the neutral label (default 2500 ms). */
+  /** How long to wait for the profile read before showing the neutral label (default 1000 ms). */
   lookupTimeoutMs?: number;
 };
 
@@ -73,7 +73,7 @@ async function profileOrNeutralName(userId: string, h: SocketIdentityHelpers): P
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const timeout = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error('profile lookup timed out')), h.lookupTimeoutMs ?? 2500);
+      timer = setTimeout(() => reject(new Error('profile lookup timed out')), h.lookupTimeoutMs ?? 1000);
     });
     const profileName = await Promise.race([h.lookupProfileUsername(userId), timeout]);
     if (profileName) return boundDisplayName(profileName, NEUTRAL_PLAYER_LABEL);

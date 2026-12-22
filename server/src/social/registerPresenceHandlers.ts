@@ -3,6 +3,7 @@ import type { Server, Socket } from 'socket.io';
 import type { AckFn, RoomJoinConfig } from '../multiplayer/roomSession';
 import { supabaseFetch } from '../supabaseUtils';
 import { authUnavailableAckPayload, isAuthUnavailableError } from '../multiplayer/authUnavailableAck';
+import { NEUTRAL_PLAYER_LABEL } from '../multiplayer/profileDisplayName';
 import { addSocket, isOnline, removeSocket } from './presenceRegistry';
 
 const log = childLogger('presence');
@@ -105,8 +106,14 @@ export function registerPresenceHandlers(
         // has not already been told about.
         const wasOnline = isOnline(userId);
         removeSocketPresence();
+        const heldName = deps.normalizeUserId(socket.data.userId) === userId && typeof socket.data.username === 'string' ? socket.data.username : '';
         socket.data.userId = userId;
-        socket.data.username = username;
+        // A failed profile lookup yields the neutral label; do not overwrite a real name this socket already holds.
+        if (username === NEUTRAL_PLAYER_LABEL && heldName && heldName !== NEUTRAL_PLAYER_LABEL) {
+          /* keep heldName */
+        } else {
+          socket.data.username = username;
+        }
         addSocket(userId, socket.id);
         if (!wasOnline) {
           log.info({ userId }, 'presence identify received');

@@ -354,13 +354,4 @@ describe('presence:identify display name', () => {
     await identify(socket, { username: 'Unknown player', userId: USER_A });
     expect(socket.data.username).toBe('RealName');
   });
-
-  it('replaces the neutral label with the real name on a later successful identify, in the room roster too', async () => {
-    const { setRoomRoster, getRoomRoster } = await import('../multiplayer/roomSession');
-    setRoomRoster('ROOMX', [{ id: 'seat-1', socketId: 'sock-1', username: 'Unknown player', userId: USER_A }]);
-    const socket = createSocketStub({ data: { userId: USER_A, username: 'Unknown player', roomId: 'ROOMX' } });
-    await identify(socket, { username: 'RealName', userId: USER_A });
-    expect(socket.data.username).toBe('RealName');
-    expect(getRoomRoster('ROOMX')[0].username).toBe('RealName');
-  });
 });

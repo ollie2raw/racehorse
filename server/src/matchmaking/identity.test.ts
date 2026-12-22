@@ -56,7 +56,7 @@ describe('resolveQueueIdentity', () => {
       userId: validUserId,
       username: 'Spoofed Admin',
     });
-    expect(identity).toEqual({ ok: true, userId: validUserId, username: 'Player', authenticated: true });
+    expect(identity).toEqual({ ok: true, userId: validUserId, username: 'Unknown player', authenticated: true });
   });
 
   it('derives a guest queue label from the guest id and ignores a forged Guest NNNN payload name', () => {
