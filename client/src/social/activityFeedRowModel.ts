@@ -38,7 +38,7 @@ function formatMode(mode: unknown): string {
   const value = typeof mode === 'string' ? mode.toLowerCase() : '';
   if (value === 'daily_fritz') return 'Daily Fritz';
   if (value.includes('fritz') || value === 'bot') return 'Play vs Fritz';
-  if (value.includes('puzzle')) return 'Daily Puzzle';
+  if (value.includes('puzzle')) return 'Puzzle Rush';
   if (value.includes('quick')) return 'Quick Match';
   if (value.includes('ranked')) return 'Ranked';
   if (value.includes('tournament')) return 'Tournament';
@@ -226,7 +226,7 @@ export function buildFeedRowViewModel(item: FeedItem): FeedRowViewModel {
     }
     case 'streak': {
       const n = Number(meta.streak ?? 0);
-      const source = meta.source === 'puzzle' ? 'Daily Puzzle' : 'Play vs Fritz';
+      const source = meta.source === 'puzzle' ? 'Puzzle Rush' : 'Play vs Fritz';
       return {
         icon: 'flame',
         action: `hit a ${n || '?'}-match win streak`,
@@ -251,9 +251,9 @@ export function buildFeedRowViewModel(item: FeedItem): FeedRowViewModel {
       const s = meta.score as number | undefined;
       return {
         icon: 'puzzle',
-        action: 'won Daily Puzzle',
-        secondary: s != null ? `Solved with ${s} points` : 'Daily Puzzle complete',
-        modeBadge: { label: 'Daily Puzzle', tone: 'teal' },
+        action: 'won Puzzle Rush',
+        secondary: s != null ? `Solved with ${s} points` : 'Puzzle Rush complete',
+        modeBadge: { label: 'Puzzle Rush', tone: 'teal' },
         pointsLine: s != null ? `${s} pts` : undefined,
         ratingDelta: '+12',
       };

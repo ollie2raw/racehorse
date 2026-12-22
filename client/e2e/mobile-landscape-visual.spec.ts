@@ -50,8 +50,8 @@ for (const stateId of states) {
         await expect(page.locator('.sp-solo-mode-card').first().getByText('—')).toHaveCount(2);
       }
       if (stateId === 'solo/journey-locked') {
-        await expect(page.locator('.sp-solo-mode-card--locked')).toHaveCount(1);
-        await expect(page.getByRole('button', { name: 'Coming Soon' })).toBeDisabled();
+        await expect(page.locator('.sp-solo-mode-card--locked')).toHaveCount(0);
+        await expect(page.getByRole('button', { name: 'Coming Soon' })).toHaveCount(0);
         await expect(page.locator('.sp-solo-mode-card').first().getByText('1', { exact: true })).toBeVisible();
       }
     }

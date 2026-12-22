@@ -1,7 +1,7 @@
 /**
  * Contract for the native landscape Home (iPhone 844x390 / 874x402): Home is one fixed screen, so the daily cards are the flexible
  * region. Measured in the real iOS WebView, double-counting the bottom inset (main AND the legal footer) left the cards 95pt tall for
- * 164pt of content and clipped the PLAY button, which is the only way into Daily Fritz / Daily Puzzles. These rules pin the fix.
+ * 164pt of content and clipped the PLAY button, which is the only way into Daily Fritz / Puzzle Rush. These rules pin the fix.
  */
 import { describe, expect, it } from 'vitest';
 

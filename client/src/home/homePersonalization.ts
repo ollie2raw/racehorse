@@ -110,7 +110,7 @@ function reasoningFor(
   const events = timeline.events.filter((event) => usableEvent(event, timeline));
   if (events.some((event) => event.type === 'journey_progressed')) reasons.push('Journey progression detected');
   if (events.some((event) => event.type === 'daily_fritz_completed')) reasons.push('Completed Daily Fritz regularly');
-  if (events.some((event) => event.type === 'daily_puzzle_completed')) reasons.push('Completed Daily Puzzle');
+  if (events.some((event) => event.type === 'daily_puzzle_completed')) reasons.push('Completed Puzzle Rush');
   if (events.some((event) => event.type === 'tournament_match_ready' || event.type === 'tournament_match_in_progress')) reasons.push('Active tournament recovery');
   if (events.some((event) => event.type === 'player_social_activity' || event.type === 'friend_online')) reasons.push('Frequent friend interaction');
   if (model.stats.status === 'ready' && (model.stats.data?.rankedGamesPlayed ?? 0) > 0) reasons.push('Ranked play history detected');

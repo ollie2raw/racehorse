@@ -372,15 +372,15 @@ export default function RacehorseHomeScreen({
               </div>
             </section>
 
-            <section className={`daily-puzzle-card-container relative overflow-hidden rounded-[20px] rounded-tr-[5px] px-5 py-5 desk:px-7 desk:py-8${puzzleCompleted ? ' daily-card--completed' : ''}`} aria-label={puzzleCompleted ? 'Daily Puzzle completed results' : 'Daily Puzzle'}>
+            <section className={`daily-puzzle-card-container relative overflow-hidden rounded-[20px] rounded-tr-[5px] px-5 py-5 desk:px-7 desk:py-8${puzzleCompleted ? ' daily-card--completed' : ''}`} aria-label={puzzleCompleted ? 'Puzzle Rush completed results' : 'Puzzle Rush'}>
               <div className="home-card-art home-card-art--puzzle" aria-hidden="true" />
               <div className="home-card-scrim" aria-hidden="true" />
               <div className="home-card-content relative flex items-center desk:h-[268px]">
                 <div className="home-card-text flex flex-1 flex-col justify-center">
-                  <h2 className="text-[44px] font-bold tracking-[-0.055em] text-[var(--tier-standard)]">Daily Puzzles</h2>
+                  <h2 className="text-[44px] font-bold tracking-[-0.055em] text-[var(--tier-standard)]">Puzzle Rush</h2>
                   <p className="home-card-description mt-3 text-[18px] text-[#C4C1CC] leading-relaxed">{puzzleCompleted ? "Today's result" : 'Beat the clock. Solve as many as you can.'}</p>
                   {puzzleCompleted && (
-                    <div className="home-daily-result-summary" aria-label="Daily Puzzle result summary">
+                    <div className="home-daily-result-summary" aria-label="Puzzle Rush result summary">
                       <span className="home-daily-result-badge" role="status">{puzzleResultCopy.badge}</span>
                       {puzzleScore != null && <span>Score <strong>{puzzleScore}</strong></span>}
                       {currentStreakCount > 0 && <span>Daily streak <strong>{currentStreakCount}</strong></span>}

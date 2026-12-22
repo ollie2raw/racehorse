@@ -14,23 +14,13 @@ vi.mock('./lessonV2', () => ({
   freezeV2Lesson: vi.fn(),
 }));
 
-// As production wires it (App.tsx: canOpenHowToPlayPreview = true), so How to
-// Play is open and Lesson Library is the only locked card.
+// As production wires it (App.tsx: canOpenHowToPlayPreview = true), so How to Play is open.
 const liveProps = { onBack: vi.fn(), onNavigate: vi.fn(), canOpenHowToPlay: true, onOpenHowToPlay: vi.fn() };
 
-describe('LearnHome — coming-soon cards (nativeAppSurface)', () => {
-  it('keeps the locked Lesson Library card on the website', () => {
-    render(<LearnHome {...liveProps} />, { wrapper: AuthProvider });
-
-    expect(screen.getByRole('heading', { name: 'Lesson Library' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Coming Soon' })).toBeTruthy();
-    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(4);
-  });
-
-  it('leaves out the locked card in the iOS app and lays the rest out as a trio', () => {
-    const { container } = render(<LearnHome {...liveProps} hideComingSoon />, {
-      wrapper: AuthProvider,
-    });
+// Lesson Library is OUT of v1 (docs/LAUNCH_V1.md section 3), so no platform shows a placeholder card.
+describe('LearnHome: no placeholder cards', () => {
+  it('shows only the three open modes and no Coming Soon card', () => {
+    const { container } = render(<LearnHome {...liveProps} />, { wrapper: AuthProvider });
 
     expect(screen.queryByRole('heading', { name: 'Lesson Library' })).toBeNull();
     expect(screen.queryByText(/coming soon/i)).toBeNull();

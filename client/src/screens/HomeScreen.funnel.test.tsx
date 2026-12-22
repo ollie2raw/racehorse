@@ -88,7 +88,7 @@ describe('signed-out Home funnel', () => {
   it('no signed-out daily button says Play or Start; the puzzle one says Sign in to play', () => {
     window.localStorage.setItem(FIRST_GAME_CARD_KEY, '1');
     mount({ onStartGuidedGame: vi.fn() });
-    const puzzle = screen.getByRole('region', { name: /^Daily Puzzle/ });
+    const puzzle = screen.getByRole('region', { name: /^Puzzle Rush/ });
     expect(within(puzzle).getByRole('button', { name: /sign in to play/i })).toBeTruthy();
     expect(within(puzzle).queryByRole('button', { name: /^(play|start)/i })).toBeNull();
     const fritz = screen.getByRole('region', { name: /^Daily Fritz/ });

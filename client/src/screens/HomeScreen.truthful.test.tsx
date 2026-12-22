@@ -43,16 +43,16 @@ function mount() {
   render(<RacehorseHomeScreen setAppMode={vi.fn() as never} tournament={{} as AppRoutesTournamentProps['tournament']} />);
 }
 
-const puzzleCard = () => screen.getByRole('region', { name: /^Daily Puzzle/ });
+const puzzleCard = () => screen.getByRole('region', { name: /^Puzzle Rush/ });
 
 beforeEach(() => { model = undefined; authUser = { id: 'u1' }; });
 afterEach(cleanup);
 
-describe('Home Daily Puzzle card', () => {
+describe('Home Puzzle Rush card', () => {
   it('shows the finished state, with "View Results", when today\'s Rush run is done', () => {
     model = homeModel(src({ state: 'completed', score: null, runDate: '2026-07-10', nextAvailableSlotIndex: null }));
     mount();
-    const card = within(screen.getByRole('region', { name: 'Daily Puzzle completed results' }));
+    const card = within(screen.getByRole('region', { name: 'Puzzle Rush completed results' }));
     expect(card.getByRole('button', { name: /View Results/ })).toBeTruthy();
     expect(card.queryByText('Not played yet today')).toBeNull();
     expect(card.queryByText('Status unavailable')).toBeNull();
@@ -80,7 +80,7 @@ describe('Home Daily Puzzle card', () => {
     authUser = null;
     model = homeModel(src(null, 'unavailable'), { identity: { kind: 'guest', userId: null, displayName: null } });
     mount();
-    expect(screen.queryByRole('region', { name: 'Daily Puzzle completed results' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Puzzle Rush completed results' })).toBeNull();
     expect(within(puzzleCard()).getByRole('button', { name: /Sign in to play|Play|Continue/ })).toBeTruthy();
   });
 });

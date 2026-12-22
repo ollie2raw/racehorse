@@ -15,7 +15,8 @@ test.describe('Single Player hub Lab move', () => {
     await expect(page.getByRole('heading', { name: 'Learn' })).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole('heading', { name: 'The Lab' })).toBeVisible();
     await expect(page.getByText('Position Drills', { exact: false })).toHaveCount(0);
-    await expect(page.getByText('Lesson Library', { exact: false })).toBeVisible();
-    await expect(page.getByText('COMING SOON').first()).toBeVisible();
+    // Lesson Library is OUT of v1 (docs/LAUNCH_V1.md section 3): no placeholder card on Learn.
+    await expect(page.getByText('Lesson Library', { exact: false })).toHaveCount(0);
+    await expect(page.getByText(/coming soon/i)).toHaveCount(0);
   });
 });

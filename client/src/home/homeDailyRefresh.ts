@@ -74,7 +74,7 @@ export function createDailyRefresher(setModel: Dispatch<SetStateAction<HomeComma
       (data) => {
         update('summary', () => ready(data));
         const puzzle = deriveDailyPuzzleFromSummary(data);
-        update('puzzle', (previous) => (puzzle ? ready(puzzle) : failed(previous, 'Daily Puzzle status unavailable')));
+        update('puzzle', (previous) => (puzzle ? ready(puzzle) : failed(previous, 'Puzzle Rush status unavailable')));
         return true;
       },
       (error) => {

@@ -8,9 +8,9 @@ describe('getHomeDailyCardState', () => {
     ['authenticated incomplete Daily Fritz', 'ready', 'started', 'incomplete'],
     ['authenticated completed Daily Fritz', 'ready', 'completed', 'completed'],
     ['guest unavailable Daily Fritz', 'unavailable', 'unstarted', 'unavailable'],
-    ['loading Daily Puzzle', 'loading', 'unstarted', 'loading'],
-    ['failed Daily Puzzle', 'error', 'completed', 'error'],
-    ['ready unknown Daily Puzzle', 'ready', 'unknown', 'incomplete'],
+    ['loading Puzzle Rush', 'loading', 'unstarted', 'loading'],
+    ['failed Puzzle Rush', 'error', 'completed', 'error'],
+    ['ready unknown Puzzle Rush', 'ready', 'unknown', 'incomplete'],
   ] as const)('%s', (_name, status, attemptState, expected) => {
     expect(getHomeDailyCardState(status, attemptState)).toBe(expected);
   });

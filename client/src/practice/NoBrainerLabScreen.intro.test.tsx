@@ -78,10 +78,10 @@ describe('NoBrainerLabScreen intro gate', () => {
     await screen.findByRole('dialog', { name: "What's a no brainer?" });
     // The intro modal is open, which hides the page behind it from the accessibility tree; the heading is still there.
     expect(screen.getAllByRole('heading', { level: 1, hidden: true })).toHaveLength(1);
-    expect(screen.getByRole('heading', { level: 1, hidden: true })).toHaveTextContent('Practice');
-    expect(document.title).toBe('Practice | Racehorse Dominoes');
+    expect(screen.getByRole('heading', { level: 1, hidden: true })).toHaveTextContent('The Lab');
+    expect(document.title).toBe('The Lab | Racehorse Dominoes');
     unmount();
-    expect(document.title).not.toContain('Practice');
+    expect(document.title).not.toContain('The Lab');
   });
 
   it('shows the intro modal before the training hand is available', async () => {

@@ -22,13 +22,13 @@ test.describe('Smoke — Single Player hub', () => {
   });
 });
 
-test.describe('Smoke — Daily Puzzle', () => {
-  // The Daily Puzzle is Puzzle Rush (the 5-slot ladder was retired 2026-08-20).
+test.describe('Smoke — Puzzle Rush', () => {
+  // The Puzzle Rush is Puzzle Rush (the 5-slot ladder was retired 2026-08-20).
   // Puzzle Rush has no URL route — it is reached from the Home card.
   test('daily puzzle (Puzzle Rush) hub loads from the Home card', async ({ page }) => {
     await page.goto('/');
     await page
-      .getByRole('region', { name: /Daily Puzzle/ })
+      .getByRole('region', { name: /Puzzle Rush/ })
       .getByRole('button', { name: /play|continue|view results/i })
       .click();
     // Show the Puzzle Rush hub shell or a loading state — not a blank screen.

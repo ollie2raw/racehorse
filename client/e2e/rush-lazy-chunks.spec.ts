@@ -110,7 +110,7 @@ async function openRushHub(page: Page) {
   });
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page
-    .getByRole('region', { name: /Daily Puzzle/ })
+    .getByRole('region', { name: /Puzzle Rush/ })
     .getByRole('button', { name: /play|continue|view results/i })
     .click();
   await expect(page.locator('[data-ui="rush-start-button"]')).toBeEnabled({ timeout: 15_000 });

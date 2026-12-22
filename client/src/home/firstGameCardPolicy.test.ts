@@ -57,7 +57,7 @@ describe('isNewPlayer', () => {
   it.each([
     ['started Daily Fritz', { daily: { ...brandNew().daily, fritz: src({ state: 'started' }) } }],
     ['finished Daily Fritz', { daily: { ...brandNew().daily, fritz: src({ state: 'completed' }) } }],
-    ['started the Daily Puzzle', { daily: { ...brandNew().daily, puzzle: src({ state: 'started' }) } }],
+    ['started the Puzzle Rush', { daily: { ...brandNew().daily, puzzle: src({ state: 'started' }) } }],
     [
       'has a streak',
       { daily: { ...brandNew().daily, summary: src({ weeklyCompletedCount: 0, currentStreakCount: 3 }) } },

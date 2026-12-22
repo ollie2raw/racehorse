@@ -7,15 +7,11 @@ import { GlobalNav } from "../components";
 import { Button } from "../components/primitives";
 import { useSinglePlayerHubStats, type HubStatRow } from "./useSinglePlayerHubStats";
 import { useDeferredAsset } from "../ui/useDeferredAsset";
-import { hidesComingSoonSurfaces } from "../config/nativeAppSurface";
 
 interface SinglePlayerHubScreenProps {
   userId?: string | null;
-  /** Journey is gated to the admin account while it's reworked — everyone
-      else sees the card grayed out with "Coming Soon" and can't open it. */
+  /** Journey is OUT of v1 (docs/LAUNCH_V1.md): only the admin account sees its card, nobody else gets a placeholder. */
   isAdmin?: boolean;
-  /** Leave out the locked Journey card (iOS app). Defaults to the platform policy. */
-  hideComingSoon?: boolean;
   onBack: () => void;
   onNavigate: (mode: AppMode) => void;
   onOpenAuth?: () => void;
@@ -145,16 +141,13 @@ function statsForMode(
 export default function SinglePlayerHubScreen({
   userId = null,
   isAdmin = false,
-  hideComingSoon = hidesComingSoonSurfaces(),
   onBack,
   onNavigate,
   onOpenAuth,
   onSignOut,
 }: SinglePlayerHubScreenProps) {
   const hubStats = useSinglePlayerHubStats(userId);
-  // Journey is still coming soon for everyone but admins. The website shows it
-  // locked; the iOS app leaves the card out (nativeAppSurface.ts).
-  const visibleModes = MODES.filter((mode) => !(mode.key === "journey" && !isAdmin && hideComingSoon));
+  const visibleModes = MODES.filter((mode) => !(mode.key === "journey" && !isAdmin));
   const loadFritzArt = useCallback(
     () => import("../assets/singlePlayerHub/fritzwave1.webp"),
     [],
@@ -232,14 +225,11 @@ export default function SinglePlayerHubScreen({
 
           <div className="relative z-10 flex min-h-0 flex-1 flex-col gap-5 px-14 sp-solo-content">
             <div className={`sp-solo-grid sp-solo-grid--trio items-stretch gap-5${visibleModes.length === 2 ? " sp-solo-grid--pair" : ""}`}>
-            {visibleModes.map((mode) => {
-              const isLocked = mode.key === "journey" && !isAdmin;
-              return (
+            {visibleModes.map((mode) => (
               <section
                 key={mode.key}
-                className={`sp-solo-mode-card ${mode.containerClass} relative box-border flex flex-col overflow-hidden ${mode.sectionRounded} ${isLocked ? "sp-solo-mode-card--locked cursor-default" : "cursor-pointer"}`}
-                onClick={isLocked ? undefined : () => onNavigate(mode.key)}
-                aria-disabled={isLocked}
+                className={`sp-solo-mode-card ${mode.containerClass} relative box-border flex flex-col overflow-hidden ${mode.sectionRounded} cursor-pointer`}
+                onClick={() => onNavigate(mode.key)}
               >
                 <div className="sp-solo-mode-card__art-slot" aria-hidden>
                   {modeArtByKey[mode.key as keyof typeof modeArtByKey] ? (
@@ -290,29 +280,25 @@ export default function SinglePlayerHubScreen({
                   </div>
                   <Button
                     variant={mode.variant}
-                    disabled={isLocked}
                     onClick={(e: React.MouseEvent) => {
                       e.stopPropagation();
-                      if (!isLocked) onNavigate(mode.key);
+                      onNavigate(mode.key);
                     }}
                     className="sp-solo-mode-card__cta self-start"
                     style={{ justifyContent: "space-between" }}
                     type="button"
                   >
-                    <span>{isLocked ? "Coming Soon" : mode.ctaLabel}</span>
-                    {isLocked ? null : (
-                      <span
-                        style={{ fontSize: 22, lineHeight: 1, color: mode.chevronColor, opacity: 0.9 }}
-                        aria-hidden="true"
-                      >
-                        ›
-                      </span>
-                    )}
+                    <span>{mode.ctaLabel}</span>
+                    <span
+                      style={{ fontSize: 22, lineHeight: 1, color: mode.chevronColor, opacity: 0.9 }}
+                      aria-hidden="true"
+                    >
+                      ›
+                    </span>
                   </Button>
                 </div>
               </section>
-              );
-            })}
+            ))}
             </div>
           </div>
         </main>

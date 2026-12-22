@@ -109,7 +109,7 @@ export function calculateWelcomeBack(
     items.push(itemBase(
       'daily-puzzle-result',
       'daily_puzzle_result',
-      'Daily Puzzle complete',
+      'Puzzle Rush complete',
       puzzleEvent.payload.score === null ? 'Your result is ready to review.' : `You scored ${puzzleEvent.payload.score} points.`,
       'puzzle',
       'puzzleRush',

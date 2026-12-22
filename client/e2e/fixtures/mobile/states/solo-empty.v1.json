@@ -3,5 +3,5 @@
   "stateId": "solo/empty",
   "route": "/solo",
   "apiResponses": [],
-  "expected": { "visibleText": ["Single Player", "Matches Played", "Win Rate", "Avg Score", "Coming Soon"] }
+  "expected": { "visibleText": ["Single Player", "Matches Played", "Win Rate", "Avg Score"] }
 }

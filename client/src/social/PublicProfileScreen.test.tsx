@@ -43,7 +43,7 @@ describe('PublicProfileScreen identity presentation', () => {
     expect(screen.getByRole('heading', { name: 'Maya', level: 1 })).toBeTruthy();
     expect(screen.getByText('RATING')).toBeTruthy();
     expect(screen.getByText('Fritz')).toBeTruthy();
-    expect(screen.getByText('Daily Puzzle')).toBeTruthy();
+    expect(screen.getByText('Puzzle Rush')).toBeTruthy();
     expect(screen.queryByText('Journey')).toBeNull();
     expect(screen.queryByText('Ghost')).toBeNull();
     expect(screen.getByText('Peak Rating')).toBeTruthy();

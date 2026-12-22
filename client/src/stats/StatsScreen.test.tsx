@@ -54,7 +54,7 @@ describe('StatsScreen normalized presentation', () => {
     empty.puzzle = { ...empty.puzzle, completions: 0, currentStreak: 0, bestScoreToday: null, bestScoreEver: null, bestScore: null };
     identityState.current = { model: empty, loading: false, error: null };
     render(<StatsScreen {...props} />);
-    expect(screen.getByText('Complete a Daily Puzzle to begin building your record.')).toBeTruthy();
+    expect(screen.getByText('Finish a Puzzle Rush run to begin building your record.')).toBeTruthy();
     expect(screen.queryByText('0 completions')).toBeNull();
   });
 

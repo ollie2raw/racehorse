@@ -142,7 +142,7 @@ describe('useHomeCommandCenter', () => {
     await waitFor(() => expect(result.current.identity.kind).toBe('guest'));
     expect(result.current.daily.summary.data?.dateKey).not.toBe('old-user-date');
   });
-  describe('Daily Puzzle (Puzzle Rush) status on Home', () => {
+  describe('Puzzle Rush (Puzzle Rush) status on Home', () => {
     const day = (dateKey: string, label: string, over: Record<string, unknown> = {}) => ({
       dateKey, label, fritzCompleted: false, puzzleCompleted: false, complete: false, isToday: false, isFuture: false, ...over,
     });

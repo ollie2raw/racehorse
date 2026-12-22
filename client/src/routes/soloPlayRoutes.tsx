@@ -146,7 +146,7 @@ export function NoBrainerRoute({
   return withAuthModals(
     <div className={appRootClassName}>
       <ErrorBoundary context="no-brainer">
-        <Suspense fallback={<ScreenLoader label="Loading No Brainer Lab…" />}>
+        <Suspense fallback={<ScreenLoader label="Loading The Lab…" />}>
           <NoBrainerLabScreen
             userId={authUser?.id ?? null}
             onBack={() => setAppMode('learn')}
@@ -696,7 +696,7 @@ export function PuzzleRushRoute({
     <div className={appRootClassName}>
       <ErrorBoundary context="puzzle-rush">
         <Suspense fallback={<HubSkeleton />}>
-          {/* Daily Puzzle *is* Rush now, so back returns Home — the ladder
+          {/* Puzzle Rush is the daily puzzle now, so back returns Home — the ladder
               screen behind 'daily' is no longer a reachable destination. */}
           <PuzzleRushScreen
             onBack={() => setAppMode('home')}

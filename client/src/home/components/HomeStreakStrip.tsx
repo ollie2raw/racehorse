@@ -93,8 +93,8 @@ export function HomeStreakStrip({ summary, loading = false, onRetry }: HomeStrea
     : todayComplete
       ? 'Nice — today is complete.'
       : currentStreak > 0
-        ? 'Play Fritz or Puzzle today to keep it going.'
-        : 'Play Fritz or Puzzle today.';
+        ? 'Play Fritz or Puzzle Rush today to keep it going.'
+        : 'Play Fritz or Puzzle Rush today.';
   const streakTitle = currentStreak > 0 ? `Daily streak: ${currentStreak} ${currentStreak === 1 ? 'day' : 'days'}` : 'Start your streak';
   const weekDays = data?.week?.length
     ? data.week

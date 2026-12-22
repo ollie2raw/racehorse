@@ -58,7 +58,7 @@ describe('calculateHomeMomentum', () => {
       level: 'locked_in', score: 40, progress: 62,
     },
     {
-      name: 'Daily Puzzle only is active',
+      name: 'Puzzle Rush only is active',
       input: model(daily({
         fritz: source(null, 'unavailable'),
         puzzle: source({ state: 'completed', score: 80, runDate: '2026-07-10', nextAvailableSlotIndex: null }),
@@ -175,7 +175,7 @@ describe('calculateHomeMomentum', () => {
     }), NOW);
     expect(result.missingOpportunities).toEqual([
       { id: 'daily_fritz', label: 'Today’s Daily Fritz' },
-      { id: 'daily_puzzle', label: 'Today’s Daily Puzzle' },
+      { id: 'daily_puzzle', label: 'Today’s Puzzle Rush' },
       { id: 'challenge_rival', label: 'Challenge Maya' },
     ]);
   });

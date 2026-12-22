@@ -62,13 +62,13 @@ afterEach(() => {
 function mount() {
   render(<RacehorseHomeScreen setAppMode={vi.fn() as never} tournament={tournament} />);
 }
-const puzzleCard = () => within(screen.getByRole('region', { name: /^Daily Puzzle/ }));
+const puzzleCard = () => within(screen.getByRole('region', { name: /^Puzzle Rush/ }));
 
-describe('Home Daily Puzzle card against the daily-summary wire format', () => {
+describe('Home Puzzle Rush card against the daily-summary wire format', () => {
   it('shows completed with "View Results" for a genuine summary with puzzleCompleted today', async () => {
     summaryResponse = () => ({ status: 200, body: { ok: true, today: '2026-07-10', week: week({ puzzleCompleted: true }), weeklyCompletedCount: 1, currentStreakCount: 2, todayComplete: false } });
     mount();
-    const card = await screen.findByRole('region', { name: 'Daily Puzzle completed results' });
+    const card = await screen.findByRole('region', { name: 'Puzzle Rush completed results' });
     expect(within(card).getByRole('button', { name: /View Results/ })).toBeTruthy();
   });
 
@@ -77,7 +77,7 @@ describe('Home Daily Puzzle card against the daily-summary wire format', () => {
     mount();
     await waitFor(() => expect(puzzleCard().queryByText('Status unavailable')).toBeTruthy());
     expect(puzzleCard().queryByText('Not played yet today')).toBeNull();
-    expect(screen.queryByRole('region', { name: 'Daily Puzzle completed results' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Puzzle Rush completed results' })).toBeNull();
     // The player can still open Puzzle Rush.
     expect(puzzleCard().getByRole('button', { name: /Play|Continue/ })).toBeTruthy();
   });

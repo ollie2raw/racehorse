@@ -113,7 +113,7 @@ async function openRushAndStart(page: Page) {
 async function startRun(page: Page) {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page
-    .getByRole('region', { name: /Daily Puzzle/ })
+    .getByRole('region', { name: /Puzzle Rush/ })
     .getByRole('button', { name: /play|continue|view results/i })
     .click();
   const start = page.locator('.df-pvf-start-btn');

@@ -66,7 +66,7 @@ export default function NoBrainerLabScreen({
   userId = null,
   onBack,
 }: NoBrainerLabScreenProps) {
-  usePageTitle('Practice');
+  usePageTitle('The Lab');
   const rootRef = useRef<HTMLDivElement>(null);
   const boardRef = useRef<BoardHandle>(null);
   const [dataset, setDataset] = useState<NoBrainerHandRecord[] | null>(null);
@@ -246,7 +246,7 @@ export default function NoBrainerLabScreen({
   }, [practiceState?.status, record?.key, usedHint, usedShowSolution, userId]);
 
   // The screen is a board with no visible title; screen readers still need the page's heading, in every state.
-  const pageHeading = <h1 className="nbl-sr-title">Practice</h1>;
+  const pageHeading = <h1 className="nbl-sr-title">The Lab</h1>;
 
   if (!record || !practiceState) {
     let loadingLabel: string | null = null;
