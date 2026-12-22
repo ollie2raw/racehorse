@@ -8,11 +8,13 @@ import {
 import type { Application } from 'express';
 import { getAuthenticatedUserId } from '../../platform/auth/supabaseAuth';
 import { setPrivateShortCache } from './cacheControl';
+import { resolveNewcomerVariantChallenge } from './dailyFritzStartRoute';
 import { getPacificDateKey } from '../../shared/pacificDate';
-import { isDailyFritzNewcomerAttempt, resolveNewcomerRampTier } from '../../dailyFritzNewcomerRamp';
+import { decideDailyFritzNewcomerRamp, isDailyFritzNewcomerAttempt, resolveNewcomerRampTier } from '../../dailyFritzNewcomerRamp';
 import { buildDailyFritzChallengeId, DAILY_FRITZ_RULES_VERSION, DAILY_FRITZ_SEED_VERSION, DAILY_FRITZ_TIME_ZONE } from '../../dailyFritzIdentity';
 import {
   buildDailyFritzLeaderboard,
+  countCompletedDailyFritzSetsForUser,
   dailyFritzRunCache,
   ensureDailyFritzRunForDate,
   getCurrentDailyFritzGameNumber,
@@ -27,10 +29,21 @@ import {
   getDailyFritzVerificationStatus,
   readDailyFritzAuthorityContract,
 } from './dailyFritzVerificationPolicy';
-import { DAILY_FRITZ_COMPETITIVE_VERIFICATION_AVAILABLE } from './dailyFritzVerificationGlue';
+import { DAILY_FRITZ_COMPETITIVE_VERIFICATION_AVAILABLE, DAILY_FRITZ_TRANSACTIONAL_COMMANDS_ENABLED } from './dailyFritzVerificationGlue';
 import { capture500, log, prodSafeError } from './dailyFritzRouteErrors';
 import { readDailyFritzActiveCheckpoint } from './dailyFritzCheckpointPolicy';
 import { resolveDailyFritzClientNextAction } from './dailyFritzClientPhase';
+
+/** Read-only twin of what start does before it pins a newcomer: the variant must exist live, or be buildable from the day's own hands. */
+async function newcomerVariantAvailable(runDate: string): Promise<boolean> {
+  try {
+    const fullRun = await ensureDailyFritzRunForDate(runDate);
+    if (!fullRun) return false;
+    return (await resolveNewcomerVariantChallenge(fullRun, { publish: false })) !== null;
+  } catch {
+    return false;
+  }
+}
 
 export function registerDailyFritzTodayRoutes(app: Application): void {
   app.get('/api/daily-fritz/history', async (req, res) => {
@@ -181,6 +194,18 @@ export function registerDailyFritzTodayRoutes(app: Application): void {
       }, '[daily-fritz:init] loaded-existing');
     }
     const attemptIsNewcomer = Boolean(attempt && isDailyFritzNewcomerAttempt(attempt));
+    // Before the set is started the hub must show the tier the account WILL get: the same decision the start route makes (same flag, same count),
+    // read-only here. A failure to count shows the day's tier (never breaks the hub).
+    const previewIsNewcomer = !attempt
+      && DAILY_FRITZ_TRANSACTIONAL_COMMANDS_ENABLED // the start route only ramps on the transactional path
+      && await decideDailyFritzNewcomerRamp({
+        userId: authenticatedUserId,
+        countCompletedSets: countCompletedDailyFritzSetsForUser,
+        warn: (message, detail) => log.warn(detail ?? {}, message),
+      })
+      // Start only pins the warm-up when the variant challenge can be had (live row, or buildable from the same hands): ask the same, read-only.
+      && await newcomerVariantAvailable(runDate);
+    const showNewcomerTier = attemptIsNewcomer || previewIsNewcomer;
     const attemptSetResult = attempt ? normalizeDailyFritzSetResult(attempt.result) : null;
     const attemptAuthorityContract = readDailyFritzAuthorityContract(attempt?.result ?? null);
     const needsCompletion = attempt?.status === 'started' && Boolean(attemptSetResult?.setWinner);
@@ -219,8 +244,8 @@ export function registerDailyFritzTodayRoutes(app: Application): void {
       rules_version: DAILY_FRITZ_RULES_VERSION,
       seed_version: DAILY_FRITZ_SEED_VERSION,
       time_zone: DAILY_FRITZ_TIME_ZONE,
-      fritz_tier: attemptIsNewcomer ? resolveNewcomerRampTier(run.fritzTier) : run.fritzTier,
-      newcomer_ramp: attemptIsNewcomer,
+      fritz_tier: showNewcomerTier ? resolveNewcomerRampTier(run.fritzTier) : run.fritzTier,
+      newcomer_ramp: showNewcomerTier,
       deal_size: run.dealSize,
       winning_score: run.winningScore,
       attempt_status: attempt?.status ?? 'none',
