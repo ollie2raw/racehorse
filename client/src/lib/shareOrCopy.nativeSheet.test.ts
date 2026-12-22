@@ -3,8 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const isNativePlatform = vi.fn(() => false);
 const share = vi.fn();
-vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => isNativePlatform() } }));
-vi.mock('@capacitor/share', () => ({ Share: { share: (...a: unknown[]) => share(...a) } }));
+vi.mock('@capacitor/core', () => ({
+  Capacitor: { isNativePlatform: () => isNativePlatform() },
+  registerPlugin: () => ({ share: (...a: unknown[]) => share(...a) }),
+}));
 
 import { shareOrCopy } from './shareOrCopy';
 
@@ -43,14 +45,27 @@ describe('shareOrCopy native share sheet', () => {
     expect(webShare).not.toHaveBeenCalled();
   });
 
-  it('flag on, native: plugin reject or cancel falls back to copy', async () => {
+  it('flag on, native: a real plugin error falls back to copy', async () => {
+    vi.stubEnv('VITE_NATIVE_SHARE_SHEET', 'true');
+    isNativePlatform.mockReturnValue(true);
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    setNav({ clipboard: { writeText } });
+    share.mockRejectedValue(new Error('Error sharing item'));
+    expect(await shareOrCopy({ text: 'card' })).toBe('copied');
+    expect(writeText).toHaveBeenCalledWith('card');
+  });
+
+  it('flag on, native: cancelling the sheet is dismissed, nothing copied', async () => {
     vi.stubEnv('VITE_NATIVE_SHARE_SHEET', 'true');
     isNativePlatform.mockReturnValue(true);
     const writeText = vi.fn().mockResolvedValue(undefined);
     setNav({ clipboard: { writeText } });
     share.mockRejectedValue(new Error('Share canceled'));
-    expect(await shareOrCopy({ text: 'card' })).toBe('copied');
-    expect(writeText).toHaveBeenCalledWith('card');
+    expect(await shareOrCopy({ text: 'card' })).toBe('dismissed');
+    expect(writeText).not.toHaveBeenCalled();
+    share.mockRejectedValue({ message: 'Share cancelled' });
+    expect(await shareOrCopy({ text: 'card' })).toBe('dismissed');
+    expect(writeText).not.toHaveBeenCalled();
   });
 
   it('flag on, web: unchanged, plugin never called', async () => {

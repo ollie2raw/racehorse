@@ -16,17 +16,16 @@ yet, so the first real Xcode build is the first proof that it compiles and that 
    `VITE_NATIVE_SHARE_SHEET=true npm run build --prefix client` (with your usual release env), then `npx cap sync ios` from `client/`.
    `cap sync` regenerates `client/ios/App/CapApp-SPM/Package.swift` so it lists `CapacitorShare`. Commit that generated change if it differs.
 3. Open the project in Xcode, let Swift Package Manager resolve, build to a device or simulator. Expect no new permission strings in `Info.plist`.
-4. On the Daily Fritz result card tap Share Result: the iOS share sheet should open with the card text. Cancel it: the text is copied instead
-   (button says Copied). Turn on airplane mode: it still works, nothing goes to a server.
+4. On the Daily Fritz result card tap Share Result: the iOS share sheet should open with the card text. Cancel it: nothing is copied and no toast shows (treated as dismissed; iOS rejects with "Share canceled"). A real plugin error still copies. Turn on airplane mode: it still works, nothing goes to a server.
 5. This is first seen in the TestFlight build: set the flag in the build environment used for that archive.
 
 ## Rollback
 
-Unset `VITE_NATIVE_SHARE_SHEET` and rebuild. Behaviour returns to the Web Share / copy path used today. The plugin stays installed but is never
-loaded.
+Unset `VITE_NATIVE_SHARE_SHEET` and rebuild. Behaviour returns to the Web Share / copy path used today. The native plugin stays installed but is never called.
 
 ## Privacy manifest
 
-`@capacitor/share` iOS source only presents a `UIActivityViewController`. It does not read UserDefaults, file timestamps, disk space or boot time,
-so no new `NSPrivacyAccessedAPITypes` entry is needed and `PrivacyInfo.xcprivacy` is unchanged. Re-check after the first `npm ci` by reading
-`node_modules/@capacitor/share/ios/Sources/SharePlugin/` for `UserDefaults`, `stat`, `systemUptime` and `volumeAvailableCapacity`.
+Checked against the packed `@capacitor/share@8.0.4` tarball: it ships no `PrivacyInfo.xcprivacy`, and `SharePlugin.swift` only builds and presents a
+`UIActivityViewController`. A grep for `UserDefaults`, `stat(`, file creation/modification dates, `systemUptime`, `volumeAvailableCapacity`,
+`FileManager`, `URLResourceKey` and `activeInputModes` finds nothing. So no new `NSPrivacyAccessedAPITypes` entry is needed and the app's
+`client/ios/App/App/PrivacyInfo.xcprivacy` is unchanged. The plugin collects no data. Re-check if the plugin version changes.
