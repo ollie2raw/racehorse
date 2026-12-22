@@ -48,7 +48,7 @@ function fakeSocket(over: { connected?: boolean; active?: boolean } = {}) {
 const ref = <T,>(current: T) => ({ current });
 
 /** App-level state, which outlives the connection host (see App.tsx / useSocketConnectionState). */
-function makeApp() {
+function makeApp(opts: { intentionalDisconnect?: boolean } = {}) {
   const app = { socket: null as FakeSocket | null, isConnecting: false, isConnected: false };
   const ui = {
     setSocket: vi.fn((v: FakeSocket | null | ((c: FakeSocket | null) => FakeSocket | null)) => { app.socket = typeof v === 'function' ? v(app.socket) : v; }),
@@ -69,7 +69,7 @@ function makeApp() {
       appMode: 'home', socket: app.socket, isConnecting: app.isConnecting,
       authUserId: 'u1', authEmail: 'me@example.com', authProfileUsername: 'me', authAccessToken: 'tok-0',
     },
-    sessionRuntime: { sessionRef: ref({ phase: 'idle', context: { roomCode: null, intentionalDisconnect: false } }), dispatchSession: vi.fn() },
+    sessionRuntime: { sessionRef: ref({ phase: 'idle', context: { roomCode: null, intentionalDisconnect: opts.intentionalDisconnect ?? false } }), dispatchSession: vi.fn() },
     socketRuntime: { socketRef: ref<FakeSocket | null>(app.socket), connectRef: ref(() => undefined) },
     roomRuntime: { roomIdentityRef: ref({ username: 'me', userId: 'u1', authToken: FROZEN_TOKEN }) },
     reconnectRuntime: {
@@ -117,10 +117,13 @@ describe('connection host unmounted during the first handshake', () => {
   });
 
   it('"Retry now" (connect) is not blocked by a flag with no socket behind it', async () => {
-    const { app, mountHost } = makeApp();
+    // The automatic connect is off (the player left a room on purpose), so only the Retry button can start a connection.
+    const { app, mountHost } = makeApp({ intentionalDisconnect: true });
     app.isConnecting = true; // left over from a host that unmounted mid-handshake
     app.socket = null;
     const host = mountHost();
+    await act(async () => { host.rerender(); });
+    expect(mocks.io).toHaveBeenCalledTimes(0);
     await act(async () => { host.result.current.connect(); });
     expect(mocks.io).toHaveBeenCalledTimes(1);
     expect(app.socket).not.toBeNull();
