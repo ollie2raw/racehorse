@@ -184,3 +184,11 @@ legacy global `ghost_games_match_id_unique` still existed; see `docs/ops/senior-
 Step 8). Boot sweep at +30 s, then every 15 min. While the legacy constraint exists a sweep is 2 requests and
 changes nothing. Requires `2026-10-15_ghost_precontract_deferral.sql`; without it the sweep's first request 404s and
 logs a warning.
+
+## Public health endpoints (`HEALTH_PROBE_CACHE`, `HEALTH_PROBE_CACHE_MS`, `HEALTH_RATE_LIMIT_MAX`)
+
+`/healthz` and `/ready` share one database check, reused for 5 s (`HEALTH_PROBE_CACHE_MS`, default 5000). `HEALTH_PROBE_CACHE=false`
+(exactly) checks on every call as before. `/health`, `/ping`, `/healthz` and `/ready` share a per-address limit of
+`HEALTH_RATE_LIMIT_MAX` requests per minute (default 600; over it the answer is 429 with `Retry-After`). Public answers carry a status and a
+short code only (`code: "db_unavailable"`), and `/ready` reports `requiredEnv` / `recommendedEnv` as `{ ok }` without naming settings.
+`/health` fields (including `reviewYield.liveRooms` and `liveRoomsNow`) are unchanged.
