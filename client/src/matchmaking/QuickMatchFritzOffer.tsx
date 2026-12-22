@@ -49,7 +49,7 @@ export function QuickMatchFritzOffer({
         Play Fritz instead (unrated)
       </Button>
       <Modal open={open} onClose={() => (busy ? undefined : setOpen(false))} title="Practise against Fritz" maxWidth={420} panelClassName="mm-fritz-offer__panel">
-        <p className="mm-fritz-offer__note">Still no opponent. This game is unrated: it does not change your rating, streak or stats.</p>
+        <p className="mm-fritz-offer__note">Starting leaves the rated queue. This game is unrated: it does not change your rating, streak or stats.</p>
         <div className="mm-fritz-offer__tiers" role="group" aria-label="Fritz tier">
           {PRACTICE_TIERS.map((t) => (
             <button
