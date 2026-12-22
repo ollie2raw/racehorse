@@ -722,20 +722,29 @@ export async function listDailyFritzAttemptsForUser(userId: string, limit = 10):
   return rows.map(toDailyFritzAttemptRecord);
 }
 
+/** Ids per request: each id costs about 45 characters of URL, and a request line over roughly 16 kB is refused by HTTP layers (about 350 ids). */
+const PROFILE_NAME_IDS_PER_REQUEST = 100;
+
 export async function fetchProfileNames(userIds: string[]): Promise<Map<string, string>> {
   const uniqueIds = Array.from(new Set(userIds.filter(Boolean)));
   const out = new Map<string, string>();
   if (uniqueIds.length === 0) return out;
-  const idClause = uniqueIds.map((id) => `"${id}"`).join(',');
-  const rows = await supabaseFetch<Array<{ id: string; username: string | null }>>(
-    `/rest/v1/profiles?select=id,username&id=in.(${encodeURIComponent(idClause)})`,
-    { method: 'GET', circuitBreakable: true },
-  );
-  for (const row of rows) {
-    const username = typeof row.username === 'string' && row.username.trim()
-      ? row.username.trim()
-      : `user_${row.id.slice(0, 8)}`;
-    out.set(row.id, username);
+  const chunks: string[][] = [];
+  for (let i = 0; i < uniqueIds.length; i += PROFILE_NAME_IDS_PER_REQUEST) chunks.push(uniqueIds.slice(i, i + PROFILE_NAME_IDS_PER_REQUEST));
+  const results = await Promise.all(chunks.map((chunk) => {
+    const idClause = chunk.map((id) => `"${id}"`).join(',');
+    return supabaseFetch<Array<{ id: string; username: string | null }>>(
+      `/rest/v1/profiles?select=id,username&id=in.(${encodeURIComponent(idClause)})`,
+      { method: 'GET', circuitBreakable: true },
+    );
+  }));
+  for (const rows of results) {
+    for (const row of rows) {
+      const username = typeof row.username === 'string' && row.username.trim()
+        ? row.username.trim()
+        : `user_${row.id.slice(0, 8)}`;
+      out.set(row.id, username);
+    }
   }
   return out;
 }
