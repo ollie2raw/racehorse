@@ -24,6 +24,11 @@ import { LegalFooter } from '../legal/LegalFooter';
 // mode was added elsewhere — which is what `settings` did.
 import type { AppMode } from '../types';
 
+/** The one line a first-time visitor reads: what this is and that solo play is free. */
+export const HOME_SIGNED_OUT_HERO = 'Competitive dominoes. Race Fritz to 60. Free, no account needed to play solo.';
+/** Permanent signed-out way into the free guided match (the first-game card is dismissible; this is not). */
+export const HOME_GUIDED_ENTRY_LABEL = 'New here? Play the guided match \u2014 free';
+
 // These reference CSS custom property values from tokens.css — keep in sync if tokens change.
 const TOKEN = {
   accentBlue:   'var(--accent-blue)',
@@ -247,6 +252,7 @@ export default function RacehorseHomeScreen({
   const currentStreakCount = homeModel.daily.summary.data?.currentStreakCount ?? 0;
   const puzzleCompleted = getHomeDailyCardState(homeModel.daily.puzzle.status, puzzle?.state ?? null) === 'completed';
   const puzzleResultCopy = getHomeDailyResultCopy('puzzle');
+  const signedOut = homeModel.identity.kind === 'guest';
   const homeLoading = Object.values(homeModel.sourceStatus).some((status) => status === 'loading');
 
   const themeVars = {
@@ -289,8 +295,16 @@ export default function RacehorseHomeScreen({
           <div className="pointer-events-none absolute inset-x-0 top-0 h-[220px] bg-[linear-gradient(180deg,rgba(7,12,22,0.26)_0%,transparent_100%)]" />
           <div className="home-heading text-center">
             <h1 className="text-[34px] font-black leading-[0.95] tracking-[-0.04em] text-white desk:text-[64px] desk:leading-[0.9] desk:tracking-[-0.05em]" style={{ textShadow: '0 0 48px rgba(160,200,255,0.13), 0 2px 0 rgba(0,0,0,0.3)' }}>Today&apos;s Race</h1>
-            <p className="home-subtitle mt-2 px-4 text-[15px] font-normal text-[#727083] opacity-90 desk:mt-3 desk:px-0 desk:text-[20px]">Two ways to test your strategy. One daily tradition.</p>
+            <p className="home-subtitle mt-2 px-4 text-[15px] font-normal text-[#727083] opacity-90 desk:mt-3 desk:px-0 desk:text-[20px]">{signedOut ? HOME_SIGNED_OUT_HERO : 'Two ways to test your strategy. One daily tradition.'}</p>
           </div>
+
+          {signedOut && firstGameCard !== 'guided' && onStartGuidedGame && (
+            <div className="rh-guided-entry">
+              <Button variant="ghost" size="sm" onClick={onStartGuidedGame}>
+                {HOME_GUIDED_ENTRY_LABEL}
+              </Button>
+            </div>
+          )}
 
           {firstGameCard === 'guided' && onStartGuidedGame && (
             <HomeFirstGameCard
@@ -386,7 +400,7 @@ export default function RacehorseHomeScreen({
                     className="home-card-action mt-7"
                     style={{ justifyContent: 'space-between' }}
                   >
-                    <span>{puzzleCompleted ? 'View Results' : puzzleStatus === 'started' ? 'Continue' : 'Play'}</span>
+                    <span>{puzzleCompleted ? 'View Results' : puzzleStatus === 'started' ? 'Continue' : signedOut ? 'Sign in to play' : 'Play'}</span>
                     <span style={{ fontSize: 22, lineHeight: 1, color: 'var(--accent-blue)', opacity: 0.9 }}>›</span>
                   </Button>
                 </div>
