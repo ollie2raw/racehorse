@@ -12,7 +12,8 @@
 #
 # Needs: PostgreSQL 16 (default /opt/homebrew/opt/postgresql@16/bin, override PG_BIN), `postgrest` on PATH (macOS: brew install postgrest),
 # node, openssl, 3 GiB of free disk. Ports (override with env): LT_PG_PORT 55471, LT_PGRST_PORT 55472, LT_GW_PORT 55473. LT_USERS (default 1700)
-# synthetic accounts. LT_SKIP_SERVICES=1 builds the database and files only.
+# synthetic accounts. LT_SKIP_SERVICES=1 builds the database and files only. LT_FULL_SCHEMA=1 builds the FULL real schema (needed by the Daily Fritz
+# and Quick Match harnesses, dfSpike.ts / quickMatchLoad.ts); the default schema is unchanged.
 set -euo pipefail
 
 STACK="${1:?usage: setup-local-stack.sh <stack-dir>}"
@@ -52,11 +53,17 @@ echo "1/6 initdb in $STACK/pgdata"
 
 export PGHOST=127.0.0.1 PGPORT="$PG_PORT" PGUSER=postgres PATH="$PG_BIN:$PATH" PGOPTIONS="-c client_min_messages=warning"
 
-echo "2/6 schema from the repository's migrations (setupTerminalCompletionTestDb.sh + the three game-record/progress migrations)"
-( cd "$SERVER_DIR" && TERMINAL_TEST_SCHEMA=pre-contract bash scripts/setupTerminalCompletionTestDb.sh "$DB" >/dev/null )
-for f in 2026-11-01_game_records.sql 2026-11-02_game_records_multiplayer.sql 2026-11-02_player_progress.sql; do
-  psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -f "$REPO/supabase/migrations/$f" >/dev/null 2>&1 || die "migration $f failed"
-done
+if [ "${LT_FULL_SCHEMA:-0}" = 1 ]; then
+  # FULL schema (Daily Fritz, matchmaking, friends, ... : every supabase/*.sql and migration), built by the same script the identity RLS suite uses.
+  echo "2/6 FULL schema from every supabase/*.sql and migration (setupIdentityAuditDb.sh, LT_FULL_SCHEMA=1)"
+  bash "$SERVER_DIR/scripts/setupIdentityAuditDb.sh" "$DB" >/dev/null || die "full schema build failed"
+else
+  echo "2/6 schema from the repository's migrations (setupTerminalCompletionTestDb.sh + the three game-record/progress migrations)"
+  ( cd "$SERVER_DIR" && TERMINAL_TEST_SCHEMA=pre-contract bash scripts/setupTerminalCompletionTestDb.sh "$DB" >/dev/null )
+  for f in 2026-11-01_game_records.sql 2026-11-02_game_records_multiplayer.sql 2026-11-02_player_progress.sql; do
+    psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -f "$REPO/supabase/migrations/$f" >/dev/null 2>&1 || die "migration $f failed"
+  done
+fi
 psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -c "create extension if not exists pg_stat_statements" >/dev/null
 
 echo "3/6 $USERS synthetic users (ids 00000000-0000-4000-8000-<12 digits>)"

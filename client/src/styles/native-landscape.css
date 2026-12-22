@@ -3236,11 +3236,11 @@
   }
 
   .rh-native .learn-academy .learn-academy__pipe-card-title {
-    font-size: 10px !important;
+    font-size: 11px !important;
   }
 
   .rh-native .learn-academy .learn-academy__pipe-card-desc {
-    font-size: 9px !important;
+    font-size: 11px !important;
   }
 
   /* Doubles (step 4): three panels side by side, boards scaled down. */
@@ -3261,7 +3261,7 @@
   }
 
   .rh-native .learn-academy .learn-academy__doubles-stage-title {
-    font-size: 8.5px !important;
+    font-size: 11px !important;
   }
 
   .rh-native .learn-academy .learn-academy__doubles-count-equation {
