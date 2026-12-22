@@ -191,3 +191,10 @@ logs a warning.
 On unless exactly `false`. `/api/ranking/profile/:userId` reads the ranked ordering (ids only) once per 30 s across callers instead of once per request, and
 reads at most the 500 most recent matches for the win streak. A rank can therefore lag a rating change by up to 30 s. `GET /api/ghost/profile/:userId`
 no longer creates a `ghost_profiles` row (rows are created when a ghost game completes) and answers 400 for an id that is not a registered player id.
+## Public health endpoints (`HEALTH_PROBE_CACHE`, `HEALTH_PROBE_CACHE_MS`, `HEALTH_RATE_LIMIT_MAX`)
+
+`/healthz` and `/ready` share one database check, reused for 5 s (`HEALTH_PROBE_CACHE_MS`, default 5000). `HEALTH_PROBE_CACHE=false`
+(exactly) checks on every call as before. `/health`, `/ping`, `/healthz` and `/ready` share a per-address limit of
+`HEALTH_RATE_LIMIT_MAX` requests per minute (default 600; over it the answer is 429 with `Retry-After`). Public answers carry a status and a
+short code only (`code: "db_unavailable"`), and `/ready` reports `requiredEnv` / `recommendedEnv` as `{ ok }` without naming settings.
+`/health` fields (including `reviewYield.liveRooms` and `liveRoomsNow`) are unchanged.

@@ -103,7 +103,7 @@ describe('server/src/index.ts boots', () => {
     expect(body.reviewSweep, 'the review sweep switch is off in this boot').toBe(false);
   });
 
-  it('is honest with no database: /healthz 503 degraded and /ready not ok, naming the missing variables', async () => {
+  it('is honest with no database: /healthz 503 degraded and /ready not ok, with a short code and no variable names', async () => {
     const healthz = await get('/healthz');
     expect(healthz.status).toBe(503);
     expect(JSON.parse(healthz.text)).toMatchObject({ status: 'degraded', db: 'error' });
@@ -113,8 +113,10 @@ describe('server/src/index.ts boots', () => {
     const body = JSON.parse(ready.text);
     expect(body.ok).toBe(false);
     expect(body.shuttingDown).toBe(false);
-    // This is also the proof that the child had no database: both required variables are reported absent.
-    expect(body.checks.requiredEnv).toMatchObject({ SUPABASE_URL: false, SUPABASE_SERVICE_KEY: false });
+    // The proof that the child had no database: the required settings are reported absent, and the supabase check carries a short code only.
+    expect(body.checks.requiredEnv).toEqual({ ok: false });
+    expect(body.checks.supabase).toMatchObject({ ok: false, code: 'not_configured' });
+    expect(ready.text).not.toContain('SUPABASE_');
   });
 
   it('accepts a Socket.IO handshake over HTTP polling and returns a session id', async () => {
