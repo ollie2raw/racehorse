@@ -38,6 +38,11 @@ on:
     - cron: '17 6 * * *' # nightly on main: the trend artifact
   workflow_dispatch:
 
+# One run per pull-request branch (a newer push cancels the older run); pushes to main and the nightly are grouped by their own SHA and never cancelled.
+concurrency:
+  group: perf-${{ github.event_name == 'pull_request' && github.head_ref || github.sha }}
+  cancel-in-progress: true
+
 jobs:
   tier1:
     name: Perf Budgets (Tier 1)
@@ -103,6 +108,8 @@ jobs:
 
   tier2:
     name: Perf Timing (Tier 2, report only)
+    # Report only and outside every gate: on pushes to main and the nightly, not on each pull-request push (one fewer job per PR run).
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # Report only: this job can never fail the workflow, whatever the timings are.

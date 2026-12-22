@@ -8,6 +8,12 @@ on:
     branches:
       - main
 
+# One CI run per pull-request branch: a newer push cancels the older, superseded run (2026-12-22: with about 20 open PRs and several pushes each,
+# dozens of 30-job runs queued behind each other on the 20-job runner limit). A push to main is grouped by its own SHA, so it is never cancelled.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.head_ref || github.sha }}
+  cancel-in-progress: true
+
 jobs:
   server:
     name: Server Validation
@@ -585,7 +591,8 @@ jobs:
   e2e-quarantine:
     name: Playwright Quarantine (non-blocking)
     needs: [changes]
-    if: needs.changes.outputs.e2e_required == 'true'
+    # Informational and outside CI Gate: runs on pushes to main only, not on every pull-request push (one fewer job per PR run).
+    if: needs.changes.outputs.e2e_required == 'true' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
