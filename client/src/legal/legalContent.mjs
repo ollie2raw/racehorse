@@ -350,6 +350,34 @@ export const SUPPORT_PAGE = {
       ],
     },
     {
+      id: 'about-racehorse',
+      heading: 'What is Racehorse?',
+      blocks: ['Competitive dominoes. Race Fritz to 60, play other players, or try the daily challenges.'],
+    },
+    {
+      id: 'about-free',
+      heading: 'Is it free? Is there any gambling?',
+      blocks: ['Racehorse is free to play. There is no wagering, no real-money play, no prizes and nothing to buy.'],
+    },
+    {
+      id: 'about-daily-fritz',
+      heading: 'How does Daily Fritz work?',
+      blocks: [
+        'Everyone plays the same deals each Pacific day: best of 3 games against Fritz, with a leaderboard. It resets at midnight Pacific.',
+        'Your first three sets are warm-ups against Standard Fritz: they count for your streak, not the board.',
+      ],
+    },
+    {
+      id: 'about-puzzle-rush',
+      heading: 'How does Puzzle Rush work?',
+      blocks: ['Solve puzzles against the clock, no hints. Each solve banks seconds, and it gets harder in three stages. Any finished run keeps your streak; only your first run each day can rank.'],
+    },
+    {
+      id: 'about-help',
+      heading: 'Where do I get help?',
+      blocks: ['See Contact us above, or the sections below.'],
+    },
+    {
       id: 'account-and-password',
       heading: 'Account and password',
       blocks: [

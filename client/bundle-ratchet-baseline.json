@@ -1,5 +1,5 @@
 {
-  "total": 3586163,
+  "total": 3587251,
   "chunks": {
     "ActivityFeedLobbyBridge": 33760,
     "analyzer": 106411,
@@ -10,7 +10,7 @@
     "bot-heuristics": 24269,
     "BotMatchScreen": 262982,
     "DailyFritzLeaderboardRoute": 21279,
-    "DailyFritzScreen": 54888,
+    "DailyFritzScreen": 54986,
     "FriendsScreenLobbyBridge": 20712,
     "game-reviewer": 146956,
     "GhostSetupScreen": 14986,
@@ -21,7 +21,7 @@
     "index": 610843,
     "LearnHome": 15053,
     "LearnHowToPlayRacehorse": 36076,
-    "LegalScreen": 24043,
+    "LegalScreen": 25033,
     "lesson-v2": 35525,
     "LiveMatchScreen": 38961,
     "LiveNowScreen": 10045,
