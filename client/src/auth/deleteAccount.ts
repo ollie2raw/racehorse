@@ -18,9 +18,6 @@ export async function deleteAccount(confirmation: string): Promise<{ error: stri
     const { data, error, status } = await apiDelete<{ ok?: boolean }>('/api/account', {
       confirm: confirmation,
     });
-    // "Account not found" on a retry means an earlier attempt already deleted it and only its answer was lost: that is success, not an error
-    // (showing one left the player signed in to an account that no longer exists, with no way forward).
-    if (status === 404 && /account not found/i.test(error ?? '')) return finish();
     if (error) return { error: explain(error, status) };
     if (!data?.ok) return { error: 'Account deletion did not complete. Nothing was deleted. Try again.' };
     return finish();
@@ -35,13 +32,23 @@ function finish(): { error: null } {
   return { error: null };
 }
 
-/** What the player sees when deletion fails: what happened, whether anything changed, and what to do next. */
+/**
+ * What the player sees when deletion fails. Only claim "nothing was deleted" where the server refused BEFORE it touched the account (a wrong typed
+ * confirmation, too many attempts, no profile). A lost connection, a timeout or a server error can happen after the account was already deleted, so
+ * those say that we cannot confirm, and how the player can find out.
+ *
+ * Deliberately NOT treated as success: a 404 "Account not found." (the server answers it for a signed-in account that has no profile row, before it deletes
+ * anything), or a 401 on a retry. Signing the player out and wiping the device on an ambiguous answer could do it to an account that still exists.
+ */
 function explain(error: string, status: number | undefined): string {
-  if (status === 400) return error; // the server's own wording about the typed confirmation
-  if (status === 401 || status === 403) return 'Your sign-in has expired, so nothing was deleted. Sign in again, then delete your account.';
-  if (status === 429) return 'Too many attempts. Wait a few minutes, then try again. Nothing was deleted.';
   const support = supportEmailAddress();
   const help = support ? ` If it keeps failing, write to ${support} and we will delete it for you.` : '';
-  if (status === undefined) return `We couldn't reach the server, so nothing was deleted. Check your connection and try again.${help}`;
-  return `We couldn't delete your account just now. Nothing was deleted or changed. Try again in a moment.${help}`;
+  if (status === 400) return error; // the server's own wording about the typed confirmation (nothing was deleted)
+  if (status === 429) return 'Too many attempts. Wait a few minutes, then try again. Nothing was deleted.';
+  if (status === 404) return `We couldn't find a profile for your account, so nothing was deleted.${help || ' Please contact support.'}`;
+  if (status === 401 || status === 403) {
+    return 'Your sign-in is no longer valid. If your account was deleted a moment ago this is expected. Otherwise sign out, sign in again and retry. To check, sign out and try to sign in: if sign-in fails, the account is gone.';
+  }
+  if (status === undefined) return `We couldn't reach the server, so we can't confirm whether your account was deleted. Check your connection and try again.${help}`;
+  return `Something went wrong on our side and we can't confirm whether your account was deleted. Try again in a moment.${help}`;
 }
