@@ -38,7 +38,8 @@ import { resolveDailyFritzClientNextAction } from './dailyFritzClientPhase';
 async function newcomerVariantAvailable(runDate: string): Promise<boolean> {
   try {
     const fullRun = await ensureDailyFritzRunForDate(runDate);
-    return Boolean(fullRun) && (await resolveNewcomerVariantChallenge(fullRun, { publish: false })) !== null;
+    if (!fullRun) return false;
+    return (await resolveNewcomerVariantChallenge(fullRun, { publish: false })) !== null;
   } catch {
     return false;
   }
