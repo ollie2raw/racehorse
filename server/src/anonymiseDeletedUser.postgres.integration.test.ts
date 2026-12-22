@@ -22,7 +22,7 @@ const d = enabled ? describe : describe.skip;
 const SUPABASE = join(__dirname, '..', '..', 'supabase');
 const MIGRATION = join(SUPABASE, 'migrations', '2026-12-22_anonymise_deleted_user.sql');
 const ROLLBACK = join(SUPABASE, 'rollbacks', '2026-12-22_anonymise_deleted_user.sql');
-const PLACEHOLDER = '00000000-0000-4000-8000-00000000de1e';
+const PLACEHOLDER_RE = /^de1e7ed0-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function psql(input: string): string {
@@ -35,6 +35,9 @@ const applyFile = (path: string) => psql(readFileSync(path, 'utf8'));
 const q = (v: string) => `'${v.replace(/'/g, "''")}'`;
 const lit = (v: unknown) => `${q(JSON.stringify(v))}::jsonb`;
 const fnExists = () => psql("select count(*) from pg_proc where proname = 'anonymise_deleted_user'") === '1';
+const trgExists = () => psql("select count(*) from pg_trigger where tgname = 'room_match_logs_scrub_deleted_users' and not tgisinternal") === '1';
+const addUser = (id: string) => psql(`insert into auth.users(id, email, raw_user_meta_data) values (${q(id)}, ${q(`${id}@racehorse-test.invalid`)}, ${q(JSON.stringify({ username: `u${id.slice(0, 12)}` }))}::jsonb);`);
+const deleteUser = (id: string) => psql(`delete from auth.users where id = ${q(id)};`);
 
 type Seat = { id: string; userId: string | null; username: string };
 
@@ -72,6 +75,7 @@ d('anonymise_deleted_user', () => {
   const seatU1 = `seat-${u1.slice(0, 6)}`;
 
   it('seeds three logs and two authority events; the deleted player is in them', () => {
+    for (const id of [u1, u2, u3]) addUser(id); // the trigger leaves rows alone while every participant still has an account
     insertLog({ matchId: logA, seats: [{ id: seatU1, userId: u1, username: nameU1 }, { id: 'seat-b', userId: u2, username: nameU2 }] });
     insertLog({ matchId: logB, seats: [{ id: 'seat-c', userId: u2, username: nameU2 }, { id: 'seat-d', userId: u3, username: nameU3 }] });
     insertLog({ matchId: logC, seats: [{ id: 'seat-e', userId: u1, username: nameU1 }, { id: 'seat-g', userId: null, username: 'Guest 7' }], status: 'abandoned' });
@@ -81,6 +85,7 @@ d('anonymise_deleted_user', () => {
     expect(rowText(logA)).toContain(u1);
     expect(rowText(logA)).toContain(nameU1);
     expect(rowText(logC)).toContain(nameU1);
+    expect(rowText(logB)).toContain(u3);
   });
 
   it('only the service role can execute it', () => {
@@ -93,8 +98,9 @@ d('anonymise_deleted_user', () => {
     expect(rowText(logA)).toContain(u1);
   });
 
-  it('the placeholder is a valid version-4 uuid (the log reader accepts it as a signed-in player)', () => {
-    expect(PLACEHOLDER).toMatch(UUID_V4);
+  it('the placeholder shape is a valid version-4 uuid with the reserved prefix (the log reader accepts it as a signed-in player)', () => {
+    expect('de1e7ed0-1234-4abc-8def-0123456789ab').toMatch(UUID_V4);
+    expect('de1e7ed0-1234-4abc-8def-0123456789ab').toMatch(PLACEHOLDER_RE);
   });
 
   it('scrubs the deleted player\'s id and username from every column, keeping results, the opponent and the log\'s integrity fields', () => {
@@ -107,12 +113,15 @@ d('anonymise_deleted_user', () => {
     const textA = rowText(logA);
     expect(textA).not.toContain(u1);
     expect(textA).not.toContain(nameU1);
-    expect(afterA.participant_user_ids).toEqual([PLACEHOLDER, u2]);
-    expect(afterA.participants[0]).toEqual({ id: seatU1, username: 'Deleted player', userId: PLACEHOLDER, seatIndex: 0 });
+    const phA: string = afterA.participant_user_ids[0];
+    expect(phA).toMatch(PLACEHOLDER_RE);
+    expect(phA).toMatch(UUID_V4);
+    expect(afterA.participant_user_ids).toEqual([phA, u2]);
+    expect(afterA.participants[0]).toEqual({ id: seatU1, username: 'Deleted player', userId: phA, seatIndex: 0 });
     // the opponent is untouched
     expect(afterA.participants[1]).toEqual(beforeA.participants[1]);
     expect(afterA.events.filter((e: any) => e.actorUserId === u2)).toEqual(beforeA.events.filter((e: any) => e.actorUserId === u2));
-    expect(afterA.events[0].actorUserId).toBe(PLACEHOLDER);
+    expect(afterA.events[0].actorUserId).toBe(phA);
     expect(afterA.events[0].payload).toEqual({ username: 'Deleted player', via: 'room:join' });
     // game facts and integrity fields are exactly as they were
     for (const key of ['match_id', 'room_code', 'status', 'event_log_version', 'last_event_sequence', 'event_count', 'started_at', 'archived_at']) {
@@ -124,7 +133,7 @@ d('anonymise_deleted_user', () => {
     expect(afterA.state_snapshot).toEqual(beforeA.state_snapshot);
     expect(afterA.summary.scores).toEqual(beforeA.summary.scores);
     expect(afterA.summary.winnerId).toBe(beforeA.summary.winnerId);
-    expect(afterA.summary.note).toBe(`seat owner ${PLACEHOLDER}`); // an id inside free JSON is scrubbed too
+    expect(afterA.summary.note).toBe(`seat owner ${phA}`); // an id inside free JSON is scrubbed too
 
     // a game with a guest: the deleted player is scrubbed, the guest is not
     const afterC = rowJson(logC);
@@ -136,8 +145,78 @@ d('anonymise_deleted_user', () => {
     expect(rowText(logB)).toBe(beforeB);
     const authority = psql("select payload ->> 'userId' from public.mp_authority_events where room_code = 'RX1' order by payload ->> 'userId'").split('\n');
     expect(authority).toContain(u2);
-    expect(authority).toContain(PLACEHOLDER);
+    expect(authority.filter((x) => PLACEHOLDER_RE.test(x))).toHaveLength(1);
     expect(authority).not.toContain(u1);
+  });
+
+  it('the placeholder is random per log: the same deleted player gets unrelated ids in two games, and none is derived from the real id', () => {
+    const idA = rowJson(logA).participant_user_ids[0];
+    const idC = rowJson(logC).participant_user_ids[0];
+    expect(idA).toMatch(PLACEHOLDER_RE);
+    expect(idC).toMatch(PLACEHOLDER_RE);
+    expect(idA).not.toBe(idC);
+    expect(idA.slice(8)).not.toBe(u1.slice(8));
+  });
+
+  it('two players of one match who both delete their accounts keep two different ids', () => {
+    const a = randomUUID(); const b = randomUUID(); const m = randomUUID();
+    for (const id of [a, b]) addUser(id);
+    insertLog({ matchId: m, seats: [{ id: 'seat-x', userId: a, username: `x_${a.slice(0, 6)}` }, { id: 'seat-y', userId: b, username: `y_${b.slice(0, 6)}` }] });
+    anonymise(a); anonymise(b);
+    const row = rowJson(m);
+    const [ia, ib] = row.participant_user_ids;
+    expect(ia).toMatch(PLACEHOLDER_RE); expect(ib).toMatch(PLACEHOLDER_RE);
+    expect(ia).not.toBe(ib);
+    expect(row.participants.map((p: any) => p.userId)).toEqual([ia, ib]);
+    expect(row.events.filter((e: any) => e.type === 'player_joined').map((e: any) => e.actorUserId)).toEqual([ia, ib]);
+    expect(rowText(m)).not.toContain(a);
+    expect(rowText(m)).not.toContain(b);
+    expect(anonymise(a)).toEqual({ room_match_logs: 0, mp_authority_events: 0 });
+    psql(`delete from public.room_match_logs where match_id = ${q(m)}; delete from auth.users where id in (${q(a)}, ${q(b)});`);
+  });
+
+  it('a live room\'s LATER save cannot write the original ids back once the account is gone', () => {
+    deleteUser(u1); // the account is now deleted (the server deletes the auth user right after anonymising)
+    const before = rowJson(logA);
+    const original = rowJson(logA);
+    const phA: string = before.participant_user_ids[0];
+    // what a still-live room does: rewrite the whole row from its in-memory roster, with the ORIGINAL ids
+    const stale = { ...original,
+      participant_user_ids: [u1, u2],
+      participants: original.participants.map((p: any, i: number) => i === 0 ? { ...p, userId: u1, username: nameU1 } : p),
+      events: original.events.map((e: any) => e.actorUserId === phA ? { ...e, actorUserId: u1, payload: e.payload?.username ? { ...e.payload, username: nameU1 } : e.payload } : e),
+      summary: { ...original.summary, note: `seat owner ${u1}` } };
+    psql(`update public.room_match_logs set participant_user_ids = ${q(`{${u1},${u2}}`)}::uuid[], participants = ${lit(stale.participants)}, events = ${lit(stale.events)}, summary = ${lit(stale.summary)}, state_snapshot = ${lit(original.state_snapshot)}, status = 'completed' where match_id = ${q(logA)}`);
+    const after = rowJson(logA);
+    expect(rowText(logA)).not.toContain(u1);
+    expect(rowText(logA)).not.toContain(nameU1);
+    expect(after.participant_user_ids[1]).toBe(u2);
+    expect(after.participant_user_ids[0]).toMatch(PLACEHOLDER_RE);
+    expect(after.participants[0].userId).toBe(after.participant_user_ids[0]);
+    expect(after.participants[0].username).toBe('Deleted player');
+    expect(after.participants[1]).toEqual(original.participants[1]);
+    expect(after.summary.scores).toEqual(original.summary.scores);
+    expect(after.state_snapshot).toEqual(original.state_snapshot);
+    expect(after.events.map((e: any) => [e.id, e.sequence, e.type])).toEqual(original.events.map((e: any) => [e.id, e.sequence, e.type]));
+    // an insert of a brand-new row carrying the deleted id is scrubbed too; a signed-in participant (no profile needed) is not
+    const m = randomUUID();
+    insertLog({ matchId: m, seats: [{ id: 's1', userId: u1, username: nameU1 }, { id: 's2', userId: u2, username: nameU2 }] });
+    expect(rowText(m)).not.toContain(u1);
+    expect(rowJson(m).participant_user_ids[1]).toBe(u2);
+    psql(`delete from public.room_match_logs where match_id = ${q(m)};`);
+  });
+
+  it('with the trigger disabled (the documented pause) the guard is off, and enabling it restores it', () => {
+    const m = randomUUID();
+    try {
+      psql('alter table public.room_match_logs disable trigger room_match_logs_scrub_deleted_users;');
+      insertLog({ matchId: m, seats: [{ id: 's1', userId: u1, username: nameU1 }, { id: 's2', userId: u2, username: nameU2 }] });
+      expect(rowText(m)).toContain(u1);
+    } finally {
+      psql('alter table public.room_match_logs enable trigger room_match_logs_scrub_deleted_users;');
+      psql(`delete from public.room_match_logs where match_id = ${q(m)};`);
+    }
+    expect(trgExists()).toBe(true);
   });
 
   it('is idempotent: a second run changes nothing and reports zero', () => {
@@ -148,14 +227,16 @@ d('anonymise_deleted_user', () => {
 
   it('ignores null and the placeholder itself', () => {
     expect(JSON.parse(psql('select public.anonymise_deleted_user(null)'))).toEqual({ room_match_logs: 0, mp_authority_events: 0 });
-    expect(anonymise(PLACEHOLDER)).toEqual({ room_match_logs: 0, mp_authority_events: 0 });
+    expect(anonymise('de1e7ed0-1234-4abc-8def-0123456789ab')).toEqual({ room_match_logs: 0, mp_authority_events: 0 });
   });
 
   it('the migration is safe to run twice', () => {
     applyFile(MIGRATION);
     applyFile(MIGRATION);
     expect(fnExists()).toBe(true);
+    expect(trgExists()).toBe(true);
     expect(psql(`select has_function_privilege('authenticated', 'public.anonymise_deleted_user(uuid)', 'EXECUTE')`)).toBe('f');
+    expect(psql(`select has_function_privilege('authenticated', 'public.room_match_log_scrub_users(public.room_match_logs, uuid[])', 'EXECUTE')`)).toBe('f');
   });
 
   it('the rollback drops the function (and is idempotent), keeping already-anonymised rows; re-applying restores it', () => {
@@ -163,6 +244,8 @@ d('anonymise_deleted_user', () => {
       applyFile(ROLLBACK);
       applyFile(ROLLBACK);
       expect(fnExists()).toBe(false);
+      expect(trgExists()).toBe(false);
+      expect(psql("select count(*) from pg_proc where proname in ('room_match_log_scrub_users','room_match_logs_scrub_deleted_users')")).toBe('0');
       expect(() => psql(`select public.anonymise_deleted_user(${q(u2)})`)).toThrow(/does not exist/);
       expect(rowText(logA)).not.toContain(u1);
       expect(rowText(logB)).toContain(u2);
@@ -170,9 +253,10 @@ d('anonymise_deleted_user', () => {
       applyFile(MIGRATION);
     }
     expect(fnExists()).toBe(true);
+    expect(trgExists()).toBe(true);
   });
 
   it('cleans up its test rows', () => {
-    psql(`delete from public.room_match_logs where match_id in (${[logA, logB, logC].map(q).join(',')}); delete from public.mp_authority_events where room_code = 'RX1';`);
+    psql(`delete from public.room_match_logs where match_id in (${[logA, logB, logC].map(q).join(',')}); delete from public.mp_authority_events where room_code = 'RX1'; delete from auth.users where id in (${q(u1)}, ${q(u2)}, ${q(u3)});`);
   });
 });
