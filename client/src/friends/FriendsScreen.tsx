@@ -21,6 +21,7 @@ import {
 } from '../social/socialApi';
 import { friendsSocketScopeRef } from './friendsSocketScope';
 import './friendsScreen.css';
+import { InviteFriendActions } from './InviteFriendActions';
 import { publicPlayerName } from '../identity/publicPlayerName';
 import { usePageTitle } from '../utils/usePageTitle';
 
@@ -422,6 +423,8 @@ export default function FriendsScreen({
                   Add
                 </button>
               </div>
+
+              <InviteFriendActions username={currentUsername} />
 
               {error && <p className="friends-page-error">{error}</p>}
               {loading && <p className="friends-page-note">Loading…</p>}

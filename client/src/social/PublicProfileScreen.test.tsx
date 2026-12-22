@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { User } from '@supabase/supabase-js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createEmptyPlayerIdentityModel } from '../identity/playerIdentityNormalization';
@@ -73,6 +73,17 @@ describe('PublicProfileScreen identity presentation', () => {
     expect(screen.getAllByText('—').length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'Add Friend' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Challenge' })).toBeNull();
+  });
+
+  it('offers invite actions on your own profile only, and Add Friend (not invite) on another player', () => {
+    render(<PublicProfileScreen {...props} />);
+    expect(screen.getByRole('button', { name: 'Add Friend' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /copy my username/i })).toBeNull();
+    cleanup();
+    identityState.current = { model: model({ subject: { ...model().subject, isCurrentUser: true, friendshipStatus: 'self' } }), loading: false, error: null };
+    render(<PublicProfileScreen {...props} />);
+    expect(screen.getByRole('button', { name: /copy my username/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /share invite link/i })).toBeTruthy();
   });
 
   it('keeps the public identity visible when a secondary source fails', () => {
