@@ -132,10 +132,22 @@ describe('POST /reports', () => {
     expect(Object.keys(stored).sort()).toEqual(['category', 'reported_user_id', 'reporter_user_id', 'source']);
   });
 
-  it('404s for an unknown player', async () => {
+  it('answers an unknown player exactly like a known one, and stores nothing', async () => {
     stubDb({ profileExists: false });
     const res = await call('POST /reports', { body: { reportedUserId: THEM, category: 'other', source: 'profile' } });
-    expect(res.status).toBe(404);
+    expect(res).toEqual({ status: 200, body: { ok: true } });
+    expect(writes('user_reports')).toHaveLength(0);
+  });
+
+  it('keeps the old not-found answer when the kill switch is off', async () => {
+    process.env.MODERATION_NEUTRAL_UNKNOWN_TARGET = 'false';
+    try {
+      stubDb({ profileExists: false });
+      const res = await call('POST /reports', { body: { reportedUserId: THEM, category: 'other', source: 'profile' } });
+      expect(res.status).toBe(404);
+    } finally {
+      delete process.env.MODERATION_NEUTRAL_UNKNOWN_TARGET;
+    }
   });
 
   it('rate-limits a reporter after the daily cap', async () => {
@@ -151,6 +163,13 @@ describe('POST /reports', () => {
 });
 
 describe('blocks', () => {
+  it('answers an unknown player exactly like a known one, and stores nothing', async () => {
+    stubDb({ profileExists: false });
+    const res = await call('POST /blocks/:userId', { params: { userId: THEM } });
+    expect(res).toEqual({ status: 200, body: { ok: true } });
+    expect(writes('user_blocks')).toHaveLength(0);
+  });
+
   it('lists only the caller’s own blocks', async () => {
     stubDb();
     const res = await call('GET /blocks');
