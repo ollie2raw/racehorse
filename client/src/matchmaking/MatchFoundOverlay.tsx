@@ -3,7 +3,6 @@ import { GameOverlayPortal } from '../components/GameOverlayPortal';
 import { Button } from '../components/primitives/Button';
 import type { MatchFoundPayload } from './types';
 import { fetchRankingProfile, fetchUserStatsByUserId } from '../stats/statsApi';
-import { hidesComingSoonSurfaces } from '../config/nativeAppSurface';
 import { SEARCH_BAND_SCHEDULE, searchBandIndex } from './ratingWindowSchedule';
 import './matchFoundOverlay.css';
 
@@ -20,10 +19,11 @@ type Props = {
   /** Queue wait time at match — used for stake band label (same bands as search UI). */
   queueElapsedMs?: number;
   /**
-   * iOS app: leave out the head-to-head panel. It has no data source yet (every
-   * value is an em-dash and "Per-match stats coming soon"); the website keeps it.
+   * Prior ranked results between these two players. The panel only renders when
+   * there is at least one prior game; there is no data source yet, so today it
+   * stays hidden rather than showing a block of dashes.
    */
-  hideComingSoon?: boolean;
+  headToHead?: { you: number; draws: number; opp: number } | null;
 };
 
 function displayInitials(name: string): string {
@@ -84,7 +84,7 @@ export function MatchFoundOverlay({
   yourUsername,
   yourUserId,
   queueElapsedMs = 0,
-  hideComingSoon = hidesComingSoonSurfaces(),
+  headToHead,
 }: Props) {
   const totalSeconds = useMemo(() => Math.max(1, Math.ceil(payload.countdownMs / 1000)), [payload.countdownMs]);
   const countdownKey = `${payload.roomCode}:${totalSeconds}`;
@@ -288,39 +288,24 @@ export function MatchFoundOverlay({
           </section>
         </div>
 
-        {hideComingSoon ? null : (
-        <section className="mm-found-stats" aria-label="Head to head">
-          <div className="mm-found-stats__cell">
-            <p className="mm-found-stats__label">Head-to-head</p>
-            <p className="mm-found-stats__value mm-found-stats__value--split">
-              <span className="mm-found-stats__you">—</span>
-              <span className="mm-found-stats__sep" aria-hidden>
-                ·
-              </span>
-              <span className="mm-found-stats__mid">—</span>
-              <span className="mm-found-stats__sep" aria-hidden>
-                ·
-              </span>
-              <span className="mm-found-stats__opp">—</span>
-            </p>
-            <div className="mm-found-stats__bar" aria-hidden>
-              <span className="mm-found-stats__bar-you" />
-              <span className="mm-found-stats__bar-opp" />
+        {headToHead && headToHead.you + headToHead.draws + headToHead.opp > 0 ? (
+          <section className="mm-found-stats" aria-label="Head to head">
+            <div className="mm-found-stats__cell">
+              <p className="mm-found-stats__label">Head-to-head</p>
+              <p className="mm-found-stats__value mm-found-stats__value--split">
+                <span className="mm-found-stats__you">{headToHead.you}</span>
+                <span className="mm-found-stats__sep" aria-hidden>
+                  ·
+                </span>
+                <span className="mm-found-stats__mid">{headToHead.draws}</span>
+                <span className="mm-found-stats__sep" aria-hidden>
+                  ·
+                </span>
+                <span className="mm-found-stats__opp">{headToHead.opp}</span>
+              </p>
             </div>
-            <p className="mm-found-stats__hint">No prior ranked meetings</p>
-          </div>
-          <div className="mm-found-stats__cell mm-found-stats__cell--mid">
-            <p className="mm-found-stats__label">Last meeting</p>
-            <p className="mm-found-stats__value">—</p>
-            <p className="mm-found-stats__hint">History builds as you play</p>
-          </div>
-          <div className="mm-found-stats__cell">
-            <p className="mm-found-stats__label">Avg margin</p>
-            <p className="mm-found-stats__value">—</p>
-            <p className="mm-found-stats__hint">Per-match stats coming soon</p>
-          </div>
-        </section>
-        )}
+          </section>
+        ) : null}
 
         <footer className="mm-found-foot">
           <div className="mm-found-foot__item">

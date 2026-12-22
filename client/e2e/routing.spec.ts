@@ -82,16 +82,12 @@ test.describe('browser routing', () => {
     expect(tournamentRequests).toEqual([]);
   });
 
-  test('the Tournament tile stays on Home, marked Soon, and opens the empty hub while tournaments are off', async ({ page }) => {
+  test('no Tournament tab or Soon pill on Home or the nav while tournaments are off', async ({ page }) => {
     test.skip(process.env.VITE_ENABLE_TOURNAMENTS === 'true', 'tournaments switched on');
     await page.goto('/');
-    const tile = page.getByRole('button', { name: 'Tournament, soon' });
-    await expect(tile).toBeVisible({ timeout: 15_000 });
-    await expect(tile.locator('.rh-soon-pill')).toBeVisible();
-    await tile.click();
-    await expect(page).toHaveURL(/\/tournament$/);
-    await expect(page.getByText('Tournaments are unavailable right now')).toBeVisible({ timeout: 15_000 });
-    await expect(page.locator('.rh-nav-center-desktop [aria-current="page"]')).toHaveAccessibleName('Tournament, soon');
+    await expect(page.getByRole('button', { name: 'Multiplayer' }).first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('button', { name: /Tournament/ })).toHaveCount(0);
+    await expect(page.locator('.rh-soon-pill')).toHaveCount(0);
   });
 
   test('a bad tournament id shows a real error and a way back, not a spinner', async ({ page }) => {

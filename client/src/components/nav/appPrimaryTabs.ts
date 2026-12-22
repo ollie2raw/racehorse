@@ -1,7 +1,6 @@
 import type { AppMode } from '../../types';
 import type { PrimaryArea } from '../../presentation/surfacePresentation';
 import { isTournamentsEnabled } from '../../config/tournamentsFeature';
-import { hidesComingSoonSurfaces } from '../../config/nativeAppSurface';
 
 export type AppPrimaryTab = {
   label: string;
@@ -59,16 +58,11 @@ const ALL_PRIMARY_TABS: AppPrimaryTab[] = [
 ];
 
 /**
- * While live tournaments are off, the website keeps the Tournament tab marked
- * coming soon; the iOS app leaves it out entirely (see nativeAppSurface.ts).
+ * While live tournaments are off the Tournament tab is left out everywhere
+ * (web and iOS): a "Soon" tab that opens an unavailable screen is a dead end.
  */
-export function getAppPrimaryTabs(
-  tournamentsEnabled = isTournamentsEnabled(),
-  hideComingSoon = hidesComingSoonSurfaces(),
-): AppPrimaryTab[] {
-  if (tournamentsEnabled) return ALL_PRIMARY_TABS;
-  if (hideComingSoon) return ALL_PRIMARY_TABS.filter((tab) => tab.mode !== 'tournament');
-  return ALL_PRIMARY_TABS.map((tab) => (tab.mode === 'tournament' ? { ...tab, comingSoon: true } : tab));
+export function getAppPrimaryTabs(tournamentsEnabled = isTournamentsEnabled()): AppPrimaryTab[] {
+  return tournamentsEnabled ? ALL_PRIMARY_TABS : ALL_PRIMARY_TABS.filter((tab) => tab.mode !== 'tournament');
 }
 
 export const APP_PRIMARY_TABS: AppPrimaryTab[] = getAppPrimaryTabs();
