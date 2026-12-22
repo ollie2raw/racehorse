@@ -2,8 +2,8 @@
  * Event times for players, in THEIR time zone (Phase 3C). Live Events are
  * scheduled in one fixed zone by the database (see supabase/migrations: currently
  * 18:00 and 21:00 America/New_York); that is an implementation detail — the hub
- * shows the device's local time with no zone label, so nothing here changes when
- * the schedule does.
+ * shows the device's local time, and every time carries its zone abbreviation
+ * ("8:00 PM EST", or the viewer's own zone elsewhere) so nobody has to guess.
  * `timeZone` is injectable for tests only.
  */
 
@@ -13,9 +13,9 @@ function localDateKey(ms: number, timeZone?: string): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(ms);
 }
 
-/** "8:00 PM" (locale-formatted, local zone). */
+/** "8:00 PM EST" (locale-formatted, local zone, with the zone's short name). */
 export function formatEventTime(iso: string, opts: { timeZone?: string; locale?: string } = {}): string {
-  return new Intl.DateTimeFormat(opts.locale, { timeZone: opts.timeZone, hour: 'numeric', minute: '2-digit' }).format(Date.parse(iso));
+  return new Intl.DateTimeFormat(opts.locale, { timeZone: opts.timeZone, hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).format(Date.parse(iso));
 }
 
 /** "Today" / "Tomorrow" / "Saturday" (within a week) / "Oct 18". Relative to `nowMs` in the local zone. */

@@ -28,7 +28,7 @@ export function DailyFritzPerformanceSection({
         <StatsFigure
           tone="accent"
           value={dailyFritz.completions ?? DASH}
-          label="sets completed"
+          label="sets completed (last 10)"
         />
         <StatsFigure value={dailyFritz.wins ?? DASH} label="sets won" />
         <StatsFigure value={dailyFritz.bestFinish ?? DASH} label="best finish" />

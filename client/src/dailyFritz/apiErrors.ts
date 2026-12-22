@@ -12,7 +12,8 @@ export function resolveDailyFritzApiError(path: string, error: string, status?: 
       `Daily Fritz backend returned HTML for ${path}. Check production API routing / VITE_SERVER_URL.`,
     );
   }
-  return new Error(error || `${path} failed with ${status ?? 'unknown'}`);
+  // The HTTP status rides on the error so callers decide on it (429 = rate limited), never on the message text.
+  return Object.assign(new Error(error || `${path} failed with ${status ?? 'unknown'}`), { status });
 }
 
 const DAILY_FRITZ_RECOVERABLE_AUTHORITY_CODES = new Set([

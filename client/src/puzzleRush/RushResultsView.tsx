@@ -56,6 +56,7 @@ export function RushResultsView({
   // client's own per-puzzle `solved` flag is the old "scored anything" rule and
   // would read high exactly when the real figure is missing.
   const solved = completion?.run.puzzlesSolved ?? null;
+  const totalPuzzles = stages.reduce((sum, stage) => sum + Math.max(0, stage.toOrdinal - stage.fromOrdinal + 1), 0);
   const invalidated = Boolean(completion?.invalidated) || completion?.run.status === 'invalidated';
   // The in-run number is a raw board score and the server's is a points total,
   // so they are not the same measure and normally differ — that is not worth
@@ -121,7 +122,9 @@ export function RushResultsView({
           <span className="pr-results__solved">
             {solved === null
               ? 'Solves unavailable'
-              : `${solved} puzzle${solved === 1 ? '' : 's'} solved`}
+              : totalPuzzles > 0
+                ? `${solved} of ${totalPuzzles} puzzles solved`
+                : `${solved} puzzle${solved === 1 ? '' : 's'} solved`}
           </span>
         </div>
         {shareable ? (

@@ -237,6 +237,9 @@ export function PuzzleRushPlayView({
               <span className="wl-room-code rh-pr-puzzle-count">
                 Puzzle {puzzle.ordinal} / {totalPuzzles}
               </span>
+              <span className="pr-goal" data-ui="rush-goal">
+                Solve puzzles to bank time. Ends at 0:00 or after puzzle {totalPuzzles}.
+              </span>
             </div>
           }
           hudRight={

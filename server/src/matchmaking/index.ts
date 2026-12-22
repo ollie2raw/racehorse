@@ -1,4 +1,5 @@
 import { trackProcessWork, isProcessClosing, onProcessStop, processInterval, cancelProcessInterval } from '../platform/processLifecycle';
+import { NEUTRAL_PLAYER_LABEL, displayNameFromProfileEnabled, guestDisplayLabel } from '../multiplayer/profileDisplayName';
 import { childLogger } from '../logger';
 import type { Server, Socket } from 'socket.io';
 import * as rooms from '../rooms';
@@ -41,7 +42,7 @@ const DEFAULT_RATING = 800;
 
 export type QueueIdentityResolution =
   | { ok: true; userId: string; username: string; authenticated: boolean }
-  | { ok: false; error: 'missing_identity' | 'not_authenticated' | 'user_mismatch' };
+  | { ok: false; error: 'missing_identity' | 'not_authenticated' | 'user_mismatch' | 'synthetic_forbidden' };
 
 function matchmakingDebugEnabled(): boolean {
   return process.env.MATCHMAKING_DEBUG === '1';
@@ -87,13 +88,15 @@ export function resolveQueueIdentity(
   const payloadUsername = typeof payload?.username === 'string' ? payload.username.trim() : '';
   const socketUserId = typeof socket.data?.userId === 'string' ? socket.data.userId.trim() : '';
   const socketUsername = typeof socket.data?.username === 'string' ? socket.data.username.trim() : '';
-  const username = socketUsername || payloadUsername;
+  const fromProfile = displayNameFromProfileEnabled();
+  // Signed in: the verified socket name only. With the switch on, a missing one is the neutral label, never the payload.
+  const username = fromProfile ? socketUsername : socketUsername || payloadUsername;
 
   if (socketUserId) {
     if (payloadUserId && payloadUserId !== socketUserId) {
       return { ok: false, error: 'user_mismatch' };
     }
-    return { ok: true, userId: socketUserId, username: username || 'player', authenticated: true };
+    return { ok: true, userId: socketUserId, username: username || (fromProfile ? NEUTRAL_PLAYER_LABEL : 'player'), authenticated: true };
   }
 
   if (!payloadUserId || !payloadUsername) {
@@ -104,7 +107,13 @@ export function resolveQueueIdentity(
     return { ok: false, error: 'not_authenticated' };
   }
 
-  return { ok: true, userId: payloadUserId, username: payloadUsername, authenticated: false };
+  // The legacy sim-bot name is checked on the raw client name, before it is replaced by the guest label.
+  if (isForbiddenMatchmakingPlayer({ userId: payloadUserId, username: payloadUsername, isSim: false })) {
+    return { ok: false, error: 'synthetic_forbidden' };
+  }
+
+  const guestName = fromProfile ? guestDisplayLabel(payloadUserId, 'Guest') : payloadUsername;
+  return { ok: true, userId: payloadUserId, username: guestName, authenticated: false };
 }
 
 export function getOnlineCount(io: Server): number {

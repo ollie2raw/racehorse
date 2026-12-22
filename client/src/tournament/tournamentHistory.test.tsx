@@ -34,8 +34,8 @@ describe('history rows', () => {
   it('kind, local date and time (New York vs Los Angeles)', () => {
     const [ny] = deriveHistoryRows([entry({})], { timeZone: 'America/New_York', locale: 'en-US' });
     const [la] = deriveHistoryRows([entry({ kind: 'fritz_cup' })], { timeZone: 'America/Los_Angeles', locale: 'en-US' });
-    expect(ny).toMatchObject({ kindLabel: 'Live Event', when: 'Oct 30 · 11:00 PM', finish: 'Semifinal', note: null });
-    expect(la).toMatchObject({ kindLabel: 'Fritz Cup', when: 'Oct 30 · 8:00 PM' });
+    expect(ny).toMatchObject({ kindLabel: 'Live Event', when: 'Oct 30 · 11:00 PM EDT', finish: 'Semifinal', note: null });
+    expect(la).toMatchObject({ kindLabel: 'Fritz Cup', when: 'Oct 30 · 8:00 PM PDT' });
   });
 
   it('an unusual ending gets a note; a played one does not', () => {

@@ -15,6 +15,7 @@ import { EMAIL_CHANGE_PENDING_MESSAGE, resolveEmailChange } from './emailChange'
 import { ANONYMOUS_PLAYER_NAME } from '../identity/publicPlayerName';
 import { isGuestPlayEnabled } from '../config/guestPlayFeature';
 import { isAnonymousUser, isGuestUser } from './guestSession';
+import { DISPLAY_DEFAULT_RATING, resolveDisplayRating } from '../ranking/displayRating';
 
 export interface UserProfile {
   id: string;
@@ -40,18 +41,22 @@ const SESSION_BOOTSTRAP_TIMEOUT_MS = 8000;
 const SIGN_OUT_TIMEOUT_MS = 1200;
 const AUTH_RETRY_DELAY_MS = 350;
 const PROFILE_REQUEST_TIMEOUT_MS = 5000;
-const DEFAULT_GLICKO_RATING = 800;
+const DEFAULT_GLICKO_RATING = DISPLAY_DEFAULT_RATING;
 const DEFAULT_GLICKO_RD = 200;
 const DEFAULT_GLICKO_VOL = 0.06;
 const EMAIL_VERIFICATION_PENDING_KEY = 'racehorse_email_verification_pending';
 
 function needsLegacyRatingNormalization(profile: Record<string, unknown> | null | undefined): boolean {
   if (!profile) return false;
+  const peak = profile.peak_rating;
   const rating = Number(profile.glicko_rating ?? NaN);
-  const games = Number(profile.ranked_games_played ?? 0);
-  const peakRaw = profile.peak_rating;
-  const peak = peakRaw == null ? null : Number(peakRaw);
-  return games === 0 && rating === 1500 && (peak === null || peak === 0 || peak === 1500);
+  const shown = resolveDisplayRating({
+    rating,
+    peak: peak == null ? null : Number(peak),
+    games: Number(profile.ranked_games_played ?? 0),
+    provisional: null,
+  });
+  return shown.rating !== rating;
 }
 
 export function isTemporaryUsername(username: string | null | undefined): boolean {

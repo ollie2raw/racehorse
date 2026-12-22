@@ -650,8 +650,10 @@
    clip that panel entirely below the fold with no way to reach it — the
    same class of defect the pre-redesign baseline had in landscape. Give the
    shell its own vertical scroll region in portrait instead of a second,
-   nested scroll inside `.th-panel-body`. */
-@media (orientation: portrait) {
+   nested scroll inside `.th-panel-body`. The same holds for any landscape window narrower than 1100px and taller than a phone
+   (977x700 and tablets turned sideways): the column stack is taller than the shell there too, and the cards were squeezed
+   to a sliver inside the panel. Short landscape (phones) keeps its own two-pane layout below. */
+@media (orientation: portrait), (max-width: 1100px) and (min-height: 431px) {
   .th-shell {
     overflow-y: auto;
     overflow-x: hidden;
@@ -1004,6 +1006,8 @@
 }
 
 .th-event__when {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-family: var(--font-display);
   font-size: 20px;
   font-weight: 800;

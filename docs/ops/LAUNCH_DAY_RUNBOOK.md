@@ -192,7 +192,7 @@ Why: Sentry cannot tell you the server is down, because a dead server reports no
   stays down until the next monitor hit (readiness doc).
 - Sentry error email: something threw in the app or server. One issue is usually not an emergency; a flood is.
 **First two checks, in this order:**
-1. Open `https://racehorse.onrender.com/healthz`. `{"status":"ok","db":"ok"}` means the server and database are fine and it is probably a one-off. `503` with `"db":"error"` means Supabase
+1. Open `https://racehorse.onrender.com/healthz`. `{"status":"ok","db":"ok"}` means the server and database are fine and it is probably a one-off. `503` with `"db":"error"` and `"code":"db_unavailable"` (no error text is public; the detail is in the server logs and Sentry) means Supabase
    (check the Supabase status page and project). No answer at all means the server: go to step 2. A cold start on Free can take tens of seconds, so retry once after a minute
    (`docs/agent-skills/deployment-health.md`).
 2. Render dashboard, the service, **Logs** and **Events**: was there a deploy, a crash, or an out-of-memory restart just before? If a recent deploy caused it, roll back (section 3). If memory
@@ -205,6 +205,7 @@ Do not run SQL, change plans or pay for anything at 3 a.m. Anything not in secti
 |---|---|---|
 | `RATE_WIN_VS_DELETED_PLAYER` (rating of the opponent when a player deletes their account mid-match) | **NOT LIVE.** Open Tier C pull request #663 (not merged, needs owner approval). When merged: on unless exactly `false`; `false` restores today's behaviour (the opponent's win goes unrated). Registered in `server/src/envSchema.ts` and `docs/server-feature-flags.md` in that PR | A row in section 1 (area: ratings and accounts), flip in Render > Environment (saving restarts the service), watch the forfeit-rating warnings in the server log, rollback = set `false` |
 | `VITE_DAILY_FRITZ_SHARE_CARD` (spoiler-free Daily Fritz share wording) | **MERGED 2026-12-22 (#660), OFF by default.** Build-time client flag: unset keeps today's text; `a`, `b` or `c` picks one of three wordings (samples in the PR). Changing it needs a new website build in Vercel (and a new iOS build), not a Render restart. Nothing is sent to a server | Move this row into section 1 (area: Daily Fritz); rollback = unset the variable and redeploy the website; watch: nothing server-side changes, only the text a player copies or shares |
+| `VITE_NATIVE_SHARE_SHEET` (iOS share sheet through `@capacitor/share`) | **OFF by default, build-time client flag.** `true` or `1` makes the share button on a native build call the plugin with the same card text; cancel or error falls back to copy; web unchanged. Needs `npm ci` + `cap sync ios` + a new Xcode build; native compile not verified until then. Nothing is sent to a server | Rollback = unset and rebuild. Steps: `docs/ops/native-share-sheet-owner-steps.md` |
 | `GAME_ACTION_RESTORE_WAIT` | **NOT LIVE.** It belongs to pull request #652, which is **closed and not merged**. Setting it in Render does nothing | Nothing. Do not add it to Render. If a different PR revives it, add a row and a rollback. Its aim was to make taps right after a restart wait for room restore (restart trace section 2) |
 
 Rule for each new row: it must be registered in `server/src/envSchema.ts` (CLAUDE.md, definition of done, item 4), and the row must cite that file.
