@@ -99,6 +99,7 @@ Render dashboard. `?` = unknown from the repo.
 |---|---|---|---|---|
 | `TOURNAMENT_SCHEDULER_ENABLED` | `config.ts` | scheduled-tournament scheduler tick + no-show reconciler **on this process** | `true` | multi-instance singleton control (D-7 / HARDENING §1.4.6). Stays `true` until a dedicated scheduler worker is split out, then `false` on web dynos. Structurally moot at 1 instance but correct to keep. |
 | `SOFT_GAME_INVARIANTS` | `game/invariants.ts`, `platform/gameCoreConsistency.ts` | log-don't-block on game-state corruption (GC-9) | `false` | emergency safety valve. `smoke-test.yml` actively asserts it is **not** `true` in prod. Keep as an operator escape hatch. |
+| `RATE_WIN_VS_DELETED_PLAYER` | `multiplayer/ratedForfeitCompletion.ts` | rating the remaining player's forfeit result when the opponent deleted their account mid-match, against the deleted player's last known rating and RD | `true` (off only when exactly `false`) | kill switch for a rating-write path; off restores the old behaviour (that match stays unrated). Keep until the path has run in production. |
 | `ENABLE_STARTUP_FRITZ_WARMUP` | `scheduled/dailyWarmup.ts` | run the Daily Fritz warmup on server boot (vs. on the scheduled tick only) | `false` | operational choice, clearly documented "off by default in production". Permanent. |
 | `TOURNAMENT_SCHEDULER_ENABLED` sibling: `ROOM_CLEANUP_GRACE_MS` (int, not bool) | `config.ts` | grace period before an empty room is cleaned up | `0` | tuning knob, not a feature gate. |
 

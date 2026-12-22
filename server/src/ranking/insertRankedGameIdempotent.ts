@@ -22,6 +22,11 @@ export type InsertedRankedGameRow = {
   rating_context?: unknown;
 };
 
+export type InsertRankedGameOptions = {
+  /** Use this opponent rating/RD instead of reading the opponent's profile (deleted-account forfeit only). */
+  opponentSnapshot?: { rating: number; rd: number };
+};
+
 export type InsertRankedGameResult =
   | { isNew: true; game: InsertedRankedGameRow }
   | { isNew: false; game: null };
@@ -44,18 +49,23 @@ function hasIdempotentSource(input: Omit<RankedGameInsertInput, 'playerState'>):
  */
 export async function insertRankedGameIdempotent(
   input: Omit<RankedGameInsertInput, 'playerState'>,
+  options?: InsertRankedGameOptions,
 ): Promise<InsertRankedGameResult> {
   for (let attempt = 0; attempt < 5; attempt++) {
-    try { return await insertPrepared(input); }
+    try { return await insertPrepared(input, options); }
     catch (error) {
       if (attempt === 4 || !/ranked_predecessor_pending|ranked_snapshot_conflict/.test(String(error))) throw error;
     }
   }
   throw new Error('Ranked insert serialization exhausted');
 }
-async function insertPrepared(input: Omit<RankedGameInsertInput, 'playerState'>): Promise<InsertRankedGameResult> {
+async function insertPrepared(
+  input: Omit<RankedGameInsertInput, 'playerState'>,
+  options?: InsertRankedGameOptions,
+): Promise<InsertRankedGameResult> {
   const profile = await prepareRankedGameProfile(input.playerId);
-  const opponent = await readRankedOpponentSnapshot(input.opponentId, input.source?.sourceMatchId);
+  // An explicit snapshot is only passed for an opponent whose profile no longer exists (deleted account).
+  const opponent = options?.opponentSnapshot ?? await readRankedOpponentSnapshot(input.opponentId, input.source?.sourceMatchId);
   const payload = buildRankedGameInsertPayload({ ...input, ratingBefore: profile.glicko_rating, rdBefore: profile.glicko_rd,
     playerState: { rating: profile.glicko_rating, rd: profile.glicko_rd, vol: profile.glicko_vol,
       gamesPlayed: profile.ranked_games_played, peakRating: profile.peak_rating },
