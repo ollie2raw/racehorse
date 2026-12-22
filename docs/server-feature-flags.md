@@ -184,3 +184,11 @@ legacy global `ghost_games_match_id_unique` still existed; see `docs/ops/senior-
 Step 8). Boot sweep at +30 s, then every 15 min. While the legacy constraint exists a sweep is 2 requests and
 changes nothing. Requires `2026-10-15_ghost_precontract_deferral.sql`; without it the sweep's first request 404s and
 logs a warning.
+
+## Socket event bounds (`FRIEND_DECLINE_REQUIRES_INVITE`, `ROOM_EMOTE_PARTICIPANTS_ONLY`)
+
+Both on unless exactly `false`.
+
+- `FRIEND_DECLINE_REQUIRES_INVITE`: `friend:invite:decline` is relayed only for a signed-in socket, and only when this process delivered that invite (inviter, room) to that player in the last 30 minutes; each invite can be declined once. A decline after a server restart is dropped (the inviter is simply not told).
+- `ROOM_EMOTE_PARTICIPANTS_ONLY`: `room:emote:send` is relayed only for a socket that holds a seat in the room's roster. Spectating is off in shipped builds (`ENABLE_SPECTATOR_MODE`, `VITE_ENABLE_SPECTATOR_MODE`; see the runbook row "Feature unfinished") and the client has no spectator emote surface.
+- `presence:online` has no switch: it now looks at the first 200 ids only, drops duplicates and anything that is not a user id. It still answers for any user id (no friends-only filter: that would need a database read per call).

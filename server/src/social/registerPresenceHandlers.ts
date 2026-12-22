@@ -7,6 +7,9 @@ import { addSocket, isOnline, removeSocket } from './presenceRegistry';
 
 const log = childLogger('presence');
 
+/** Most ids one presence:online request will look at; the rest are ignored. */
+export const PRESENCE_ONLINE_MAX_IDS = 200;
+
 export type PresenceHandlerDeps = {
   io: Server;
   socketsByUserId: Map<string, Set<string>>;
@@ -142,9 +145,12 @@ export function registerPresenceHandlers(
 
   socket.on('presence:online', (argUserIds: unknown, cb?: AckFn) => {
     const userIds = Array.isArray(argUserIds)
-      ? argUserIds
-          .map((id) => deps.normalizeUserId(id))
-          .filter((id): id is string => Boolean(id))
+      ? [...new Set(
+          argUserIds
+            .slice(0, PRESENCE_ONLINE_MAX_IDS)
+            .map((id) => deps.normalizeUserId(id))
+            .filter((id): id is string => Boolean(id) && deps.isUuidLike(id)),
+        )]
       : [];
     const onlineUserIds = userIds.filter((id) => isOnline(id));
     log.info({

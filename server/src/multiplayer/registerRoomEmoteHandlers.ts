@@ -2,6 +2,7 @@ import type { Socket } from 'socket.io';
 import { childLogger } from '../logger';
 import { listBlockCounterpartiesOrNull } from '../moderation/blockStore';
 import { getRoom } from '../rooms';
+import { getRoomRoster } from './roomSession';
 import { isRoomReactionEmote } from './roomReactionEmotes';
 import { isAnyTournamentRoom } from './roomKind';
 
@@ -80,6 +81,13 @@ export function registerRoomEmoteHandlers(socket: Socket): void {
       if (!isRoomReactionEmote(emote)) return;
       const roomId = (socket.data?.roomId as string | undefined) ?? undefined;
       if (!roomId) return;
+      // Only a player seated in the room reacts. A socket that is merely watching (it joined the socket room without a seat) is
+      // ignored. A room with no roster yet has nobody to tell apart, so it is left as it was. ROOM_EMOTE_PARTICIPANTS_ONLY=false
+      // restores the old behaviour.
+      if (process.env.ROOM_EMOTE_PARTICIPANTS_ONLY !== 'false') {
+        const roster = getRoomRoster(roomId);
+        if (roster.length > 0 && !roster.some((player) => player.socketId === socket.id)) return;
+      }
       if (!canSendEmote()) return;
       const evt = {
         id: `${nowMs()}-${Math.random().toString(16).slice(2)}`,
