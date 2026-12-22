@@ -1,6 +1,6 @@
 # E2: make `review_completion_jobs.user_id` cascade (owner steps)
 
-Status 2026-12-21: **pending your approval.** Your row-9a query showed the live rule is `SET NULL`, so this is not applied. Nothing in this PR applies it anywhere.
+Status 2026-12-21: **APPLIED AND VERIFIED in production by the owner** (before `SET NULL`, after `CASCADE`, 0 orphaned rows). The steps below are kept as the record and the undo.
 
 ## What it changes, in plain language
 When a player deletes their account, the app already deletes everything that belongs to them. One table was missed: `review_completion_jobs` (the queue that
