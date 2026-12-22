@@ -166,6 +166,7 @@
 .identity-stat-label { display: block; color: var(--text-dim); font-size: 10px; font-weight: 800; letter-spacing: 0.12em; }
 .identity-rating-block strong { display: block; margin-top: 8px; color: var(--text-primary); font-family: var(--font-display); font-size: clamp(25px, 4vw, 34px); line-height: 1; }
 .identity-provisional { display: block; margin-top: 6px; color: var(--text-dim); font-size: 11px; }
+.identity-provisional-note { display: block; margin-top: 4px; color: var(--text-dim); font-size: 11px; max-width: 28ch; }
 .identity-fact-row { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 16px; color: var(--text-secondary); font-size: 13px; }
 .identity-fact-row b { color: var(--text-primary); font-family: var(--font-display); font-size: 18px; }
 

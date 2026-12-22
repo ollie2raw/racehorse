@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { apiGet } from '../api/client';
 import { loadJourney } from '../home/homeDataLoaders';
 import { fetchPersonalStatsInsightsByUserId } from '../stats/statsApi';
 import type { PersonalStatsInsights } from '../stats/statsTypes';
@@ -6,6 +7,7 @@ import { fetchPublicProfile, fetchRivals } from '../social/socialApi';
 import type { HomeJourneyModel } from '../home/homeTypes';
 import { derivePlayerIdentity } from './playerIdentityDerivation';
 import {
+  applyDailyFritzHistory,
   applyJourney,
   applyPersonalInsights,
   applyPublicProfile,
@@ -15,6 +17,8 @@ import {
 } from './playerIdentityNormalization';
 import type { PlayerIdentityModel, PlayerIdentityModelState, PlayerIdentityRequest } from './playerIdentityTypes';
 import type { PlayerRivalSummary } from './playerIdentityTypes';
+
+type DailyFritzHistoryRow = Parameters<typeof applyDailyFritzHistory>[1][number];
 
 function seedModel(request: PlayerIdentityRequest, generatedAt: number): PlayerIdentityModel {
   const model = createEmptyPlayerIdentityModel(generatedAt);
@@ -102,6 +106,15 @@ async function loadModel(request: PlayerIdentityRequest, generatedAt: number): P
       else model = setIdentitySourceStatus(model, 'journey', 'error');
       if (rivalsResult.status === 'fulfilled' && !rivalsResult.value.error) model = applyRivals(model, rivalsResult.value.rivals);
       else model = setIdentitySourceStatus(model, 'rivals', 'error');
+    }
+  }
+
+  if (model.subject.isCurrentUser && model.subject.userId) {
+    // Read on every load (no module cache), so a set finished a moment ago shows on return.
+    try {
+      model = applyDailyFritzHistory(model, (await apiGet<{ results?: DailyFritzHistoryRow[] }>('/api/daily-fritz/history?limit=10', { cache: 'no-store' })).data?.results ?? []);
+    } catch {
+      /* the Daily Fritz card keeps its empty state; the other sources are unaffected */
     }
   }
 

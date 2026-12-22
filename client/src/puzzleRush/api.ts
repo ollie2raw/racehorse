@@ -83,15 +83,15 @@ export async function completePuzzleRush(input: {
   return postJson<PuzzleRushCompleteResponse>('/api/puzzle-rush/complete', input);
 }
 
-async function getJson<T>(path: string): Promise<T> {
-  const result = await apiGet<T>(path);
+async function getJson<T>(path: string, options?: { cache?: RequestCache }): Promise<T> {
+  const result = await (options ? apiGet<T>(path, options) : apiGet<T>(path));
   if (result.error) throw new Error(result.error);
   return result.data as T;
 }
 
 /** Hub state: personal best, streak, whether today's official run is done. */
 export async function fetchPuzzleRushToday(): Promise<PuzzleRushTodayResponse> {
-  return getJson<PuzzleRushTodayResponse>('/api/puzzle-rush/today');
+  return getJson<PuzzleRushTodayResponse>('/api/puzzle-rush/today', { cache: 'no-store' });
 }
 
 export async function fetchPuzzleRushLeaderboard(): Promise<PuzzleRushLeaderboardResponse> {
