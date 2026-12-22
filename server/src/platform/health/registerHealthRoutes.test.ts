@@ -339,3 +339,67 @@ describe('GET /ready — the writer epoch', () => {
     expect((body.checks as Record<string, unknown>).writerEpoch).toMatchObject({ ok: true, state: 'uninitialized' });
   });
 });
+
+describe('public health endpoints: bounded and quiet', () => {
+  beforeEach(() => {
+    process.env.SUPABASE_URL = 'https://test.supabase.co';
+    process.env.SUPABASE_SERVICE_KEY = 'test-key';
+    supabaseFetchMock.mockReset().mockResolvedValue(undefined);
+    captureExceptionMock.mockReset();
+  });
+  afterEach(() => {
+    delete process.env.SUPABASE_URL;
+    delete process.env.SUPABASE_SERVICE_KEY;
+    delete process.env.HEALTH_PROBE_CACHE;
+    delete process.env.HEALTH_RATE_LIMIT_MAX;
+  });
+
+  it('shares one database probe between calls within the cache window', async () => {
+    const request = makeHarness();
+    await request('GET', '/healthz');
+    await request('GET', '/healthz');
+    await request('GET', '/ready');
+    expect(supabaseFetchMock.mock.calls.filter(([p]) => String(p).startsWith('/rest/v1/profiles?select=id')).length).toBe(1);
+  });
+
+  it('shares a single in-flight probe between concurrent calls', async () => {
+    const request = makeHarness();
+    await Promise.all([request('GET', '/healthz'), request('GET', '/healthz'), request('GET', '/healthz')]);
+    expect(supabaseFetchMock.mock.calls.filter(([p]) => String(p).startsWith('/rest/v1/profiles?select=id')).length).toBe(1);
+  });
+
+  it('probes every call when the cache switch is off', async () => {
+    process.env.HEALTH_PROBE_CACHE = 'false';
+    const request = makeHarness();
+    await request('GET', '/healthz');
+    await request('GET', '/healthz');
+    expect(supabaseFetchMock.mock.calls.filter(([p]) => String(p).startsWith('/rest/v1/profiles?select=id')).length).toBe(2);
+  });
+
+  it('returns only a status and a short code when the database check fails', async () => {
+    supabaseFetchMock.mockReset().mockRejectedValue(new Error('connect ECONNREFUSED 10.0.0.5:5432 secret-ish-text'));
+    const { status, body } = await makeHarness()('GET', '/healthz');
+    expect(status).toBe(503);
+    expect(body).toEqual({ status: 'degraded', db: 'error', code: 'db_unavailable' });
+    expect(JSON.stringify(body)).not.toContain('secret-ish-text');
+  });
+
+  it('/ready names no environment variables, process id or raw error text', async () => {
+    delete process.env.SUPABASE_URL;
+    const { status, body } = await makeHarness()('GET', '/ready');
+    expect(status).toBe(503);
+    const text = JSON.stringify(body);
+    expect(text).not.toContain('SUPABASE_');
+    expect(text).not.toContain('ADMIN_SECRET');
+    expect(text).not.toContain('missing_required_env');
+    expect(body).not.toHaveProperty('pid');
+    expect((body.checks as Record<string, { ok: boolean }>).requiredEnv.ok).toBe(false);
+  });
+
+  it('keeps answering at a generous rate and then answers 429 for one address', async () => {
+    process.env.HEALTH_RATE_LIMIT_MAX = '120';
+    const request = makeHarness();
+    for (let i = 0; i < 120; i += 1) expect((await request('GET', '/ping')).status).toBe(200);
+    expect((await request('GET', '/healthz')).status).toBe(429);
+  });
+});
