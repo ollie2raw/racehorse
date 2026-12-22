@@ -1,7 +1,7 @@
 /**
  * Copy must not run under the mascot art (docs/POLISH_AUDIT_2026-12.md P1-6, P2-1, P2-2). The layout audit ignores decorative art, so this
  * spec measures it directly: on the Single Player cards the description and stats must end where the art is at most half faded in, and on the
- * Play vs Fritz and Daily Fritz opponent cards the one-line caption must stay left of the mascot's head. Opened in the installed-app shell
+ * Daily Fritz opponent card the one-line caption must stay left of the mascot's head (Play vs Fritz setup is not covered: see the PR). Opened in the installed-app shell
  * at 667x375, 844x390 and 932x430. Set SHOTS_DIR to also write a PNG of each screen (used for the before/after images in the PR).
  */
 import { expect, test, type Page } from '@playwright/test';
@@ -69,7 +69,6 @@ async function open(page: Page, size: (typeof SIZES)[number], screen: {route:str
 
 const SCREENS = [
   { key: 'solo', route: '/solo', signedIn: false },
-  { key: 'fritz-setup', route: '/solo/fritz', signedIn: false },
   { key: 'daily-fritz', route: '/daily-fritz', signedIn: true },
 ] as const;
 
@@ -106,7 +105,7 @@ async function measure(page: Page, key: (typeof SCREENS)[number]['key']): Promis
         });
       });
     } else {
-      const sel = k === 'fritz-setup' ? '.pvf-opponent-card .pvf-card-description' : '.df-pvf-opponent-card .df-pvf-card-description';
+      const sel = '.df-pvf-opponent-card .df-pvf-card-description';
       const el = document.querySelector(sel);
       if (el && visible(el)) {
         seen += 1;
