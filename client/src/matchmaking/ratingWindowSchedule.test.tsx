@@ -6,7 +6,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Socket } from 'socket.io-client';
-import { ratingWindowMsAt } from '../../../server/src/matchmaking/pairing';
 import { matchmakingSocketScopeRef } from './matchmakingSocketScope';
 import { SEARCH_BAND_SCHEDULE, searchBandIndex } from './ratingWindowSchedule';
 
@@ -16,12 +15,16 @@ vi.mock('../utils/sound', () => ({ playMatchFoundSound: vi.fn() }));
 
 const { default: MatchmakingScreen } = await import('./MatchmakingScreen');
 
-const label = (halfWidth: number) => (Number.isFinite(halfWidth) ? `±${halfWidth}` : 'Any');
+// The server's schedule, copied as a fixture (the client cannot import server source: it would drag Node types into the client typecheck).
+// server/src/matchmaking/ratingWindowSchedule.fixture.test.ts pins the SAME table against the real `ratingWindowMsAt`: change all three together.
+const SERVER_WINDOWS: ReadonlyArray<readonly [number, string]> = [
+  [0, '±150'], [14_999, '±150'], [15_000, '±300'], [29_999, '±300'], [30_000, '±500'], [59_999, '±500'], [60_000, 'Any'], [600_000, 'Any'],
+];
 
 describe('search window schedule', () => {
   it('matches the server schedule at every boundary', () => {
-    for (const ms of [0, 14_999, 15_000, 29_999, 30_000, 59_999, 60_000, 600_000]) {
-      expect(SEARCH_BAND_SCHEDULE[searchBandIndex(ms)].range).toBe(label(ratingWindowMsAt(ms)));
+    for (const [ms, range] of SERVER_WINDOWS) {
+      expect(SEARCH_BAND_SCHEDULE[searchBandIndex(ms)].range).toBe(range);
     }
   });
 });
