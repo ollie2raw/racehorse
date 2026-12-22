@@ -2868,3 +2868,17 @@
   right: 0;
   height: 44px;
 }
+
+/* Installed app, short landscape: the shell reserves the nav's height as padding (native-landscape.css: nav-h + 10px above the layout) and
+   floats the nav over the page, but only for a nav that is a direct child of `.rh-presentation`. This screen wraps its nav in `.pml-root`, so
+   the nav stayed in the flow as well: 56px counted twice, the panel lost a quarter of its height, and Leave Room (the last row) was
+   clipped at 667x375. Floating the nav here gives the panel back that height. */
+@media (orientation: landscape) and (max-height: 430px) {
+  .rh-native .pml-root > .rh-global-nav {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    z-index: 4;
+  }
+}

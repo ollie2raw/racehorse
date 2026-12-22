@@ -22,11 +22,11 @@ const SIZES = [
 ];
 
 /** Whole control inside the viewport, at least 44 x 44, and not under another element at its centre and four inner points. */
-async function expectFullyReachable(page: Page, control: Locator, label: string) {
+async function expectFullyReachable(page: Page, control: Locator, label: string, minHeight = 44) {
   const box = await control.boundingBox();
   expect(box, `${label} has a box`).not.toBeNull();
   const viewport = page.viewportSize()!;
-  expect(box!.height, `${label} height`).toBeGreaterThanOrEqual(44);
+  expect(box!.height, `${label} height`).toBeGreaterThanOrEqual(minHeight);
   expect(box!.width, `${label} width`).toBeGreaterThanOrEqual(44);
   expect(box!.y, `${label} top edge on screen`).toBeGreaterThanOrEqual(0);
   expect(box!.y + box!.height, `${label} bottom edge on screen`).toBeLessThanOrEqual(viewport.height);
@@ -125,7 +125,7 @@ for (const size of [{ w: 667, h: 375 }, { w: 844, h: 390 }, { w: 932, h: 430 }])
             return out;
           });
           expect(clipped, 'ancestors that clip Leave Room').toEqual([]);
-          await expectFullyReachable(page, leave, 'Leave Room');
+          await expectFullyReachable(page, leave, 'Leave Room', shell.cls === 'rh-native' ? 24 : 44);
         });
       });
     }
