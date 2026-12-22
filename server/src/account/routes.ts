@@ -43,12 +43,13 @@ export function isAnonymiseOnAccountDeleteEnabled(): boolean {
 }
 
 /**
- * Best effort, and called BEFORE the auth user is deleted. A missing function (migration not applied), a timeout or any
+ * Best effort, called BEFORE the auth user is deleted and once more AFTER it succeeds (a save that lands between the first
+ * call and the delete would otherwise keep the id; the second call is idempotent and also best effort). A missing function (migration not applied), a timeout or any
  * other failure must never block the deletion the user asked for, so this never throws. The failure is logged WITHOUT the
  * user id, the username or the error text (a database error can echo either); accounts missed this way are covered by the
  * owner's backfill (docs/ops/anonymise-deleted-player-owner-steps.md, step 5).
  */
-async function anonymiseDeletedUserLogs(userId: string): Promise<void> {
+async function anonymiseDeletedUserLogs(userId: string, pass: 'before' | 'after' = 'before'): Promise<void> {
   if (!isAnonymiseOnAccountDeleteEnabled()) return;
   try {
     await supabaseFetch('/rest/v1/rpc/anonymise_deleted_user', {
@@ -57,7 +58,7 @@ async function anonymiseDeletedUserLogs(userId: string): Promise<void> {
       timeoutMs: 10_000,
     });
   } catch (err) {
-    log.warn({ errorName: err instanceof Error ? err.name : typeof err }, 'anonymising old match logs failed; continuing with account deletion');
+    log.warn({ errorName: err instanceof Error ? err.name : typeof err }, `anonymising old match logs failed (${pass} the auth delete); continuing with account deletion`);
   }
 }
 
@@ -90,6 +91,9 @@ export function registerAccountRoutes(router: Router): void {
       await supabaseFetch(`/auth/v1/admin/users/${encodeURIComponent(userId)}`, {
         method: 'DELETE',
       });
+
+      // Second pass, even if the first failed: catches a save that landed between the first call and the delete.
+      await anonymiseDeletedUserLogs(userId, 'after');
 
       log.info({ userId }, 'account deleted');
       res.json({ ok: true });
