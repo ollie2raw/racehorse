@@ -363,7 +363,7 @@ export const SUPPORT_PAGE = {
       id: 'about-daily-fritz',
       heading: 'How does Daily Fritz work?',
       blocks: [
-        'Everyone gets the same set each Pacific day: best of 3 games against Fritz, with a leaderboard. It resets at midnight Pacific.',
+        'Everyone plays the same deals each Pacific day: best of 3 games against Fritz, with a leaderboard. It resets at midnight Pacific.',
         'Your first three sets are warm-ups against Standard Fritz: they count for your streak, not the board.',
       ],
     },
