@@ -64,6 +64,7 @@
     "@capacitor/haptics": "^8.0.2",
     "@capacitor/ios": "^8.5.2",
     "@capacitor/preferences": "^8.0.1",
+    "@capacitor/share": "^8.0.4",
     "@racehorse/capacitor-keychain-storage": "*",
     "@racehorse/game-core": "*",
     "@racehorse/match-protocol": "*",
