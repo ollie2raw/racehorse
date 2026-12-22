@@ -44,7 +44,8 @@ describe('Daily Fritz record on the Stats page', () => {
     expect(model.dailyFritz.bestFinish).toBe('#4');
     render(<DailyFritzPerformanceSection dailyFritz={model.dailyFritz} />);
     expect(screen.getByText('#4')).toBeTruthy();
-    expect(screen.getByText('-20')).toBeTruthy();
+    expect(screen.getByText('\u221220')).toBeTruthy();
+    expect(screen.getByText("today's finish")).toBeTruthy();
   });
 
   it('keeps an earlier best finish when today has no placement, and takes the better of two', () => {

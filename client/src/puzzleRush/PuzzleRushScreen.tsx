@@ -142,7 +142,7 @@ export function PuzzleRushScreen({ onBack, onNavigate, onOpenAuth, onSignOut }: 
     },
     // The signed-in user is a dependency: stats read while signed out are not the player's, so signing in re-reads them.
     [todayNonce, user?.id ?? null],
-    { enabled: phase === 'intro' },
+    { enabled: phase === 'intro' && !authLoading },
   );
 
   // A hub left open across Pacific midnight must re-read /today (new day: no
@@ -163,7 +163,7 @@ export function PuzzleRushScreen({ onBack, onNavigate, onOpenAuth, onSignOut }: 
   const { data: dailySummary, loading: dailySummaryLoading } = useAsyncData(
     () => getHomeDailySummary({ fresh: todayNonce > 0 || rolloverNonce > 0 || Boolean(user) }),
     [todayNonce, rolloverNonce, user?.id ?? null],
-    { enabled: phase === 'intro' },
+    { enabled: phase === 'intro' && !authLoading },
   );
   // A run left open earlier, too old to ever be scored: held back so the hub
   // can say so before the player spends a run's worth of time on it.
