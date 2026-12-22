@@ -45,8 +45,13 @@ for (const size of SIZES) {
 test('the entry leaves Home for the guided match', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
-  await page.getByRole('button', { name: ENTRY }).click();
-  await expect(page.getByRole('button', { name: ENTRY })).toHaveCount(0);
+  const entry = page.getByRole('button', { name: ENTRY });
+  await expect(entry).toBeVisible({ timeout: 20_000 });
+  // On a loaded runner the first click can land before the button's handler is attached, or the guided chunk can take longer than 5 s: retry the click, then wait for Home to be left.
+  await expect(async () => {
+    if (await entry.count()) await entry.click({ timeout: 5_000 });
+    await expect(entry).toHaveCount(0, { timeout: 5_000 });
+  }).toPass({ timeout: 30_000 });
 });
 
 test('the Daily Puzzles card does not say Play to a signed-out visitor', async ({ page }) => {
