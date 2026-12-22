@@ -31,9 +31,14 @@ export type RankingRouteDeps = {
 const PROFILE_USER_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-function isProfileUserId(value: string): boolean {
+export function isProfileUserId(value: string): boolean {
   return PROFILE_USER_ID_PATTERN.test(value);
 }
+
+/** How long one read of the ranked ordering is reused (RANKING_PROFILE_RANK_CACHE, default on; exactly "false" reads every time). */
+const RANK_CACHE_MS = 30_000;
+/** The most recent matches read to work out a win streak. */
+const STREAK_MATCH_WINDOW = 500;
 
 export function registerRankingRoutes(app: Application, deps: RankingRouteDeps): void {
   const {
@@ -47,6 +52,24 @@ export function registerRankingRoutes(app: Application, deps: RankingRouteDeps):
     DEFAULT_RATING,
     DEFAULT_RD,
   } = deps;
+
+  let rankedIds: { at: number; ids: string[] } | null = null;
+  let rankedIdsInFlight: Promise<string[]> | null = null;
+  const readRankedIds = async (): Promise<string[]> => {
+    const cacheOn = process.env.RANKING_PROFILE_RANK_CACHE !== 'false';
+    if (cacheOn && rankedIds && Date.now() - rankedIds.at < RANK_CACHE_MS) return rankedIds.ids;
+    const load = async () => {
+      const rows = await supabaseFetch<Array<{ id: string }>>(
+        `/rest/v1/profiles?provisional=eq.false&order=glicko_rating.desc&select=id`,
+      );
+      const ids = (rows ?? []).map((row) => row.id);
+      if (cacheOn) rankedIds = { at: Date.now(), ids };
+      return ids;
+    };
+    if (!cacheOn) return load();
+    rankedIdsInFlight ??= load().finally(() => { rankedIdsInFlight = null; });
+    return rankedIdsInFlight;
+  };
 
   app.get('/api/ranking/profile/:userId', async (req, res) => {
     const userId = typeof req.params.userId === 'string' ? req.params.userId.trim() : '';
@@ -67,17 +90,17 @@ export function registerRankingRoutes(app: Application, deps: RankingRouteDeps):
         return;
       }
 
-      const allProfiles = await supabaseFetch<ProfileRow[]>(`/rest/v1/profiles?provisional=eq.false&order=glicko_rating.desc`);
-      const rankIndex = allProfiles.findIndex((p) => p.id === userId);
+      const rankIndex = (await readRankedIds()).indexOf(userId);
 
       const enc = encodeURIComponent(userId);
       const matchRows = await supabaseFetch<
         Array<{ winner_user_id: string | null; loser_user_id: string | null; mode: string; created_at: string }>
       >(
         `/rest/v1/matches?or=(winner_user_id.eq.${enc},loser_user_id.eq.${enc})` +
-          `&select=winner_user_id,loser_user_id,mode,created_at&order=created_at.asc`,
+          `&select=winner_user_id,loser_user_id,mode,created_at&order=created_at.desc&limit=${STREAK_MATCH_WINDOW}`,
       );
-      const currentWinStreak = computeOnlineCurrentWinStreak(userId, matchRows ?? []);
+      // Newest first off the wire; the streak counts from the oldest of the window.
+      const currentWinStreak = computeOnlineCurrentWinStreak(userId, [...(matchRows ?? [])].reverse());
 
       res.json({
         ok: true,
