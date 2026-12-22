@@ -30,7 +30,7 @@ Read from the code (`client/src`): `auth.signUp`, `auth.signInWithPassword`, `au
 |---|---|
 | Capacitor iOS shell (`@capacitor/core`, `@capacitor/ios`) | The app runs the web build inside a WKWebView with the bundle on the device (not loading the website live); no address bar or browser chrome. |
 | Haptics (`@capacitor/haptics`) | Game feedback (`client/src/utils/haptics.ts`), with a Settings switch. |
-| Preferences (`@capacitor/preferences`) | Stores the sign-in session on the device through native storage (`client/src/lib/capacitorAuthStorage.ts`). |
+| **Keychain storage: our own native plugin** (`packages/capacitor-keychain-storage`, Swift, in the iOS project through Swift Package Manager) | The sign-in session (access and refresh tokens, PKCE verifier) is stored in the **iOS Keychain**, not in app preferences; old installs are migrated once (`client/src/lib/capacitorAuthStorage.ts`). *Correction 2026-12-22: the first version of this kit said the session lived in `@capacitor/preferences`; that plugin is now only the legacy source for the migration.* This is a real native capability that a plain website in a frame does not have. |
 | Orientation lock, device family | Landscape only, iPhone only (`Info.plist`, `TARGETED_DEVICE_FAMILY = 1`). |
 | Safe areas and a native layout | A dedicated native landscape layout (`rh-native`, `native-landscape.css`); unfinished features are hidden on native (`hidesComingSoonSurfaces()`), unlike the website. |
 | Privacy manifest | `PrivacyInfo.xcprivacy` (declares email, user id, gameplay content, product interaction, coarse location, crash and performance data; no tracking). |
