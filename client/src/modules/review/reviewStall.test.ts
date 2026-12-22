@@ -12,3 +12,11 @@ describe('a review that is not moving', () => {
     expect(REVIEW_POLL_STALLED_MS).toBeGreaterThan(REVIEW_POLL_MAX_MS);
   });
 });
+
+describe('a pause for live play is bounded', () => {
+  it('counts as progress only for REVIEW_PAUSE_BOUND_MS, then stops holding the stall clock off', async () => {
+    const { isReviewPauseWithinBound, REVIEW_PAUSE_BOUND_MS } = await import('./reviewCompletionClient');
+    expect(isReviewPauseWithinBound(1000 + REVIEW_PAUSE_BOUND_MS - 1, 1000)).toBe(true);
+    expect(isReviewPauseWithinBound(1000 + REVIEW_PAUSE_BOUND_MS, 1000)).toBe(false);
+  });
+});

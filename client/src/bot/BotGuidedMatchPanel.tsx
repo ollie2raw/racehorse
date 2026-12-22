@@ -83,6 +83,15 @@ export const BotGuidedMatchPanel: React.FC<BotGuidedMatchPanelProps> = ({
   boardStage,
   handTray,
 }) => {
+  const playMoveDisabled = !canPlayCoachedMove || !lessonCoachVm?.canBestMove;
+  // A disabled Play Move always says what happens next, so it never looks broken.
+  const playMoveHint = !playMoveDisabled
+    ? null
+    : canPlayCoachedMove
+      ? 'Pick a tile, then a spot'
+      : botTurn
+        ? `${opponentLabel} is moving`
+        : 'Waiting for your turn';
   return (
     <div className="walnut-match-layout game-layout-layer">
       <div className="learn-guided-pvf" data-ui="guided-cockpit">
@@ -168,11 +177,14 @@ export const BotGuidedMatchPanel: React.FC<BotGuidedMatchPanelProps> = ({
                       <button
                         type="button"
                         className="learn-guided-hero-card__action-primary"
-                        disabled={!canPlayCoachedMove || !lessonCoachVm?.canBestMove}
+                        disabled={playMoveDisabled}
                         onClick={playLessonBestMove}
                       >
                         Play Move
                       </button>
+                      {playMoveHint ? (
+                        <p className="learn-guided-hero-card__action-hint" role="status">{playMoveHint}</p>
+                      ) : null}
                     </div>
                   </div>
                 ) : null}

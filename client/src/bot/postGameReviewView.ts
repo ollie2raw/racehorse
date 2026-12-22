@@ -1,7 +1,7 @@
 import type { GameAnalysis } from '../analyzer/moveAnalyzer';
 import type { PlayerDecisionLedgerSummary } from '../modules/review/reviewDecisionAccounting';
 import type { ReviewUnavailableReason, ReviewWaitState } from '../modules/review/reviewCompletionClient';
-import { PAUSED_FOR_LIVE_PLAY_TEXT } from '../modules/review/pausedCopy';
+import { ANALYSIS_BUSY_TEXT, PAUSED_FOR_LIVE_PLAY_TEXT } from '../modules/review/pausedCopy';
 import {
   RETRY_NOTE,
   SETUP_CODES,
@@ -120,6 +120,21 @@ export function buildPostGameReviewView(input: {
   }
 
   const wait = input.reviewWait ?? null;
+  if (wait?.stalled === true && wait.pausedForLivePlay === true) {
+    return {
+      status: 'stalled',
+      canOpen: true,
+      statusText: ANALYSIS_BUSY_TEXT,
+      accuracyText: null,
+      gradeText: null,
+      progress: resolved.progress,
+      note: input.retryState === 'idle' ? null : RETRY_NOTE[input.retryState],
+      canRetry: input.retryAvailable,
+      retryLabel: 'Try again',
+      retrying: input.retryState === 'retrying',
+      costliest: null,
+    };
+  }
   if (wait?.stalled === true) {
     const setupProblem = wait.sweepErrorCode != null && SETUP_CODES.has(wait.sweepErrorCode);
     return {
