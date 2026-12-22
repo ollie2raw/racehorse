@@ -170,6 +170,18 @@ describe('blocks', () => {
     expect(writes('user_blocks')).toHaveLength(0);
   });
 
+  it('keeps the old not-found answer for a block when the kill switch is off', async () => {
+    process.env.MODERATION_NEUTRAL_UNKNOWN_TARGET = 'false';
+    try {
+      stubDb({ profileExists: false });
+      const res = await call('POST /blocks/:userId', { params: { userId: THEM } });
+      expect(res.status).toBe(404);
+      expect(writes('user_blocks')).toHaveLength(0);
+    } finally {
+      delete process.env.MODERATION_NEUTRAL_UNKNOWN_TARGET;
+    }
+  });
+
   it('lists only the caller’s own blocks', async () => {
     stubDb();
     const res = await call('GET /blocks');
