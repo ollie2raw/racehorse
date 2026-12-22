@@ -81,20 +81,22 @@ for (const size of SIZES) {
       expect(hostMarks, 'exactly one "You" marker, in the host card').toEqual([{ text: 'You', inHostCard: true, inGuestCard: false }]);
     });
 
-    test('the marker sits on the name line (no extra row) and inside the card horizontally', async ({ page }) => {
-      await open(page, size, '/e2e/harness/private-lobby.html?seat=guest&names=same', '.pml-matchup');
-      const r = await page.evaluate(() => {
-        const box = (sel: string) => { const b = document.querySelector(sel)?.getBoundingClientRect(); return b ? [b.left, b.top, b.right, b.bottom] : null; };
-        return { you: box('.pml-duel-card--guest .pml-duel-you'), name: box('.pml-duel-card--guest .pml-duel-name-text'), card: box('.pml-duel-card--guest'), vh: innerHeight };
+    for (const name of ['Guest', 'Guest 4821', 'abcdefghij0123456789']) {
+      test(`the marker sits on the name line (no extra row) and inside the card horizontally, name "${name}"`, async ({ page }) => {
+        await open(page, size, `/e2e/harness/private-lobby.html?seat=guest&names=same&you=${encodeURIComponent(name)}`, '.pml-matchup');
+        const r = await page.evaluate(() => {
+          const box = (sel: string) => { const b = document.querySelector(sel)?.getBoundingClientRect(); return b ? [b.left, b.top, b.right, b.bottom] : null; };
+          return { you: box('.pml-duel-card--guest .pml-duel-you'), name: box('.pml-duel-card--guest .pml-duel-name-text'), card: box('.pml-duel-card--guest'), vh: innerHeight };
+        });
+        expect(r.you && r.name && r.card, 'marker, name and card render').toBeTruthy();
+        const [yl, yt, yr, yb] = r.you!; const [, nt, , nb] = r.name!; const [cl, , cr] = r.card!;
+        expect(yl).toBeGreaterThanOrEqual(cl - 0.5);
+        expect(yr).toBeLessThanOrEqual(cr + 0.5);
+        // Same line as the name: its centre is within the name's own height, so the card grows by nothing.
+        expect((yt + yb) / 2).toBeGreaterThanOrEqual(nt - 1);
+        expect((yt + yb) / 2).toBeLessThanOrEqual(nb + 1);
       });
-      expect(r.you && r.name && r.card, 'marker, name and card render').toBeTruthy();
-      const [yl, yt, yr, yb] = r.you!; const [, nt, , nb] = r.name!; const [cl, , cr] = r.card!;
-      expect(yl).toBeGreaterThanOrEqual(cl - 0.5);
-      expect(yr).toBeLessThanOrEqual(cr + 0.5);
-      // Same line as the name: its centre is within the name's own height, so the card grows by nothing.
-      expect((yt + yb) / 2).toBeGreaterThanOrEqual(nt - 1);
-      expect((yt + yb) / 2).toBeLessThanOrEqual(nb + 1);
-    });
+    }
 
     test('"Waiting for host..." is a muted, matte, disabled control, not the blue primary button', async ({ page }) => {
       await open(page, size, '/e2e/harness/private-lobby.html?seat=guest&names=same', '.pml-start-btn');

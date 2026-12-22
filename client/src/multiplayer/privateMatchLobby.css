@@ -2859,6 +2859,26 @@
   }
 }
 
+/*
+ * Whatever the name's length ("Guest 4821", a 20-character username), the marker stays on the name's own row and inside the card: the name
+ * gives way first and ends in an ellipsis. Without min-width: 0 a flex child never shrinks below its text, so the marker wrapped or was
+ * pushed past the card edge and clipped.
+ */
+.pml-duel-name:has(> .pml-duel-you) {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.pml-duel-name:has(> .pml-duel-you) > .pml-duel-name-text {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
 .pml-start-btn.rh-btn.pml-start-btn--passive {
   background: transparent;
   background-image: none;
