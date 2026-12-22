@@ -66,4 +66,37 @@ describe('InviteFriendActions', () => {
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /share invite link/i })); });
     expect(screen.getByRole('status').textContent).toMatch(/couldn.t copy/i);
   });
+
+  it('clears the status after a few seconds (no stale Copied)', async () => {
+    vi.useFakeTimers();
+    try {
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      setNav({ clipboard: { writeText } });
+      render(<InviteFriendActions username="ace" />);
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: /copy my username/i })); });
+      expect(screen.getByRole('status').textContent).toBe('Copied');
+      await act(async () => { vi.advanceTimersByTime(3100); });
+      expect(screen.getByRole('status').textContent).toBe('');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a dismissed share sheet shows no status and no error', async () => {
+    const share = vi.fn().mockRejectedValue(Object.assign(new Error('cancelled'), { name: 'AbortError' }));
+    setNav({ share });
+    render(<InviteFriendActions username="ace" />);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /share invite link/i })); });
+    expect(screen.getByRole('status').textContent).toBe('');
+  });
+
+  it('names the player in the share text and uses full-size (44px) buttons', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    setNav({ share });
+    const { container } = render(<InviteFriendActions username="ace" />);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /share invite link/i })); });
+    expect((share.mock.calls[0]![0] as { text: string }).text).toContain('(ace)');
+    expect(container.querySelector('.rh-btn--sm')).toBeNull();
+  });
 });
+
