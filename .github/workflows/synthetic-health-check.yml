@@ -1,0 +1,44 @@
+name: Synthetic health check (production)
+
+# Every 15 minutes: public endpoints plus, when the owner has added the SYNTHETIC_* secrets, one sign-in as a dedicated
+# test account, a Daily Fritz read and the server half of a Fritz match (start, resolve). A failure fails this workflow;
+# GitHub emails the people watching the repository. Owner steps: docs/ops/synthetic-health-check-owner-steps.md.
+# It makes only the calls a player's app makes, reads no production data and holds no production credential other than the
+# test account's own password.
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: synthetic-health-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Production synthetic check
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run the check
+        working-directory: server
+        env:
+          SYNTHETIC_SERVER_URL: https://racehorse.onrender.com
+          SYNTHETIC_SITE_URL: https://playracehorse.com
+          SYNTHETIC_SUPABASE_URL: ${{ secrets.SYNTHETIC_SUPABASE_URL }}
+          SYNTHETIC_SUPABASE_ANON_KEY: ${{ secrets.SYNTHETIC_SUPABASE_ANON_KEY }}
+          SYNTHETIC_EMAIL: ${{ secrets.SYNTHETIC_EMAIL }}
+          SYNTHETIC_PASSWORD: ${{ secrets.SYNTHETIC_PASSWORD }}
+        run: node --import tsx scripts/syntheticHealthCheck.ts
