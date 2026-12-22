@@ -59,6 +59,7 @@ import {
   type ReviewUnavailableReason,
   type ReviewWaitState,
   isReviewStalled,
+  isReviewPauseWithinBound,
   REVIEW_POLL_STALLED_MS,
 } from './reviewCompletionClient.ts';
 import { REVIEW_START_DELAY_MS, useReviewStartTrigger } from './useReviewStartTrigger.ts';
@@ -333,6 +334,7 @@ export function usePostGamePivotalReview({
     let delayMs = REVIEW_POLL_INITIAL_MS;
     let lastProgressKey = '';
     let lastProgressAt = Date.now();
+    let pausedSince: number | null = null;
     const poll = async () => {
       const result = await pollServerReviewCompletion({
         apiBase: resolveGameServerUrl(),
@@ -354,7 +356,9 @@ export function usePostGamePivotalReview({
       const progressKey = result ? `${result.progress.scored}:${result.progress.forced}:${result.status}` : '';
       const progressed = progressKey !== lastProgressKey;
       // A poll that says the job is paused for live games counts as alive: the 90 s stall clock restarts when the pause ends, so the card does not flash "taking longer than expected" while the first decision after it lands.
-      if (progressed || result?.pausedForLivePlay === true) lastProgressAt = Date.now();
+      // The allowance is bounded: a pause that outlasts REVIEW_PAUSE_BOUND_MS stops holding the clock off, so the card ends in a retry rather than waiting forever.
+      if (result?.pausedForLivePlay === true) pausedSince ??= Date.now(); else pausedSince = null;
+      if (progressed || (pausedSince !== null && isReviewPauseWithinBound(Date.now(), pausedSince))) lastProgressAt = Date.now();
       const stalled = isReviewStalled(Date.now(), lastProgressAt);
       if (stalled) {
         logger.warn('usePostGamePivotalReview', 'server review has not progressed', {
@@ -523,8 +527,8 @@ export function usePostGamePivotalReview({
   const reviewWait: ReviewWaitState | null = reviewPersistenceEnabled && serverJobId && !reviewUnavailable
     ? {
       stage: serverCompletion?.stage === 'queued' || serverCompletion?.stage === 'running' ? serverCompletion.stage : null,
-      // A job held back for live games is waiting on purpose: it is not "taking longer than expected" and Try again cannot speed it up.
-      stalled: reviewStalled && serverCompletion?.pausedForLivePlay !== true,
+      // A pause holds the stall clock off only within its bound (see the poll loop); past it, stalled + paused reads as "busy, try again".
+      stalled: reviewStalled,
       sweepErrorCode: serverCompletion?.sweepError?.code ?? null,
       pausedForLivePlay: serverCompletion?.pausedForLivePlay === true,
     }
