@@ -57,8 +57,8 @@ describe('comingUpDays', () => {
       ev('d', 35 * HOUR),                // Tue 9:00 PM
     ]);
     expect(result).toEqual([
-      { day: 'Today', times: ['6:00 PM', '9:00 PM'] },
-      { day: 'Tomorrow', times: ['6:00 PM', '9:00 PM'] },
+      { day: 'Today', times: ['6:00 PM EST', '9:00 PM EST'] },
+      { day: 'Tomorrow', times: ['6:00 PM EST', '9:00 PM EST'] },
     ]);
   });
 
@@ -74,7 +74,7 @@ describe('comingUpDays', () => {
       ],
       ['shown'],
     );
-    expect(result).toEqual([{ day: 'Today', times: ['10:00 PM'] }]);
+    expect(result).toEqual([{ day: 'Today', times: ['10:00 PM EST'] }]);
   });
 
   it('puts events in time order even when the server lists them out of order', () => {

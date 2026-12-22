@@ -10,7 +10,7 @@ describe('registration error copy', () => {
     expect(registrationErrorCopy(new TournamentApiError({ code: 'overlapping_tournament', conflict: { tournamentId: 'c', kind: 'fritz_cup', scheduledStart: EIGHT_PM_ET } }), NY))
       .toBe('You have a Fritz Cup in progress. Finish it first.');
     expect(registrationErrorCopy(new TournamentApiError({ code: 'overlapping_tournament', conflict: { tournamentId: 'l', kind: 'live', scheduledStart: EIGHT_PM_ET } }), NY))
-      .toBe("You're already entered in the 8:00 PM Live Event, which overlaps this one.");
+      .toBe("You're already entered in the 8:00 PM EDT Live Event, which overlaps this one.");
   });
   it('closed, full, withdraw closed, and anything else', () => {
     expect(registrationErrorCopy(new TournamentApiError({ code: 'registration_closed' }))).toBe('Registration has closed for this event.');
@@ -30,7 +30,7 @@ describe('Fritz Cup error copy', () => {
   });
   it('overlap with a Live Event in local time; disabled hides; auth; internal', () => {
     expect(fritzCupErrorCopy(new TournamentApiError({ code: 'overlapping_tournament', conflict: { tournamentId: 'l', kind: 'live', scheduledStart: EIGHT_PM_ET } }), NY))
-      .toBe("You're entered in a Live Event at 8:00 PM. A Fritz Cup now would overlap it.");
+      .toBe("You're entered in a Live Event at 8:00 PM EDT. A Fritz Cup now would overlap it.");
     expect(fritzCupErrorCopy(new TournamentApiError({ code: 'tournaments_disabled' }))).toBeNull();
     expect(fritzCupErrorCopy(new TournamentApiError({ code: 'not_authenticated' }))).toBe('Sign in to play.');
     expect(fritzCupErrorCopy(new TournamentApiError({ code: 'internal' }))).toBe("Couldn't start the Fritz Cup. Try again.");
