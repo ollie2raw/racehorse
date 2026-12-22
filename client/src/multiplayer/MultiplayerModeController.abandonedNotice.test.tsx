@@ -111,10 +111,11 @@ describe('neverDealt abort notice (rendered)', () => {
     expect(dlg.textContent).not.toMatch(/win|forfeit|rating/i);
   });
 
+  // The screen behind the notice is a lazily loaded chunk; on a loaded CI runner the default 1 s findBy wait was not enough (flaked on #635 and on a sharded run).
   it('lands on Quick Match (Find Match one tap away) and Quick Match dismisses the notice', async () => {
     const { setAbandonedMatchNotice } = renderController(noticeFor(NEVER_DEALT));
     // The real MatchmakingScreen is what sits behind the notice, with a live Find Match entry.
-    const find = await screen.findByRole('button', { name: /Find Match/ });
+    const find = await screen.findByRole('button', { name: /Find Match/ }, { timeout: 10_000 });
     expect((find as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Quick Match' }));
     expect(setMpSubView).toHaveBeenCalledWith('quick');
@@ -123,7 +124,7 @@ describe('neverDealt abort notice (rendered)', () => {
 
   it('Go Home still dismisses to home', async () => {
     const { setAppMode, setAbandonedMatchNotice } = renderController(noticeFor(NEVER_DEALT));
-    fireEvent.click(await screen.findByRole('button', { name: 'Go Home' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Go Home' }, { timeout: 10_000 }));
     expect(setAppMode).toHaveBeenCalledWith('home');
     expect(setAbandonedMatchNotice).toHaveBeenCalledWith(null);
   });

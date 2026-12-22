@@ -522,7 +522,8 @@ export function useMultiplayerConnection(params: UseMultiplayerConnectionParams)
     const scope = scopeRef.current;
     if (scope.state.socket?.connected) return;
     if (scope.state.socket && !scope.state.socket.connected && scope.state.socket.active) return;
-    if (scope.state.isConnecting) return;
+    // `isConnecting` with no socket behind it is stale (a host that unmounted mid-handshake used to leave it set): it must not block a new connection.
+    if (scope.state.isConnecting && scope.state.socket) return;
     scope.session.dispatchSession({ type: 'INTENTIONAL_DISCONNECT', value: false });
     scope.ui.setError('');
     scope.ui.setIsConnecting(true);
@@ -600,6 +601,9 @@ export function useMultiplayerConnection(params: UseMultiplayerConnectionParams)
         scope.ui.setSocket((current) => (current === sock ? null : current));
         scope.ui.setIsConnected(false);
       }
+      // The handshake this host started dies with it (its listeners are gone), so the app-level "connecting" flag must not outlive it:
+      // left set, the next host saw it and never opened a socket (stuck "Connecting…", and "Retry now" a no-op).
+      scope.ui.setIsConnecting(false);
     };
   }, []);
 
@@ -708,7 +712,7 @@ export function useMultiplayerConnection(params: UseMultiplayerConnectionParams)
   useEffect(() => {
     const scope = scopeRef.current;
     if (!scope.state.authUserId) return;
-    if (!scope.config.serverUrl || scope.state.socket || scope.state.isConnecting) return;
+    if (!scope.config.serverUrl || scope.state.socket) return; // (a stale isConnecting without a socket is handled in establishSocket)
     if (selectIntentionalDisconnect(scope.session.sessionRef.current)) return;
     connect();
   }, [

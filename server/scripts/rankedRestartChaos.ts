@@ -23,6 +23,22 @@
  *
  *   npm run chaos:ranked-restart                                # flag off
  *   LIVE_SESSION_LOG_ENTRIES=true npm run chaos:ranked-restart  # flag on
+ *
+ * Knobs (all optional):
+ *   CHAOS_FLAG_BEFORE=on|off   S1 setting of the server that is killed (default: the inherited LIVE_SESSION_LOG_ENTRIES)
+ *   CHAOS_FLAG_AFTER=on|off    S1 setting of the server that is started after the kill (default: same as before). off->on is the enable path
+ *                              with games in progress; on->off is the ROLLBACK with games in progress: the restarted server must recover and
+ *                              finish a match whose earlier moves were written as S1 log entries.
+ *   CHAOS_WINNING_SCORE=60     play to this score (default 5, cert mode). 60 takes many hands: also set CHAOS_DEADLINE_MS and CHAOS_KILL_AFTER_HANDS
+ *   CHAOS_KILL_AFTER_HANDS=N   keep playing through hand boundaries until hand N before the kill (default 1: kill in the first hand)
+ *   CHAOS_DEADLINE_MS=ms       time allowed to play to game over after the restart (default 180000)
+ *   CHAOS_NO_INFLIGHT=1        submit nothing racing the kill (the recovered state must then equal the last state seen)
+ *
+ * TARGET. It talks to whatever SUPABASE_URL / SUPABASE_SERVICE_KEY / VITE_SUPABASE_ANON_KEY say, and creates and deletes its own throwaway
+ * accounts through /auth/v1/admin/users. Intended targets: the local stack from scripts/loadtest/setup-local-stack.sh (the gateway stands in for
+ * Supabase), or LATER a separate, throwaway hosted project that nothing else uses. It refuses the production project (assertNotProductionSupabase)
+ * and refuses ANY non-loopback host unless CHAOS_CONFIRM_THROWAWAY is set to exactly that host name, so a hosted project can never be hit by
+ * accident. It has NOT been run against any hosted project.
  */
 import { spawn, type ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -61,12 +77,23 @@ const PORT = Number(process.env.CHAOS_PORT ?? 3198);
 const baseUrl = `http://127.0.0.1:${PORT}`;
 const serverRoot = join(__dirname, '..');
 const supabaseUrl = req('SUPABASE_URL').replace(/\/$/, '');
+{
+  const host = new URL(supabaseUrl).hostname;
+  if (!['127.0.0.1', 'localhost'].includes(host) && process.env.CHAOS_CONFIRM_THROWAWAY !== host) {
+    throw new Error(`refusing a non-loopback target (${host}): this script creates and deletes accounts and rooms. Only point it at a separate THROWAWAY project and set CHAOS_CONFIRM_THROWAWAY=${host} to confirm.`);
+  }
+}
 const serviceKey = req('SUPABASE_SERVICE_KEY');
 const anonKey = req('VITE_SUPABASE_ANON_KEY');
-const WINNING_SCORE = 5;
+const WINNING_SCORE = Number(process.env.CHAOS_WINNING_SCORE ?? 5);
+const KILL_AFTER_HANDS = Number(process.env.CHAOS_KILL_AFTER_HANDS ?? 1);
+const DEADLINE_MS = Number(process.env.CHAOS_DEADLINE_MS ?? 180_000);
 const MOVES_BEFORE_KILL = Number(process.env.CHAOS_MOVES_BEFORE_KILL ?? 6);
 const timeoutMs = 30_000;
-const flagOn = process.env.LIVE_SESSION_LOG_ENTRIES === 'true';
+const flagSetting = (v: string | undefined): boolean | undefined => (v === 'on' ? true : v === 'off' ? false : undefined);
+/** S1 (LIVE_SESSION_LOG_ENTRIES) for the server that is killed, and for the one started after the kill. */
+const flagOn = flagSetting(process.env.CHAOS_FLAG_BEFORE) ?? process.env.LIVE_SESSION_LOG_ENTRIES === 'true';
+const flagAfter = flagSetting(process.env.CHAOS_FLAG_AFTER) ?? flagOn;
 
 function req(name: string): string {
   const v = process.env[name]?.trim();
@@ -133,7 +160,7 @@ function portFree(): Promise<boolean> {
   });
 }
 
-async function spawnServer(): Promise<ChildProcess> {
+async function spawnServer(s1: boolean): Promise<ChildProcess> {
   for (let i = 0; i < 40 && !(await portFree()); i += 1) await sleep(250);
   const child = spawn(process.execPath, ['--import', 'tsx', join(serverRoot, 'src/index.ts')], {
     cwd: serverRoot,
@@ -146,6 +173,8 @@ async function spawnServer(): Promise<ChildProcess> {
       // leave (default 5 min; 60 s is the floor).
       ROOM_CLEANUP_GRACE_MS: '60000',
       NODE_ENV: 'production',
+      // Exactly 'true' turns S1 on (roomLivePersistence.ts reads it per write); anything else is off.
+      LIVE_SESSION_LOG_ENTRIES: s1 ? 'true' : 'false',
     },
     detached: true,
     stdio: ['ignore', 'ignore', 'pipe'],
@@ -311,10 +340,10 @@ async function main() {
   const userIds = [host.id, guest.id];
   let child: ChildProcess | null = null;
   let roomCode = '';
-  const result: Record<string, unknown> = { liveSessionLogEntries: flagOn };
+  const result: Record<string, unknown> = { liveSessionLogEntries: flagOn, flagBeforeKill: flagOn, flagAfterKill: flagAfter, winningScoreRequested: WINNING_SCORE, killAfterHands: KILL_AFTER_HANDS };
   const failures: string[] = [];
   try {
-    child = await spawnServer();
+    child = await spawnServer(flagOn);
     let hostC: Client = {
       socket: await connect(),
       seatId: null,
@@ -351,9 +380,11 @@ async function main() {
     result.winningScore = hostC.latest?.state?.config?.winningScore ?? null;
 
     let acted = 0;
-    for (let i = 0; i < 60 && acted < MOVES_BEFORE_KILL; i += 1) {
+    for (let i = 0; i < 4000 && (acted < MOVES_BEFORE_KILL || (refState(hostC, guestC)?.handNumber ?? 1) < KILL_AFTER_HANDS); i += 1) {
       const s = refState(hostC, guestC);
-      if (s?.gameOver || s?.handOver) break;
+      if (s?.gameOver) break;
+      // Default (kill in hand 1): stop at the first hand boundary, as before. With CHAOS_KILL_AFTER_HANDS, play through boundaries (step() readies the next hand).
+      if (s?.handOver && KILL_AFTER_HANDS <= 1) break;
       if ((await step(roomCode, hostC, guestC)) === 'acted') acted += 1;
     }
     if (refState(hostC, guestC)?.gameOver) throw new Error('match ended before the kill; lower CHAOS_MOVES_BEFORE_KILL');
@@ -361,18 +392,23 @@ async function main() {
     const seqBeforeKill = refState(hostC, guestC)?.sequence ?? null;
     result.sequenceBeforeKill = seqBeforeKill;
 
+
     // Submit one more action, then SIGKILL while its persist is in flight.
     const ref = refState(hostC, guestC)!;
     const cur = [hostC, guestC].find((c) => c.seatId === ref.playerIds[ref.currentPlayerIndex]);
-    if (cur && !ref.handOver) cur.socket.emit('game:action', roomCode, nextAction(cur), () => {});
-    await sleep(20);
+    // CHAOS_NO_INFLIGHT=1 submits nothing before the kill, so the recovered state must be EXACTLY the last state the clients saw.
+    if (cur && !ref.handOver && process.env.CHAOS_NO_INFLIGHT !== '1') cur.socket.emit('game:action', roomCode, nextAction(cur), () => {});
+    await sleep(process.env.CHAOS_NO_INFLIGHT === '1' ? 300 : 20);
+    // The last state the clients received before the SIGKILL (the broadcast of the in-flight action may or may not have arrived).
+    const lastSeenState = JSON.parse(JSON.stringify(refState(hostC, guestC) ?? {})) as Record<string, unknown>;
+    result.lastSeenSequenceBeforeKill = (lastSeenState as { sequence?: number }).sequence ?? null;
     await killHard(child);
     child = null;
     hostC.socket.disconnect();
     guestC.socket.disconnect();
 
     const stored = await storedGhostLogs(roomCode);
-    child = await spawnServer();
+    child = await spawnServer(flagAfter);
     result.storedAfterKill = {
       logStorage: stored.logStorage,
       seats: Object.fromEntries(
@@ -417,11 +453,47 @@ async function main() {
     await waitFor(() => Boolean(hostC.latest?.state && guestC.latest?.state), 15_000);
     const rehydrated = hostC.latest?.state?.sequence ?? null;
     result.rehydratedSequence = rehydrated;
+    {
+      // Compare the recovered view with the pre-kill view, ignoring volatile fields (timestamps, deadlines, clocks, versions). When the in-flight action
+      // that was racing the SIGKILL was lost the sequences are equal and every other field must match; when it was persisted the sequence is one higher
+      // and only that action's effects may differ, which is reported but not failed.
+      const VOLATILE = /time|deadline|expire|updatedat|createdat|clock|version|stamp|ms$/i;
+      const strip = (v: unknown): unknown => {
+        if (Array.isArray(v)) return v.map(strip);
+        if (v && typeof v === 'object') {
+          // Sorted keys: the stored copy goes through a jsonb round trip, which re-orders object keys; only values matter.
+          return Object.fromEntries(
+            Object.entries(v as Record<string, unknown>)
+              .filter(([k]) => !VOLATILE.test(k) && k !== 'sequence')
+              .sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0))
+              .map(([k, x]) => [k, strip(x)]),
+          );
+        }
+        return v;
+      };
+      const post = (hostC.latest?.state ?? {}) as unknown as Record<string, unknown>;
+      const lastSeq = (lastSeenState as { sequence?: number }).sequence;
+      const differing = [...new Set([...Object.keys(lastSeenState), ...Object.keys(post)])].filter(
+        (k) => !VOLATILE.test(k) && k !== 'sequence' && JSON.stringify(strip(lastSeenState[k])) !== JSON.stringify(strip(post[k])),
+      );
+      const sameSeq = typeof lastSeq === 'number' && rehydrated === lastSeq;
+      result.recoveredVsPreKill = {
+        lastSeenSequenceBeforeKill: lastSeq ?? null,
+        recoveredSequence: rehydrated,
+        recoveredAheadOfLastSeen: typeof lastSeq === 'number' && typeof rehydrated === 'number' ? rehydrated > lastSeq : null,
+        topLevelFieldsCompared: Object.keys(lastSeenState).filter((k) => !VOLATILE.test(k) && k !== 'sequence').length,
+        differingFields: differing,
+        differingDetail: Object.fromEntries(differing.map((k) => [k, { before: JSON.stringify(strip(lastSeenState[k])).slice(0, 700), after: JSON.stringify(strip(post[k])).slice(0, 700) }])),
+        identicalWhenSequenceEqual: sameSeq ? differing.length === 0 : null,
+      };
+      if (sameSeq && differing.length > 0) failures.push(`recovered state differs from the last state seen before the kill in: ${differing.join(', ')}`);
+      if (typeof lastSeq === 'number' && typeof rehydrated === 'number' && rehydrated < lastSeq) failures.push(`recovered sequence ${rehydrated} is behind the last sequence the clients saw (${lastSeq}): an acknowledged state was lost`);
+    }
     result.sequenceRegressed = typeof seqBeforeKill === 'number' && typeof rehydrated === 'number' && rehydrated < seqBeforeKill;
     result.clientsAgreeAfterRehydrate = boardKey(hostC.latest?.state) === boardKey(guestC.latest?.state);
     if (!result.clientsAgreeAfterRehydrate) failures.push('clients disagree after rehydrate');
 
-    const deadline = Date.now() + 180_000;
+    const deadline = Date.now() + DEADLINE_MS;
     let final: GState | undefined;
     while (Date.now() < deadline) {
       if ((await step(roomCode, hostC, guestC)) === 'over') {

@@ -8,7 +8,9 @@
  * Two modes: plain web, and native-emulated (`html.rh-native`, what main.tsx sets inside the Capacitor app) with representative
  * safe-area insets, because the installed app lays out inside the inset box (App.css pads the gameplay shell by --rh-safe-*).
  */
+import { writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { playOneTile } from './tournament-backend/journey';
 
 type Insets = { left: number; right: number; bottom: number };
 type Case = { w: number; h: number; native: boolean; insets: Insets };
@@ -58,8 +60,74 @@ async function drawPregameTiles(page: Page) {
   await page.waitForTimeout(2500);
 }
 
+/**
+ * DIAGNOSTICS for the web-case scrubber/YOU-card overlap seen only on CI (Linux Chromium, real self-hosted fonts). Attached to every run's test-results so
+ * the geometry can be read without a rerun: rects and computed layout styles of the HUD parts, the scrubber's ancestors, which fonts actually loaded, and
+ * the overlap in px. Read-only: no assertion depends on it.
+ */
+async function attachDiagnostics(page: Page, label: string) {
+  // Diagnostics only: nothing here may fail an otherwise passing run.
+  try {
+    await attachDiagnosticsUnsafe(page, label);
+  } catch (error) {
+    // eslint-disable-next-line no-console -- a CI log line is the only place this can go
+    console.warn(`HUD diagnostics (${label}) skipped: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+async function attachDiagnosticsUnsafe(page: Page, label: string) {
+  const diag = await page.evaluate(() => {
+    const q = (s: string) => document.querySelector(s) as HTMLElement | null;
+    const rect = (el: Element | null) => { if (!el) return null; const b = el.getBoundingClientRect(); return { l: +b.left.toFixed(2), t: +b.top.toFixed(2), r: +b.right.toFixed(2), b: +b.bottom.toFixed(2), w: +b.width.toFixed(2), h: +b.height.toFixed(2) }; };
+    const style = (el: Element | null) => {
+      if (!el) return null;
+      const c = getComputedStyle(el);
+      return Object.fromEntries(['display', 'position', 'left', 'right', 'width', 'minWidth', 'maxWidth', 'marginLeft', 'marginRight', 'paddingLeft', 'paddingRight', 'flex', 'gap', 'whiteSpace', 'overflow', 'fontFamily', 'fontSize', 'fontWeight', 'letterSpacing', 'transform'].map((k) => [k, (c as unknown as Record<string, string>)[k]]));
+    };
+    const parts: Record<string, HTMLElement | null> = {
+      you: q('.wl-player-pill.is-you'), opp: q('.wl-player-pill:not(.is-you)'), pill: q('.wl-center-status .wl-turn-label, .rh-hud-turn'),
+      scrub: q('.rh-scrubber'), scrubLive: q('.rh-scrubber-live'), centerStatus: q('.wl-center-status'), rail: q('.wl-top-rail, .rh-hud-rail'),
+    };
+    const chain: Array<{ tag: string; cls: string; rect: ReturnType<typeof rect>; style: ReturnType<typeof style> }> = [];
+    for (let el: HTMLElement | null = parts.scrub?.parentElement ?? null, i = 0; el && i < 5; el = el.parentElement, i += 1) {
+      chain.push({ tag: el.tagName.toLowerCase(), cls: el.className?.toString().slice(0, 90), rect: rect(el), style: style(el) });
+    }
+    const you = rect(parts.you); const scrub = rect(parts.scrub);
+    return {
+      viewport: { w: window.innerWidth, h: window.innerHeight, dpr: window.devicePixelRatio },
+      htmlClass: document.documentElement.className,
+      userAgent: navigator.userAgent,
+      fonts: [...document.fonts].map((f) => `${f.family} ${f.weight} ${f.status}`),
+      parts: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, { text: (v?.textContent ?? '').trim().slice(0, 40), rect: rect(v), style: style(v) }])),
+      scrubberAncestors: chain,
+      overlapScrubVsYou: you && scrub ? { x: +(Math.min(you.r, scrub.r) - Math.max(you.l, scrub.l)).toFixed(2), y: +(Math.min(you.b, scrub.b) - Math.max(you.t, scrub.t)).toFixed(2) } : null,
+    };
+  });
+  // Written as files in the test's output folder (not body attachments): CI uploads client/test-results, not the JSON report that body attachments live in.
+  const jsonPath = test.info().outputPath(`hud-diagnostics-${label}.json`);
+  writeFileSync(jsonPath, JSON.stringify(diag, null, 2));
+  await test.info().attach(`hud-diagnostics-${label}.json`, { path: jsonPath, contentType: 'application/json' });
+  const pngPath = test.info().outputPath(`hud-${label}.png`);
+  await page.screenshot({ path: pngPath });
+  await test.info().attach(`hud-${label}.png`, { path: pngPath, contentType: 'image/png' });
+}
+
 /** Everything the invariants need, measured in one pass. */
-const measure = (page: Page) => page.evaluate(() => {
+const measure = (page: Page, opts: { longestLabel?: boolean; padRack?: number } = {}) => page.evaluate((o) => {
+  // Worst cases, applied for this measurement only and reverted before returning, so React's own DOM is untouched afterwards:
+  // - the opponent's strip with o.padRack tiles (Fritz can hold well over 9: a 14-tile deal, or many draws): clones are appended, then removed;
+  // - the status pill carrying its longest label ("Fritz is thinking…"), which pushes the docked scrubber towards the YOU card: the text node's value is
+  //   changed in place (not replaced, which would break React's next update) and put back.
+  const undo: Array<() => void> = [];
+  if (o.padRack) {
+    const rack = document.querySelector('.rh-tile-rack'); const first = rack?.querySelector('.rh-tile-rack__tile');
+    if (rack && first) { const added: Element[] = []; while (rack.querySelectorAll('.rh-tile-rack__tile').length < o.padRack) { const c = first.cloneNode(true) as Element; rack.appendChild(c); added.push(c); } undo.push(() => added.forEach((el) => el.remove())); }
+  }
+  if (o.longestLabel) {
+    const t = document.querySelector('.wl-center-status .wl-turn-label, .rh-hud-turn');
+    const node = t ? document.createTreeWalker(t, NodeFilter.SHOW_TEXT).nextNode() : null;
+    if (node) { const before = node.nodeValue; node.nodeValue = 'Fritz is thinking…'; undo.push(() => { node.nodeValue = before; }); }
+  }
   const rect = (el: Element | null) => { if (!el) return null; const b = el.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height }; };
   const q = (s: string) => document.querySelector(s);
   const named: Record<string, Element | null> = {
@@ -84,13 +152,15 @@ const measure = (page: Page) => page.evaluate(() => {
   }
   const rail = q('.wl-top-rail') as HTMLElement | null;
   const tiles = [...document.querySelectorAll('.hand-container .domino-tile')].map((e) => rect(e)!);
-  return {
+  const measured = {
     vw: window.innerWidth, vh: window.innerHeight, docW: document.documentElement.scrollWidth,
     hud, pillText, rail: rail ? { sw: rail.scrollWidth, cw: rail.clientWidth, ...rect(rail)! } : null,
     board: rect(q('.board-container') ?? q('.pre-game-draw-board')), boneyard: rect(q('.boneyard-pill, [class*="boneyard-count"]')),
     ctrls: rect(q('.rh-board-controls')), boardZone: rect(q('.rh-live-board-zone')), tiles,
   };
-});
+  undo.forEach((fn) => fn());
+  return measured;
+}, opts);
 type M = Awaited<ReturnType<typeof measure>>;
 
 function assertLayout(m: M, c: Case, label: string) {
@@ -160,18 +230,60 @@ function assertLayout(m: M, c: Case, label: string) {
   }
 }
 
-// The WEB cases stay QUARANTINED, owner: Oliver, expires 2026-12-28 (docs/CODE_HEALTH_2026-12.md section 4c): with the real self-hosted fonts the docked history
-// scrubber touches the YOU card by 5 to 7pt on CI (Linux Chromium) at 667x375, 844x390 and 932x430 web, and no fix for that is proven yet. The native cases are
-// blocking again (the status pill fix); their 10x no-retry CI repeat is the proof.
 for (const c of CASES) {
-  test(`compact landscape ${c.w}x${c.h} ${c.native ? 'native' : 'web'}${c.insets.left ? ' with safe-area insets' : ''}`, { tag: c.native ? [] : ['@quarantine'] }, async ({ page }) => {
+  test(`compact landscape ${c.w}x${c.h} ${c.native ? 'native' : 'web'}${c.insets.left ? ' with safe-area insets' : ''}`, async ({ page }) => {
     test.setTimeout(180_000);
     await start(page, c);
+    await attachDiagnostics(page, 'pre-game');
     assertLayout(await measure(page), c, 'pre-game');
     await drawPregameTiles(page);
     const active = await measure(page);
     expect(active.tiles.length, 'the dealt hand is on screen').toBeGreaterThanOrEqual(7);
+    await attachDiagnostics(page, 'active-match');
     assertLayout(active, c, 'active match');
+    if (!c.native) {
+      // The docked history scrubber exists only once a move has been played, and it overlaps the YOU card only while the status pill carries its longest label
+      // (on CI, with the real fonts: by 5 to 7 px at 667x375 and 932x430). Which of those a run measured used to depend on who happened to move first, so make
+      // it deterministic: wait for Fritz's first move, or play one tile, then measure with the longest label.
+      const scrubber = page.locator('.rh-scrubber').first();
+      const appeared = await scrubber.waitFor({ state: 'visible', timeout: 12_000 }).then(() => true, () => false);
+      if (!appeared) {
+        await playOneTile(page);
+        await expect(scrubber).toBeVisible({ timeout: 20_000 });
+      }
+      // The three web checks run together and are reported together, so one failure cannot hide another. Nothing is loosened: each is the same assertLayout.
+      const problems: string[] = [];
+      const check = (m: M, label: string) => {
+        try { assertLayout(m, c, label); } catch (error) { problems.push((error instanceof Error ? error.message : String(error)).split('\n')[0] ?? label); }
+      };
+      await attachDiagnostics(page, 'scrubber-present');
+      check(await measure(page, { longestLabel: true }), 'scrubber present, longest status label');
+      // Fritz's strip at its worst: 14 tiles, with the longest status label (the strip must never run under the pill; on CI at 667x375 it did, by 12 px, with 9 tiles).
+      await attachDiagnostics(page, 'rack-14-tiles');
+      check(await measure(page, { longestLabel: true, padRack: 14 }), '14-tile opponent strip, longest status label');
+      // The checks above fail the test if anything overlaps. Report them BEFORE the informational step below, so nothing it does can hide them.
+      expect(problems, 'plain-web layout checks (scrubber, 14-tile strip)').toEqual([]);
+      // KNOWN OPEN DEFECT, measured on every run and recorded as an annotation, not asserted (owner Oliver; decide by 2026-12-28, docs/OWNER_CHECKLIST_2026-12-21.md):
+      // the scrubber while viewing a PAST move adds a "LIVE +N" chip and is about 65px wider than the free space before the YOU card in this layout. Only plain web
+      // under 450px tall is affected (the app and the web-phone rail yield space to it). Fixing it is a design choice (hide the turn pill while viewing, or drop the
+      // dot and the +N count), so it is measured here and not guessed at. This step is informational: it can never fail the test.
+      try {
+        const back = scrubber.getByRole('button', { name: 'Previous move' });
+        // Stepping back needs at least two moves: if only one has been played (Fritz opened, or we just played), play one more tile.
+        if (await back.isDisabled()) await playOneTile(page).catch((error: unknown) => { test.info().annotations.push({ type: 'known-open-defect', description: `could not play a tile to measure the viewing state: ${String(error).slice(0, 120)}` }); });
+        await expect(back).toBeEnabled({ timeout: 40_000 });
+        await back.click();
+        await expect(scrubber).toHaveClass(/rh-scrubber--viewing/, { timeout: 5_000 });
+        await attachDiagnostics(page, 'scrubber-viewing-past-move');
+        const viewing = await measure(page, { longestLabel: true });
+        if (viewing.hud.you && viewing.hud.scrub) {
+          const overlapPx = Math.max(0, Math.round(Math.min(viewing.hud.you.r, viewing.hud.scrub.r) - Math.max(viewing.hud.you.l, viewing.hud.scrub.l)));
+          test.info().annotations.push({ type: 'known-open-defect', description: `scrubber viewing a past move overlaps the YOU card by ${overlapPx}px at ${c.w}x${c.h} web (owner Oliver, decide by 2026-12-28)` });
+        }
+      } catch (error) {
+        test.info().annotations.push({ type: 'known-open-defect', description: `viewing state not measured this run: ${String(error).slice(0, 160)}` });
+      }
+    }
     // eslint-disable-next-line no-undef -- Node env in Playwright; optional screenshot for manual review only
     const shotDir = (globalThis as unknown as { process?: { env?: Record<string, string | undefined> } }).process?.env?.SHOT_DIR;
     if (shotDir) await page.screenshot({ path: `${shotDir}/compact-${c.w}x${c.h}-${c.native ? 'native' : 'web'}.png` });

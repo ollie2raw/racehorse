@@ -1,0 +1,63 @@
+# Owner checklist (dated 2026-12-21)
+
+One page: what only you can do, in the order the dates force. Anchors: **device pass starts 2027-01-11**, **code freeze 2027-01-15**,
+**earliest honest submission 2027-01-22 only if Apple Developer enrolment started on or before 2026-12-21 as an individual** (an organisation
+needs a D-U-N-S number and moves everything 2 to 4 weeks right: `docs/LAUNCH_STATUS.md`). Row numbers like "DP 4" are rows of the table in
+`docs/DEVICE_PASS.md` section 5 (the full Apple prerequisite list); this page does not repeat them.
+
+## Today, 2026-12-21 (each is minutes)
+| # | What | Why now |
+|---|---|---|
+| 1 | **Start Apple Developer Program enrolment** (DP 1) if you have not; tell me the date it started | It is the long pole. Everything below that needs Apple waits for it |
+| 2 | GitHub: Settings, General, tick **Allow auto-merge**; Settings, Branches, add a rule on `main` requiring the **CI Gate** check | Without it `--auto` merges before CI finishes (it did, twice, on 2026-12-20/21) and rules in files stop nothing |
+| 3 | ~~Supabase SQL editor, read-only: the two queries~~ **DONE 2026-12-21.** Results recorded in `docs/audits/migration-if-not-exists-drift-2026-12-21.md` section D: production has no event CHECK on `mp_authority_events` (so #634 changed nothing there, and is merged), and the five Daily Fritz constraints exist by name (definitions not compared) | Closed |
+| 4 | Decide #639 (Vercel: only `main` deploys). **The duplicate Vercel project `racehorsedominoes` was deleted by you on 2026-12-21: done.** | PR pushes used the 100-deployments-per-day quota and main showed "rate limited" |
+| 5 | Decide the write-volume path in `docs/CAPACITY_PHASE1_WRITE_VOLUME_DESIGN.md` section 9: turn on the existing append mode (S1) first, or go straight to the journal | It is the first thing that limits concurrent players |
+| 5a | Decide how the history scrubber should behave **while viewing a past move**, in a small desktop browser window (under 450 px tall; the iPhone app and phone browsers are not affected). Today it overlaps the YOU score card by 30 to 68 px there (measured on every test run). **Option A:** hide the turn-status pill while you step back through moves (nothing is lost but "whose turn"; the scrubber keeps its "LIVE +N" chip). **Option B:** keep the pill and drop the green dot and the "+N" new-move count from the chip (smaller, but you no longer see how many moves you missed). Default if you do not decide by **2026-12-28**: leave as is (desktop-only, cosmetic). Source: PR for `fix/web-tile-strip-and-scrubber-viewing` | Last open piece of the layout work |
+
+## By 2026-12-28
+| # | What | Source |
+|---|---|---|
+| 6 | Render: choose the plan (the readiness doc recommends Standard, 1 vCPU / 2 GB, always on, one instance); confirm the region matches Supabase | `docs/RENDER_SUPABASE_LAUNCH_READINESS.md`; DP 15 |
+| 7 | Supabase: verify daily backups exist and run one restore drill into the dev project; decide Pro | DP 20; readiness doc |
+| 8 | Confirm in Render whether `MP_RECORDS_ENABLED`, `TOURNAMENTS_ENABLED`, `DF_HAND_RECORDS_ENABLED` and `PROGRESS_SYNC_ENABLED` are set (their state is not visible to me) | `docs/LAUNCH_STATUS.md` section 0 |
+| 9 | Moderation: the tables `user_reports` and `user_blocks` already **exist** in production (your query), so apply nothing blindly. Still open: run the 14-item live check with two test accounts, and confirm E2 with the query in row 9a | DP 17, 18; any SQL that changes data is your approval |
+| 9b | **Row-9a result received 2026-12-21.** S1 function: current (`p_restore` 1, fence marker 1, total 1, generations table and guard present), so **S1 is enabled-ready, no migration needed** (enable steps: `docs/S1_ENABLE_AND_ROLLBACK.md`). **E2: APPLIED AND VERIFIED by you on 2026-12-21** (before `SET NULL`, after `CASCADE`, 0 orphaned rows). Nothing more to do except to glance at the next weekly Security posture run (0 findings expected). Moderation 14-item live check: **still open** | `docs/ops/e2-owner-steps.md` |
+| 9a | **Run this ONE read-only statement** in the Supabase SQL editor (production) and paste the single result row back. It proves what "exists" does not: whether E2 is applied and which version of the S1 function is live. Expected when everything is applied: `e2_review_completion_jobs_user_id_fk` = `review_completion_jobs_user_id_fkey => CASCADE`; `s1_function_versions_with_p_restore` = 1; `s1_function_bodies_with_fence_marker` = 1; `s1_function_total` = 1; `fence_generations_table` = `room_live_session_generations`; `fence_generation_guard_function` = 1. `SET NULL` means E2 is not applied; a 0 in the p_restore or marker columns means the S1 function is the old version (do not enable S1 until the 2026-10-16 fence migration is applied, an owner-approved step). Validated on a scratch Postgres built from the repo's migrations (missing table, SET NULL, CASCADE, new and old function). See the SQL block under the table | Settles E2 and the S1 function version |
+| 10 | Support mailbox receiving mail; Supabase custom SMTP; Site URL; delete the **duplicate DMARC record** at Namecheap | DP 16 |
+| 11 | Commission or choose the 1024x1024 icon | DP 6 |
+| 12 | Check the Daily Fritz leaderboard on **Tue 12-22**: it should show the "How ranking works" line for the new ordering | `docs/LAUNCH_STATUS.md` section 0 |
+
+## Week of 2027-01-04
+| # | What | Source |
+|---|---|---|
+| 13 | Signing: Apple ID in Xcode, App ID `com.racehorse.dominoes`, certificates and profiles, App Store Connect record (needs enrolment active) | DP 2 to 5 |
+| 14 | Real `client/.env.ios` and the five `VITE_LEGAL_*` values; I then run `npm run build:ios` for the first time | DP 8 |
+| 15 | Signed archive, upload, Internal Testing group with both testers (and test accounts A, B, C with reachable inboxes) | DP 9, 10, 19 |
+| 16 | Enter the App Privacy answers once M1 (Coarse Location vs the policy) is decided | DP 23, 24 |
+
+## 2027-01-11: device pass on two iPhones (`docs/DEVICE_PASS.md`)
+Turn on the Quick Match "Play Fritz instead" flag only on a test build, and only after the Quick Match flows pass. Fritz pace (polish batch 4)
+waits for this pass.
+
+## 2027-01-15: code freeze
+Only P0 fixes merge, each its own PR with a stated bundle impact.
+
+## Open owner decisions already recorded
+Accepted: the Quick Match offer's bundle cost (+6.5 kB raw, +2.4 kB gzip; flag off). Pending: #634 (migration), #639 (Vercel), the write path.
+
+## Query for row 9a (read-only, one statement, one result row)
+```sql
+select
+  (select coalesce(string_agg(c.conname || ' => ' || case c.confdeltype when 'c' then 'CASCADE' when 'n' then 'SET NULL' when 'a' then 'NO ACTION' when 'r' then 'RESTRICT' else c.confdeltype::text end, '; '), 'no foreign key on user_id (or table missing)')
+     from pg_constraint c
+    where c.conrelid = to_regclass('public.review_completion_jobs') and c.contype = 'f'
+      and c.conkey @> array[(select a.attnum from pg_attribute a where a.attrelid = c.conrelid and a.attname = 'user_id')]) as e2_review_completion_jobs_user_id_fk,
+  (select count(*) from pg_proc p
+    where p.proname = 'persist_room_live_session' and 'p_restore' = any (coalesce(p.proargnames, '{}'::text[]))) as s1_function_versions_with_p_restore,
+  (select count(*) from pg_proc p
+    where p.proname = 'persist_room_live_session' and pg_get_functiondef(p.oid) like '%racehorse.room_restore%') as s1_function_bodies_with_fence_marker,
+  (select count(*) from pg_proc p where p.proname = 'persist_room_live_session') as s1_function_total,
+  to_regclass('public.room_live_session_generations') as fence_generations_table,
+  (select count(*) from pg_proc p where p.proname = 'guard_room_live_session_generation') as fence_generation_guard_function;
+```

@@ -75,7 +75,7 @@ const DF_SERIAL_DESKTOP_SPECS = [
   // is an open question for a later pass, not settled by this split.
   'fritz-play-to-completion.spec.ts',
 ];
-const MULTIPLAYER_SPECS = ['multiplayer-chaos.spec.ts', 'multiplayer-in-match-reconnect.spec.ts', 'private-lobby-short-landscape.spec.ts'];
+const MULTIPLAYER_SPECS = ['multiplayer-chaos.spec.ts', 'multiplayer-in-match-reconnect.spec.ts'];
 
 export default defineConfig({
   testDir: './e2e',

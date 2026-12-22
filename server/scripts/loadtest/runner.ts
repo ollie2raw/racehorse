@@ -69,6 +69,7 @@ let serverGen = 0;
 async function startServer(): Promise<number> {
   serverGen += 1;
   const nodeArgs = ['--require', join(__dirname, 'probe.cjs')];
+  if (process.env.LT_GC_PROBE === '1') nodeArgs.push('--expose-gc'); // retained-heap probe (see probe.cjs)
   if (PROFILE) nodeArgs.push('--cpu-prof', `--cpu-prof-dir=${join(OUT, `prof-${PLAYERS}-gen${serverGen}`)}`);
   nodeArgs.push('--import', 'tsx', 'src/index.ts');
   const t0 = Date.now();
@@ -108,8 +109,8 @@ async function stopServer(sig: 'SIGTERM' | 'SIGKILL'): Promise<number> {
 function topBackground(): Array<{ pid: number; cpu: number; cmd: string }> {
   const all = psAll();
   const mine = new Set<number>(harnessPids);
-  const pg = pidOfCmd(all, `capacity/pg`) ; if (pg) descendants(all, pg).forEach((x) => mine.add(x));
-  const pr = pidOfCmd(all, 'capacity/postgrest.conf'); if (pr) mine.add(pr);
+  const pg = pidOfCmd(all, `${STACK}/pgdata`) ; if (pg) descendants(all, pg).forEach((x) => mine.add(x));
+  const pr = pidOfCmd(all, `${STACK}/postgrest.conf`); if (pr) mine.add(pr);
   const g = pidOfCmd(all, 'loadtest/gateway.ts'); if (g) mine.add(g);
   for (const c of children) if (c.pid) descendants(all, c.pid).forEach((x) => mine.add(x));
   return all.filter((p) => !mine.has(p.pid) && !p.cmd.startsWith('ps ')).sort((a, b) => b.cpuPct - a.cpuPct).slice(0, 5)
@@ -161,8 +162,8 @@ async function main() {
   const lsn0 = psql(`select pg_current_wal_lsn()`);
   const db0 = psql(`select xact_commit, tup_inserted, tup_updated, tup_deleted, blks_read from pg_stat_database where datname='racehorse_cap'`).split('\t').map(Number);
   const gwPid = pidOfCmd(psAll(), 'loadtest/gateway.ts')!;
-  const prPid = pidOfCmd(psAll(), 'capacity/postgrest.conf')!;
-  const pgPid = pidOfCmd(psAll(), 'capacity/pg')!;
+  const prPid = pidOfCmd(psAll(), `${STACK}/postgrest.conf`)!;
+  const pgPid = pidOfCmd(psAll(), `${STACK}/pgdata`)!;
   for (const w of wl) {
     const p = spawn(process.execPath, ['--import', 'tsx', join(__dirname, 'loadgen.ts')], {
       cwd: SERVER_DIR,
@@ -251,7 +252,7 @@ async function main() {
     server: {
       lagMeanMs: lagAdj(mean(pSteady.map((r: any) => r.lagMeanMs))), lagP99Ms: lagAdj(pct(pSteady.map((r: any) => r.lagP99Ms), 50) ?? 0), lagP99WorstWindowMs: lagAdj(Math.max(0, ...pSteady.map((r: any) => r.lagP99Ms))), lagMaxMs: lagAdj(Math.max(0, ...pSteady.map((r: any) => r.lagMaxMs))),
       cpuPctMean: mean(pSteady.map((r: any) => r.cpuPct)), cpuPctP95: pct(pSteady.map((r: any) => r.cpuPct), 95), cpuPctMax: Math.max(0, ...pSteady.map((r: any) => r.cpuPct)),
-      rssMiBIdle: idleRss / 1024, rssMiBSteadyMax: Math.max(0, ...pSteady.map((r: any) => r.rss)) / 2 ** 20, heapMiBSteadyMax: Math.max(0, ...pSteady.map((r: any) => r.heapUsed)) / 2 ** 20, handlesMax: Math.max(0, ...pSteady.map((r: any) => r.handles)),
+      rssMiBIdle: idleRss / 1024, rssMiBSteadyMax: Math.max(0, ...pSteady.map((r: any) => r.rss)) / 2 ** 20, heapMiBSteadyMax: Math.max(0, ...pSteady.map((r: any) => r.heapUsed)) / 2 ** 20, heapAfterGcMiBSteadyMax: Math.max(0, ...pSteady.filter((r: any) => r.heapAfterGc != null).map((r: any) => r.heapAfterGc)) / 2 ** 20, heapAfterGcMiBFirstLast: (() => { const g = pSteady.filter((r: any) => r.heapAfterGc != null).map((r: any) => +(r.heapAfterGc / 2 ** 20).toFixed(0)); return g.length ? [g[0], g[g.length - 1]] : null; })(), handlesMax: Math.max(0, ...pSteady.map((r: any) => r.handles)),
       logWarnErr: logLevels,
     },
     procs: { serverCpuPct: mean(ss.map((s) => s.server)), gatewayCpuPct: mean(ss.map((s) => s.gw)), postgrestCpuPct: mean(ss.map((s) => s.pgrst)), postgresCpuPct: mean(ss.map((s) => s.pg)), loadgenCpuPct: mean(ss.map((s) => s.loadgen)), postgresRssMiB: Math.max(0, ...ss.map((s) => s.pgRssKb)) / 1024, backgroundCpuPctMean: mean(ss.map((s) => s.bg)), backgroundCpuPctMax: Math.max(0, ...ss.map((s) => s.bg)), loadAvgSamples: [samples[0]?.load, samples[Math.floor(samples.length / 2)]?.load, samples[samples.length - 1]?.load] },

@@ -184,6 +184,30 @@ Expected: nothing under the notch, Dynamic Island or home indicator; Home PLAY b
 `@capacitor/keyboard` plugin, so the keyboard overlays the web view, `native-shell-status.md:39`); layout stays landscape on rotation; Privacy, Terms and
 Support open. On a fresh install Home shows the "New here?" card above two readable daily cards (defect E1, fixed only in a simulator, `LAUNCH_STATUS.md:35`).
 
+### Checks added 2026-12-21 (run during flows 2, 6 and 12; each answers a question automated tests could not)
+These three exist because CI cannot judge them: its runner is slow and silent, and the browser tests deliberately avoid sound and real network stalls.
+Record the answer for each phone in the report template.
+
+**D1. Tile sound timing (flow 2, sound on, ringer on, volume up).** Play ten tiles against Fritz, five by tapping a tile then the end, five by dragging.
+Watch and listen: the clack should come as the tile lands on the board, not when your finger touches it and not noticeably after it has stopped.
+To judge it properly, screen-record once with sound and step through it: the landing frame and the clack should be within about two frames (about 0.03 s at 60 fps).
+Expected: together, every time. Fail: the clack at take-off, a clack that is clearly late (more than about 0.15 s), a missing clack, or a double clack.
+Why a device: the web test only checks that the sound is never early; how late the audio engine starts the sound on a real iPhone is unmeasured (a CI run once recorded 1.6 s late on a loaded runner, which is the runner, not proof about the phone). Also try once right after returning from the background, and once with a Bluetooth speaker or AirPods connected, because both change when the audio engine wakes.
+
+**D2. Private lobby "Connecting…" in the app (flow 6, start of the flow).** Force-quit the app, then open it and go straight to Multi, Private, Create lobby within
+a few seconds, while the connection is still starting. Repeat three times: once on Wi-Fi, once on cellular, once after the server has been idle for more than 15
+minutes (the free server sleeps, so the first connection can take up to a minute; check `/healthz` first and note the time).
+Expected: the top bar shows "Connecting…", then an online count of at least 1 within the time the server needs to wake, and Create lobby works. After about 5 s
+without a connection the screen should say it is waking the server and retrying.
+Fail: still "Connecting…" or "0 online" 90 s after the server answers `/healthz`; or the "Retry now" button does nothing. If you see it, do not force-quit yet: tap Retry now, then leave the screen and come back, and note which of these recovered it; then record whether the same thing happens in Safari on the same phone.
+Why a device: in CI one run in forty stalled here and the cause was not found (`docs/CODE_HEALTH_2026-12.md` section 12c; investigation 2026-12-21: it did not reproduce locally in held-handshake runs; a code path that could produce it is described there). Nobody has yet tried it in the app.
+
+**D3. Leave Room in landscape (flow 6, both phones, Landscape Left and Landscape Right).** Create a private room and stay alone in it ("Waiting for opponent").
+Check Leave Room: fully visible, not under the home indicator or the notch side, big enough to hit one-handed with a thumb, and it leaves when tapped
+(then the Home screen is shown and the room code no longer works from the other phone). Check the room code is not covered by the bottom bar.
+Expected: reachable in both orientations on both phones. Fail: any part of Leave Room cut off, covered, or needing a second tap.
+Why a device: the automated check runs in a phone-browser layout at four sizes and passes; the installed-app layout (safe areas, `rh-native`) could not be reproduced in the test harness (Leave Room measured 0 to 38 px high there, which may be the harness, not the app), so the app layout is unverified until this check is done.
+
 ---
 
 ## 4. When something looks wrong
@@ -262,14 +286,14 @@ the repo. Who: **Owner** = only the account holder can act; **Eng** = a repo cha
 | 18 | E2 migration `review_completion_jobs.user_id` cascade | merged, **not applied** | Owner | `LAUNCH_V1.md:118`; `LAUNCH_STATUS.md:42` |
 | 19 | Test accounts A, B, C exist, each with a reachable inbox | unknown | Owner | `production-test-accounts.md:12-13`; `app-review-notes.md:31` |
 | 20 | Supabase backups verified | missing (never verified); not needed for the pass, needed before real players | Owner | `LAUNCH_V1.md:89` |
-| 21 | #604 (hidden surfaces compiled out of the iOS build) | open draft; owner decides whether the TestFlight build includes it | Owner decides, Eng merges | `LAUNCH_STATUS.md:48` |
+| 21 | #604 (hidden surfaces compiled out of the iOS build) | **merged 2026-12-20**, so the next `npm run build:ios` includes it | none | `LAUNCH_STATUS.md:48` |
 
 ### C. For App Store submission (after the device pass)
 
 | # | Prerequisite | State | Who | Where |
 |---|---|---|---|---|
 | 22 | Privacy, Support and Marketing URLs on the record | URLs chosen; `/privacy`, `/terms`, `/support` returned 200 on 2026-12-20; mailbox receiving unproven | Owner | `apple-owner-checklist.md:53-57`; `app-review-notes.md:47` |
-| 23 | App Privacy answers (privacy nutrition label) | drafted, **not entered**; six open mismatches M1 to M6, mainly Coarse Location declared while the live policy says IPs are discarded, and a missing `OtherUserContent` manifest entry (needs an Eng PR and a new build) | Both | `app-privacy-answers.md:3,10-19,83-87`; `posthog-location-decision.md:5-17`; `LAUNCH_V1.md:92` |
+| 23 | App Privacy answers (privacy nutrition label) | drafted, **not entered**; open mismatches M1, M4, M5, M6 (mainly Coarse Location declared while the live policy says IPs are discarded); M2 (`OtherUserContent` in the manifest, #621) and M3 (Google Fonts, #620) are resolved as of 2026-12-21, but the manifest change needs a new build | Both | `app-privacy-answers.md:3,10-19,83-87`; `posthog-location-decision.md:5-17`; `LAUNCH_V1.md:92` |
 | 24 | Manifest, App Privacy answers and policy agree; Xcode Privacy Report matches | missing | Both | `apple-owner-checklist.md:85-86`; `app-privacy-answers.md:83` |
 | 25 | Age rating questionnaire | drafted (no violence, no gambling, UGC limited to usernames with report and block, not for kids), not entered | Owner | `apple-owner-checklist.md:42-52`; `LAUNCH_V1.md:140` |
 | 26 | Category, copyright, price, countries | drafted; countries not decided; copyright must match the seller name | Owner | `apple-owner-checklist.md:43,52,58`; `store-listing-final.md:19-22` |

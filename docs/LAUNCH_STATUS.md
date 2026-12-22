@@ -1,4 +1,4 @@
-# Launch status: where every gate stands (2026-12-18)
+# Launch status: where every gate stands (2026-12-18; reconciled 2026-12-21)
 
 Companion to `docs/LAUNCH_V1.md`, which stays the single list of what blocks launch. This file answers three questions on one page: what
 is done, what is still open and who has to do it, and what is the earliest honest date. It changes nothing in LAUNCH_V1; if the two
@@ -8,6 +8,33 @@ disagree, LAUNCH_V1 wins until this file's claims are moved into it.
 seen on a phone. *Owner* = only the owner can do or confirm it; I have no access to App Store Connect, Supabase, Render or the mailbox
 and no record in the repository says it is done, so it is listed as **open**, not as unknown-but-probably-done. *Unverified* = an estimate or
 a memory of Apple's rules.
+
+## 0. Reconciled on 2026-12-21 (read this first; the rest of the file is the 2026-12-18 text, corrected where noted)
+
+What changed since 2026-12-18, each with its evidence. Anything I could not check is marked **unverified**.
+
+| Topic | 2026-12-18 text said | 2026-12-21 reality | Evidence |
+|---|---|---|---|
+| #604 (hidden surfaces out of the iOS build) | open draft | **merged 2026-12-20** | `gh pr view 604` |
+| #607 (sleep removals) | open | **merged 2026-12-20** | `gh pr view 607` |
+| Open-PR rule | "at most three" | **removed.** Merge tiers A/B/C in `CLAUDE.md`; Tier C (ratings, persistence, rules, matchmaking, auth, migrations, Daily Fritz verifier) waits for the owner | `CLAUDE.md` "Merge tiers" |
+| Branch protection | not mentioned | **off**: the GitHub API answers "Branch not protected" and `allow_auto_merge` is false, so `gh pr merge --auto` merges immediately. Merges are done by hand after CI Gate is green until the owner turns it on | `gh api repos/ollie2raw/racehorse/branches/main/protection`, 2026-12-21 |
+| E5 bundle headroom ("about 20 B") | tight | web-build ratchet baseline is now **3486.1 kB** (#623) and **3492.4 kB** with the Quick Match offer (#632). The tolerance is 1.0 kB per PR, so headroom is still effectively zero: every client change needs a labelled `BASELINE` commit. The #604 saving (-185 kB) is in the iOS build, which the web ratchet does not measure | `client/bundle-ratchet-baseline.json`; #604 |
+| Quick Match "Play Fritz instead (unrated)" (#632) | not listed | **merged, flag OFF** (`VITE_ENABLE_QUICKMATCH_FRITZ_OFFER`). **Owner accepted its bundle cost: +6.5 kB raw, +2.4 kB gzip** (2026-12-21). Not seen on a phone; keep the flag off until the device pass | #632; `docs/quick-match-fritz-backfill-implementation.md` |
+| Self-hosted fonts (#620) | not listed | **merged and live**: production loads three woff2 files from its own origin and makes zero Google Fonts requests (checked in headless Chromium, 2026-12-21). Privacy item M3 is resolved | `docs/ops/app-store-candidate/app-privacy-answers.md` |
+| Privacy manifest M2 (#621) | open | **merged**: `OtherUserContent` declared; M1 (Coarse Location vs the policy's "IPs discarded") and M4 to M6 remain open | #621 |
+| O12 server flags | "your call", open | `REVIEW_SWEEP_ENABLED` and `REVIEW_BOUNDED_EXACT_ENABLED` are **already ON in production** (public `/health`: `reviewSweep:true`, `reviewBoundedExact:true`, 2026-12-21). `MP_RECORDS_ENABLED` is **unverified** (not shown on `/health`). So O12 is no longer a decision for those two; it is a fact to confirm in Render | `curl https://racehorse.onrender.com/health` |
+| Daily Fritz ranking v2 (#618) | not listed | merged; the production flag `DAILY_FRITZ_TRANSACTIONAL_COMMANDS` is ON (owner confirmed; `/ready`). The first v2-ranked day is **Tue 2026-12-22 (Pacific)**: each day's challenge is published at 00:02 Pacific the night before and keeps the version it was stamped with. Dec 21 stays v1. Not seen on a leaderboard yet | `server/src/scheduled/dailyWarmup.ts`, `dailyFritzPublishedChallenge.ts:36,271` |
+| CI | one Playwright job, about 22 min | Playwright runs as **4 shards** (5.5 to 9.5 min measured on main) plus a changed-spec 10x job and a join job; CI Gate fails if any shard fails. Critical path is now Server Validation (11 to 17 min) and Client Unit Tests (7 to 12 min) | main run 50716176891 |
+| Quarantined specs | lobby short-landscape (12-25), tile-flight (12-26) | those two: see `CODE_HEALTH_2026-12.md` 12b (not re-checked here). **New:** the web cases of `compact-landscape-layout.spec.ts`, expiry **2026-12-28** | #633, #636 |
+| Vercel | not mentioned | every recent commit showed "Deployment rate limited, retry in 24 hours" (Hobby allows 100 deployments per day and two Vercel projects were building every push). **Updated 2026-12-21 (owner): the duplicate project `racehorsedominoes` was deleted**, which halves deployments per push. #639 (only `main` deploys) stays open and unmerged: owner decision | `https://vercel.com/docs/limits`; #639 |
+| Moderation | "new-player report message (#591) live" and "moderation tables not applied" | **Updated 2026-12-21 (owner's production query):** the tables `user_reports` and `user_blocks` **exist** in production, so the moderation migration was applied at least in part. **Not proven:** their policies and functions, the 14-item live check with two test accounts, or E2. O7 stays **open** until that live check passes. | owner's read-only query, 2026-12-21; this file, O7 **Still open (2026-12-21): the 14-item live check with two test accounts has not been done.** |
+| Capacity | not listed | measured on one laptop with a local stand-in database: healthy to 800 simulated players, degraded at 1,600; the database write path (whole-room snapshots) is the first limit. `docs/CAPACITY_2026-12.md`, `docs/CAPACITY_PHASE1_WRITE_VOLUME_DESIGN.md`. Nothing about real Supabase or Render is measured | those docs |
+| mp_authority_events | not listed | 7 of 21 emitted event names were rejected on any schema built from the repo's migrations. **Closed 2026-12-21:** production has only the `source_type` check (owner's query), so production was never affected; the fix (#634, merged as `418c8866`) makes fresh and CI schemas match production and applied nothing to any hosted database | owner's read-only query; #634; `docs/audits/migration-if-not-exists-drift-2026-12-21.md` section D |
+| S1 prerequisites in production | not listed | **Updated 2026-12-21 (owner's row-9a query on production): the S1 function is current.** `persist_room_live_session` has exactly 1 version, it has `p_restore` and the fence marker, and `room_live_session_generations` and the fence guard function exist. **S1 needs no migration: enabled-ready** (flag still off; enabling is the owner's step, `docs/S1_ENABLE_AND_ROLLBACK.md`: staged, watch memory, do not enable on an instance near its limit). Local evidence only: `docs/CAPACITY_2026-12.md` section 11 | owner's query; `docs/S1_ENABLE_AND_ROLLBACK.md` |
+| Production release | | `/ready` reports `7554af4e` (the #632 merge); `/healthz`, `/ready`, `/health` 200 on 2026-12-21 | public GETs |
+
+**Still the long pole: Apple Developer enrolment.** This file said the earliest honest submission is **Friday 2027-01-22 if enrolment starts by Monday 2026-12-21 as an individual**. That date is today. There is still no record in the repository that enrolment has started; if it has not, every date after it moves right (see `docs/OWNER_CHECKLIST_2026-12-21.md`).
 
 ## 1. The honest summary
 
@@ -39,13 +66,13 @@ a memory of Apple's rules.
 | D3 review hidden on iOS unless `VITE_ENABLE_REVIEW=true` (#588) | done | takes effect in the next iOS build |
 | E4 Terms and Support wording for moderation (#592) | done | effective date comes from `VITE_LEGAL_POLICY_EFFECTIVE_DATE` (O9) |
 | New-player report: one Sentry message (#591) | done, live | the Sentry email rule is an owner step |
-| E2 `review_completion_jobs.user_id` cascade (#589) | **merged, migration not applied** | owner step; nothing applies migrations automatically |
+| E2 `review_completion_jobs.user_id` cascade (#589) | **APPLIED AND VERIFIED in production 2026-12-21 (owner):** before `SET NULL`, after `CASCADE`, orphaned rows (`user_id is null`) = 0. Account deletion now removes a player's review jobs. Still to confirm: the next weekly Security posture run shows 0 findings in `cascade-delete-completeness` | `docs/ops/e2-owner-steps.md`; owner's before/after result |
 
 ### 2b. Engineering items still open or waiting on you
 
 | Gate | State | What is needed |
 |---|---|---|
-| **#604 hidden surfaces compiled out of the iOS build** | open draft, for your review | The surface check passes (964 iOS modules, none of the 10 hidden-surface modules; the web build keeps all 7 required, including the review analyzer, game reviewer and the guided-match authoring tools). Its Perf Budgets (Tier 1) job failed only on the stale floor and passes after main's fix (section 4). Not merged, so the iOS build today still carries about 500 kB raw of code a v1 player cannot reach |
+| **#604 hidden surfaces compiled out of the iOS build** | **merged 2026-12-20** (this row is the 2026-12-18 text) | The surface check passes (964 iOS modules, none of the 10 hidden-surface modules; the web build keeps all 7 required, including the review analyzer, game reviewer and the guided-match authoring tools). Its Perf Budgets (Tier 1) job failed only on the stale floor and passes after main's fix (section 4). Not merged, so the iOS build today still carries about 500 kB raw of code a v1 player cannot reach |
 | E5 bundle headroom | tight | About 20 B of total-JS room before #604 (LAUNCH_V1 E5). Every client change must be smaller or carry a labelled baseline commit |
 | E6 multiplayer residual risks | accepted for 1.0 | monitor with `docs/ops/multiplayer-health-queries.sql`; re-open only on the triggers in `multiplayer-status.md` section 2 |
 | D2 node-budgeted Fritz | decided: off | turn on only if the oldest iPhone in the device matrix shows slow Fritz moves (O10) |
@@ -64,7 +91,7 @@ Lead times are LAUNCH_V1's estimates (Unverified) unless a source is named. "Sta
 | O4 | Render plan: choose an always-on paid plan | a decision plus 30 minutes | nothing | The free instance sleeps after about 15 minutes; a reviewer opening a sleeping server sees a broken app. `docs/ops/hosting-cost-plan.md` assumes the free plan plus a `/ping` keep-awake monitor; if that monitor is kept and proven to hold the instance awake, O4 may be unnecessary (LAUNCH_V1 does not say so), but the 5 GB bandwidth cap and the lag at about 4 live matches remain |
 | O5 | Supabase backups: verify automated backups exist or schedule `pg_dump` | 1 day | nothing | never verified |
 | O6 | Support mailbox, Supabase custom SMTP, Site URL `https://playracehorse.com` and redirect URLs | 1 to 2 days (DNS, mailbox) | nothing | password reset from the app, and the 24-hour report response Apple expects (R3) |
-| O7 | Apply the production moderation migrations, then the 14-item live check with two test accounts; also apply the E2 migration | 1 day | nothing | Guideline 1.2 evidence |
+| O7 | Apply the production moderation migrations, then the 14-item live check with two test accounts; the E2 migration is already applied (2026-12-21) | 1 day | nothing | Guideline 1.2 evidence |
 | O8 | Privacy: PostHog Coarse Location decision, speed-beacon purpose; manifest, App Privacy answers and policy must agree | 1 day | nothing | R4 |
 | O9 | Real `VITE_LEGAL_*` values and the real `client/.env.ios` | 1 day | the support address chosen (my inference; LAUNCH_V1 puts O6 and O9 both in week 2) | the release guard refuses anything else |
 | O10 | Real-device TestFlight pass on two iPhones (device matrix, cold start, moderation on device) | 3 to 5 days including fixes | O1, O3, O9, and O7 (the on-device moderation check) and O4 (an awake server); the icon (O2) and privacy manifest (O8) belong in the first build | closes R11 and tests D2 |
@@ -113,7 +140,7 @@ is for.
 - **Quarantined specs** (non-blocking, with expiry): the private-lobby short-landscape spec (2026-12-25) and the tile-flight clack test
   (2026-12-26). Both are tracked in `docs/CODE_HEALTH_2026-12.md` section 12b. They are not launch blockers.
 - **Open PRs at the time of writing:** #604 (iOS hidden surfaces, for you) and #607 (reintroduces two e2e sleep removals). #601 (e2e
-  typecheck, sleep removals) and #605 (camera spec fix; lobby spec stays quarantined) are merged. The rule is at most three.
+  typecheck, sleep removals) and #605 (camera spec fix; lobby spec stays quarantined) are merged. (The three-PR rule was removed on 2026-12-20; see section 0.)
 
 ## 5. TestFlight readiness checklist
 
@@ -129,7 +156,7 @@ Tick an item only when the evidence exists. Order is the order to do them.
 - [ ] O4: always-on Render plan chosen and live; `/ready` stays 200 after 20 minutes idle
 - [ ] O5: Supabase backups verified or a scheduled dump in place
 - [ ] O6: support mailbox receives mail; Supabase SMTP, Site URL and redirect URLs set; a password reset from the app arrives
-- [ ] O7: moderation migrations applied; the 14-item live check passed with two accounts; the E2 migration applied and the weekly security check shows 0 findings
+- [ ] O7: moderation migrations applied; the 14-item live check passed with two accounts (**still open**); ~~the E2 migration applied~~ done 2026-12-21, and the weekly security check shows 0 findings (to confirm on its next run)
 - [ ] O8: privacy manifest, App Privacy answers and policy text agree
 
 **The build**

@@ -56,3 +56,7 @@ skipped when there is no user, so the server never learns of the game, and a com
 - A real iPhone, and a real second device. The flag stays off until that pass.
 - The bundle cost is **+6.5 kB raw, +2.4 kB gzip** (measured against the base commit), about double the design's estimate of 0.7 to 1.1 kB gzip: most of it is the `MatchmakingScreen` chunk (+4.7 kB raw),
   which now carries the offer, the sheet and the `Modal` primitive. A leaner sheet (no `Modal`) would save roughly 1 kB raw.
+
+## Decision record
+
+- 2026-12-21: the owner accepted the bundle cost (+6.5 kB raw, +2.4 kB gzip, over the 1.5 kB per-PR guideline). The flag stays off until the device pass.

@@ -9,7 +9,8 @@ import { afterAll, describe, expect, it } from 'vitest';
 const workflow = fs.readFileSync(path.resolve(__dirname, '../../.github/workflows/ci.yml'), 'utf8');
 const stepAt = workflow.indexOf('name: Determine which heavy jobs this diff needs');
 const runAt = workflow.indexOf('run: |\n', stepAt) + 'run: |\n'.length;
-const endAt = workflow.indexOf('\n  e2e-shards:', runAt);
+// The step's script ends where the next job begins (any job id at two-space indent), so adding or reordering jobs cannot break this slice again.
+const endAt = runAt + workflow.slice(runAt).search(/\n {2}[a-z0-9-]+:\n/);
 const script = workflow
   .slice(runAt, endAt)
   .split('\n')
