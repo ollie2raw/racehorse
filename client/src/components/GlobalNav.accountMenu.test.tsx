@@ -38,7 +38,7 @@ describe('GlobalNav — account menu', () => {
     expect(screen.getByRole('menu')).toBeTruthy();
   });
 
-  it('offers profile, my games, settings, the legal pages, and sign out', () => {
+  it('offers profile, my games, settings and sign out (the footer and Settings own the legal pages)', () => {
     render(<GlobalNav />);
     openMenu();
 
@@ -46,26 +46,15 @@ describe('GlobalNav — account menu', () => {
       'Profile',
       'My games',
       'Settings',
-      'Privacy',
-      'Terms',
-      'Support',
       'Sign out',
     ]);
   });
 
-  it.each([
-    ['Privacy', 'privacy'],
-    ['Terms', 'terms'],
-    ['Support', 'support'],
-  ])('opens %s in the app and closes', (label, mode) => {
-    const onNavigate = vi.fn();
-    render(<GlobalNav onNavigate={onNavigate} />);
+  it.each(['Privacy', 'Terms', 'Support'])('does not list %s (the footer and Settings own it)', (label) => {
+    render(<GlobalNav />);
     openMenu();
 
-    fireEvent.click(screen.getByRole('menuitem', { name: label }));
-
-    expect(onNavigate).toHaveBeenCalledWith(mode);
-    expect(screen.queryByRole('menu')).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: label })).toBeNull();
   });
 
   it('navigates to the profile and closes', () => {

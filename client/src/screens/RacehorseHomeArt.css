@@ -818,7 +818,8 @@
 .home-main .rh-site-footer {
   position: relative;
   z-index: 2;
-  margin-inline: 16px;
+  /* The Home body already insets its cards; an extra margin here squeezed the one-line footer at 320px. */
+  margin-inline: 0;
 }
 
 @media (--desk) {

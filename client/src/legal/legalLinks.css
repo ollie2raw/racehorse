@@ -71,31 +71,87 @@
   }
 }
 
+/* One line at every width: the copyright on the left, Privacy / Terms / Support on the right. It never wraps; on a narrow
+   phone the link padding and gaps shrink instead. The bottom padding keeps it clear of the tab bar and the safe area. */
 .rh-site-footer {
   display: flex;
   flex: 0 0 auto;
-  flex-direction: column;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 2px;
-  padding: 12px 0 max(12px, env(safe-area-inset-bottom));
+  justify-content: space-between;
+  gap: var(--space-xs);
+  padding: var(--space-sm) 0 max(var(--space-sm), env(safe-area-inset-bottom));
   border-top: 1px solid var(--border-subtle);
   color: var(--text-muted);
   font-family: var(--font-body);
-  font-size: 13px;
+  font-size: 12px;
+  letter-spacing: 0;
   line-height: 1.5;
+  white-space: nowrap;
 }
 
-.rh-site-footer__tagline {
-  max-width: 44ch;
-  text-align: center;
+.rh-site-footer__copyright {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+/* Quiet links: the row stays 44px tall for the touch target, with tighter padding than the standalone link row. */
+.rh-site-footer .rh-legal-links {
+  flex: 0 0 auto;
+}
+
+.rh-site-footer .rh-legal-links a {
+  padding: 0 8px;
+  font-size: 12px;
+  letter-spacing: 0;
+}
+
+/* The dots between links are decoration; on a phone the padding alone separates them. */
+.rh-site-footer .rh-legal-separator {
+  display: none;
+}
+
+.rh-site-footer .rh-legal-links li:last-child a {
+  padding-right: 0;
+}
+
+/* Narrow phones: the brand's second word drops out so the copyright and the links always fit on one row, whatever font renders. */
+@media (max-width: 419px) {
+  .rh-site-footer__tail {
+    display: none;
+  }
+}
+
+/* 320px: the gaps shrink, nothing wraps or clips. */
+@media (max-width: 359px) {
+  .rh-site-footer {
+    gap: 4px;
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+
+  .rh-site-footer .rh-legal-links a {
+    padding: 0 4px;
+    font-size: 11px;
+    letter-spacing: 0;
+  }
 }
 
 @media (--desk) {
   .rh-site-footer {
-    flex-direction: row;
-    justify-content: space-between;
-    gap: 16px;
-    padding-block: 16px max(16px, env(safe-area-inset-bottom));
+    gap: var(--space-sm);
+    padding-block: var(--space-sm);
+    font-size: 13px;
+  }
+
+  .rh-site-footer .rh-legal-separator {
+    display: flex;
+  }
+
+  .rh-site-footer .rh-legal-links a {
+    padding: 0 12px;
+    font-size: 13px;
+    letter-spacing: 0.04em;
   }
 
   .rh-site-footer .rh-legal-links li:last-child a {
@@ -103,12 +159,9 @@
   }
 }
 
-/* A single row preserves content space on phones held sideways. */
+/* Held sideways, the bar is short: trim the vertical padding. */
 @media (--short-landscape) {
   .rh-site-footer {
-    flex-direction: row;
-    justify-content: space-between;
-    gap: 12px;
-    padding-block: 8px max(8px, env(safe-area-inset-bottom));
+    padding-block: var(--space-xs) max(var(--space-xs), env(safe-area-inset-bottom));
   }
 }
