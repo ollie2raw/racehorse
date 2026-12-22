@@ -1,6 +1,7 @@
 import { beginRatingCompletion } from './ranking/ratingCutoverGate';
 import './platform/env/refuseProductionSupabaseInDev'; // B4: must stay the first import
 import { processAdmissionMiddleware, trackSocketHandlers, isProcessClosing, processInterval, onProcessStop } from './platform/processLifecycle';
+import { applyAppHardening } from './platform/http/applyAppHardening';
 import * as Sentry from '@sentry/node';
 import { config } from './config';
 import { runBootEnvCheck } from './envBootCheck';
@@ -363,6 +364,7 @@ const corsOptions: CorsOptions = {
 runBootEnvCheck();
 
 const app = express();
+applyAppHardening(app);
 // AU-3 (HARDENING_PLAN §6.3), corrected 2026-09-04. Render fronts this app with
 // its platform Cloudflare AND an internal load balancer — the real chain is two
 // hops (`X-Forwarded-For` = `<client>, <cloudflare>, <render-internal>`), not

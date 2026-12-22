@@ -205,3 +205,6 @@ Both on unless exactly `false`.
 - `FRIEND_DECLINE_REQUIRES_INVITE`: `friend:invite:decline` is relayed only for a signed-in socket, and only when this process delivered that invite (inviter, room) to that player in the last 30 minutes; each invite can be declined once. A decline after a server restart is dropped (the inviter is simply not told).
 - `ROOM_EMOTE_PARTICIPANTS_ONLY`: `room:emote:send` is relayed only for a socket that holds a seat in the room's roster. Spectating is off in shipped builds (`ENABLE_SPECTATOR_MODE`, `VITE_ENABLE_SPECTATOR_MODE`; see the runbook row "Feature unfinished") and the client has no spectator emote surface.
 - `presence:online` has no switch: it now looks at the first 200 ids only, drops duplicates and anything that is not a user id. It still answers for any user id (no friends-only filter: that would need a database read per call).
+## `MODERATION_NEUTRAL_UNKNOWN_TARGET`
+
+On unless exactly `false`. `POST /api/moderation/reports` and `POST /api/moderation/blocks/:userId` answer `{ ok: true }` for an id that is not an account (nothing is stored), the same as for a real account, so the endpoints do not tell a caller which ids exist. `false` restores the 404 "Player not found." Self-report, self-block, malformed id and daily-cap answers are unchanged. The server also no longer sends the `X-Powered-By` header.

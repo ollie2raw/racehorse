@@ -95,6 +95,7 @@ export const ENV_SPECS: readonly EnvSpec[] = [
   limit('HEALTH_RATE_LIMIT_MAX', 'Most requests per minute, per address, across /health, /ping, /healthz and /ready (default 600, far above any monitor).'),
   runtime('FRIEND_DECLINE_REQUIRES_INVITE', 'A friend invite decline is relayed only when this process delivered that invite to the decliner (default on; exactly false relays any decline from a signed-in player).', { kind: 'flagUnlessFalse' }),
   runtime('ROOM_EMOTE_PARTICIPANTS_ONLY', 'Match reactions are relayed only for players seated in the room (default on; exactly false lets any socket in the room send).', { kind: 'flagUnlessFalse' }),
+  runtime('MODERATION_NEUTRAL_UNKNOWN_TARGET', 'Reporting or blocking an id that is not an account answers like a normal success and stores nothing (default on; exactly false answers 404 Player not found).', { kind: 'flagUnlessFalse' }),
   runtime('RUM_INGEST_ENABLED', 'First-party speed measurements (POST /api/rum). On unless exactly false; false answers 204 and drops every summary. See docs/ops/rum-beacon.md.', { kind: 'flagUnlessFalse' }),
   runtime('RUM_SUMMARY_TOKEN', 'Bearer token for GET /api/rum/summary. Without it the endpoint answers 404.', { kind: 'secret' }),
   runtime('RUM_SUPABASE_APPEND_ENABLED', 'Appends each published hourly total to public.rum_hourly (default off; needs the 2026-11-16_rum_hourly.sql migration) and runs the daily delete of rows older than 12 months.', { kind: 'flagTrue' }),
