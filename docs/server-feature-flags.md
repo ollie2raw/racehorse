@@ -101,6 +101,7 @@ Render dashboard. `?` = unknown from the repo.
 | `SOFT_GAME_INVARIANTS` | `game/invariants.ts`, `platform/gameCoreConsistency.ts` | log-don't-block on game-state corruption (GC-9) | `false` | emergency safety valve. `smoke-test.yml` actively asserts it is **not** `true` in prod. Keep as an operator escape hatch. |
 | `ENABLE_STARTUP_FRITZ_WARMUP` | `scheduled/dailyWarmup.ts` | run the Daily Fritz warmup on server boot (vs. on the scheduled tick only) | `false` | operational choice, clearly documented "off by default in production". Permanent. |
 | `TOURNAMENT_SCHEDULER_ENABLED` sibling: `ROOM_CLEANUP_GRACE_MS` (int, not bool) | `config.ts` | grace period before an empty room is cleaned up | `0` | tuning knob, not a feature gate. |
+| `ANONYMISE_ON_ACCOUNT_DELETE` | `account/routes.ts` | `DELETE /api/account` calls the `anonymise_deleted_user(uuid)` RPC (id and username in `room_match_logs`, `userId` in `mp_authority_events` verification failures) before deleting the auth user | on (off only for exactly `false`) | kill switch for a persistence-touching deletion step. With it off, deletion is exactly as before. A missing function or any failure is logged (no id, no name) and deletion still proceeds. Needs `supabase/migrations/2026-12-22_anonymise_deleted_user.sql` applied by the owner (`docs/ops/anonymise-deleted-player-owner-steps.md`). |
 
 ### Debug / audit (keep — verbose-logging toggles, off in prod)
 

@@ -28,8 +28,39 @@ const log = childLogger('account');
  *  - `matches.winner_user_id` / `loser_user_id` and the tournament tables,
  *    which are `on delete set null` — the match happened, the player is gone.
  *
+ *  - `room_match_logs` rows (and `mp_authority_events` verification failures)
+ *    are scrubbed first, by `anonymise_deleted_user(uuid)`: the player's id
+ *    and username sit in arrays and JSON columns a foreign key cannot reach.
+ *    The function swaps them for a fixed placeholder id and "Deleted player"
+ *    and keeps scores, moves and the opponent's side. See
+ *    docs/audits/user-data-after-deletion-2026-12-22.md.
+ *
  * This needs the service-role key. `supabaseFetch` uses it by default.
  */
+/** On unless exactly `false` (kill switch; off is exactly the behaviour before the function existed). */
+export function isAnonymiseOnAccountDeleteEnabled(): boolean {
+  return process.env.ANONYMISE_ON_ACCOUNT_DELETE !== 'false';
+}
+
+/**
+ * Best effort, and called BEFORE the auth user is deleted. A missing function (migration not applied), a timeout or any
+ * other failure must never block the deletion the user asked for, so this never throws. The failure is logged WITHOUT the
+ * user id, the username or the error text (a database error can echo either); accounts missed this way are covered by the
+ * owner's backfill (docs/ops/anonymise-deleted-player-owner-steps.md, step 5).
+ */
+async function anonymiseDeletedUserLogs(userId: string): Promise<void> {
+  if (!isAnonymiseOnAccountDeleteEnabled()) return;
+  try {
+    await supabaseFetch('/rest/v1/rpc/anonymise_deleted_user', {
+      method: 'POST',
+      body: JSON.stringify({ p_user_id: userId }),
+      timeoutMs: 10_000,
+    });
+  } catch (err) {
+    log.warn({ errorName: err instanceof Error ? err.name : typeof err }, 'anonymising old match logs failed; continuing with account deletion');
+  }
+}
+
 export function registerAccountRoutes(router: Router): void {
   router.delete('/', async (req, res) => {
     const userId = await requireAuth(req, res);
@@ -53,6 +84,8 @@ export function registerAccountRoutes(router: Router): void {
         res.status(400).json({ error: 'Type your username exactly to confirm deletion.' });
         return;
       }
+
+      await anonymiseDeletedUserLogs(userId);
 
       await supabaseFetch(`/auth/v1/admin/users/${encodeURIComponent(userId)}`, {
         method: 'DELETE',

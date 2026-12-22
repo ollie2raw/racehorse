@@ -5,6 +5,12 @@ const { supabaseFetchMock, requireAuthMock } = vi.hoisted(() => ({
   requireAuthMock: vi.fn(),
 }));
 
+const { logWarnMock, logInfoMock, logErrorMock } = vi.hoisted(() => ({ logWarnMock: vi.fn(), logInfoMock: vi.fn(), logErrorMock: vi.fn() }));
+
+vi.mock('../logger', () => ({
+  childLogger: () => ({ warn: logWarnMock, info: logInfoMock, error: logErrorMock, debug: vi.fn() }),
+}));
+
 vi.mock('../supabaseUtils', async () => {
   const actual = await vi.importActual<typeof import('../supabaseUtils')>('../supabaseUtils');
   return { ...actual, supabaseFetch: supabaseFetchMock };
@@ -53,6 +59,10 @@ describe('DELETE /api/account', () => {
     supabaseFetchMock.mockReset();
     requireAuthMock.mockReset();
     requireAuthMock.mockResolvedValue(USER_ID);
+    delete process.env.ANONYMISE_ON_ACCOUNT_DELETE;
+    logWarnMock.mockReset();
+    logInfoMock.mockReset();
+    logErrorMock.mockReset();
   });
 
   it('refuses an unauthenticated caller and deletes nothing', async () => {
@@ -67,7 +77,7 @@ describe('DELETE /api/account', () => {
   });
 
   it('deletes the auth user when the typed handle matches', async () => {
-    supabaseFetchMock.mockResolvedValueOnce(profileRow).mockResolvedValueOnce(undefined);
+    supabaseFetchMock.mockResolvedValueOnce(profileRow).mockResolvedValueOnce({}).mockResolvedValueOnce(undefined);
     const request = makeHarness();
 
     const response = await request('DELETE', '/', { confirm: 'oliver' });
@@ -83,7 +93,7 @@ describe('DELETE /api/account', () => {
   });
 
   it('accepts the handle however the user cased or padded it', async () => {
-    supabaseFetchMock.mockResolvedValueOnce(profileRow).mockResolvedValueOnce(undefined);
+    supabaseFetchMock.mockResolvedValueOnce(profileRow).mockResolvedValueOnce({}).mockResolvedValueOnce(undefined);
     const request = makeHarness();
 
     const response = await request('DELETE', '/', { confirm: '  OLIVER ' });
@@ -118,6 +128,7 @@ describe('DELETE /api/account', () => {
   it('reports a failed delete rather than telling the user it worked', async () => {
     supabaseFetchMock
       .mockResolvedValueOnce(profileRow)
+      .mockResolvedValueOnce({})
       .mockRejectedValueOnce(new Error('supabase unavailable'));
     const request = makeHarness();
 
@@ -135,5 +146,99 @@ describe('DELETE /api/account', () => {
 
     expect(response.status).toBe(404);
     expect(supabaseFetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  describe('anonymising old match logs (ANONYMISE_ON_ACCOUNT_DELETE)', () => {
+    const rpcCalls = () => supabaseFetchMock.mock.calls.filter(([path]) => String(path).includes('/rpc/anonymise_deleted_user'));
+    const authDeleteIndex = () => supabaseFetchMock.mock.calls.findIndex(([path]) => String(path).includes('/auth/v1/admin/users/'));
+    const rpcIndex = () => supabaseFetchMock.mock.calls.findIndex(([path]) => String(path).includes('/rpc/anonymise_deleted_user'));
+
+    /** Answers by path, so the order of the calls is what the test asserts, not the order of queued answers. */
+    function answer(rpc: () => Promise<unknown>) {
+      supabaseFetchMock.mockImplementation(async (path: string) => {
+        if (path.includes('/rest/v1/profiles')) return profileRow;
+        if (path.includes('/rpc/anonymise_deleted_user')) return rpc();
+        return undefined;
+      });
+    }
+
+    it('calls the function with the account id BEFORE deleting the auth user', async () => {
+      answer(async () => ({ room_match_logs: 1, mp_authority_events: 0 }));
+      const request = makeHarness();
+
+      const response = await request('DELETE', '/', { confirm: 'oliver' });
+
+      expect(response.status).toBe(200);
+      expect(rpcCalls()).toHaveLength(1);
+      const [path, init] = rpcCalls()[0]!;
+      expect(path).toBe('/rest/v1/rpc/anonymise_deleted_user');
+      expect(init).toMatchObject({ method: 'POST' });
+      expect(JSON.parse((init as { body: string }).body)).toEqual({ p_user_id: USER_ID });
+      expect(rpcIndex()).toBeGreaterThan(-1);
+      expect(rpcIndex()).toBeLessThan(authDeleteIndex());
+    });
+
+    it('still deletes the account when the function is missing or fails, and does not log the id', async () => {
+      answer(async () => { throw new Error(`Could not find the function public.anonymise_deleted_user for ${USER_ID} (PGRST202)`); });
+      const request = makeHarness();
+
+      const response = await request('DELETE', '/', { confirm: 'oliver' });
+
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({ ok: true });
+      expect(authDeleteIndex()).toBeGreaterThan(-1);
+      // the failure is logged without the id, the username or the error text (which can echo either)
+      expect(logWarnMock).toHaveBeenCalledTimes(1);
+      const logged = JSON.stringify(logWarnMock.mock.calls);
+      expect(logged).not.toContain(USER_ID);
+      expect(logged).not.toContain('oliver');
+    });
+
+    it('does not call the function when ANONYMISE_ON_ACCOUNT_DELETE is exactly "false" (behaviour is exactly the old one)', async () => {
+      process.env.ANONYMISE_ON_ACCOUNT_DELETE = 'false';
+      answer(async () => ({}));
+      const request = makeHarness();
+
+      const response = await request('DELETE', '/', { confirm: 'oliver' });
+
+      expect(response.status).toBe(200);
+      expect(rpcCalls()).toHaveLength(0);
+      expect(supabaseFetchMock).toHaveBeenCalledTimes(2); // profile lookup, auth delete
+    });
+
+    it.each(['0', 'FALSE', 'off', '', 'true'])('stays on for %j (only the exact text "false" turns it off)', async (value) => {
+      process.env.ANONYMISE_ON_ACCOUNT_DELETE = value;
+      answer(async () => ({}));
+      const request = makeHarness();
+
+      await request('DELETE', '/', { confirm: 'oliver' });
+
+      expect(rpcCalls()).toHaveLength(1);
+    });
+
+    it('does not call the function for a refused confirmation or an unknown account', async () => {
+      answer(async () => ({}));
+      const request = makeHarness();
+      await request('DELETE', '/', { confirm: 'olivia' });
+      expect(rpcCalls()).toHaveLength(0);
+
+      supabaseFetchMock.mockReset();
+      supabaseFetchMock.mockResolvedValueOnce([]);
+      await request('DELETE', '/', { confirm: 'oliver' });
+      expect(rpcCalls()).toHaveLength(0);
+    });
+
+    it('does not turn a failed auth deletion into success', async () => {
+      supabaseFetchMock.mockImplementation(async (path: string) => {
+        if (path.includes('/rest/v1/profiles')) return profileRow;
+        if (path.includes('/auth/v1/admin/users/')) throw new Error('supabase unavailable');
+        return {};
+      });
+      const request = makeHarness();
+
+      const response = await request('DELETE', '/', { confirm: 'oliver' });
+
+      expect(response.status).toBe(500);
+    });
   });
 });
