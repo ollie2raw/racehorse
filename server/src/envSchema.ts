@@ -79,6 +79,7 @@ export const ENV_SPECS: readonly EnvSpec[] = [
   runtime('FRITZ_CUP_ENABLED', 'Turns the Fritz Cup on.', { kind: 'flagTrue' }),
   runtime('ENABLE_SPECTATOR_MODE', 'Turns spectating on.', { kind: 'flagTrue' }),
   runtime('DAILY_FRITZ_TRANSACTIONAL_COMMANDS', 'Daily Fritz authority: transactional commands.', { kind: 'flagTrue' }),
+  runtime('DAILY_FRITZ_NEWCOMER_RAMP', 'Daily Fritz newcomer ramp (default on; exactly false turns it off). On: accounts with fewer than 3 completed sets count as newcomers (eligibility only; the gentler tier and skunk rule are not built yet). Off: nobody is a newcomer, as today.', { kind: 'flagUnlessFalse' }),
   runtime('COMMAND_MATCH_ID_REQUIRED', 'Requires a match id on game commands.', { kind: 'flagTrue' }),
   runtime('RATE_WIN_VS_DELETED_PLAYER', 'Rates a forfeit win when the opponent deleted their account mid-match (default on; exactly false turns it off). On: the remaining player is rated against the deleted player\'s last known rating and RD, read from the surviving ranked_games rows that name them as opponent; off: such a match stays unrated, as before.', { kind: 'flagUnlessFalse' }),
   runtime('REVIEW_SWEEP_ENABLED', 'The review sweep job. The kill switch from the 2026-09 outages.', { kind: 'flagTrue' }),
