@@ -28,7 +28,9 @@ const {
   startCommandMock,
   startVerifiedMatchMock,
   countCompletedMock,
-} = vi.hoisted(() => ({
+} = vi.hoisted(() => {
+  process.env.DAILY_FRITZ_TRANSACTIONAL_COMMANDS = 'true';
+  return {
   authUserMock: vi.fn(),
   getAttemptMock: vi.fn(),
   getAttemptByIdMock: vi.fn(),
@@ -39,7 +41,8 @@ const {
   startCommandMock: vi.fn(),
   startVerifiedMatchMock: vi.fn(),
   countCompletedMock: vi.fn(),
-}));
+  };
+});
 
 vi.mock('../../platform/auth/supabaseAuth', () => ({
   getAuthenticatedUserId: authUserMock,
@@ -244,6 +247,8 @@ const VARIANT_CHALLENGE = buildDailyFritzPublishedChallenge({
   runDate: RUN_DATE, fritzTier: 'standard', variant: 'newcomer', dealSize: 7, winningScore: 60, publishedAt: '2026-09-04T07:02:01.363Z',
 });
 
+let variantPublished = false;
+
 describe('daily-fritz /start newcomer ramp', () => {
   const request = makeHarness();
   const originalFlag = process.env.DAILY_FRITZ_NEWCOMER_RAMP;
@@ -256,9 +261,13 @@ describe('daily-fritz /start newcomer ramp', () => {
     getAttemptMock.mockResolvedValue(null);
     startVerifiedMatchMock.mockResolvedValue({ matchId: 'verified-match-1' });
     upsertAttemptMock.mockImplementation(async (record: DailyFritzAttemptRecord) => record);
+    variantPublished = false;
     getPublishedChallengeMock.mockImplementation(async (id: string) =>
-      id === VARIANT_ID ? VARIANT_CHALLENGE : id === BASE_ID ? REFERENCE_CHALLENGE : null);
-    publishChallengeMock.mockImplementation(async (challenge: DailyFritzPublishedChallenge) => challenge);
+      id === VARIANT_ID ? (variantPublished ? VARIANT_CHALLENGE : null) : id === BASE_ID ? REFERENCE_CHALLENGE : null);
+    publishChallengeMock.mockImplementation(async (challenge: DailyFritzPublishedChallenge) => {
+      if (challenge.variant === 'newcomer') variantPublished = true;
+      return challenge;
+    });
     startCommandMock.mockImplementation(async (input: { challengeId: string }) => {
       getAttemptByIdMock.mockResolvedValue(attemptPinnedTo(input.challengeId === VARIANT_ID ? VARIANT_CHALLENGE : REFERENCE_CHALLENGE));
       return { outcome: 'committed', response: { attempt_id: ATTEMPT_ID, created: true }, committedRevision: 1 };
@@ -324,6 +333,7 @@ describe('daily-fritz /start newcomer ramp', () => {
   });
 
   it('a resumed attempt keeps its pinned variant and is never re-decided', async () => {
+    variantPublished = true;
     const pinned = attemptPinnedTo(VARIANT_CHALLENGE);
     getAttemptMock.mockResolvedValue(pinned);
     countCompletedMock.mockResolvedValue(9);

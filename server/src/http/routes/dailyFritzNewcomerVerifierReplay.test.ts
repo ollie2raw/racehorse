@@ -8,7 +8,7 @@ import { FRITZ_POLICY_VERSION } from '@racehorse/game-core';
 import { getDailyFritzSeed } from '../../dailyFritz';
 import { buildDailyFritzChallengeId } from '../../dailyFritzIdentity';
 import { buildDailyFritzPublishedChallenge } from '../../dailyFritzPublishedChallenge';
-import { DailyFritzVerificationError } from '../../dailyFritzVerifier';
+import { createOfficialDailyFritzHandState, DailyFritzVerificationError } from '../../dailyFritzVerifier';
 import { buildHonestDailyFritzHandTranscript } from '../../testing/dailyFritzTranscriptDriver';
 import type { DailyFritzAttemptRecord, DailyFritzRunRecord } from '../stores/dailyFritzStore';
 import { buildHandVerificationInput, verifyAttemptHand } from './dailyFritzVerificationGlue';
@@ -24,32 +24,25 @@ vi.mock('../stores/dailyFritzEventStore', () => ({
   countRecentDailyFritzVerificationFailures: vi.fn().mockResolvedValue(0),
 }));
 
-const RUN_DATE = '2026-12-22';
 const USER_ID = 'user-newcomer';
 const ATTEMPT_ID = 'attempt-newcomer';
 const POLICY = FRITZ_POLICY_VERSION as 1 | 2;
+const DATES = ['2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29'];
 
-const eliteChallenge = buildDailyFritzPublishedChallenge({ runDate: RUN_DATE, fritzTier: 'elite', publishedAt: '2026-12-22T07:00:00.000Z' });
-const standardChallenge = buildDailyFritzPublishedChallenge({
-  runDate: RUN_DATE, fritzTier: 'standard', variant: 'newcomer', publishedAt: '2026-12-22T07:00:00.000Z',
-});
+type Challenge = ReturnType<typeof buildDailyFritzPublishedChallenge>;
+function dayFixture(runDate: string) {
+  const elite = buildDailyFritzPublishedChallenge({ runDate, fritzTier: 'elite', publishedAt: '2026-12-22T07:00:00.000Z' });
+  const standard = buildDailyFritzPublishedChallenge({ runDate, fritzTier: 'standard', variant: 'newcomer', publishedAt: '2026-12-22T07:00:00.000Z' });
+  const run: DailyFritzRunRecord = {
+    runDate, seed: getDailyFritzSeed(runDate), fritzTier: 'elite', dealSize: 7, winningScore: 60, status: 'live',
+    handDeals: elite.games[0].hands, generatedAt: '2026-12-22T07:00:00.000Z', invalidatedAt: null, metadata: {},
+  };
+  return { elite, standard, run };
+}
 
-const run: DailyFritzRunRecord = {
-  runDate: RUN_DATE,
-  seed: getDailyFritzSeed(RUN_DATE),
-  fritzTier: 'elite',
-  dealSize: 7,
-  winningScore: 60,
-  status: 'live',
-  handDeals: eliteChallenge.games[0].hands,
-  generatedAt: '2026-12-22T07:00:00.000Z',
-  invalidatedAt: null,
-  metadata: {},
-};
-
-function attemptPinnedTo(challengeId: string): DailyFritzAttemptRecord {
+function attemptPinnedTo(runDate: string, challengeId: string, gameNumber: 1 | 2 | 3): DailyFritzAttemptRecord {
   return {
-    id: ATTEMPT_ID, userId: USER_ID, runDate: RUN_DATE, status: 'started', revision: 1, currentGameNumber: 1, currentHandIndex: 0,
+    id: ATTEMPT_ID, userId: USER_ID, runDate, status: 'started', revision: 1, currentGameNumber: gameNumber, currentHandIndex: 0,
     verifiedMatchId: 'vm', challengeId, challengeContractVersion: 1, generationVersion: 1, gameRulesVersion: 1,
     transcriptProtocolVersion: 2, fritzPolicyVersion: POLICY, rankingVersion: 2, authoritySchemaVersion: 1,
     startedAt: '2026-12-22T18:00:00.000Z', completedAt: null, completionHash: null, result: { verification_status: 'in_progress' },
@@ -57,83 +50,104 @@ function attemptPinnedTo(challengeId: string): DailyFritzAttemptRecord {
   } as unknown as DailyFritzAttemptRecord;
 }
 
-function transcriptFor(tier: 'standard' | 'elite', challenge: typeof standardChallenge, handIndex: number) {
+function transcriptFor(tier: 'standard' | 'elite', challenge: Challenge, gameNumber: 1 | 2 | 3) {
   return buildHonestDailyFritzHandTranscript({
-    challengeId: challenge.challengeId,
-    attemptId: ATTEMPT_ID,
-    gameNumber: 1,
-    handIndex,
-    deal: challenge.games[0].hands[handIndex]!,
-    drawWinner: challenge.games[0].drawWinner,
-    winningScore: challenge.winningScore,
-    dealSize: challenge.dealSize,
-    playerScore: 0,
-    fritzScore: 0,
-    fritzTier: tier,
-    fritzPolicyVersion: POLICY,
+    challengeId: challenge.challengeId, attemptId: ATTEMPT_ID, gameNumber, handIndex: 0,
+    deal: challenge.games[gameNumber - 1]!.hands[0]!, drawWinner: challenge.games[gameNumber - 1]!.drawWinner,
+    winningScore: challenge.winningScore, dealSize: challenge.dealSize, playerScore: 0, fritzScore: 0,
+    fritzTier: tier, fritzPolicyVersion: POLICY,
   }).transcript;
 }
 
 describe('newcomer ramp: the verifier reads the Fritz tier only from the pinned challenge', () => {
   it('the variant keeps the day\'s deals and draws; only the tier (and id) differ', () => {
-    expect(standardChallenge.games.map((g) => g.hands)).toEqual(eliteChallenge.games.map((g) => g.hands));
-    expect(standardChallenge.games.map((g) => g.drawWinner)).toEqual(eliteChallenge.games.map((g) => g.drawWinner));
-    expect(standardChallenge.fritzTier).toBe('standard');
-    expect(eliteChallenge.fritzTier).toBe('elite');
-    expect(standardChallenge.challengeId).toBe(buildDailyFritzChallengeId(RUN_DATE, 'newcomer'));
+    const { elite, standard } = dayFixture(DATES[0]!);
+    expect(standard.games.map((g) => g.hands)).toEqual(elite.games.map((g) => g.hands));
+    expect(standard.games.map((g) => g.drawWinner)).toEqual(elite.games.map((g) => g.drawWinner));
+    expect(standard.fritzTier).toBe('standard');
+    expect(elite.fritzTier).toBe('elite');
+    expect(standard.challengeId).toBe(buildDailyFritzChallengeId(DATES[0]!, 'newcomer'));
   });
 
-  it('accepts a Standard-tier transcript for the attempt pinned to the standard variant (real attempt entry point)', () => {
-    const attempt = attemptPinnedTo(standardChallenge.challengeId);
-    for (let handIndex = 0; handIndex < 4; handIndex += 1) {
-      const verified = verifyAttemptHand({
-        transcript: transcriptFor('standard', standardChallenge, handIndex),
-        attempt: { ...attempt, currentHandIndex: handIndex }, run, userId: USER_ID, gameNumber: 1, handIndex,
-        publishedChallenge: standardChallenge,
-      });
-      expect(verified.result.challengeId).toBe(standardChallenge.challengeId);
+  it('accepts a Standard-tier transcript for the attempt pinned to the standard variant, taking the tier from the pin and not from the run row', () => {
+    for (const runDate of DATES.slice(0, 3)) {
+      const { standard, run } = dayFixture(runDate);
+      for (const gameNumber of [1, 2, 3] as const) {
+        const attempt = attemptPinnedTo(runDate, standard.challengeId, gameNumber);
+        const transcript = transcriptFor('standard', standard, gameNumber);
+        const input = buildHandVerificationInput({ transcript, attempt, run, userId: USER_ID, gameNumber, handIndex: 0, publishedChallenge: standard });
+        expect(run.fritzTier).toBe('elite');
+        expect(input.fritzTier).toBe('standard');
+        expect(input.expectedChallengeId).toBe(standard.challengeId);
+        const verified = verifyAttemptHand({ transcript, attempt, run, userId: USER_ID, gameNumber, handIndex: 0, publishedChallenge: standard });
+        expect(verified.result.challengeId).toBe(standard.challengeId);
+      }
     }
-  });
-
-  it('takes the tier from the pinned challenge, not from the day\'s run row (run says elite, pin says standard)', () => {
-    const input = buildHandVerificationInput({
-      transcript: transcriptFor('standard', standardChallenge, 0), attempt: attemptPinnedTo(standardChallenge.challengeId), run,
-      userId: USER_ID, gameNumber: 1, handIndex: 0, publishedChallenge: standardChallenge,
-    });
-    expect(run.fritzTier).toBe('elite');
-    expect(input.fritzTier).toBe('standard');
-    expect(input.expectedChallengeId).toBe(standardChallenge.challengeId);
   });
 
   it('rejects a Standard-tier transcript replayed against the Elite-pinned contract, and the reverse, exactly when Fritz played differently', () => {
-    let divergedHands = 0;
-    for (let handIndex = 0; handIndex < 12; handIndex += 1) {
-      const standardTranscript = transcriptFor('standard', standardChallenge, handIndex);
-      const eliteTranscript = transcriptFor('elite', eliteChallenge, handIndex);
-      const standardInput = buildHandVerificationInput({
-        transcript: standardTranscript, attempt: attemptPinnedTo(standardChallenge.challengeId), run,
-        userId: USER_ID, gameNumber: 1, handIndex, publishedChallenge: standardChallenge,
-      });
-      const eliteInput = buildHandVerificationInput({
-        transcript: eliteTranscript, attempt: attemptPinnedTo(eliteChallenge.challengeId), run,
-        userId: USER_ID, gameNumber: 1, handIndex, publishedChallenge: eliteChallenge,
-      });
-      // Each is accepted by its own pin.
-      expect(() => verifyDailyFritzHand(standardInput)).not.toThrow();
-      expect(() => verifyDailyFritzHand(eliteInput)).not.toThrow();
-      // Cross replay: same bytes of evidence and challenge id, the other tier pinned.
-      const crossStandardAsElite = () => verifyDailyFritzHand({ ...standardInput, fritzTier: 'elite' });
-      const crossEliteAsStandard = () => verifyDailyFritzHand({ ...eliteInput, fritzTier: 'standard' });
-      const fritzMoves = (t: typeof standardTranscript) => t.actions.filter((a) => a.actor === 'fritz').map((a) => JSON.stringify(a));
-      const differs = JSON.stringify(fritzMoves(standardTranscript)) !== JSON.stringify(fritzMoves(eliteTranscript));
-      if (differs) {
-        divergedHands += 1;
-        expect(crossStandardAsElite).toThrow(DailyFritzVerificationError);
-        expect(crossEliteAsStandard).toThrow(DailyFritzVerificationError);
-        expect(crossStandardAsElite).toThrow(/official policy/);
+    // The tiers differ only in how Fritz weighs mobility, so on a single hand they usually choose identically. Sweep many
+    // days, games and hands (each hand from a fresh 0-0 start, the verifier's own entry point) until they genuinely diverge.
+    const days = Array.from({ length: 24 }, (_, i) => `2027-01-${String(i + 1).padStart(2, '0')}`);
+    let checked = 0;
+    let diverged = 0;
+    for (const runDate of days) {
+      const { standard, elite, run } = dayFixture(runDate);
+      for (const gameNumber of [1, 2, 3] as const) {
+        const template = buildHandVerificationInput({
+          transcript: transcriptFor('standard', standard, gameNumber), attempt: attemptPinnedTo(runDate, standard.challengeId, gameNumber), run,
+          userId: USER_ID, gameNumber, handIndex: 0, publishedChallenge: standard,
+        });
+        for (let handIndex = 0; handIndex < 12; handIndex += 1) {
+          for (const playerPolicy of ['first_legal', 'last_legal'] as const) {
+            const make = (tier: 'standard' | 'elite', challenge: Challenge) => {
+              const transcript = buildHonestDailyFritzHandTranscript({
+                challengeId: challenge.challengeId, attemptId: ATTEMPT_ID, gameNumber, handIndex,
+                deal: challenge.games[gameNumber - 1]!.hands[handIndex]!, drawWinner: challenge.games[gameNumber - 1]!.drawWinner,
+                winningScore: challenge.winningScore, dealSize: challenge.dealSize, playerScore: 0, fritzScore: 0,
+                fritzTier: tier, fritzPolicyVersion: POLICY, playerPolicy,
+              }).transcript;
+              const input = {
+                ...template,
+                transcript,
+                expectedChallengeId: challenge.challengeId,
+                expectedHandIndex: handIndex,
+                initialState: createOfficialDailyFritzHandState({
+                  deal: challenge.games[gameNumber - 1]!.hands[handIndex]!, handIndex,
+                  drawWinner: challenge.games[gameNumber - 1]!.drawWinner,
+                  winningScore: challenge.winningScore, dealSize: challenge.dealSize, playerScore: 0, fritzScore: 0,
+                }),
+                fritzTier: challenge.fritzTier,
+              };
+              return { transcript, input };
+            };
+            const s = make('standard', standard);
+            const e = make('elite', elite);
+            expect(s.input.fritzTier).toBe('standard');
+            expect(e.input.fritzTier).toBe('elite');
+            // Each is accepted by its own pin.
+            expect(() => verifyDailyFritzHand(s.input)).not.toThrow();
+            expect(() => verifyDailyFritzHand(e.input)).not.toThrow();
+            // Cross replay: the same evidence under the same challenge id, the other tier pinned.
+            const fritzMoves = (t: typeof s.transcript) => JSON.stringify(t.actions.filter((a) => a.actor === 'fritz'));
+            const crossStandardAsElite = () => verifyDailyFritzHand({ ...s.input, fritzTier: 'elite' });
+            const crossEliteAsStandard = () => verifyDailyFritzHand({ ...e.input, fritzTier: 'standard' });
+            checked += 1;
+            if (fritzMoves(s.transcript) !== fritzMoves(e.transcript)) {
+              diverged += 1;
+              expect(crossStandardAsElite).toThrow(DailyFritzVerificationError);
+              expect(crossStandardAsElite).toThrow(/official policy/);
+              expect(crossEliteAsStandard).toThrow(DailyFritzVerificationError);
+            } else {
+              expect(crossStandardAsElite).not.toThrow();
+              expect(crossEliteAsStandard).not.toThrow();
+            }
+          }
+        }
       }
     }
-    // The proof is meaningless unless the two tiers really play differently on these deals.
-    expect(divergedHands).toBeGreaterThan(0);
+    expect(checked).toBe(24 * 3 * 12 * 2);
+    // The proof means nothing unless the two tiers really did play differently somewhere in the sweep.
+    expect(diverged).toBeGreaterThan(0);
   });
 });

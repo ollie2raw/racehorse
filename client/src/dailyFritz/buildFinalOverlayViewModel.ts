@@ -45,6 +45,8 @@ export type BuildFinalOverlayInput = {
    * are treated as ranked so nothing regresses to "Unranked" by accident.
    */
   verificationStatus?: DailyFritzVerificationStatus;
+  /** The server's answer: this was a newcomer warm-up set (counts for the streak, not for the board). */
+  newcomerRamp?: boolean;
   onPrimary: () => void;
   onSecondary: () => void;
 };
@@ -59,6 +61,7 @@ export function buildDailyFritzFinalOverlayViewModel({
   shareStreak,
   canViewLeaderboard,
   verificationStatus,
+  newcomerRamp,
   onPrimary,
   onSecondary,
 }: BuildFinalOverlayInput): DailyFritzSetOverlayViewModel {
@@ -93,7 +96,9 @@ export function buildDailyFritzFinalOverlayViewModel({
   // lost set leaves it standing. Worth saying, because a loss reads like a break.
   const streakHeld = !setWonPlayer && (shareStreak ?? 0) > 0;
 
-  const note = !ranked
+  const note = newcomerRamp
+    ? 'Warm-up set: it counts toward your streak, not the board'
+    : !ranked
     ? "The set counted and your streak is intact — it just can't be ranked against players whose runs were verified."
     : streakHeld
       ? 'Your streak survives a loss — only a missed day breaks it.'
@@ -129,8 +134,8 @@ export function buildDailyFritzFinalOverlayViewModel({
     marginValue: margin,
     marginTone,
     resultValue: setWonPlayer ? 'Victory' : 'Defeat',
-    rankValue: ranked ? formatOrdinalPlace(rank) : null,
-    rankShort: ranked ? formatOrdinal(rank) : null,
+    rankValue: ranked && !newcomerRamp ? formatOrdinalPlace(rank) : null,
+    rankShort: ranked && !newcomerRamp ? formatOrdinal(rank) : null,
     shareDate: formatDateLabel(runDate),
     shareRunDate: runDate,
     shareTier: titleCaseTier(fritzTier),

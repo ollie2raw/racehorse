@@ -263,6 +263,8 @@ export interface DailyFritzTodayResponse {
   seed_version?: number;
   time_zone?: 'America/Los_Angeles';
   fritz_tier: FritzTier;
+  /** True when this attempt is a newcomer warm-up set (Standard Fritz, game 1 skunk does not end the set, not on the board). */
+  newcomer_ramp?: boolean;
   deal_size: BotDealSize;
   winning_score: number;
   attempt_status: 'none' | 'started' | 'completed' | 'abandoned';
@@ -313,6 +315,7 @@ export interface DailyFritzStartResponse {
   needs_completion?: boolean;
   set_result: DailyFritzSetResult | null;
   fritz_tier: FritzTier;
+  newcomer_ramp?: boolean;
   deal_size: BotDealSize;
   winning_score: number;
   first_hand: BotHandDeal;

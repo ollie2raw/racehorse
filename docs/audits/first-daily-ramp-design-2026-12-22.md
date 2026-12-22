@@ -1,5 +1,7 @@
 # Gentler first three Daily Fritz sets: findings and design (2026-12-22)
 
+> Update 2026-12-22 (later): the owner chose the migration route and it is now implemented on this PR (marker column, newcomer challenge variant, SQL finalize guard, server pin, leaderboard filter, client copy). Differences from the design below: the marker is read from the pinned variant challenge id (the attempt's `challenge_id`), the column mirrors it for the SQL guard; the uniqueness is a unique index on (run_date, contract_version, variant) instead of adding `challenge_id`. See `docs/ops/daily-fritz-newcomer-ramp-owner-steps.md`. The text below is the original design.
+
 Status: design plus the safe part only. Tier C. Nothing here changes the verifier, ratings or any database.
 
 ## Problem

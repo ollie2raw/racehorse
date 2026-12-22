@@ -126,19 +126,20 @@ d('daily fritz newcomer ramp migration', () => {
     expect(psql(finalize(fourth, unmarked))).toBe('committed');
   });
 
-  it('rollback removes the marker and restores one base challenge per date; new variants are no longer accepted; re-applying restores everything', () => {
+  it('rollback removes the marker, restores one challenge per date, deletes no row; re-applying restores everything', () => {
     applyFile(ROLLBACK);
     expect(hasColumn()).toBe(false);
     // the old guard is back: a second base-shaped challenge on a date is refused, existing rows (including the variant) are untouched
     expect(psql(`select count(*) from public.daily_fritz_published_challenges where run_date = ${q(DAY)}`)).toBe('2');
+    // the old one-per-date rule is back for rows without a variant
     seedRun('2031-03-02');
     expect(publish('daily-fritz:2031-03-02:r2:s1', '2031-03-02', 'elite', false, 21)).toBe('daily-fritz:2031-03-02:r2:s1');
-    fails(`select * from public.publish_daily_fritz_challenge('daily-fritz:2031-03-02:r2:s1:newcomer', '2031-03-02', 1, 1, 1, 2, 1, 2, 5, 3, 'c', 2, 'America/Los_Angeles', '${digest(22)}', '{"fritzTier":"standard","variant":"newcomer"}'::jsonb, now());`, /unique|duplicate/i);
+    fails(`select * from public.publish_daily_fritz_challenge('daily-fritz:2031-03-02:r2:s1:dup', '2031-03-02', 1, 1, 1, 2, 1, 2, 5, 3, 'c', 2, 'America/Los_Angeles', '${digest(22)}', '{"fritzTier":"elite"}'::jsonb, now());`, /unique|duplicate/i);
     // the old finalize function has no newcomer exception
     expect(psql("select count(*) from pg_proc where proname='commit_daily_fritz_attempt_command' and prosrc like '%newcomer%'")).toBe('0');
     applyFile(MIGRATION);
     expect(hasColumn()).toBe(true);
-    expect(publish('daily-fritz:2031-03-02:r2:s1:newcomer', '2031-03-02', 'standard', true, 22)).toBe('daily-fritz:2031-03-02:r2:s1:newcomer');
+    expect(publish('daily-fritz:2031-03-02:r2:s1:newcomer', '2031-03-02', 'standard', true, 23)).toBe('daily-fritz:2031-03-02:r2:s1:newcomer');
   });
 
   it('is safe to apply twice, and the functions stay service-role only', () => {

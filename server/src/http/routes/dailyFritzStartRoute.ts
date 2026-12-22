@@ -17,10 +17,16 @@ import {
 import { getAuthenticatedUserId } from '../../platform/auth/supabaseAuth';
 import { getFritzIdentityForTier } from '../../shared/fritzMatchLifecycle';
 import { getPacificDateKey } from '../../shared/pacificDate';
-import { buildDailyFritzChallengeId, DAILY_FRITZ_RULES_VERSION, DAILY_FRITZ_SEED_VERSION, DAILY_FRITZ_TIME_ZONE } from '../../dailyFritzIdentity';
+import { buildDailyFritzChallengeId, DAILY_FRITZ_NEWCOMER_VARIANT, DAILY_FRITZ_RULES_VERSION, DAILY_FRITZ_SEED_VERSION, DAILY_FRITZ_TIME_ZONE } from '../../dailyFritzIdentity';
+import {
+  decideDailyFritzNewcomerRamp,
+  isDailyFritzNewcomerAttempt,
+  resolveNewcomerRampTier,
+} from '../../dailyFritzNewcomerRamp';
 import { startVerifiedSinglePlayerMatch } from '../../shared/verifiedSinglePlayerMatch';
 import {
   buildDailyFritzRunFingerprint,
+  countCompletedDailyFritzSetsForUser,
   createDailyFritzAttempt,
   ensureDailyFritzRunForDate,
   getCurrentDailyFritzGameNumber,
@@ -28,6 +34,7 @@ import {
   getDailyFritzAttemptById,
   getDailyFritzHandForGame,
   normalizeDailyFritzSetResult,
+  type DailyFritzRunRecord,
   upsertDailyFritzAttempt,
 } from '../stores/dailyFritzStore';
 import {
@@ -44,6 +51,7 @@ import { incrementDailyFritzMetric } from './dailyFritzMetrics';
 import {
   buildDailyFritzPublishedChallenge,
   canonicalizeDailyFritzChallenge,
+  type DailyFritzPublishedChallenge,
 } from '../../dailyFritzPublishedChallenge';
 import {
   getDailyFritzPublishedChallenge,
@@ -63,6 +71,38 @@ import {
 import { capture500, log, prodSafeError } from './dailyFritzRouteErrors';
 import { resolveDailyFritzResumeCheckpoint } from './dailyFritzCheckpointPolicy';
 import { resolveDailyFritzClientNextAction } from './dailyFritzClientPhase';
+
+let warnedNewcomerVariantUnavailable = false;
+
+/**
+ * The newcomer variant of the day's challenge: same seed, draws and hands, Fritz tier standard. Returns null (and logs ONE warning
+ * per process) whenever it cannot be had, e.g. the database migration that allows a second challenge per day is not applied yet:
+ * the caller then starts today's normal challenge, so a start never fails because of the ramp.
+ */
+async function resolveNewcomerVariantChallenge(run: DailyFritzRunRecord): Promise<DailyFritzPublishedChallenge | null> {
+  try {
+    const variantId = buildDailyFritzChallengeId(run.runDate, DAILY_FRITZ_NEWCOMER_VARIANT);
+    const existing = await getDailyFritzPublishedChallenge(variantId);
+    if (existing) return existing.status === 'live' ? existing : null;
+    const variant = buildDailyFritzPublishedChallenge({
+      runDate: run.runDate,
+      fritzTier: resolveNewcomerRampTier(run.fritzTier),
+      variant: DAILY_FRITZ_NEWCOMER_VARIANT,
+      dealSize: run.dealSize,
+      winningScore: run.winningScore,
+      publishedAt: run.generatedAt,
+    });
+    if (canonicalizeDailyFritzChallenge(variant.games[0].hands) !== canonicalizeDailyFritzChallenge(run.handDeals)) return null;
+    return await publishDailyFritzChallenge(variant);
+  } catch (error) {
+    if (!warnedNewcomerVariantUnavailable) {
+      warnedNewcomerVariantUnavailable = true;
+      log.warn({ error: error instanceof Error ? error.message : String(error) },
+        '[daily-fritz:start] newcomer variant challenge unavailable (migration not applied?); starting the normal challenge');
+    }
+    return null;
+  }
+}
 
 export function registerDailyFritzStartRoute(app: Application): void {
   app.post('/api/daily-fritz/start', async (req, res) => {
@@ -171,13 +211,22 @@ export function registerDailyFritzStartRoute(app: Application): void {
     }
     let createdTransactionally = false;
     if (!attempt && DAILY_FRITZ_TRANSACTIONAL_COMMANDS_ENABLED) {
+      // Decided here, once, at the start of the attempt. The pin is the variant challenge id the attempt is created on.
+      const newcomerChallenge = (await decideDailyFritzNewcomerRamp({
+        userId: authenticatedUserId,
+        countCompletedSets: countCompletedDailyFritzSetsForUser,
+        warn: (message, detail) => log.warn(detail ?? {}, message),
+      }))
+        ? await resolveNewcomerVariantChallenge(run)
+        : null;
+      const startRun: DailyFritzRunRecord = newcomerChallenge ? { ...run, fritzTier: newcomerChallenge.fritzTier } : run;
       const policyVersion = isSupportedFritzPolicyVersion(requestedFritz)
         ? requestedFritz
         : FRITZ_POLICY_VERSION;
       const initialAuthorityContract = buildDailyFritzAuthorityContract({
         fritzPolicyVersion: policyVersion,
-        challengeId: buildDailyFritzChallengeId(run.runDate),
-        runFingerprint: buildDailyFritzRunFingerprint(run),
+        challengeId: newcomerChallenge?.challengeId ?? buildDailyFritzChallengeId(run.runDate),
+        runFingerprint: buildDailyFritzRunFingerprint(startRun),
         clientRelease: requestedClientRelease,
         transcriptProtocolVersion: requestedProtocol,
         stateDigestRequired: true,
@@ -203,7 +252,8 @@ export function registerDailyFritzStartRoute(app: Application): void {
         });
         return;
       }
-      const existingPublishedChallenge = await getDailyFritzPublishedChallenge(publishedChallenge.challengeId);
+      const existingPublishedChallenge = newcomerChallenge
+        ?? await getDailyFritzPublishedChallenge(publishedChallenge.challengeId);
       if (existingPublishedChallenge?.status === 'invalidated') {
         // The run itself isn't invalidated (checked above) but its published challenge is —
         // an inconsistent state that should never occur (invalidate_daily_fritz_challenge
@@ -276,6 +326,11 @@ export function registerDailyFritzStartRoute(app: Application): void {
         payload: { operation: 'start', status: attempt.status },
       });
     }
+    // Every later step reads the attempt's PINNED challenge, not the day's run: a newcomer attempt differs from the run by tier only.
+    const attemptIsNewcomer = isDailyFritzNewcomerAttempt(attempt);
+    const effectiveRun: DailyFritzRunRecord = attemptIsNewcomer
+      ? { ...run, fritzTier: resolveNewcomerRampTier(run.fritzTier) }
+      : run;
     let authorityContract = existingAuthorityContract;
     if (!authorityContract) {
       const hasExistingEvidence =
@@ -287,8 +342,8 @@ export function registerDailyFritzStartRoute(app: Application): void {
         : FRITZ_POLICY_VERSION;
       authorityContract = buildDailyFritzAuthorityContract({
         fritzPolicyVersion: policyVersion,
-        challengeId: buildDailyFritzChallengeId(run.runDate),
-        runFingerprint: buildDailyFritzRunFingerprint(run),
+        challengeId: attempt.challengeId ?? buildDailyFritzChallengeId(run.runDate),
+        runFingerprint: buildDailyFritzRunFingerprint(effectiveRun),
         clientRelease: requestedClientRelease,
         transcriptProtocolVersion: requestedProtocol,
         stateDigestRequired: !hasExistingEvidence,
@@ -308,8 +363,8 @@ export function registerDailyFritzStartRoute(app: Application): void {
         userId: authenticatedUserId,
         localMatchId,
         mode: 'fritz',
-        opponentUserId: getFritzIdentityForTier(run.fritzTier).fritzId,
-        fritzTier: run.fritzTier,
+        opponentUserId: getFritzIdentityForTier(effectiveRun.fritzTier).fritzId,
+        fritzTier: effectiveRun.fritzTier,
       });
       verifiedMatchId = verifiedMatch.matchId;
       attempt.verifiedMatchId = verifiedMatch.matchId;
@@ -357,7 +412,7 @@ export function registerDailyFritzStartRoute(app: Application): void {
           (run.metadata as Record<string, unknown>).draw_tiles_by_game,
       ),
     }, '[daily-fritz:start] draw package');
-    const runFingerprint = buildDailyFritzRunFingerprint(run);
+    const runFingerprint = buildDailyFritzRunFingerprint(effectiveRun);
     const resumeCheckpoint = resolveDailyFritzResumeCheckpoint(attempt, runFingerprint);
     const nextAction = resolveDailyFritzClientNextAction({
       attemptStatus: attempt.status,
@@ -392,7 +447,8 @@ export function registerDailyFritzStartRoute(app: Application): void {
       current_game_number: currentGameNumber,
       needs_completion: needsCompletion,
       set_result: currentSetResult,
-      fritz_tier: run.fritzTier,
+      fritz_tier: effectiveRun.fritzTier,
+      newcomer_ramp: attemptIsNewcomer,
       deal_size: run.dealSize,
       winning_score: run.winningScore,
       first_hand: handDeal,
