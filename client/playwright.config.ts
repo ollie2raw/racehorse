@@ -109,6 +109,9 @@ const DEVICE_PASS_PREFLIGHT_SPECS = [
 //  - the lobby "You" marker case: a REAL WebKit-only layout difference (marker 9 px past the card edge), listed as a finding, not hidden.
 const WEBKIT_SKIP = /a touch drag places the tile|a sideways touch drag does not pick a tile up|board controls keep their whole hit area next to the emote button, (desktop|tablet portrait)|the marker sits on the name line/;
 const WEBKIT_PREFLIGHT = process.env.PW_WEBKIT === '1';
+// The preflight's runner is ~3x slower than the Chromium jobs: tests that pass in 20-31 s there hit the 30 s default (puzzle-rush-complete-retry,
+// tight-screens-geometry, truthful-home-signed-out, the 667 LiveMatchScreen case: a pass in one shard, a timeout in another). Specs that set their own timeout keep it.
+const WEBKIT_TEST_TIMEOUT = 90_000;
 const specRegex = (files: string[]) => new RegExp(`(^|[\\\\/])(${files.map((f) => f.replace(/\./g, '\\.')).join('|')})$`);
 
 export default defineConfig({
@@ -183,12 +186,14 @@ export default defineConfig({
           {
             name: 'webkit-iphone-844',
             testMatch: specRegex(DEVICE_PASS_PREFLIGHT_SPECS),
+            timeout: WEBKIT_TEST_TIMEOUT,
             grepInvert: WEBKIT_SKIP,
             use: { ...devices['iPhone 14 landscape'] },
           },
           {
             name: 'webkit-iphone-667',
             testMatch: specRegex(DEVICE_PASS_PREFLIGHT_SPECS),
+            timeout: WEBKIT_TEST_TIMEOUT,
             grepInvert: WEBKIT_SKIP,
             use: { ...devices['iPhone 12'], viewport: { width: 667, height: 375 }, screen: { width: 667, height: 375 } },
           },

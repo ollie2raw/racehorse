@@ -31,3 +31,16 @@ It is **not a substitute for the real two-iPhone pass**: Linux WebKit is not iOS
 
 ## 4. Stable x10 and whether it blocks
 `client/e2e/webkit-preflight-stable.txt` lists the specs the "stable x10" job repeats 10 times at 844x390 with `--retries=0` (currently 7; see section 1). **The preflight stays informational (not in CI Gate).** Why: one full discovery run plus one x10 run is not enough history to block merges on a second browser engine on a shared runner; Linux WebKit also differs from iOS Safari, so a failure there is a prompt to look, not proof of an iPhone bug. Rule for making it blocking later: the x10 job green on at least five consecutive pull requests, with the failures per week from the informational job near zero, and then moving the job into `ci.yml` and the CI Gate list as a deliberate change.
+
+## 5. Triage of the 10 failures of discovery run 2 (2026-12-22)
+Evidence: the run's `webkit-report.json` files (run 51026558892) and the failure screenshots. Passing durations on the same runner are 20 to 31 s for the cases that timed out at 30 s, against 2 to 5 s on a Mac WebKit run: the preflight runner is about 3x slower, so the 30 s default test timeout and the 10 s settle allowance are too tight there.
+| Failure | Verdict | Cause and action |
+|---|---|---|
+| `compact-touch-targets` real-draw and "every count" (4, both sizes) | Slow-runner allowance (not reproduced locally, even with 4 busy loops) | `waitForAnimationsSettled` 10 s on a real game; now 30 s when `PW_WEBKIT=1`, and a timeout names what was still animating, so a repeat is diagnosable. Not claimed as proven. |
+| `compact-touch-targets` LiveMatchScreen 667 (one, 844 project) | Spec budget | Passed in 11.8 and 13.1 s elsewhere, timed out at 37 s on a loaded shard: WebKit project timeout is now 90 s. |
+| `daily-fritz-hud-clearance` (844 shard) | Leave flaky, cause known | The start request exceeded the client's allowance ("The game server may be waking up" in the failure screenshot) on a slow runner; the spec already limits itself to one start per run. Real server behaviour, not a layout bug. |
+| `puzzle-rush-complete-retry` 409 | Spec budget | 28.5 s pass vs 32.4 s timeout: WebKit timeout 90 s. |
+| `tight-screens-geometry` Guided game, first card | Spec budget | 20 to 31 s passes vs one 35 s timeout; page fully rendered in the failure snapshot: WebKit timeout 90 s. |
+| `truthful-home-signed-out` (2) | Spec budget | 22 s passes vs 35 s timeouts; page fully rendered: WebKit timeout 90 s. |
+| `failure-states` Quick Match | Fixed in #670 | |
+| `first-game-hints` second game | Slow runner | 30 s timeout: WebKit timeout 90 s. |

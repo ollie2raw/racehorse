@@ -11,9 +11,14 @@ import type { Page } from '@playwright/test';
  * It does not see animations driven by requestAnimationFrame code (the board camera has its own signal, `data-camera-settled`; see
  * waitForStableCamera). Throws on `timeout` (default 10 s) so a page that never goes quiet fails loudly instead of being measured anyway.
  */
-export async function waitForAnimationsSettled(page: Page, { quietMs = 150, timeout = 10_000 }: { quietMs?: number; timeout?: number } = {}): Promise<void> {
+// The WebKit device-pass preflight runs on a shared Linux runner about 3x slower than the Chromium jobs (the same tests that take 2 s locally
+// took 20 to 30 s there); a real game's draw/play/Fritz animations then need more than 10 s to go quiet. Same condition, longer allowance.
+const DEFAULT_SETTLE_TIMEOUT = process.env.PW_WEBKIT === '1' ? 30_000 : 10_000;
+
+export async function waitForAnimationsSettled(page: Page, { quietMs = 150, timeout = DEFAULT_SETTLE_TIMEOUT }: { quietMs?: number; timeout?: number } = {}): Promise<void> {
   // Start from a clean slate: a previous call that timed out must not leave a "quiet since" time behind.
   await page.evaluate(() => { delete (window as unknown as { __rhSettle?: unknown }).__rhSettle; });
+  try {
   await page.waitForFunction(
     (quiet) => {
       const w = window as unknown as { __rhSettle?: { lastBusy: number; signature: string } };
@@ -39,6 +44,17 @@ export async function waitForAnimationsSettled(page: Page, { quietMs = 150, time
     quietMs,
     { polling: 'raf', timeout },
   );
+  } catch (error) {
+    // Say what kept the page busy, so a CI-only timeout names its cause instead of just "waitForFunction timed out".
+    const busy = await page.evaluate(() => ({
+      finiteAnimations: document.getAnimations()
+        .filter((a) => (a.playState === 'running' || a.pending) && a.effect?.getComputedTiming().endTime !== Infinity)
+        .slice(0, 8)
+        .map((a) => `${(a as CSSAnimation).animationName ?? (a as CSSTransition).transitionProperty ?? a.id ?? 'web-animation'} on ${((a.effect as KeyframeEffect | null)?.target as Element | null)?.className ?? '?'}`),
+      tiles: document.querySelectorAll('.hand-area .domino-tile').length,
+    })).catch(() => null);
+    throw new Error(`waitForAnimationsSettled: not quiet within ${timeout} ms. ${busy ? JSON.stringify(busy) : 'page not evaluable'}. ${(error as Error).message}`);
+  }
   await page.evaluate(() => { delete (window as unknown as { __rhSettle?: unknown }).__rhSettle; });
 }
 
