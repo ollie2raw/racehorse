@@ -4,6 +4,7 @@ import { friendIdsFromRows, getFriendRows, requireAuth } from './socialAuth';
 import { getPresenceBatch } from './presenceRegistry';
 import { blockStatus } from '../moderation/blockStore';
 import { sendServerError } from '../http/errors';
+import { exactIlikeValue } from './likePattern';
 
 /**
  * A block in either direction stops new friend requests. The message is the
@@ -148,9 +149,11 @@ export function registerSocialFriendsRoutes(socialRouter: Router): void {
       ? req.body.targetUsername.trim().replace(/^@/, '')
       : '';
     if (!targetUsername) { res.status(400).json({ error: 'targetUsername is required.' }); return; }
+    const targetFilter = exactIlikeValue(targetUsername);
+    if (targetFilter === null) { res.status(404).json({ error: 'User not found.' }); return; }
     try {
       const targetProfiles = await supabaseFetch<Array<{ id: string }>>(
-        `/rest/v1/profiles?username=ilike.${encodeURIComponent(targetUsername)}&select=id&limit=1`,
+        `/rest/v1/profiles?username=ilike.${encodeURIComponent(targetFilter)}&select=id&limit=1`,
       );
       const targetId = targetProfiles?.[0]?.id;
       if (!targetId) { res.status(404).json({ error: 'User not found.' }); return; }

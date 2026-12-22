@@ -3,9 +3,16 @@ import type { Server, Socket } from 'socket.io';
 import type { AckFn, RoomJoinConfig } from '../multiplayer/roomSession';
 import { supabaseFetch } from '../supabaseUtils';
 import { authUnavailableAckPayload, isAuthUnavailableError } from '../multiplayer/authUnavailableAck';
+import { NEUTRAL_PLAYER_LABEL } from '../multiplayer/profileDisplayName';
 import { addSocket, isOnline, removeSocket } from './presenceRegistry';
 
 const log = childLogger('presence');
+
+/** Most ids one presence:online request will look at; the rest are ignored. */
+export const PRESENCE_ONLINE_MAX_IDS = 200;
+
+/** Account ids are UUIDs; local, legacy and guest-style sockets carry short plain ids, so accept a tight safe shape. */
+const PRESENCE_ID_SHAPE = /^[A-Za-z0-9_-]{1,64}$/;
 
 export type PresenceHandlerDeps = {
   io: Server;
@@ -105,8 +112,14 @@ export function registerPresenceHandlers(
         // has not already been told about.
         const wasOnline = isOnline(userId);
         removeSocketPresence();
+        const heldName = deps.normalizeUserId(socket.data.userId) === userId && typeof socket.data.username === 'string' ? socket.data.username : '';
         socket.data.userId = userId;
-        socket.data.username = username;
+        // A failed profile lookup yields the neutral label; do not overwrite a real name this socket already holds.
+        if (username === NEUTRAL_PLAYER_LABEL && heldName && heldName !== NEUTRAL_PLAYER_LABEL) {
+          /* keep heldName */
+        } else {
+          socket.data.username = username;
+        }
         addSocket(userId, socket.id);
         if (!wasOnline) {
           log.info({ userId }, 'presence identify received');
@@ -141,11 +154,18 @@ export function registerPresenceHandlers(
   );
 
   socket.on('presence:online', (argUserIds: unknown, cb?: AckFn) => {
-    const userIds = Array.isArray(argUserIds)
-      ? argUserIds
-          .map((id) => deps.normalizeUserId(id))
-          .filter((id): id is string => Boolean(id))
-      : [];
+    // Filter first (well-formed, unique), then stop at the bound: junk or repeats at the front must not use up the allowance.
+    const userIds: string[] = [];
+    if (Array.isArray(argUserIds)) {
+      const seen = new Set<string>();
+      for (const raw of argUserIds) {
+        if (userIds.length >= PRESENCE_ONLINE_MAX_IDS) break;
+        const id = deps.normalizeUserId(raw);
+        if (!id || !PRESENCE_ID_SHAPE.test(id) || seen.has(id)) continue;
+        seen.add(id);
+        userIds.push(id);
+      }
+    }
     const onlineUserIds = userIds.filter((id) => isOnline(id));
     log.info({
       requested: userIds.length,

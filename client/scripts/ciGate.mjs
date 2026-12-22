@@ -22,19 +22,23 @@
  */
 import { pathToFileURL } from 'node:url';
 
-export const ALWAYS_ON = ['changes', 'lint-and-static', 'unit-tests', 'unit-shards', 'build-and-audit', 'mobile-reachability'];
-// `e2e-shards` (the four Playwright shards, one matrix job) and `e2e` (the join that merges their reports and fails if any shard failed) must succeed when
-// E2E is required. `e2e-repeat` (the 10x repeat of changed specs) only exists on a pull_request, so it may also be skipped when required.
-export const E2E_JOBS = ['e2e', 'e2e-shards'];
+export const ALWAYS_ON = ['changes', 'lint-and-static', 'unit-tests', 'unit-shards', 'build-and-audit'];
+// FAST GATE: `mobile-reachability` runs only in the full suite (pushes to main, nightly, manual dispatch), not on a pull request.
+export const FULL_ONLY = ['mobile-reachability'];
+// `e2e-shards` (the Playwright matrix job: one smoke job on a pull request, four shards on main) must succeed when E2E is required. The `e2e` join (it only merges
+// the shard reports and was a second, slower copy of this verdict) is no longer a gate input: it sits in NON_BLOCKING_JOBS. `e2e-repeat` (the 10x repeat of changed specs) only exists on a pull_request, so it may also be skipped when required.
+export const E2E_JOBS = ['e2e-shards'];
 export const E2E_PR_ONLY_JOBS = ['e2e-repeat'];
 export const SERVER_JOBS = ['server', 'server-shards', 'review-engine-shards', 'mp-private-soak', 'migrations-apply-clean'];
-export const ALL_JOBS = [...ALWAYS_ON, ...E2E_JOBS, ...E2E_PR_ONLY_JOBS, ...SERVER_JOBS];
+// Of the server jobs, a pull request needs only these; the others run when the full suite runs, or (review-engine, migrations) when `changes` says the diff touches them.
+export const SERVER_ALWAYS_WHEN_REQUIRED = ['server', 'server-shards'];
+export const ALL_JOBS = [...ALWAYS_ON, ...FULL_ONLY, ...E2E_JOBS, ...E2E_PR_ONLY_JOBS, ...SERVER_JOBS];
 /**
  * Jobs that deliberately sit OUTSIDE the gate: they run and report, but a failure never blocks a merge. Only the quarantine run belongs here
  * (docs/CODE_HEALTH_2026-12.md section 4c). ciGate.test.ts requires every other job of ci.yml to be gated and these to be absent from the
  * gate's needs, so a new job can never end up outside the gate by accident.
  */
-export const NON_BLOCKING_JOBS = ['e2e-quarantine'];
+export const NON_BLOCKING_JOBS = ['e2e-quarantine', 'e2e'];
 
 /** @param {Record<string, {result?: string, outputs?: Record<string, string>}>} needs */
 export function evaluateGate(needs) {
@@ -65,10 +69,31 @@ export function evaluateGate(needs) {
     if (e2eRequired === null) expect(job, ['success', 'skipped'], 'needs unknown');
     else expect(job, ['success', 'skipped'], e2eRequired ? 'changes said e2e_required=true (skipped only on a push)' : 'changes said e2e_required=false');
   }
+  // `full` is true on pushes to main, the nightly and manual dispatch (every job runs); false on a pull request (fast gate).
+  const full = flag('full');
+  const reRequired = flag('review_engine_required');
+  const migRequired = flag('migrations_required');
+  if (full === null) problems.push(`changes: output full is "${outputs.full ?? ''}", expected true or false`);
+  if (reRequired === null) problems.push(`changes: output review_engine_required is "${outputs.review_engine_required ?? ''}", expected true or false`);
+  if (migRequired === null) problems.push(`changes: output migrations_required is "${outputs.migrations_required ?? ''}", expected true or false`);
+  const mustRun = (condition) => (condition === null ? null : condition);
+  for (const job of FULL_ONLY) {
+    if (full === null) expect(job, ['success'], 'needs unknown, so it must have run');
+    else if (full) expect(job, ['success'], 'changes said full=true');
+    else expect(job, ['skipped'], 'changes said full=false (fast gate)');
+  }
+  const serverNeeds = {
+    server: serverRequired,
+    'server-shards': serverRequired,
+    'review-engine-shards': serverRequired === null || full === null || reRequired === null ? null : serverRequired && (full || reRequired),
+    'migrations-apply-clean': serverRequired === null || full === null || migRequired === null ? null : serverRequired && (full || migRequired),
+    'mp-private-soak': serverRequired === null || full === null ? null : serverRequired && full,
+  };
   for (const job of SERVER_JOBS) {
-    if (serverRequired === null) expect(job, ['success'], 'needs unknown, so it must have run');
-    else if (serverRequired) expect(job, ['success'], 'changes said server_required=true');
-    else expect(job, ['skipped'], 'changes said server_required=false');
+    const need = mustRun(serverNeeds[job]);
+    if (need === null) expect(job, ['success'], 'needs unknown, so it must have run');
+    else if (need) expect(job, ['success'], `changes said ${job} is required`);
+    else expect(job, ['skipped'], `changes said ${job} is not required on this diff`);
   }
 
   const extra = Object.keys(needs ?? {}).filter((job) => !ALL_JOBS.includes(job));

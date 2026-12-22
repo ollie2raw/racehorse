@@ -7,6 +7,17 @@ on:
   pull_request:
     branches:
       - main
+  # The FULL suite (every Playwright shard, the MP soak, migrations on every server change, review-engine on every server change, mobile reachability,
+  # quarantine) runs on pushes to main, nightly and on demand. A pull request runs the FAST gate (see docs/ci-fast-gate.md).
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+
+# One CI run per pull-request branch: a newer push cancels the older, superseded run (2026-12-22: with about 20 open PRs and several pushes each,
+# dozens of 30-job runs queued behind each other on the 20-job runner limit). A push to main is grouped by its own SHA, so it is never cancelled.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.head_ref || github.sha }}
+  cancel-in-progress: true
 
 jobs:
   server:
@@ -141,7 +152,7 @@ jobs:
   unit-shards:
     name: Client unit tests (shard ${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -175,6 +186,9 @@ jobs:
     outputs:
       e2e_required: ${{ steps.check.outputs.e2e_required }}
       server_required: ${{ steps.check.outputs.server_required }}
+      full: ${{ steps.check.outputs.full }}
+      review_engine_required: ${{ steps.check.outputs.review_engine_required }}
+      migrations_required: ${{ steps.check.outputs.migrations_required }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -205,6 +219,9 @@ jobs:
             echo "Not a pull_request event -- always running everything."
             echo "e2e_required=true" >> "$GITHUB_OUTPUT"
             echo "server_required=true" >> "$GITHUB_OUTPUT"
+            echo "full=true" >> "$GITHUB_OUTPUT"
+            echo "review_engine_required=true" >> "$GITHUB_OUTPUT"
+            echo "migrations_required=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -265,6 +282,17 @@ jobs:
             docs_only=false
           fi
 
+          # FAST GATE (pull requests): the full-suite jobs below are skipped unless this diff needs them.
+          #   review-engine tests: only when packages/, the root package files or the workflows changed (it depends on game-core and itself only).
+          #   migrations apply clean: only when supabase/ or the migration verifier or the workflows changed.
+          review_engine_required=false
+          migrations_required=false
+          if echo "$changed_files" | grep -qE '^(packages/|package\.json$|package-lock\.json$|\.github/)'; then review_engine_required=true; fi
+          if echo "$changed_files" | grep -qE '^(supabase/|server/scripts/verifyMigrationsApplyClean|\.github/)'; then migrations_required=true; fi
+          if [ "$seen_any" = "false" ]; then review_engine_required=true; migrations_required=true; fi
+          echo "full=false" >> "$GITHUB_OUTPUT"
+          echo "review_engine_required=$review_engine_required" >> "$GITHUB_OUTPUT"
+          echo "migrations_required=$migrations_required" >> "$GITHUB_OUTPUT"
           echo "e2e_required=$e2e_required" >> "$GITHUB_OUTPUT"
           if [ "$docs_only" = "true" ]; then
             echo "server_required=false" >> "$GITHUB_OUTPUT"
@@ -283,7 +311,7 @@ jobs:
   review-engine-shards:
     name: review-engine tests (shard ${{ matrix.shard }}/4)
     needs: [changes]
-    if: needs.changes.outputs.server_required == 'true'
+    if: needs.changes.outputs.server_required == 'true' && needs.changes.outputs.review_engine_required == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
@@ -321,7 +349,7 @@ jobs:
     needs: [changes]
     if: needs.changes.outputs.server_required == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -361,11 +389,13 @@ jobs:
     needs: [changes]
     if: needs.changes.outputs.e2e_required == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # A hung pull-request run fails in 15 minutes; the full suite on main keeps 45.
+    timeout-minutes: ${{ needs.changes.outputs.full == 'true' && 45 || 15 }}
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        # A pull request runs ONE job: the core-flow smoke list (client/e2e/pr-smoke.txt) plus the changed-spec repeat; main, nightly and manual runs run all four shards.
+        shard: ${{ fromJSON(needs.changes.outputs.full == 'true' && '[1,2,3,4]' || '[1]') }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -416,7 +446,15 @@ jobs:
           SUPABASE_URL: ${{ secrets.DEV_SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.DEV_SUPABASE_SERVICE_KEY }}
           MP_PRIVATE_CERT_MODE: '1'
-        run: npm run e2e -- --shard=${{ matrix.shard }}/4 --reporter=blob,github
+        run: |
+          if [ "${{ needs.changes.outputs.full }}" = "true" ]; then
+            npm run e2e -- --shard=${{ matrix.shard }}/4 --reporter=blob,github
+          else
+            # Pull request: the core-flow smoke list only (a missing file fails here, loudly).
+            SPECS=$(grep -v '^#' e2e/pr-smoke.txt | grep -v '^$' | tr '\n' ' ')
+            for f in $SPECS; do test -f "$f" || { echo "pr-smoke.txt names a missing spec: $f"; exit 1; }; done
+            npm run e2e -- $SPECS --reporter=blob,github
+          fi
 
       - name: Upload shard report
         if: always()
@@ -445,7 +483,7 @@ jobs:
     needs: [changes]
     if: needs.changes.outputs.e2e_required == 'true' && github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
         with:
@@ -585,7 +623,8 @@ jobs:
   e2e-quarantine:
     name: Playwright Quarantine (non-blocking)
     needs: [changes]
-    if: needs.changes.outputs.e2e_required == 'true'
+    # Informational and outside CI Gate: runs on pushes to main only, not on every pull-request push (one fewer job per PR run).
+    if: needs.changes.outputs.e2e_required == 'true' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -654,6 +693,9 @@ jobs:
 
   mobile-reachability:
     name: Mobile Reachability Gate
+    needs: [changes]
+    # Full suite only (pushes to main, nightly, manual): not part of the pull-request fast gate.
+    if: needs.changes.outputs.full == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -790,7 +832,7 @@ jobs:
     # (server/scripts/verifyMigrationsApplyClean.sh). A local disposable Postgres service: no Supabase project, no secrets. Gated like Server
     # Validation: skipped on a docs-only diff, required otherwise (see ci-gate / ciGate.mjs).
     needs: [changes]
-    if: needs.changes.outputs.server_required == 'true'
+    if: needs.changes.outputs.server_required == 'true' && needs.changes.outputs.migrations_required == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -819,7 +861,9 @@ jobs:
   mp-private-soak:
     name: MP Private Authority Soak
     runs-on: ubuntu-latest
-    needs: [server]
+    needs: [changes, server]
+    # Full suite only (pushes to main, nightly, manual): not part of the pull-request fast gate.
+    if: needs.changes.outputs.full == 'true'
     steps:
       - uses: actions/checkout@v5
 
@@ -891,7 +935,7 @@ jobs:
   ci-gate:
     name: CI Gate
     if: always()
-    needs: [changes, lint-and-static, unit-tests, unit-shards, build-and-audit, mobile-reachability, server, server-shards, review-engine-shards, e2e-shards, e2e-repeat, e2e, mp-private-soak, migrations-apply-clean]
+    needs: [changes, lint-and-static, unit-tests, unit-shards, build-and-audit, mobile-reachability, server, server-shards, review-engine-shards, e2e-shards, e2e-repeat, mp-private-soak, migrations-apply-clean]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

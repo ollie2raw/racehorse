@@ -38,6 +38,9 @@ async function reportsFiledSince(reporterUserId: string, sinceIso: string): Prom
  * list endpoint returns only the caller's own blocks, never who has blocked
  * them.
  */
+/** On unless exactly "false". */
+const neutralUnknownTarget = (): boolean => process.env.MODERATION_NEUTRAL_UNKNOWN_TARGET !== 'false';
+
 export function registerModerationRoutes(router: Router): void {
   router.post('/reports', async (req, res) => {
     const reporterUserId = await requireAuth(req, res);
@@ -50,7 +53,12 @@ export function registerModerationRoutes(router: Router): void {
     if (reportedUserId === reporterUserId) { res.status(400).json({ error: 'You cannot report yourself.' }); return; }
 
     try {
-      if (!(await profileExists(reportedUserId))) { res.status(404).json({ error: 'Player not found.' }); return; }
+      if (!(await profileExists(reportedUserId))) {
+        // Answered like a filed report so the endpoint does not tell the caller which ids are accounts (MODERATION_NEUTRAL_UNKNOWN_TARGET=false restores the 404).
+        if (neutralUnknownTarget()) { res.json({ ok: true }); return; }
+        res.status(404).json({ error: 'Player not found.' });
+        return;
+      }
 
       const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
       if ((await reportsFiledSince(reporterUserId, since)) >= MAX_REPORTS_PER_REPORTER_PER_DAY) {
@@ -97,7 +105,11 @@ export function registerModerationRoutes(router: Router): void {
     if (!isUserId(blockedUserId)) { res.status(400).json({ error: 'userId is required.' }); return; }
     if (blockedUserId === blockerUserId) { res.status(400).json({ error: 'You cannot block yourself.' }); return; }
     try {
-      if (!(await profileExists(blockedUserId))) { res.status(404).json({ error: 'Player not found.' }); return; }
+      if (!(await profileExists(blockedUserId))) {
+        if (neutralUnknownTarget()) { res.json({ ok: true }); return; }
+        res.status(404).json({ error: 'Player not found.' });
+        return;
+      }
       await createBlock(blockerUserId, blockedUserId);
       res.json({ ok: true });
     } catch (err) {

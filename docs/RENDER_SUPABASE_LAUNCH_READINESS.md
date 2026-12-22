@@ -2,7 +2,7 @@
 
 Status: read-only research. **Nothing was changed** in the app, the deploy, Render, Supabase or the database. No credential was used and no
 authenticated call was made. The only network calls were unauthenticated read-only GETs to the public server endpoints (`/ready`,
-`/health`, `/healthz`, `/ping`, `/api/tournaments/upcoming`), once each or a handful of times, on 2026-12-20.
+`/health`, `/healthz`, `/ping`, `/api/tournaments/upcoming`), once each or a handful of times, on 2026-12-20. (Since the health-endpoint hardening, a failed database check answers with a short `code` such as `db_unavailable` and no error text.)
 
 Purpose: say exactly which Render and Supabase plan and settings to choose for launch, and how to check them afterwards. It extends
 `docs/ops/hosting-cost-plan.md` (cost and limits), `docs/tournament-v2-capacity.md` and `docs/CAPACITY_2026-12.md` (measurements) and

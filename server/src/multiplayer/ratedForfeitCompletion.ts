@@ -1,5 +1,6 @@
 import { childLogger } from '../logger';
-import { processRealtimeMultiplayerGame, type RealtimeRatingResult, type Profile } from '../ranking/periodService';
+import { processRealtimeMultiplayerGame, processRealtimeSinglePlayerGame, type RealtimeRatingResult, type Profile } from '../ranking/periodService';
+import { readRankedRatingContext } from '../ranking/ratingContext';
 import type { MatchOutcome } from '../ranking/glicko2';
 import { insertRankedGameIdempotent } from '../ranking/insertRankedGameIdempotent';
 import { supabaseFetch } from '../supabaseUtils';
@@ -63,6 +64,19 @@ export async function completeRatedForfeit(
   ]);
   const profileA = profilesA?.[0];
   const profileB = profilesB?.[0];
+  if ((!profileA || !profileB) && profileA !== profileB && rateWinVsDeletedPlayerEnabled()) {
+    // Exactly one account is gone. Rate the remaining player against the deleted player's last known rating.
+    const existing = profileA ?? profileB!;
+    const existingIsA = Boolean(profileA);
+    const deletedId = existingIsA ? b.userId : a.userId;
+    const lastKnown = await readLastKnownRating(deletedId);
+    if (lastKnown) {
+      return completeAgainstDeletedPlayer(input, { existing, existingIsA, deletedId, lastKnown }, {
+        ratingTreatment, completionCause, outcome: existingIsA ? outcomeA : outcomeB,
+      });
+    }
+    log.warn({ roomCode: input.roomCode, sourceMatchId: input.sourceMatchId }, 'forfeit rating skipped: profile missing and no surviving rating record');
+  }
   if (!profileA || !profileB) {
     log.warn({ roomCode: input.roomCode, sourceMatchId: input.sourceMatchId }, 'forfeit rating skipped: profile missing');
     await endMatchmakingMatch(input, null);
@@ -150,4 +164,63 @@ async function endMatchmakingMatch(
     isSim: false,
     throwOnError: true,
   });
+}
+
+/** On unless exactly "false" (kill switch; off behaves exactly as before: a missing profile leaves the match unrated). */
+function rateWinVsDeletedPlayerEnabled(): boolean {
+  return process.env.RATE_WIN_VS_DELETED_PLAYER !== 'false';
+}
+
+/**
+ * A deleted account takes its profile and its own ranked_games rows with it (cascade), but every other player's row that
+ * names it as opponent survives, with the opponent's rating and RD as they were before that game. The newest such row is the
+ * last known rating (one game stale at most). Null when there is none or it cannot be read; a transient failure throws.
+ */
+async function readLastKnownRating(deletedUserId: string): Promise<{ rating: number; rd: number } | null> {
+  const rows = await supabaseFetch<Array<{ rating_context?: unknown }>>(
+    `/rest/v1/ranked_games?select=rating_context&opponent_id=eq.${encodeURIComponent(deletedUserId)}` +
+      `&rating_context=not.is.null&order=played_at.desc,id.desc&limit=1`,
+  );
+  try {
+    const context = readRankedRatingContext(rows?.[0]?.rating_context);
+    return context ? { rating: context.opponent.rating, rd: context.opponent.rd } : null;
+  } catch {
+    return null;
+  }
+}
+
+async function completeAgainstDeletedPlayer(
+  input: RatedForfeitCompletionInput,
+  who: { existing: ProfileRow; existingIsA: boolean; deletedId: string; lastKnown: { rating: number; rd: number } },
+  how: { ratingTreatment: 'disconnect_forfeit' | 'standard'; completionCause: 'disconnect_timeout' | 'manual_forfeit'; outcome: MatchOutcome },
+): Promise<RatedForfeitCompletionResult> {
+  const { existing, existingIsA, deletedId, lastKnown } = who;
+  log.info({ roomCode: input.roomCode, sourceMatchId: input.sourceMatchId }, 'forfeit: rating against deleted player last known rating');
+  await input.beforeRankedInsert?.();
+  const insert = await insertRankedGameIdempotent(
+    {
+      playerId: existing.id,
+      opponentId: deletedId,
+      playerScore: existingIsA ? input.scoreA : input.scoreB,
+      opponentScore: existingIsA ? input.scoreB : input.scoreA,
+      gameType: 'multiplayer',
+      ratingBefore: existing.glicko_rating ?? 0,
+      rdBefore: existing.glicko_rd ?? 0,
+      playedAt: input.playedAt,
+      ratingTreatment: how.ratingTreatment,
+      completionCause: how.completionCause,
+      opponentRating: lastKnown.rating,
+      opponentRd: lastKnown.rd,
+      outcome: how.outcome,
+      source: { sourceType: 'live_room', sourceMatchId: input.sourceMatchId },
+    },
+    { opponentSnapshot: lastKnown },
+  );
+  // A duplicate (replay after a crash) leaves any pending rating to the ranked catch-up, which reads the stored rating_context.
+  if (insert.isNew && insert.game) {
+    await processRealtimeSinglePlayerGame({ profile: existing as Profile, game: insert.game, opponent: lastKnown });
+  }
+  // The matchmaking row of a deleted player is gone with the account; nothing to report for it.
+  await endMatchmakingMatch(input, null);
+  return { status: 'logged', ratingResult: null };
 }

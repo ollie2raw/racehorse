@@ -190,3 +190,45 @@ describe('GET /api/ranking/history/:userId', () => {
     expect(harness.supabaseFetch).not.toHaveBeenCalled();
   });
 });
+
+describe('GET /api/ranking/profile/:userId: bounded reads', () => {
+  const route = '/api/ranking/profile/:userId';
+  const row = { id: USER_ID, glicko_rating: 1620, glicko_rd: 80, provisional: false, ranked_games_played: 12, peak_rating: 1650 };
+
+  function wire(harness: ReturnType<typeof makeHarness>) {
+    harness.supabaseFetch.mockImplementation(async (path: string) => {
+      if (path.startsWith('/rest/v1/profiles?id=eq.')) return [row];
+      if (path.startsWith('/rest/v1/profiles?')) return [{ id: OTHER_ID }, { id: USER_ID }];
+      return [];
+    });
+  }
+
+  it('asks only for ids when it ranks the player, and for a bounded match list', async () => {
+    const harness = makeHarness();
+    wire(harness);
+    await harness.request(route, USER_ID);
+    const paths = harness.supabaseFetch.mock.calls.map(([p]) => String(p));
+    expect(paths.find((p) => p.includes('provisional=eq.false'))).toContain('select=id');
+    expect(paths.find((p) => p.startsWith('/rest/v1/matches?'))).toMatch(/limit=\d+/);
+  });
+
+  it('reuses one ranking read between callers within the cache window, and reads every time when switched off', async () => {
+    const harness = makeHarness();
+    wire(harness);
+    await harness.request(route, USER_ID);
+    await harness.request(route, USER_ID);
+    const rankReads = () => harness.supabaseFetch.mock.calls.filter(([p]) => String(p).includes('provisional=eq.false')).length;
+    expect(rankReads()).toBe(1);
+
+    process.env.RANKING_PROFILE_RANK_CACHE = 'false';
+    try {
+      const off = makeHarness();
+      wire(off);
+      await off.request(route, USER_ID);
+      await off.request(route, USER_ID);
+      expect(off.supabaseFetch.mock.calls.filter(([p]) => String(p).includes('provisional=eq.false')).length).toBe(2);
+    } finally {
+      delete process.env.RANKING_PROFILE_RANK_CACHE;
+    }
+  });
+});

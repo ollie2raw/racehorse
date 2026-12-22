@@ -1,8 +1,11 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { BoardHandle } from '../../../components/index.ts';
 import type { MoveEntry } from '../../../game/moveLogger.ts';
 import type { AuthoredStep } from '../../../learn/guidedAuthoring.ts';
 import type { BotMatchState, BotPlayerId } from '../runtime/botEngine.ts';
+
+/** Longer than any draw animation (the slowest pace is well under this), so it only ever clears a tile that is stuck. */
+export const FLYING_TILE_REAP_MS = 3000;
 
 export type UseBotMatchRefsArgs = {
   initialMoveLog?: MoveEntry[];
@@ -43,6 +46,12 @@ export function useBotMatchRefs({ initialMoveLog = [] }: UseBotMatchRefsArgs = {
     { x: number; y: number; toX: number; toY: number; id: number }[]
   >([]);
   const flyingTileIdRef = useRef(0);
+  // Each flying tile removes itself on its own timer. If that timer never runs (a throttled or suspended tab, a remount), a face-down tile would sit over the hand into the next move. This backstop clears whatever is left well after the slowest animation.
+  useEffect(() => {
+    if (flyingTiles.length === 0) return;
+    const reaper = setTimeout(() => setFlyingTiles([]), FLYING_TILE_REAP_MS);
+    return () => clearTimeout(reaper);
+  }, [flyingTiles]);
 
   const moveCounterRef = useRef(
     initialMoveLog.reduce(

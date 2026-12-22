@@ -11,6 +11,7 @@ import {
 } from '../http/stores/puzzleStatsStore';
 import { buildPuzzleStatsSummary } from '../puzzleRush/puzzleStatsSummary';
 import { sendServerError } from '../http/errors';
+import { exactIlikeValue } from './likePattern';
 
 export function registerSocialProfileRoutes(socialRouter: Router): void {
   socialRouter.get('/:username', async (req, res) => {
@@ -20,12 +21,14 @@ export function registerSocialProfileRoutes(socialRouter: Router): void {
       ? req.params.username.trim().replace(/^@/, '')
       : '';
     if (!username) { res.status(400).json({ error: 'username is required.' }); return; }
+    const usernameFilter = exactIlikeValue(username);
+    if (usernameFilter === null) { res.status(404).json({ error: 'Player not found.' }); return; }
     try {
       const profileRows = await supabaseFetch<Array<{
         id: string; username: string; glicko_rating: number; peak_rating: number;
         provisional: boolean; ranked_games_played: number;
       }>>(
-        `/rest/v1/profiles?username=ilike.${encodeURIComponent(username)}` +
+        `/rest/v1/profiles?username=ilike.${encodeURIComponent(usernameFilter)}` +
         `&limit=1&select=id,username,glicko_rating,peak_rating,provisional,ranked_games_played`,
       );
       const profile = profileRows?.[0];

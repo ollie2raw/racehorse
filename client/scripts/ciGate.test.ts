@@ -7,13 +7,12 @@ import { ALL_JOBS, NON_BLOCKING_JOBS, evaluateGate } from './ciGate.mjs';
 type Needs = Record<string, { result: string; outputs?: Record<string, string> }>;
 
 const everything: Needs = {
-  changes: { result: 'success', outputs: { e2e_required: 'true', server_required: 'true' } },
+  changes: { result: 'success', outputs: { e2e_required: 'true', server_required: 'true', full: 'true', review_engine_required: 'true', migrations_required: 'true' } },
   'lint-and-static': { result: 'success' },
   'unit-tests': { result: 'success' },
   'unit-shards': { result: 'success' },
   'build-and-audit': { result: 'success' },
   'mobile-reachability': { result: 'success' },
-  e2e: { result: 'success' },
   'e2e-shards': { result: 'success' },
   'e2e-repeat': { result: 'success' },
   server: { result: 'success' },
@@ -24,8 +23,8 @@ const everything: Needs = {
 };
 const docsOnly: Needs = {
   ...everything,
-  changes: { result: 'success', outputs: { e2e_required: 'false', server_required: 'false' } },
-  e2e: { result: 'skipped' },
+  changes: { result: 'success', outputs: { e2e_required: 'false', server_required: 'false', full: 'false', review_engine_required: 'false', migrations_required: 'false' } },
+  'mobile-reachability': { result: 'skipped' },
   'e2e-shards': { result: 'skipped' },
   'e2e-repeat': { result: 'skipped' },
   server: { result: 'skipped' },
@@ -46,11 +45,11 @@ describe('CI Gate decisions', () => {
   });
 
   it('passes a PR that needs E2E but not the server tests', () => {
-    const needs = with_(docsOnly, { changes: { result: 'success', outputs: { e2e_required: 'true', server_required: 'false' } }, e2e: { result: 'success' }, 'e2e-shards': { result: 'success' }, 'e2e-repeat': { result: 'success' } });
+    const needs = with_(docsOnly, { changes: { result: 'success', outputs: { e2e_required: 'true', server_required: 'false', full: 'false', review_engine_required: 'false', migrations_required: 'false' } }, 'e2e-shards': { result: 'success' }, 'e2e-repeat': { result: 'success' } });
     expect(evaluateGate(needs).ok).toBe(true);
   });
 
-  it.each(['lint-and-static', 'unit-tests', 'unit-shards', 'build-and-audit', 'mobile-reachability', 'e2e', 'e2e-shards', 'e2e-repeat', 'server', 'server-shards', 'review-engine-shards', 'mp-private-soak', 'migrations-apply-clean'])(
+  it.each(['lint-and-static', 'unit-tests', 'unit-shards', 'build-and-audit', 'mobile-reachability', 'e2e-shards', 'e2e-repeat', 'server', 'server-shards', 'review-engine-shards', 'mp-private-soak', 'migrations-apply-clean'])(
     'fails when %s fails',
     (job) => {
       const result = evaluateGate(with_(everything, { [job]: { result: 'failure' } }));
@@ -59,13 +58,12 @@ describe('CI Gate decisions', () => {
     },
   );
 
-  it.each(['lint-and-static', 'unit-tests', 'unit-shards', 'build-and-audit', 'mobile-reachability'])('fails when the always-on job %s is skipped or cancelled', (job) => {
+  it.each(['lint-and-static', 'unit-tests', 'unit-shards', 'build-and-audit'])('fails when the always-on job %s is skipped or cancelled', (job) => {
     expect(evaluateGate(with_(everything, { [job]: { result: 'skipped' } })).ok).toBe(false);
     expect(evaluateGate(with_(everything, { [job]: { result: 'cancelled' } })).ok).toBe(false);
   });
 
   it('fails when a job that `changes` said was required was skipped', () => {
-    expect(evaluateGate(with_(everything, { e2e: { result: 'skipped' } })).ok).toBe(false);
     expect(evaluateGate(with_(everything, { 'e2e-shards': { result: 'skipped' } })).ok).toBe(false);
     expect(evaluateGate(with_(everything, { server: { result: 'skipped' } })).ok).toBe(false);
     expect(evaluateGate(with_(everything, { 'server-shards': { result: 'skipped' } })).ok).toBe(false);
@@ -79,7 +77,7 @@ describe('CI Gate decisions', () => {
     expect(evaluateGate(with_(everything, { 'e2e-repeat': { result: 'cancelled' } })).ok).toBe(false);
   });
 
-  it('fails when one Playwright shard fails even though the join job passed (the matrix job reads as failure)', () => {
+  it('fails when the Playwright job fails even if the (non-gating) join job passed', () => {
     expect(evaluateGate(with_(everything, { 'e2e-shards': { result: 'failure' }, e2e: { result: 'success' } })).ok).toBe(false);
   });
 
@@ -96,12 +94,12 @@ describe('CI Gate decisions', () => {
   });
 
   it('fails when the server jobs are skipped while E2E ran (a half-skipped diff the allow-list never produces)', () => {
-    const needs = with_(everything, { changes: { result: 'success', outputs: { e2e_required: 'true', server_required: 'false' } }, server: { result: 'success' } });
+    const needs = with_(everything, { changes: { result: 'success', outputs: { e2e_required: 'true', server_required: 'false', full: 'true', review_engine_required: 'true', migrations_required: 'true' } }, server: { result: 'success' } });
     expect(evaluateGate(needs).ok).toBe(false); // server must be skipped when server_required=false
   });
 
   it('fails when a needed job is missing from the needs object', () => {
-    const { e2e: _omitted, ...rest } = everything;
+    const { 'e2e-shards': _omitted, ...rest } = everything;
     expect(evaluateGate(rest).ok).toBe(false);
   });
 
@@ -140,5 +138,40 @@ describe('the workflow wires the gate to every job', () => {
   it('runs even when needed jobs fail or are skipped, and is named CI Gate', () => {
     expect(gateBlock).toMatch(/if:\s*always\(\)/);
     expect(gateBlock).toMatch(/name:\s*CI Gate/);
+  });
+});
+
+describe('the fast gate (pull requests) versus the full suite (main, nightly, manual)', () => {
+  const fastCode: Needs = {
+    ...everything,
+    changes: { result: 'success', outputs: { e2e_required: 'true', server_required: 'true', full: 'false', review_engine_required: 'false', migrations_required: 'false' } },
+    'mobile-reachability': { result: 'skipped' },
+    'review-engine-shards': { result: 'skipped' },
+    'migrations-apply-clean': { result: 'skipped' },
+    'mp-private-soak': { result: 'skipped' },
+  };
+  it('passes a code PR that needs neither review-engine, migrations, the soak nor mobile reachability, with them skipped', () => {
+    expect(evaluateGate(fastCode)).toEqual({ ok: true, problems: [] });
+  });
+  it.each(['mobile-reachability', 'review-engine-shards', 'migrations-apply-clean', 'mp-private-soak'])('on a PR that did not need it, %s must be skipped (a run means the gate meaning drifted)', (job) => {
+    expect(evaluateGate(with_(fastCode, { [job]: { result: 'success' } })).ok).toBe(false);
+  });
+  it('requires review-engine when the diff touches packages, and migrations when it touches supabase', () => {
+    const packages = with_(fastCode, { changes: { result: 'success', outputs: { ...fastCode.changes.outputs, review_engine_required: 'true' } } });
+    expect(evaluateGate(packages).ok).toBe(false);
+    expect(evaluateGate(with_(packages, { 'review-engine-shards': { result: 'success' } })).ok).toBe(true);
+    const db = with_(fastCode, { changes: { result: 'success', outputs: { ...fastCode.changes.outputs, migrations_required: 'true' } } });
+    expect(evaluateGate(db).ok).toBe(false);
+    expect(evaluateGate(with_(db, { 'migrations-apply-clean': { result: 'success' } })).ok).toBe(true);
+  });
+  it('the full suite (main, nightly, manual) requires every job, including mobile reachability and the soak', () => {
+    expect(evaluateGate(everything).ok).toBe(true);
+    expect(evaluateGate(with_(everything, { 'mobile-reachability': { result: 'skipped' } })).ok).toBe(false);
+    expect(evaluateGate(with_(everything, { 'mp-private-soak': { result: 'skipped' } })).ok).toBe(false);
+    expect(evaluateGate(with_(everything, { 'review-engine-shards': { result: 'skipped' } })).ok).toBe(false);
+  });
+  it('fails when `changes` gave no `full` output', () => {
+    const outputs = { e2e_required: 'true', server_required: 'true', review_engine_required: 'true', migrations_required: 'true' };
+    expect(evaluateGate(with_(everything, { changes: { result: 'success', outputs } })).ok).toBe(false);
   });
 });

@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { formatClock } from './rushScoring';
 import type { CSSProperties } from 'react';
 import { Button } from '../components/primitives';
 import { GlobalNav } from '../components/GlobalNav';
@@ -176,6 +177,11 @@ export function PuzzleRushHubView({
               <p className="df-pvf-subtitle">
                 Solve as many as you can before the clock runs out.
               </p>
+              {totalPuzzles > 0 ? (
+                <p className="df-pvf-subtitle" data-ui="rush-hub-rules">
+                  {`${totalPuzzles} puzzles. ${formatClock(baseSeconds)} on the clock. No hints. Each solve banks a few seconds.`}
+                </p>
+              ) : null}
             </div>
 
             <article className="df-pvf-opponent-card" aria-label="Puzzle Rush overview">
@@ -205,7 +211,7 @@ export function PuzzleRushHubView({
                       <DplIconFlame />
                       <span className="df-pvf-card-badge-title">Beat the clock</span>
                     </div>
-                    <div className="df-pvf-card-badge-desc">{baseSeconds}s to start. Solve well, bank more.</div>
+                    <div className="df-pvf-card-badge-desc">{formatClock(baseSeconds)} to start. Solve well, bank more.</div>
                   </div>
 
                   <div className="df-pvf-card-badge">

@@ -127,6 +127,13 @@ export function isReviewStalled(now: number, lastProgressAt: number): boolean {
   return now - lastProgressAt >= REVIEW_STALL_MS;
 }
 
+/** A pause for live play holds the stall clock off for this long; after it the card says the analysis is busy and offers a retry, so a pause is never open-ended. */
+export const REVIEW_PAUSE_BOUND_MS = 180_000;
+
+export function isReviewPauseWithinBound(now: number, pausedSince: number): boolean {
+  return now - pausedSince < REVIEW_PAUSE_BOUND_MS;
+}
+
 /** A stalled job is polled slowly: it is waiting on the server, not about to change, and every poll reads the job row. */
 export const REVIEW_POLL_STALLED_MS = 15_000;
 

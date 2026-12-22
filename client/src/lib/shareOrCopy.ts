@@ -1,4 +1,6 @@
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { isNativeShareSheetEnabled } from '../config/nativeShareSheet';
 
 /**
  * What happened to a share request.
@@ -47,8 +49,31 @@ export async function copyText(text: string): Promise<boolean> {
   return copyWithExecCommand(text);
 }
 
+/**
+ * Native iOS share sheet (behind VITE_NATIVE_SHARE_SHEET, off by default, native platform only). The native `Share` plugin is registered through
+ * Capacitor core, with no web implementation: nothing imports the `@capacitor/share` JS (its web code would grow the bundle); the npm package
+ * stays in package.json only so `cap sync ios` installs the native side. Resolves `shared` when the sheet completed, `dismissed` when the player
+ * cancelled (iOS rejects with "Share canceled"), `failed` on any other error so the caller falls back to the clipboard.
+ */
+const NativeShare = registerPlugin<{ share(options: { text?: string }): Promise<unknown> }>('Share');
+
+async function tryNativeShareSheet(text: string): Promise<'shared' | 'dismissed' | 'failed'> {
+  try {
+    await NativeShare.share({ text });
+    return 'shared';
+  } catch (error) {
+    const message = (error as { message?: unknown } | null)?.message;
+    return typeof message === 'string' && /^share cancell?ed\.?$/i.test(message.trim()) ? 'dismissed' : 'failed';
+  }
+}
+
 /** Native share when available, otherwise clipboard. Never rejects. */
 export async function shareOrCopy(payload: { text: string; title?: string }): Promise<ShareOutcome> {
+  if (isNativeShareSheetEnabled() && Capacitor.isNativePlatform()) {
+    const native = await tryNativeShareSheet(payload.text);
+    if (native !== 'failed') return native;
+    return (await copyText(payload.text)) ? 'copied' : 'failed';
+  }
   if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
     try {
       await navigator.share(payload.title ? { title: payload.title, text: payload.text } : { text: payload.text });
