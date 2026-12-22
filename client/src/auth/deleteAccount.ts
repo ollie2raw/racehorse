@@ -1,5 +1,4 @@
 import { apiDelete } from '../api/client';
-import { supportEmailAddress } from '../legal/legalConfig.mjs';
 import { wipeDeviceDataAfterAccountDeletion } from './deviceDataWipe';
 
 /**
@@ -41,14 +40,13 @@ function finish(): { error: null } {
  * anything), or a 401 on a retry. Signing the player out and wiping the device on an ambiguous answer could do it to an account that still exists.
  */
 function explain(error: string, status: number | undefined): string {
-  const support = supportEmailAddress();
-  const help = support ? ` If it keeps failing, write to ${support} and we will delete it for you.` : '';
+  const help = ' If it keeps failing, contact Support (Settings, Support).';
   if (status === 400) return error; // the server's own wording about the typed confirmation (nothing was deleted)
-  if (status === 429) return 'Too many attempts. Wait a few minutes, then try again. Nothing was deleted.';
-  if (status === 404) return `We couldn't find a profile for your account, so nothing was deleted.${help || ' Please contact support.'}`;
+  if (status === 429) return 'Too many attempts. Wait a few minutes and try again. Nothing was deleted.';
+  if (status === 404) return `We couldn't find your profile, so nothing was deleted.${help}`;
   if (status === 401 || status === 403) {
-    return 'Your sign-in is no longer valid. If your account was deleted a moment ago this is expected. Otherwise sign out, sign in again and retry. To check, sign out and try to sign in: if sign-in fails, the account is gone.';
+    return 'Your sign-in is no longer valid. If your account was just deleted that is expected; otherwise sign out, sign in and retry. To check: sign out and try to sign in. If sign-in fails, the account is gone.';
   }
   if (status === undefined) return `We couldn't reach the server, so we can't confirm whether your account was deleted. Check your connection and try again.${help}`;
-  return `Something went wrong on our side and we can't confirm whether your account was deleted. Try again in a moment.${help}`;
+  return `Something went wrong and we can't confirm whether your account was deleted. Try again in a moment.${help}`;
 }

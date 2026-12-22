@@ -48,7 +48,7 @@ describe('deleteAccount: every failure says what happened and what to do', () =>
     window.localStorage.setItem('racehorse_last_room_code', 'ABCD');
     apiDelete.mockResolvedValue({ data: null, error: 'Account not found.', status: 404 });
     const r = await deleteAccount('oliver');
-    expect(r.error).toMatch(/couldn.t find a profile.*nothing was deleted/i);
+    expect(r.error).toMatch(/couldn.t find your profile.*nothing was deleted/i);
     expect(window.localStorage.getItem('racehorse_last_room_code')).toBe('ABCD');
   });
 

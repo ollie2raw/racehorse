@@ -9,39 +9,24 @@
  * Not covered: cookies set by other sites, the browser's HTTP cache, and anything PostHog or Sentry keep on their side
  * (the privacy text says so: docs/audits/account-deletion-trace-2026-12-21.md).
  */
-const OWNED_PREFIXES = ['racehorse', 'rh_', 'rh:', 'rh.', 'sb-', 'username_onboarding_dismissed', 'last-room', 'mp_telemetry'] as const;
-
-const DEVICE_PREFERENCE_KEYS: ReadonlySet<string> = new Set([
-  'racehorse_game_speed',
-  'racehorse_haptics',
-  'racehorse_muted',
-  'racehorse_board_camera_policy',
-  'racehorse_bot_deal_size',
-  'racehorse_bot_fritz_tier',
-  'racehorse_mobile_visual_identity_v1',
-  'hasSeenWelcome',
-  'rh:module-import-recovery',
-]);
+const OWNED = /^(racehorse|rh[_:.]|sb-|username_onboarding_dismissed|last-room|mp_telemetry)/;
+const DEVICE_PREFERENCE = /^(racehorse_(game_speed|haptics|muted|board_camera_policy|bot_deal_size|bot_fritz_tier|mobile_visual_identity_v1)|hasSeenWelcome|rh:module-import-recovery)$/;
 
 export function wipeDeviceDataAfterAccountDeletion(
-  local: Storage | null = typeof window !== 'undefined' ? safe(() => window.localStorage) : null,
-  session: Storage | null = typeof window !== 'undefined' ? safe(() => window.sessionStorage) : null,
+  local: Storage | null = safe(() => window.localStorage),
+  session: Storage | null = safe(() => window.sessionStorage),
 ): void {
-  if (local) {
-    try {
-      const doomed: string[] = [];
-      for (let i = 0; i < local.length; i += 1) {
-        const key = local.key(i);
-        if (key && !DEVICE_PREFERENCE_KEYS.has(key) && OWNED_PREFIXES.some((p) => key.startsWith(p))) doomed.push(key);
-      }
-      for (const key of doomed) {
-        try { local.removeItem(key); } catch { /* keep going: remove what we can */ }
-      }
-    } catch { /* storage unavailable */ }
-  }
-  if (session) {
-    try { session.clear(); } catch { /* storage unavailable */ }
-  }
+  try {
+    const doomed: string[] = [];
+    for (let i = 0; local && i < local.length; i += 1) {
+      const key = local.key(i);
+      if (key && OWNED.test(key) && !DEVICE_PREFERENCE.test(key)) doomed.push(key);
+    }
+    for (const key of doomed) {
+      try { local?.removeItem(key); } catch { /* keep going */ }
+    }
+  } catch { /* storage unavailable */ }
+  try { session?.clear(); } catch { /* storage unavailable */ }
 }
 
 function safe<T>(read: () => T): T | null {
