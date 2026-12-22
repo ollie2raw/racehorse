@@ -2,7 +2,7 @@
 
 Owner actions: see `docs/OWNER_ACTIONS.md` (one page, exact clicks).
 
-Last updated: 2026-12-22 (run Q: ramp live on the server, gate trim merged, share preview in CI, hub skeletons in progress). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
+Last updated: 2026-12-22 (run R: share preview, skeletons, hub tier preview, footer, About/FAQ, queue wait copy, ghost copy and label merged; naming PR #735 in review). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
 
 ## Product in three lines
 Racehorse is a premium, competitive dominoes game: race the Fritz bot to 60, ranked multiplayer, a Daily Fritz challenge and Puzzle Rush, free to play (solo needs no account).
@@ -12,8 +12,8 @@ Launch gate is `docs/LAUNCH_V1.md`; device pass starts 2027-01-11, code freeze 2
 ## Production now
 | What | Value | Checked |
 |---|---|---|
-| Server release | `e2f43688` (#710 newcomer ramp, deployed ~11:52 PST, uptime 99 s at 11:53; `liveRooms` 0; daily endpoint 401). Verify the ramp with a fresh account | 2026-12-22 |
-| Live web client | `ed9dbc11` at 11:53 PST (at or past #716 `2d981f1d`; Vercel deployed every main commit so far; `e2f43688` and later were still pending) | 2026-12-22 |
+| Server release | `b5e41f18` (#727 hub previews the newcomer tier; includes the #710 ramp). `liveRooms` 0, `/healthz` `/ready` `/health` 200, daily endpoint 401 signed out. Fresh-account ramp check by the lead: Standard tier after game 1 confirmed; the pre-start preview fix (#727) is the follow-up | 2026-12-22 14:22 PST |
+| Live web client | `a74d11cf` at 14:51 PST (past #722, #726, #729, #730, #732, #733; #734 `ae799ac3` and #731 `53f499ea` still deploying) | 2026-12-22 |
 | `/health` liveRooms | 0 | 2026-12-22 10:24 PST |
 | Daily Fritz flag `DAILY_FRITZ_TRANSACTIONAL_COMMANDS` | ON, stays on (rollback does not freeze players: `docs/ops/daily-fritz-transactional-rollback.md`) | owner ruling |
 
@@ -23,10 +23,8 @@ How to check without credentials: `curl https://racehorse.onrender.com/health` (
 Update this table from `gh pr list --state open`.
 | PR | What | Tier | State |
 |---|---|---|---|
-| #676 | synthetic production health check | A | HELD until the Actions queue clears and the owner adds the secrets |
-| branch `fix/profile-daily-best-rush-refetch` (no PR yet: WIP is at 5) | (1) Profile Daily Fritz Best finish now = today's placement from the same read as the Home card (keeps the better of it and an earlier value), Best margin = best over ANY completed set (a lost set gives a negative number, not a dash); (2) Puzzle Rush hub re-reads its stats when the auth user changes (sign-in), no reload | B | tests failing first, passing (identity + puzzleRush: 36 files, 227 tests; `tsc -b` clean); open the PR when #706 or #711 merges; needs a non-author review; found by the lead's live verification 2026-12-22 |
-| #722 | Daily Fritz share preview before copy (flag: the existing `VITE_DAILY_FRITZ_SHARE_CARD`; no new flag) | B | non-author review done (no blockers; its medium fixed in `6e976e17`); CI failed the bundle ratchet by 1.1 kB, fixed with a labelled BASELINE (+957 B, within the 1.5 kB cap) at `ab40fff1`; CI re-running; merge when substantively green. Puzzle Rush share preview DEFERRED PAST LAUNCH (owner ruling), branch `feat/share-result-v2-rush` parked |
-| branch `feat/hub-skeletons` | layout-shaped skeletons instead of full-screen LOADING on the Home, Daily and Puzzle hubs (budget: under 600 B locally, no baseline exception) | B | being built by the one subagent; PR when it fits |
+| #676 | synthetic production health check | A | HELD until the owner adds the four secrets |
+| #735 | naming (Puzzle Rush, The Lab, dominoes) and removal of out-of-scope Coming Soon cards (Lesson Library, locked Journey card for non-admins) | B | independent review running; CI running; owner decisions in the PR (OG art eyebrow, web Tournament Soon pill, empty Head-to-head block) |
 
 The merge train #702 merged on 2026-12-22 (commit `37ba1a51`); its 12 constituents (#692 #675 #674 #679 #680 #681 #682 #698 #699 #683 #687 #689) are closed. #708 (Playwright diet) merged.
 
@@ -60,6 +58,10 @@ Closed 2026-12-22, branches kept: #688 (`test/quickmatch-play-moves`), #694 (`ci
 - #698/#699 merge without pre-screenshots; the lead verifies live after deploy.
 - Never commit in the main checkout (it is only for the owner); never touch `guided-to-second-game` or `~/Documents/racehorse-backups/`. Confirm you are in a worktree before committing (`CLAUDE.md`).
 
+- **Ghost rulings (2026-12-22):** Daily Fritz counts toward the own-ghost unlock (Tier C, design only so far: `docs/audits/ghost-unlock-daily-fritz-design-2026-12-22.md`); it counts, it does not train the ghost; unlocks are grandfathered and never re-lock. Featured ghost row shows the name only (no tier word).
+- **Lessons:** (1) #724 dropped the server build from the PR smoke job and broke every PR's e2e for about 20 minutes: that build also produced the review-engine package build (fixed by #728). Before removing a CI step, list everything it produces. (2) A stacked PR conflicts once its base lands as a squash (#730 after #729): merge main into the stacked branch, resolve the baseline file by taking main's and re-measuring. (3) A client test must not import server source: it drags Node types into the client typecheck (#731); pin a shared table on both sides with fixtures.
+- **Follow-ups queued (Tier C or later, not started):** flaky `server/src/scheduledTournament/tournamentTurnClock.test.ts` (3 failures in 2 unrelated PRs, 2 different tests; investigate, then quarantine or fix); ranked wait screen clock starts at search start while the server window uses `joinedAtMs` kept across a requeue (cosmetic); ghost screen shows 'Checking your ghost…' forever if the profile never loads; Daily Fritz warm-up sets: owner answers pending in the ghost design doc (do warm-up sets count).
+
 ## Workflow rules (permanent)
 60 to 90 minute runs with one outcome; at most one subagent; no polling, monitors or waits over 10 minutes (park the item, list it as pending); report pending instead of waiting; worktrees only; WIP limit 5 open PRs after a run; one merge train instead of many small CI runs; failing test first; independent non-author review for Tier B and C; docs move with the code; update this file in the same run.
 
@@ -87,3 +89,5 @@ Pull requests run the **fast gate** (`docs/ci-fast-gate.md`: lint and typecheck,
 | 2026-12-22, run O (this) | 5 / 4 | none new (#710 in CI) | none new. Gate wall clock on the smoke gate: #678 10.9 min, #716 10.7 and 11.4 min, #710 6.2 and 10.9 min; long pole = Playwright smoke job (5 to 6.4 min of run, including npm ci and the game-core and server builds) plus 3 to 5 min of runner queue wait (a run is about 22 jobs on the 20-job limit). Candidate trims (not done): drop the server build from the PR smoke job, cache `node_modules` |
 | 2026-12-22, run P (this) | 5 / 2 | #710 (Daily Fritz newcomer ramp, server half; migration applied by the owner earlier) | pending deploy: first three Daily Fritz sets for a new account use Standard Fritz on the same deals, a game-1 skunk no longer ends the set, warm-up sets stay off the ranked board but count for streaks; verify with a fresh account after the deploy |
 | 2026-12-22, run Q (this) | 11 / 2 before cancels | #724 (gate trim: no server build and cached node_modules in the PR smoke job), #723 | server `e2f43688` live: first three Daily Fritz sets for a new account use Standard Fritz (verify with a fresh account); gate wall clock before the trim 10.7 to 11.4 min (long pole: the smoke job 5 to 6.4 min plus 3 to 5 min queue); after-trim figure pending the next PR runs |
+
+| 2026-12-22, run R (this) | 0 to 3 queued / 0 to 4 running | #722 (Daily Fritz share preview), #726 (hub skeletons), #727 (hub previews the newcomer tier + warm-up copy), #728 (CI fix for #724), #729 (footers), #730 (About/FAQ on Support), #731 (queue wait screen shows the server's real search windows), #732 (ghost unlock copy, no diagnostics text), #733 (ghost design doc), #734 (ghost label and loading state) | on main: share text preview, skeletons instead of full-screen loaders, honest Daily hub tier before the first set, footer with legal links, About/FAQ, true search-window copy. Gate numbers after the #728 fix: wall clock 6.3 to 11.7 min (outlier 16.3 with a flaky spec of its own), smoke job 4.3 to 7.0 min (before: 10.7 to 11.4 and 5.1 to 6.4); first-job queue 0.3 to 0.8 min |
