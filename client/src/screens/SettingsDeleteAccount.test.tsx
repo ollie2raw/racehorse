@@ -82,6 +82,27 @@ describe('SettingsScreen — delete account', () => {
     expect(confirmField()).toBeTruthy();
   });
 
+  it('says what stays after deletion, and points to the Privacy Policy', () => {
+    renderSettings();
+    expect(screen.getByText(/what stays/i)).toBeTruthy();
+    expect(screen.getByText(/privacy policy/i)).toBeTruthy();
+  });
+
+  it('after a failure the button says Try again and a second press retries', async () => {
+    const onDeleteAccount = vi
+      .fn()
+      .mockResolvedValueOnce({ error: 'We could not reach the server. Nothing was deleted. Check your connection and try again.' })
+      .mockResolvedValueOnce({ error: null });
+    renderSettings({ onDeleteAccount });
+    openDelete();
+    fireEvent.change(confirmField(), { target: { value: 'oliver' } });
+    fireEvent.click(confirmButton());
+    expect(await screen.findByText(/nothing was deleted/i)).toBeTruthy();
+    const retry = screen.getByRole('button', { name: /^try again$/i });
+    fireEvent.click(retry);
+    await waitFor(() => expect(onDeleteAccount).toHaveBeenCalledTimes(2));
+  });
+
   it('is not offered to a signed-out visitor', () => {
     render(<SettingsScreen authUser={null} authProfile={null} />);
     expect(screen.queryByRole('button', { name: /delete account/i })).toBeNull();
