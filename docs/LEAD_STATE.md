@@ -2,7 +2,7 @@
 
 Owner actions: see `docs/OWNER_ACTIONS.md` (one page, exact clicks).
 
-Last updated: 2026-12-22 (run J: funnel and analysis/guided re-running on the smoke gate; ramp real implementation in progress). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
+Last updated: 2026-12-22 (run L: funnel and analysis/guided merged; ramp implemented as a draft; #716 open). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
 
 ## Product in three lines
 Racehorse is a premium, competitive dominoes game: race the Fritz bot to 60, ranked multiplayer, a Daily Fritz challenge and Puzzle Rush, free to play (solo needs no account).
@@ -13,7 +13,7 @@ Launch gate is `docs/LAUNCH_V1.md`; device pass starts 2027-01-11, code freeze 2
 | What | Value | Checked |
 |---|---|---|
 | Server release | `37ba1a51` (the merge train; Render deployed it, uptime 138 s at 10:24 PST) | 2026-12-22 |
-| Live web client | `37ba1a51` (the train; Vercel Production deployment succeeded 18:25 UTC) | 2026-12-22 10:27 PST |
+| Live web client | `0e6a9132` at 10:57 PST (the funnel `259ab9bd` and analysis/guided `f6a08ef3` merged ~10:56; their Vercel deploy had not landed: re-check the bundle hash) | 2026-12-22 |
 | `/health` liveRooms | 0 | 2026-12-22 10:24 PST |
 | Daily Fritz flag `DAILY_FRITZ_TRANSACTIONAL_COMMANDS` | ON, stays on (rollback does not freeze players: `docs/ops/daily-fritz-transactional-rollback.md`) | owner ruling |
 
@@ -23,12 +23,11 @@ How to check without credentials: `curl https://racehorse.onrender.com/health` (
 Update this table from `gh pr list --state open`.
 | PR | What | Tier | State |
 |---|---|---|---|
-| #706 | signed-out homepage funnel | B | first CI run failed ONE of 90 repeats of its own new e2e case (`the entry leaves Home...`); fixed (wait, retry the click, wait for Home to be left) at head `9c90288b`; re-running on the smoke gate (created 18:37 UTC); merge when substantively green |
 | #676 | synthetic production health check | A | HELD until the Actions queue clears and the owner adds the secrets |
 | #678 | account deletion calls the anonymise function | C | open until the owner applies the #681 migration |
 | branch `fix/profile-daily-best-rush-refetch` (no PR yet: WIP is at 5) | (1) Profile Daily Fritz Best finish now = today's placement from the same read as the Home card (keeps the better of it and an earlier value), Best margin = best over ANY completed set (a lost set gives a negative number, not a dash); (2) Puzzle Rush hub re-reads its stats when the auth user changes (sign-in), no reload | B | tests failing first, passing (identity + puzzleRush: 36 files, 227 tests; `tsc -b` clean); open the PR when #706 or #711 merges; needs a non-author review; found by the lead's live verification 2026-12-22 |
-| #710 (draft) | Daily Fritz newcomer ramp, MIGRATION ROUTE (owner ruling): marker column + Standard challenge variant, skunk exception pinned per attempt, leaderboard filter, flag read, owner steps | C | real implementation in progress on the branch by the one subagent; draft only; nothing applied; owner steps will be in `docs/ops/daily-fritz-newcomer-ramp-owner-steps.md` |
-| #711 | analysis never stalls silently; guided match tile backstop + reason line | B | bundle ratchet failed by 1.2 kB in CI; fixed with a labelled BASELINE commit (+962 B, head `4822f8bd`); re-running on the smoke gate; merge when substantively green; stuck-tile cause to be checked on the device pass (owner ruling) |
+| #710 (draft) | Daily Fritz newcomer ramp, MIGRATION ROUTE, implemented (head `5e4d7b15`): migration + rollback (file only), start route decides once and pins a Standard variant challenge, skunk exception in the SQL finalize guard and server resolution, leaderboard excludes warm-up sets, flag read with fallback if the migration is missing, verifier replay test (verifier untouched) | C | lead-reviewed (no blockers); DRAFT; owner steps in `docs/ops/daily-fritz-newcomer-ramp-owner-steps.md`: backup, BEFORE query, apply migration, AFTER query, then merge the server at liveRooms 0, confirm flag, verify with a fresh account; the lead merges only after the owner has applied the migration |
+| #716 | Profile Daily Fritz Best finish (today's placement) and Best margin (any completed set); Puzzle Rush hub re-reads stats on sign-in | B | opened; independent review requested; merge when substantively green |
 
 The merge train #702 merged on 2026-12-22 (commit `37ba1a51`); its 12 constituents (#692 #675 #674 #679 #680 #681 #682 #698 #699 #683 #687 #689) are closed. #708 (Playwright diet) merged.
 
@@ -82,3 +81,4 @@ Pull requests run the **fast gate** (`docs/ci-fast-gate.md`: lint and typecheck,
 | 2026-12-22, run I (this) | 13 queued / 4 running at the start | none merged yet (funnel #706 and #711 in CI) | confirmed live: the train (rating, Puzzle Rush copy, tournament cards and zones, display names, leaderboard fix); gate timing on the smoke gate: pending a PR run that started after #708 |
 | 2026-12-22, run J (this) | 4 / 1 after cancelling stale runs | #713 (owner actions page), #712; #706 and #711 re-running after CI fixes (one flaky repeat; one bundle baseline) | nothing new on main; live client confirmed at the train; smoke-gate wall clock: pending the #706/#711 runs (created 18:37 and 18:38 UTC) |
 | 2026-12-22, run K (this) | 4 / 1 | none (CI-bound: #706 and #711 re-running, only Playwright shard 1 pending at 10:46 PST) | pending: two bugs found by the lead's live check, fixed on branch `fix/profile-daily-best-rush-refetch` (Profile Daily Fritz best finish and best margin; Puzzle Rush hub refetch on sign-in) |
+| 2026-12-22, run L (this) | 4 / 1 | #706 (funnel), #711 (analysis never stalls; guided tile backstop + reason line) | pending deploy: signed-out homepage hero and permanent guided-match entry, honest Daily Puzzles label, review card no longer stalls on 'paused while games are live', Play Move always explains itself. Smoke-gate wall clock measured: #711 8.7 min, #706 10.5 min (its run included a 90-run repeat of its own new spec); long pole = the Playwright smoke job (5 to 6 min) plus 2 to 3 min of queue wait |
