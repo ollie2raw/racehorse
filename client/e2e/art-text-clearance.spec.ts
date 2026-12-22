@@ -29,6 +29,10 @@ async function layoutSettled(page: Page) {
 
 async function open(page: Page, size: (typeof SIZES)[number], screen: {route:string;signedIn?:boolean;after?:(p:Page)=>Promise<void>}) {
   await page.setViewportSize({ width: size.w, height: size.h });
+  // The Daily Fritz hub's /today call is limited per client address (20 a minute). A 10-run repeat from one runner address trips it and the hub renders its error state,
+  // so give every test its own address, as every real player has (the server honours CF-Connecting-IP from the loopback proxy; the header is added after the CORS check).
+  const fakeIp = `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.${1 + Math.floor(Math.random() * 250)}`;
+  await page.route('**/api/**', (route) => route.continue({ headers: { ...route.request().headers(), 'cf-connecting-ip': fakeIp } }));
   await page.addInitScript(
     ({ safe, signedIn }) => {
       try {
