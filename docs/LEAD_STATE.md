@@ -1,6 +1,6 @@
 # LEAD STATE (read this first; every lead run updates it before it reports)
 
-Last updated: 2026-12-22 (run G: funnel PR opened, train still waiting on its last jobs). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
+Last updated: 2026-12-22 (run H: train merged, Playwright diet merged, funnel and ramp in flight). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
 
 ## Product in three lines
 Racehorse is a premium, competitive dominoes game: race the Fritz bot to 60, ranked multiplayer, a Daily Fritz challenge and Puzzle Rush, free to play (solo needs no account).
@@ -10,9 +10,9 @@ Launch gate is `docs/LAUNCH_V1.md`; device pass starts 2027-01-11, code freeze 2
 ## Production now
 | What | Value | Checked |
 |---|---|---|
-| Server release | `d53413d7` (main's commit #684; the last code change in it is a load-test script, the last behaviour change is `3f8b0251`) | 2026-12-22 10:16 PST |
-| Live web client | `5987f34a` (docs-only commits after it do not change the bundle) | 2026-12-22 |
-| `/health` liveRooms | 0 | 2026-12-22 10:16 PST |
+| Server release | `37ba1a51` (the merge train; Render deployed it, uptime 138 s at 10:24 PST) | 2026-12-22 |
+| Live web client | `af88fd39` (the commit before the train: Vercel's deploy of the train commit had not landed at 10:24 PST; re-check) | 2026-12-22 |
+| `/health` liveRooms | 0 | 2026-12-22 10:24 PST |
 | Daily Fritz flag `DAILY_FRITZ_TRANSACTIONAL_COMMANDS` | ON, stays on (rollback does not freeze players: `docs/ops/daily-fritz-transactional-rollback.md`) | owner ruling |
 
 How to check without credentials: `curl https://racehorse.onrender.com/health` (release, liveRooms), `/healthz`, `/ready`, `/api/daily-fritz/today` must answer 401 signed out; the live client embeds its commit hash in `https://playracehorse.com/assets/index-*.js`.
@@ -21,13 +21,12 @@ How to check without credentials: `curl https://racehorse.onrender.com/health` (
 Update this table from `gh pr list --state open`.
 | PR | What | Tier | State |
 |---|---|---|---|
-| #702 | the merge train: 12 reviewed PRs (#692 #675 #674 #679 #680 #681 #682 #698 #699 #683 #687 #689) + one BASELINE commit | C | fast-gate CI: 23 of 24 jobs done, none failed; last read only the Playwright E2E join was pending, CI Gate not yet reported. Merge at liveRooms 0 when CI Gate is green, then close the 12 constituents |
-| #706 | signed-out homepage funnel | B | CI pending (8 jobs listed at last read); merge when green |
+| #706 | signed-out homepage funnel (hero, permanent guided-match entry, honest Daily Puzzles label) | B | main merged into it; CI had not started at 10:24 PST; merge when substantively green (owner ruling) |
 | #676 | synthetic production health check | A | HELD until the Actions queue clears and the owner adds the secrets |
 | #678 | account deletion calls the anonymise function | C | open until the owner applies the #681 migration |
-| the 12 constituents | superseded by #702 | | open until #702 merges (their CI was cancelled on purpose) |
+| branch `feat/first-daily-ramp` | gentler first three Daily Fritz sets for newcomers | C | being built; draft PR if safe; do not merge without the lead |
 
-PR #706 (`feat/home-funnel`, head `5e4443ff`, Tier B, reviewed by the lead, CI pending; owner pre-approved merge when green): signed-out homepage funnel (hero line, permanent "New here? Play the guided match" entry, Daily Puzzles says "Sign in to play" signed out); tests, 90/90 e2e repeats, +0.4 kB JS; PR body draft in `docs/polish-audit/fixes/home-funnel/PR_BODY.md`. Merge when its CI Gate is green (client only, no liveRooms check).
+The merge train #702 merged on 2026-12-22 (commit `37ba1a51`); its 12 constituents (#692 #675 #674 #679 #680 #681 #682 #698 #699 #683 #687 #689) are closed. #708 (Playwright diet) merged.
 
 Closed 2026-12-22, branches kept: #688 (`test/quickmatch-play-moves`), #694 (`ci/loadtest-hosted-target`), #697 (`fix/leaveroom-clip`), #690 (`proposal/guided-board-tile-size`), #695 (`wip/owner-journey-dec11`).
 
@@ -52,6 +51,7 @@ Closed 2026-12-22, branches kept: #688 (`test/quickmatch-play-moves`), #694 (`ci
 | The 14 px rule gap on the lobby "You" marker (11 px, zoomed scene) | 2026-12-22 |
 
 ## Standing rulings (do not re-ask)
+- **Merge on substantive green:** if every real job passes and only the join or CI Gate summary job is pending, merge. The em dash in the funnel copy stays. The Daily Puzzles card below the fold at 375x667 is fine for launch. A merge train is the default way to land a reviewed backlog (merge at liveRooms 0 when its CI Gate is green; close constituents with a link).
 - Main has no branch protection; merge by hand, never `--auto`. Tier A merges when green; Tier B after a non-author review; Tier C only as approved by the owner in a run prompt. Docs-only and CI-config PRs merge without the full gate. Server merges and deploys only when public `/health` shows `liveRooms` 0.
 - No paid runners. Fritz Record stays solo-only. Daily Fritz rollback: no code fix before launch, docs are the fix. Neutral label for a whole match after a profile-lookup failure is accepted for launch (follow-up: retry once mid-match). A blank `HEALTH_PROBE_CACHE_MS` falls back to the default.
 - #698/#699 merge without pre-screenshots; the lead verifies live after deploy.
@@ -61,7 +61,7 @@ Closed 2026-12-22, branches kept: #688 (`test/quickmatch-play-moves`), #694 (`ci
 60 to 90 minute runs with one outcome; at most one subagent; no polling, monitors or waits over 10 minutes (park the item, list it as pending); report pending instead of waiting; worktrees only; WIP limit 5 open PRs after a run; one merge train instead of many small CI runs; failing test first; independent non-author review for Tier B and C; docs move with the code; update this file in the same run.
 
 ## CI at a glance
-Pull requests run the **fast gate** (`docs/ci-fast-gate.md`: lint and typecheck, client and server unit tests, build, one Playwright shard, changed-spec repeat). The full suite (all shards, soak, mobile reachability, migrations, review-engine, quarantine, perf) runs on main, nightly (04:23 UTC) and manual dispatch: **a red main run is stop-the-line.** WebKit preflight is nightly and manual. A push to a PR branch cancels that branch's older CI run.
+Pull requests run the **fast gate** (`docs/ci-fast-gate.md`: lint and typecheck, client and server unit tests, build, a Playwright core-flow smoke list from `client/e2e/pr-smoke.txt`, changed-spec repeat; the e2e join job is no longer a gate input). The full suite (all shards, soak, mobile reachability, migrations, review-engine, quarantine, perf) runs on main, nightly (04:23 UTC) and manual dispatch: **a red main run is stop-the-line.** WebKit preflight is nightly and manual. A push to a PR branch cancels that branch's older CI run.
 
 ## Metrics
 | Date | Actions queue (queued / running) | PRs merged | Player-visible shipped |
@@ -73,3 +73,4 @@ Pull requests run the **fast gate** (`docs/ci-fast-gate.md`: lint and typecheck,
 | 2026-12-22, run E (this) | 17 / 1 | #703; closed #688 #694 #697 | pending in #702 (not yet on main): one rating everywhere (header, profile, history), Puzzle Rush rules and goal copy, tournament cards at 977 px and time zones on event times, display names from the verified profile, Daily Fritz leaderboard names for 350+ finishers, and the server hardening PRs |
 | 2026-12-22, run F (this) | 16 / 2 before, 0 / 1 after the priority lane | #704 docs; closed #690 #695 | pending in #702 (train CI nearly done): rating unified, Puzzle Rush copy, tournament cards and time zones, display names, Daily Fritz leaderboard for 350+ finishers; ready on branch `feat/home-funnel`: signed-out homepage funnel |
 | 2026-12-22, run G (this) | 3 / 1 | docs only (#706 opened; train pending) | pending: everything in #702 and the funnel (#706) |
+| 2026-12-22, run H (this) | 6 / 4 | #702 (train: 12 PRs), #708 (Playwright diet), #707; closed the 12 constituents | rating unified everywhere, Puzzle Rush rules and goal copy, tournament cards at 977 px plus time zones, display names from the verified profile, leaderboard names for 350+ finishers, server hardening (server live at `37ba1a51`; the web client deploy was still pending). Gate wall clock before the diet: 18.6 min (4.8 min queued; Playwright shard 1 longest at 11.4 min); after-diet figure pending the first PR run |
