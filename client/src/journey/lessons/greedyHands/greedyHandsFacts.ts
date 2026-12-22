@@ -1,3 +1,4 @@
+import { collectPhysicalTilesFromBoard } from '@racehorse/game-core';
 import type { BoardState, PlacementPosition, Tile } from '../../../types.ts';
 import { applyPlayMove, computeOpenEndsSum, getLegalMoves, getMatchableOpenEnds, previewPlayMove } from '../../../modules/match/runtime/botEngine.ts';
 import { createJourneyScenarioState, type JourneyAuthoredMoveAction, type JourneyAuthoredScenario } from '../../journeyAuthoredLessonBundle.ts';
@@ -66,8 +67,24 @@ export type GreedyLineFacts = {
 
 export type GreedyLineResult = { kind: 'line'; facts: GreedyLineFacts } | { kind: 'unresolvable'; reason: string };
 
+/**
+ * Every physical tile on the board: the main line (hub doubles are main-line tiles) AND every branch arm.
+ * Reading only `mainLine` over-reports the unseen tiles on any board with a crossed double and branches.
+ */
 export function boardTiles(board: BoardState): Tile[] {
-  return board.mainLine.map((entry) => entry.tile);
+  return collectPhysicalTilesFromBoard(board) as Tile[];
+}
+
+/** Tile identities that appear more than once across the board and the rack (an impossible position). */
+export function findDuplicatePhysicalTiles(scenario: Pick<JourneyAuthoredScenario, 'board' | 'playerHand'>): string[] {
+  const seen = new Set<string>();
+  const duplicates = new Set<string>();
+  for (const tile of [...boardTiles(scenario.board), ...scenario.playerHand]) {
+    const key = tileLabel(tile);
+    if (seen.has(key)) duplicates.add(key);
+    seen.add(key);
+  }
+  return [...duplicates].sort();
 }
 
 const ALL_TILES: Tile[] = (() => {
@@ -77,6 +94,8 @@ const ALL_TILES: Tile[] = (() => {
 })();
 
 export function unseenTiles(scenario: Pick<JourneyAuthoredScenario, 'board' | 'playerHand'>): Tile[] {
+  const duplicates = findDuplicatePhysicalTiles(scenario);
+  if (duplicates.length > 0) throw new Error(`unseenTiles: physical tile(s) counted twice across board and rack: ${duplicates.join(', ')}`);
   const known = [...boardTiles(scenario.board), ...scenario.playerHand];
   return ALL_TILES.filter((tile) => !known.some((other) => sameTile(other, tile)));
 }
