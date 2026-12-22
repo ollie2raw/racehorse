@@ -776,26 +776,6 @@ io.on('connection', (socket: Socket) => {
     isAuthenticatedUserId: isUuidLike,
   });
 
-  socket.on(
-    'friend:invite:decline',
-    (payload: { toUserId?: string; roomCode?: string; inviteId?: string }) => {
-      const challengerUserId = normalizeUserId(payload?.toUserId);
-      if (!challengerUserId) return;
-      const challengerSockets = socketsByUserId.get(challengerUserId);
-      if (!challengerSockets) return;
-      const fromUsername = normalizeUsername(socket.data?.username as string | undefined);
-      const roomCode = String(payload?.roomCode ?? '').trim().toUpperCase();
-      const inviteId = String(payload?.inviteId ?? '').slice(0, 80);
-      for (const socketId of challengerSockets) {
-        io.to(socketId).emit('friend:invite:declined', {
-          inviteId: inviteId || undefined,
-          fromUsername,
-          roomCode: roomCode || undefined,
-        });
-      }
-    },
-  );
-
   // Preset reactions only; there is no free-text match chat (App Store 1.2).
   registerRoomEmoteHandlers(socket);
 

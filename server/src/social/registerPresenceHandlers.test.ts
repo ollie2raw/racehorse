@@ -218,7 +218,7 @@ describe('registerPresenceHandlers', () => {
       isUuidLike,
     });
 
-    handlers['presence:online']([USER_A, USER_C, 'not-a-uuid'], cb);
+    handlers['presence:online']([USER_A, USER_C, 'bad id!'], cb);
 
     expect(cb).toHaveBeenCalledWith({ ok: true, onlineUserIds: [USER_A] });
   });
@@ -353,5 +353,64 @@ describe('presence:identify display name', () => {
     const socket = createSocketStub({ data: { userId: USER_A, username: 'RealName' } });
     await identify(socket, { username: 'Unknown player', userId: USER_A });
     expect(socket.data.username).toBe('RealName');
+  });
+});
+
+describe('presence:online bounds', () => {
+  it('looks at no more than a bounded number of ids per request, and only well-formed ones', () => {
+    const socket = createSocketStub();
+    const handlers = captureHandlers(socket);
+    const { io } = createIo();
+    registerPresenceHandlers(socket, { io, socketsByUserId: registrySockets, resolveSocketIdentity: vi.fn(), normalizeUserId, isUuidLike });
+    const many = Array.from({ length: 5_000 }, (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`);
+    const lastId = many[many.length - 1]!;
+    addSocket(many[0]!, 'sock-first');
+    addSocket(lastId, 'sock-last');
+    const cb = vi.fn();
+    handlers['presence:online']([...many, 'bad id!', { id: 1 }], cb);
+    const answer = cb.mock.calls[0]![0] as { ok: boolean; onlineUserIds: string[] };
+    expect(answer.ok).toBe(true);
+    expect(answer.onlineUserIds).toEqual([many[0]]);
+  });
+
+  it('filters first (well-formed, unique) and then cuts at the bound', () => {
+    const socket = createSocketStub();
+    const handlers = captureHandlers(socket);
+    const { io } = createIo();
+    registerPresenceHandlers(socket, { io, socketsByUserId: registrySockets, resolveSocketIdentity: vi.fn(), normalizeUserId, isUuidLike });
+    const valid = Array.from({ length: 150 }, (_, i) => `00000000-0000-4000-8000-${String(i + 1000).padStart(12, '0')}`);
+    for (const id of valid) addSocket(id, `sock-${id}`);
+    // 250 entries: the first 100 are junk or repeats of the first valid id, then 150 distinct valid ids.
+    const junkHead = Array.from({ length: 100 }, (_, i) => (i % 2 === 0 ? 'bad id!' : valid[0]!));
+    const cb = vi.fn();
+    handlers['presence:online']([...junkHead, ...valid], cb);
+    const answer = cb.mock.calls[0]![0] as { ok: boolean; onlineUserIds: string[] };
+    expect(answer.onlineUserIds).toHaveLength(150);
+    expect(new Set(answer.onlineUserIds)).toEqual(new Set(valid));
+  });
+
+  it('answers an empty list for a payload that is not an array', () => {
+    const socket = createSocketStub();
+    const handlers = captureHandlers(socket);
+    const { io } = createIo();
+    registerPresenceHandlers(socket, { io, socketsByUserId: registrySockets, resolveSocketIdentity: vi.fn(), normalizeUserId, isUuidLike });
+    const cb = vi.fn();
+    handlers['presence:online']('x'.repeat(100_000), cb);
+    expect(cb).toHaveBeenCalledWith({ ok: true, onlineUserIds: [] });
+  });
+});
+
+describe('presence:online id forms', () => {
+  it('answers for the id forms the client sends: account uuids and legacy or local non-uuid ids', () => {
+    const socket = createSocketStub();
+    const handlers = captureHandlers(socket);
+    const { io } = createIo();
+    registerPresenceHandlers(socket, { io, socketsByUserId: registrySockets, resolveSocketIdentity: vi.fn(), normalizeUserId, isUuidLike });
+    const legacy = ['guest_ab12cd', 'dev-user-1', 'alice'];
+    addSocket(USER_A, 'sock-a');
+    for (const id of legacy) addSocket(id, `sock-${id}`);
+    const cb = vi.fn();
+    handlers['presence:online']([USER_A, ...legacy, 'x'.repeat(65), 'has space', 'semi;colon', ''], cb);
+    expect(cb).toHaveBeenCalledWith({ ok: true, onlineUserIds: [USER_A, ...legacy] });
   });
 });

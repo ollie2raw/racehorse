@@ -198,3 +198,10 @@ no longer creates a `ghost_profiles` row (rows are created when a ghost game com
 `HEALTH_RATE_LIMIT_MAX` requests per minute (default 600; over it the answer is 429 with `Retry-After`). Public answers carry a status and a
 short code only (`code: "db_unavailable"`), and `/ready` reports `requiredEnv` / `recommendedEnv` as `{ ok }` without naming settings.
 `/health` fields (including `reviewYield.liveRooms` and `liveRoomsNow`) are unchanged.
+## Socket event bounds (`FRIEND_DECLINE_REQUIRES_INVITE`, `ROOM_EMOTE_PARTICIPANTS_ONLY`)
+
+Both on unless exactly `false`.
+
+- `FRIEND_DECLINE_REQUIRES_INVITE`: `friend:invite:decline` is relayed only for a signed-in socket, and only when this process delivered that invite (inviter, room) to that player in the last 30 minutes; each invite can be declined once. A decline after a server restart is dropped (the inviter is simply not told).
+- `ROOM_EMOTE_PARTICIPANTS_ONLY`: `room:emote:send` is relayed only for a socket that holds a seat in the room's roster. Spectating is off in shipped builds (`ENABLE_SPECTATOR_MODE`, `VITE_ENABLE_SPECTATOR_MODE`; see the runbook row "Feature unfinished") and the client has no spectator emote surface.
+- `presence:online` has no switch: it now looks at the first 200 ids only, drops duplicates and anything that is not a user id. It still answers for any user id (no friends-only filter: that would need a database read per call).
