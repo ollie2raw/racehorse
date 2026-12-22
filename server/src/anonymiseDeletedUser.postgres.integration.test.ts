@@ -8,10 +8,11 @@
  *
  * Skipped unless that exact loopback URL is set. Never point this at a real project. The suite leaves the database migrated.
  */
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { promisify } from 'node:util';
 import { afterAll, describe, expect, it } from 'vitest';
 
 const DB_URL = process.env.IDENTITY_AUDIT_TEST_DATABASE_URL ?? 'postgresql://postgres@127.0.0.1:55439/racehorse_identity_audit';
@@ -223,6 +224,39 @@ d('anonymise_deleted_user', () => {
     const before = [rowText(logA), rowText(logB), rowText(logC)];
     expect(anonymise(u1)).toEqual({ room_match_logs: 0, mp_authority_events: 0 });
     expect([rowText(logA), rowText(logB), rowText(logC)]).toEqual(before);
+  });
+
+  it('sets its own 3 second lock_timeout and fails fast (changing nothing) behind a long row lock', async () => {
+    expect(psql("select array_to_string(proconfig, ',') from pg_proc where proname = 'anonymise_deleted_user'")).toContain('lock_timeout=3s');
+    const a = randomUUID(); const b = randomUUID(); const m = randomUUID();
+    addUser(a); addUser(b);
+    insertLog({ matchId: m, seats: [{ id: 's0', userId: a, username: 'lk_a' }, { id: 's1', userId: b, username: 'lk_b' }] });
+    deleteUser(a);
+    const holder = promisify(execFile)(process.env.PSQL_BIN || 'psql', ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '-At', DB_URL, '-c',
+      `begin; select 1 from public.room_match_logs where match_id = ${q(m)} for update; select pg_sleep(9); commit;`]);
+    await new Promise((r) => setTimeout(r, 1500));
+    const t0 = Date.now();
+    let message = '';
+    try { anonymise(a); } catch (e) { message = String((e as { stderr?: unknown }).stderr ?? e); }
+    const took = Date.now() - t0;
+    expect(message).toMatch(/lock timeout/i);
+    expect(took).toBeLessThan(6000);
+    await holder;
+    expect(rowText(m)).toContain(a); // nothing changed
+    expect(anonymise(a)).toEqual({ room_match_logs: 1, mp_authority_events: 0 }); // callable again once the lock is gone
+    psql(`delete from public.room_match_logs where match_id = ${q(m)}; delete from auth.users where id = ${q(b)};`);
+  }, 30_000);
+
+  it('matches the id case-insensitively in participants and actor ids', () => {
+    const a = randomUUID(); const m = randomUUID();
+    addUser(a);
+    insertLog({ matchId: m, seats: [{ id: 's0', userId: a.toUpperCase(), username: 'up_a' }, { id: 's1', userId: null, username: 'guest' }] });
+    deleteUser(a);
+    expect(anonymise(a)).toEqual({ room_match_logs: 1, mp_authority_events: 0 });
+    const row = rowJson(m);
+    expect(row.participants[0].username).toBe('Deleted player');
+    expect(JSON.stringify(row.events)).not.toMatch(new RegExp(a, 'i'));
+    psql(`delete from public.room_match_logs where match_id = ${q(m)};`);
   });
 
   it('ignores null and the placeholder itself', () => {

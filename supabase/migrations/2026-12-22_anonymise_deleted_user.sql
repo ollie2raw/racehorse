@@ -32,6 +32,13 @@
 -- One gap remains by design: a save that lands between this function running and the auth user being deleted is not caught by the
 -- trigger; the owner backfill (docs/ops/anonymise-deleted-player-owner-steps.md, step 4) is idempotent and closes it.
 --
+-- Limits. "Deleted" means: no row in auth.users (see the owner steps). The id is matched case-insensitively in participants,
+-- actor ids and the mp_authority_events payload, and by exact lowercase text in the free-form JSON (events, summary,
+-- state_snapshot): auth ids are stored lowercase. A username is rewritten only in participants[] and in the payload of events whose
+-- actor was this user; a name that appears in free text elsewhere (another actor's event, summary) is not rewritten.
+-- Locks. anonymise_deleted_user sets its own lock_timeout (3s) so it never queues behind a long row lock: if a live room is writing the
+-- same log it fails with a lock error, changes nothing, and can be called again.
+--
 -- Safe to re-run: after the first run the id no longer occurs, so a second run changes nothing and reports zero.
 -- Called by the server (DELETE /api/account) BEFORE the auth user is deleted; if it is missing or fails, deletion still proceeds.
 -- One call is one transaction: it either scrubs every log of that user or none (a timeout leaves the logs as they were, and the
@@ -61,7 +68,7 @@ begin
     if jsonb_typeof(v.participants) = 'array' then
       v.participants := coalesce((
         select jsonb_agg(
-                 case when p.e ->> 'userId' = v_id::text
+                 case when lower(p.e ->> 'userId') = v_id::text
                       then p.e || jsonb_build_object('userId', v_ph::text, 'username', v_name)
                       else p.e end
                  order by p.ord)
@@ -71,7 +78,7 @@ begin
     if jsonb_typeof(v.events) = 'array' then
       v.events := replace((
         select coalesce(jsonb_agg(
-                 case when ev.e ->> 'actorUserId' = v_id::text
+                 case when lower(ev.e ->> 'actorUserId') = v_id::text
                       then jsonb_set(ev.e, '{actorUserId}', to_jsonb(v_ph::text))
                            || case when jsonb_typeof(ev.e -> 'payload') = 'object' and (ev.e -> 'payload') ? 'username'
                                    then jsonb_build_object('payload', (ev.e -> 'payload') || jsonb_build_object('username', v_name))
@@ -97,6 +104,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = public, pg_temp
+set lock_timeout = '3s'
 as $fn$
 declare
   r public.room_match_logs;
@@ -125,7 +133,7 @@ begin
   update public.mp_authority_events e
      set payload = jsonb_set(e.payload, '{userId}', to_jsonb('de1e7ed0' || substr(gen_random_uuid()::text, 9)))
    where e.event = 'private_move_log_verification_failed'
-     and e.payload ->> 'userId' = p_user_id::text;
+     and lower(e.payload ->> 'userId') = p_user_id::text;
   get diagnostics v_events = row_count;
 
   return jsonb_build_object('room_match_logs', v_logs, 'mp_authority_events', v_events);

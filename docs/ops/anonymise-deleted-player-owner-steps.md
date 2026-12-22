@@ -28,8 +28,15 @@ unrelated ids in different games (that is a privacy gain, not a loss).
 `verified_single_player_matches.opponent_user_id`, or the username inside other players' activity-feed entries. See `docs/audits/user-data-after-deletion-2026-12-22.md`.
 One narrow gap remains: a save landing in the moment between the function running and the account being deleted is not caught; step 4 (safe to repeat) closes it.
 
+## Read this before you apply (what "deleted" means, and what cannot be undone)
+- **A deleted player is defined as: no row in `auth.users`.** The trigger and the function treat any id with no `auth.users` row as deleted. If an id is missing from `auth.users` for another reason (a purged anonymous user, a restored or partial database), that player's seat id in the logs is rewritten too.
+- **The rewrite is irreversible.** The original ids and names are not kept anywhere, and the trigger rewrites silently on any later save. **Take a backup first**: in the Supabase dashboard, check that backups or point-in-time recovery are on for your plan (verify the plan limits: which plans include daily backups and point-in-time recovery, and how long they are kept, is not something engineering has checked) and write down the time you start.
+- **Readers that look a game up by a deleted player's id will no longer find it** (the account is gone, so that is expected): the replay of that player's own games, and any lookup that matches a stored seat against a tournament or ranked player id. The opponent's replay still works, with the deleted seat shown as `Deleted player`. See the PR for the check of tournament result recovery.
+- **`room_live_sessions` is not scrubbed.** It also holds participant ids (and events and the room shell), but it is transient: a row is removed about 7 days after its last update, so an id there goes away by itself. If you need it gone sooner, say so; it is a separate change.
+- **Username limit:** the name is rewritten in the player list and in the join-style events of that player. A name mentioned in free text elsewhere (another actor's event, the summary) is not found. The id match is exact lowercase text in free-form JSON (auth ids are lowercase) and case-insensitive in the player list and actor ids.
+
 ## Safety, already checked
-- Safe to run twice (`create or replace`). It sets a 3 second lock timeout; if it cannot get a lock it changes nothing, run it again a minute later.
+- Safe to run twice (`create or replace`). The migration sets a 3 second lock timeout, and `anonymise_deleted_user` sets its own 3 second lock timeout, so it never queues behind a long row lock: if it cannot get a lock it changes nothing, run it again a minute later.
 - Callable only by the service role: revoked from public, anon and authenticated (function and helpers), and a closing check inside the transaction aborts unless that holds.
 - Pause without rolling back: `alter table public.room_match_logs disable trigger room_match_logs_scrub_deleted_users;` (the guard only; enable it again the same way).
 - Rollback below drops the trigger and the functions. Rows already anonymised are not restored (the original ids and names are not kept anywhere).
@@ -88,6 +95,13 @@ select
 -- One gap remains by design: a save that lands between this function running and the auth user being deleted is not caught by the
 -- trigger; the owner backfill (docs/ops/anonymise-deleted-player-owner-steps.md, step 4) is idempotent and closes it.
 --
+-- Limits. "Deleted" means: no row in auth.users (see the owner steps). The id is matched case-insensitively in participants,
+-- actor ids and the mp_authority_events payload, and by exact lowercase text in the free-form JSON (events, summary,
+-- state_snapshot): auth ids are stored lowercase. A username is rewritten only in participants[] and in the payload of events whose
+-- actor was this user; a name that appears in free text elsewhere (another actor's event, summary) is not rewritten.
+-- Locks. anonymise_deleted_user sets its own lock_timeout (3s) so it never queues behind a long row lock: if a live room is writing the
+-- same log it fails with a lock error, changes nothing, and can be called again.
+--
 -- Safe to re-run: after the first run the id no longer occurs, so a second run changes nothing and reports zero.
 -- Called by the server (DELETE /api/account) BEFORE the auth user is deleted; if it is missing or fails, deletion still proceeds.
 -- One call is one transaction: it either scrubs every log of that user or none (a timeout leaves the logs as they were, and the
@@ -117,7 +131,7 @@ begin
     if jsonb_typeof(v.participants) = 'array' then
       v.participants := coalesce((
         select jsonb_agg(
-                 case when p.e ->> 'userId' = v_id::text
+                 case when lower(p.e ->> 'userId') = v_id::text
                       then p.e || jsonb_build_object('userId', v_ph::text, 'username', v_name)
                       else p.e end
                  order by p.ord)
@@ -127,7 +141,7 @@ begin
     if jsonb_typeof(v.events) = 'array' then
       v.events := replace((
         select coalesce(jsonb_agg(
-                 case when ev.e ->> 'actorUserId' = v_id::text
+                 case when lower(ev.e ->> 'actorUserId') = v_id::text
                       then jsonb_set(ev.e, '{actorUserId}', to_jsonb(v_ph::text))
                            || case when jsonb_typeof(ev.e -> 'payload') = 'object' and (ev.e -> 'payload') ? 'username'
                                    then jsonb_build_object('payload', (ev.e -> 'payload') || jsonb_build_object('username', v_name))
@@ -153,6 +167,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = public, pg_temp
+set lock_timeout = '3s'
 as $fn$
 declare
   r public.room_match_logs;
@@ -181,7 +196,7 @@ begin
   update public.mp_authority_events e
      set payload = jsonb_set(e.payload, '{userId}', to_jsonb('de1e7ed0' || substr(gen_random_uuid()::text, 9)))
    where e.event = 'private_move_log_verification_failed'
-     and e.payload ->> 'userId' = p_user_id::text;
+     and lower(e.payload ->> 'userId') = p_user_id::text;
   get diagnostics v_events = row_count;
 
   return jsonb_build_object('room_match_logs', v_logs, 'mp_authority_events', v_events);
@@ -262,14 +277,17 @@ select
 from pg_proc p where p.proname = 'anonymise_deleted_user';
 ```
 
-**4. Your decision, separate and optional: clean up accounts deleted earlier.** Run only if step 1 showed `log_rows` above 0. It runs the function once per deleted account that still appears in a log (it only reads accounts that no longer exist in `auth.users`). It is idempotent and safe to repeat. Engineering has not run this.
+**4. Your decision, separate and optional: clean up accounts deleted earlier, in batches of 50.** Run only if step 1 showed `deleted_accounts` above 0. Each run cleans up to 50 deleted accounts and returns how many it handled (`accounts_done`). It is idempotent and safe to repeat. Engineering has not run this.
+**Run it again and again until `accounts_done` is `0`**, then re-run the step 1 query: `log_rows` and `deleted_accounts` should be `0` (`already_applied` will be `1`). If a run says `lock timeout`, nothing in that run changed: wait a minute and run it again.
 ```sql
-select u as deleted_account, public.anonymise_deleted_user(u) as rows_changed
-from (select distinct unnest(participant_user_ids) as u from public.room_match_logs) x
-where left(u::text, 8) <> 'de1e7ed0'
-  and not exists (select 1 from auth.users a where a.id = x.u);
+select count(*) as accounts_done from (
+  select public.anonymise_deleted_user(x.u)
+  from (select distinct unnest(participant_user_ids) as u from public.room_match_logs) x
+  where left(x.u::text, 8) <> 'de1e7ed0'
+    and not exists (select 1 from auth.users a where a.id = x.u)
+  limit 50
+) s;
 ```
-Then re-run the step 1 query: `log_rows` and `deleted_accounts` should be `0` (`already_applied` will be `1`).
 
 **5. Tell me it is applied.** PR #678 (the server call) waits for that. After it deploys, delete a throwaway test account that has played one multiplayer game and re-run step 1: both counts should stay `0`.
 
