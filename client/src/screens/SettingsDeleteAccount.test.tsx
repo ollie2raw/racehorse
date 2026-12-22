@@ -84,8 +84,9 @@ describe('SettingsScreen — delete account', () => {
 
   it('says what stays after deletion, and points to the Privacy Policy', () => {
     renderSettings();
-    expect(screen.getByText(/what stays/i)).toBeTruthy();
-    expect(screen.getByText(/privacy policy/i)).toBeTruthy();
+    const note = screen.getByText(/What stays:/);
+    expect(note.textContent).toMatch(/without your name/);
+    expect(note.textContent).toMatch(/Privacy Policy/);
   });
 
   it('after a failure the button says Try again and a second press retries', async () => {
