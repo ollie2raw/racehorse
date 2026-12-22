@@ -393,6 +393,7 @@ export default function DailyFritzLeaderboardScreen({
       shareStreak: today.streak ?? 0,
       canViewLeaderboard: true,
       verificationStatus: today.verification_status,
+      newcomerRamp: today.newcomer_ramp === true,
       onPrimary: () => setResultOverlayOpen(false),
       onSecondary: () => {
         setResultOverlayOpen(false);

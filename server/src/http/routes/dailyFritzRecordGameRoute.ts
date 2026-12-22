@@ -6,6 +6,7 @@ import {
   type DailyFritzSetGameResult,
 } from '../../dailyFritz';
 import { appendDailyFritzGameToSet } from '../../dailyFritzSkunk';
+import { isDailyFritzNewcomerAttempt } from '../../dailyFritzNewcomerRamp';
 import { getAuthenticatedUserId } from '../../platform/auth/supabaseAuth';
 import { writeDailyFritzGameActivity } from '../../social/activityWriter';
 import {
@@ -386,7 +387,9 @@ export function registerDailyFritzRecordGameRoute(app: Application): void {
       handsPlayed: Math.round(handsPlayed),
       completedAt: new Date().toISOString(),
     };
-    const setResult = appendDailyFritzGameToSet(currentSetResult, gameResult);
+    const setResult = appendDailyFritzGameToSet(currentSetResult, gameResult, {
+      newcomerRamp: isDailyFritzNewcomerAttempt(attempt),
+    });
 
     if (parsedTranscript && !advancedUnverified) {
       const gameHands = readAuthorityLedger(attempt.result).hands.filter((hand) => hand.gameNumber === gameNumber);

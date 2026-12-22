@@ -25,6 +25,8 @@ import {
 } from './dailyFritz';
 import {
   buildDailyFritzChallengeId,
+  DAILY_FRITZ_NEWCOMER_VARIANT,
+  type DailyFritzChallengeVariant,
   DAILY_FRITZ_RULES_VERSION,
   DAILY_FRITZ_SEED_VERSION,
   DAILY_FRITZ_TIME_ZONE,
@@ -64,6 +66,8 @@ export type DailyFritzPublishedChallengeContent = {
   rankingVersion: DailyFritzRankingVersion;
   seed: string;
   fritzTier: DailyFritzTier;
+  /** Present only on the newcomer variant (same seed, draws and hands as the day; the Fritz tier is the only difference). */
+  variant?: DailyFritzChallengeVariant;
   dealSize: 7 | 14;
   winningScore: number;
   games: [DailyFritzPublishedGame, DailyFritzPublishedGame, DailyFritzPublishedGame];
@@ -158,8 +162,14 @@ export function assertValidDailyFritzPublishedChallenge(
   if (challenge.contractVersion !== DAILY_FRITZ_CHALLENGE_CONTRACT_VERSION) {
     throw new Error('Unsupported Daily Fritz challenge contract version.');
   }
-  if (challenge.challengeId !== buildDailyFritzChallengeId(challenge.runDate)) {
+  if (challenge.variant !== undefined && challenge.variant !== DAILY_FRITZ_NEWCOMER_VARIANT) {
+    throw new Error('Unknown Daily Fritz challenge variant.');
+  }
+  if (challenge.challengeId !== buildDailyFritzChallengeId(challenge.runDate, challenge.variant)) {
     throw new Error('Daily Fritz challenge identity does not match its date and versions.');
+  }
+  if (challenge.variant === DAILY_FRITZ_NEWCOMER_VARIANT && challenge.fritzTier !== 'standard' && challenge.fritzTier !== 'rookie') {
+    throw new Error('The Daily Fritz newcomer variant cannot be harder than the standard tier.');
   }
   if (challenge.seed !== getDailyFritzSeed(challenge.runDate)) {
     throw new Error('Daily Fritz challenge seed does not match its date.');
@@ -244,6 +254,7 @@ function buildPublishedGame(input: {
 export function buildDailyFritzPublishedChallenge(input: {
   runDate: string;
   fritzTier?: DailyFritzTier;
+  variant?: DailyFritzChallengeVariant;
   dealSize?: 7 | 14;
   winningScore?: number;
   publishedAt?: string;
@@ -257,7 +268,7 @@ export function buildDailyFritzPublishedChallenge(input: {
     ];
   const content: DailyFritzPublishedChallengeContent = {
     contractVersion: DAILY_FRITZ_CHALLENGE_CONTRACT_VERSION,
-    challengeId: buildDailyFritzChallengeId(input.runDate),
+    challengeId: buildDailyFritzChallengeId(input.runDate, input.variant),
     runDate: input.runDate,
     timeZone: DAILY_FRITZ_TIME_ZONE,
     generationVersion: DAILY_FRITZ_GENERATION_VERSION,
@@ -271,6 +282,7 @@ export function buildDailyFritzPublishedChallenge(input: {
     rankingVersion: DAILY_FRITZ_RANKING_VERSION,
     seed: getDailyFritzSeed(input.runDate),
     fritzTier: input.fritzTier ?? 'elite',
+    ...(input.variant ? { variant: input.variant } : {}),
     dealSize,
     winningScore: input.winningScore ?? 60,
     games,

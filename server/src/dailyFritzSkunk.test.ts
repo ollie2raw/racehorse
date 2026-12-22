@@ -415,3 +415,48 @@ describe('published skunk set score', () => {
     expect(getDailyFritzPublishedSetScore(set)).toEqual({ finalScore: 1, opponentScore: 1 });
   });
 });
+
+describe('newcomer ramp: a game 1 skunk does not end the set', () => {
+  const emptySet = { version: 2 as const, format: 'best_of_3' as const, playerGamesWon: 0, fritzGamesWon: 0, totalPointDiff: 0, games: [] };
+  const game1 = (playerScore: number, fritzScore: number) => ({
+    gameNumber: 1 as const, seed: 's1', playerWon: playerScore > fritzScore, playerScore, fritzScore,
+    pointDiff: playerScore - fritzScore, movesUsed: 10, handsPlayed: 3, completedAt: '2026-12-22T18:00:00.000Z',
+  });
+
+  it('without the ramp a game 1 skunk still ends the set 0-2 (unchanged)', () => {
+    const result = appendDailyFritzGameToSet(emptySet, game1(16, 63));
+    expect(result.setWinner).toBe('fritz');
+    expect(result.instantSkunk).toBe(true);
+    expect(result.fritzGamesWon).toBe(2);
+  });
+
+  it('with the ramp the same game is recorded as a skunk but the set goes on to game 2', () => {
+    const result = appendDailyFritzGameToSet(emptySet, game1(16, 63), { newcomerRamp: true });
+    expect(result.setWinner).toBeUndefined();
+    expect(result.instantSkunk).toBe(false);
+    expect(result.hasSkunk).toBe(true);
+    expect(result.games[0]?.skunk).toBe(true);
+    expect(result.playerGamesWon).toBe(0);
+    expect(result.fritzGamesWon).toBe(1);
+  });
+
+  it('a newcomer who wins game 1 by a skunk also keeps playing', () => {
+    const result = appendDailyFritzGameToSet(emptySet, game1(63, 10), { newcomerRamp: true });
+    expect(result.setWinner).toBeUndefined();
+    expect(result.instantSkunk).toBe(false);
+  });
+
+  it('with the ramp a normal set is decided exactly as without it', () => {
+    const g1 = appendDailyFritzGameToSet(emptySet, game1(63, 40), { newcomerRamp: true });
+    const g2 = appendDailyFritzGameToSet(g1, { ...game1(63, 41), gameNumber: 2 }, { newcomerRamp: true });
+    const plain = appendDailyFritzGameToSet(appendDailyFritzGameToSet(emptySet, game1(63, 40)), { ...game1(63, 41), gameNumber: 2 });
+    expect(g2).toEqual(plain);
+    expect(g2.setWinner).toBe('player');
+  });
+
+  it('with the ramp a game 2 skunk after a split still ends the set (only game 1 is relaxed)', () => {
+    const g1 = appendDailyFritzGameToSet(emptySet, game1(16, 63), { newcomerRamp: true });
+    const g2 = appendDailyFritzGameToSet(g1, { ...game1(63, 10), gameNumber: 2 }, { newcomerRamp: true });
+    expect(g2.setWinner).toBe('player');
+  });
+});
