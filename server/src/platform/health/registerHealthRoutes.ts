@@ -39,8 +39,14 @@ function probeCacheMs(): number {
   const raw = process.env.HEALTH_PROBE_CACHE_MS?.trim();
   if (!raw) return DEFAULT_PROBE_CACHE_MS;
   const n = Number(raw);
-  return Number.isInteger(n) && n >= 0 ? n : DEFAULT_PROBE_CACHE_MS;
+  if (Number.isInteger(n) && n >= 0) return n;
+  if (!warnedBadCacheMs) {
+    warnedBadCacheMs = true;
+    log.warn({ default: DEFAULT_PROBE_CACHE_MS }, 'HEALTH_PROBE_CACHE_MS is not a whole number of milliseconds; using the default');
+  }
+  return DEFAULT_PROBE_CACHE_MS;
 }
+let warnedBadCacheMs = false;
 
 /** Per address, per minute, across all public health paths. Far above any monitor (one call every 30 to 60 s). */
 const DEFAULT_RATE_LIMIT_MAX = 600;

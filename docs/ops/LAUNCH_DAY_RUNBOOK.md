@@ -192,7 +192,7 @@ Why: Sentry cannot tell you the server is down, because a dead server reports no
   stays down until the next monitor hit (readiness doc).
 - Sentry error email: something threw in the app or server. One issue is usually not an emergency; a flood is.
 **First two checks, in this order:**
-1. Open `https://racehorse.onrender.com/healthz`. `{"status":"ok","db":"ok"}` means the server and database are fine and it is probably a one-off. `503` with `"db":"error"` means Supabase
+1. Open `https://racehorse.onrender.com/healthz`. `{"status":"ok","db":"ok"}` means the server and database are fine and it is probably a one-off. `503` with `"db":"error"` and `"code":"db_unavailable"` (no error text is public; the detail is in the server logs and Sentry) means Supabase
    (check the Supabase status page and project). No answer at all means the server: go to step 2. A cold start on Free can take tens of seconds, so retry once after a minute
    (`docs/agent-skills/deployment-health.md`).
 2. Render dashboard, the service, **Logs** and **Events**: was there a deploy, a crash, or an out-of-memory restart just before? If a recent deploy caused it, roll back (section 3). If memory

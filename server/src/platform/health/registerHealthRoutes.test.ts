@@ -418,6 +418,7 @@ describe('public health endpoints: bounded and quiet', () => {
   });
 
   it('reports to Sentry once when the probe turns from ok to failed, not once per request or probe', async () => {
+    process.env.HEALTH_PROBE_CACHE_MS = '0'; // so the ok answer is not reused and the failure is seen at once
     const request = makeHarness();
     await request('GET', '/healthz');
     expect(captureExceptionMock).not.toHaveBeenCalled();
