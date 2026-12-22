@@ -52,15 +52,24 @@ describe('deleteAccount: every failure says what happened and what to do', () =>
     expect(window.localStorage.getItem('racehorse_last_room_code')).toBe('ABCD');
   });
 
-  it('a failure leaves everything stored on the device alone', async () => {
+  it('wipes what is stored on this device after a successful deletion, and only then', async () => {
     window.localStorage.setItem('racehorse_last_room_code', 'ABCD');
+    window.localStorage.setItem('racehorse_haptics', 'on');
     apiDelete.mockResolvedValueOnce({ data: null, error: 'Unable to delete your account.', status: 500 });
     await deleteAccount('oliver');
-    expect(window.localStorage.getItem('racehorse_last_room_code')).toBe('ABCD');
-  });
-
-  it('success returns no error', async () => {
+    expect(window.localStorage.getItem('racehorse_last_room_code')).toBe('ABCD'); // a failure wipes nothing
     apiDelete.mockResolvedValueOnce({ data: { ok: true }, error: null });
     expect(await deleteAccount('oliver')).toEqual({ error: null });
+    expect(window.localStorage.getItem('racehorse_last_room_code')).toBeNull();
+    expect(window.localStorage.getItem('racehorse_haptics')).toBe('on');
+  });
+
+  it('a 404 or 401 never wipes the device (the account may still exist)', async () => {
+    window.localStorage.setItem('racehorse_last_room_code', 'ABCD');
+    apiDelete.mockResolvedValueOnce({ data: null, error: 'Account not found.', status: 404 });
+    await deleteAccount('oliver');
+    apiDelete.mockResolvedValueOnce({ data: null, error: 'Unauthorized', status: 401 });
+    await deleteAccount('oliver');
+    expect(window.localStorage.getItem('racehorse_last_room_code')).toBe('ABCD');
   });
 });

@@ -1,4 +1,5 @@
 import { apiDelete } from '../api/client';
+import { wipeDeviceDataAfterAccountDeletion } from './deviceDataWipe';
 
 /**
  * Irreversibly deletes the signed-in account.
@@ -24,8 +25,9 @@ export async function deleteAccount(confirmation: string): Promise<{ error: stri
   }
 }
 
-/** The account is gone. (Wiping what the app stored on this device is a separate change, so the bundle growth of each stays small.) */
+/** The account is gone: forget it on this device too. */
 function finish(): { error: null } {
+  wipeDeviceDataAfterAccountDeletion();
   return { error: null };
 }
 
