@@ -130,6 +130,23 @@ for (const size of SIZES) {
       expect(await truncated(page, '.learn-academy__path-name, .learn-academy__rhythm-title, .learn-academy__rhythm-desc, .learn-academy__takeaway-label, .learn-academy__section-label, .learn-academy__beats li')).toEqual([]);
     });
 
+    test('How to Play steps 2 to 4 (turn flow, scoring, doubles): nothing under 11px, nothing cut', async ({ page }) => {
+      await open(page, size, '/learn/how-to-play', '.learn-academy__path-node');
+      const steps = [
+        { node: 1, visual: '.learn-academy__pipe-card', cut: '.learn-academy__pipe-card-title, .learn-academy__pipe-card-desc' },
+        { node: 2, visual: '.learn-academy__scoring-end', cut: '.learn-academy__scoring-end-label' },
+        { node: 3, visual: '.learn-academy__doubles-stage', cut: '.learn-academy__doubles-stage-title' },
+      ];
+      for (const step of steps) {
+        await page.locator('.learn-academy__path-node').nth(step.node).click();
+        await page.locator(step.visual).first().waitFor({ state: 'visible' });
+        await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))));
+        if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/how-to-play-step${step.node + 1}-${size.w}x${size.h}.png` });
+        expect.soft(await tinyText(page, 'body'), `step ${step.node + 1}`).toEqual([]);
+        expect.soft(await truncated(page, step.cut), `step ${step.node + 1} copy cut`).toEqual([]);
+      }
+    });
+
     test('Social feed: nothing under 11px outside the Highlights tiles', async ({ page }) => {
       await open(page, size, '/social', '.rh-sb-eyebrow');
       expect(await tinyText(page, 'body', '.rh-sf-highlights-grid')).toEqual([]);

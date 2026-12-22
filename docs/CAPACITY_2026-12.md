@@ -476,3 +476,111 @@ Everything is in `server/scripts/loadtest/` (tooling only; no server code change
 
 The runner refuses to start with under 3 GiB free disk, refuses non-loopback targets, and truncates only the scratch database's room
 tables between levels. Raw per-level JSON (with per-second CPU/lag series) is kept outside the repository.
+
+## 12. Reproducing the launch-spike measurements
+
+Harness only (Tier A): nothing in the server, the verifier or the schema was changed. Two scripts measure the two launch-day risks on the local
+stack, both with S1 on by default. **No results are recorded here yet**; the lead runs them in a quiet window (see "Results" at the end).
+
+### 12.1 Stack with the FULL schema
+
+The default stack (section 9) has only the room tables. Both scripts need the real schema (Daily Fritz tables, `profiles`, `matchmaking_matches`), so
+build the stack with `LT_FULL_SCHEMA=1`, which builds the database with `server/scripts/setupIdentityAuditDb.sh` (every `supabase/*.sql` and migration,
+the same way the identity RLS suite does) instead of the three-migration shortcut. The default (without the variable) is unchanged.
+
+```
+LT_FULL_SCHEMA=1 LT_USERS=1700 server/scripts/loadtest/setup-local-stack.sh <new-empty-folder-outside-the-repo>
+cd server && . <that-folder>/env.sh
+```
+
+`LT_USERS` only sets how many synthetic accounts exist at setup. Both scripts top the accounts up themselves (and give each a `profiles` row with a
+seeded rating) and tell the gateway to reload its user list, so a bigger `--players` than `LT_USERS` works. Check `df -k /System/Volumes/Data` first
+(3 GiB free minimum; the full schema stack is about 70 MB plus logs, the server logs of a 1600-player run are a few MB). Stop and remove with
+`server/scripts/loadtest/stop-local-stack.sh <folder> --delete`.
+
+### 12.2 Daily Fritz launch-day spike: `dfSpike.ts`
+
+Each synthetic player does what the client does: `GET /today`, `POST /start`, then per hand `POST /next-hand` (or `POST /record-game` for the hand
+that ends a game) carrying that hand's transcript, then `POST /complete`, then `GET /leaderboard/<date>`. The server verifies every hand for real.
+
+How valid evidence is made without touching server or verifier code: the day's set is the same for everyone, so the script plays ONE valid set
+once with the repository's own protocol driver (`server/src/testing/dailyFritzTranscriptDriver.ts`: game-core plus the official Fritz policy)
+against the day's real deals, and every synthetic user replays it with its own attempt id. A PILOT user (user 1, not counted) plays it first
+through the real server; if the server does not accept it as a verified, ranked set the script stops and prints why.
+
+```
+node --import tsx scripts/loadtest/dfSpike.ts --players 100  --ramp-seconds 10 --out <folder>/runs/df100
+node --import tsx scripts/loadtest/dfSpike.ts --players 400  --ramp-seconds 10 --out <folder>/runs/df400
+node --import tsx scripts/loadtest/dfSpike.ts --players 1000 --ramp-seconds 10 --out <folder>/runs/df1000
+node --import tsx scripts/loadtest/dfSpike.ts --players 1600 --ramp-seconds 10 --out <folder>/runs/df1600
+node --import tsx scripts/loadtest/printLaunchResult.ts <folder>/runs/df400/df-spike-400.json        # print a result again
+```
+
+Useful flags: `--ramp-seconds 0` (everyone at the same instant), `--think-ms 300` (mean pause before each hand; real players take far longer, so a
+small value is a harsher spike), `--transactional 0|1` (`DAILY_FRITZ_TRANSACTIONAL_COMMANDS`, default 1), `--s1 0|1` (default 1), `--script FILE`
+(reuse the recorded set, written to `<out>/df-script-<date>.json`, for another run on the same day), `--max-seconds 900`, `--max-error-pct 1`,
+`--max-p99-ms 10000` (these two define "breaking point reached"), `--seed N`.
+
+Run the counts in ascending order and stop at the first level whose summary says `BREAKING POINT REACHED`: the reasons are printed (error rate,
+an operation's p99, players that did not finish a verified ranked set, or the time cap).
+
+### 12.3 Quick Match load: `quickMatchLoad.ts`
+
+Searchers connect, identify and send `queue:join` (the ranked queue) with staggered or bursty arrival; the server's pairing loop pairs them; they
+join the matched room, hold the seat for `--hold-ms` and leave (the room is dealt and the leave is processed like a real early exit, including its rated-game write; moves are not played, see 12.5). A searcher that waits too long gives up with
+`queue:leave`, which is exactly what the client sends before "Play Fritz instead" (that offer plays locally and sends nothing else): 8 s when
+the queue holds at most one searcher, 20 s otherwise (`--giveup-alone-s`, `--giveup-s`; `--giveup-s 0` lets the server's 90 s `queue:timeout`
+decide). Rating windows come from the profiles the script seeds (`--rating-sd`): the wider the spread, the sparser the queue, the longer the
+waits and the deeper the queue.
+
+```
+node --import tsx scripts/loadtest/quickMatchLoad.ts --players 100  --ramp-seconds 30 --out <folder>/runs/qm100
+node --import tsx scripts/loadtest/quickMatchLoad.ts --players 400  --ramp-seconds 60 --arrival bursty --bursts 4 --rating-sd 300 --out <folder>/runs/qm400
+node --import tsx scripts/loadtest/quickMatchLoad.ts --players 1000 --ramp-seconds 60 --arrival bursty --bursts 4 --rating-sd 300 --out <folder>/runs/qm1000
+node --import tsx scripts/loadtest/quickMatchLoad.ts --players 1600 --ramp-seconds 60 --arrival bursty --bursts 4 --rating-sd 300 --out <folder>/runs/qm1600
+node --import tsx scripts/loadtest/printLaunchResult.ts <folder>/runs/qm400/quick-match-400.json
+```
+
+Other flags: `--arrival uniform|poisson|bursty`, `--hold-ms`, `--baseline-seconds`, `--max-seconds`, `--s1`, `--seed`.
+
+### 12.4 What each number means
+
+Both scripts write one JSON file (`df-spike-<N>.json`, `quick-match-<N>.json`, with per-2-second series) and print a summary.
+
+| Number | Meaning |
+|---|---|
+| p50 / p95 / p99 / max per operation | Client-side latency of one HTTP request (Daily Fritz) or one Socket.IO ack (Quick Match), in ms, successful calls only. Errors are counted separately, never mixed into the percentiles. `start`, `next-hand`, `record-game`, `complete`, `leaderboard`, `today`; `queue_join`, `queue_leave`, `room_join`, `identify` |
+| errors by kind | `<operation>:http_<status>[:<server code>]`, `timeout` (no answer within `--timeout-ms`) or `net:<error>` (connection failure) |
+| outcomes (Daily Fritz) | `verified_complete`: the set finished and `/complete` returned a leaderboard rank. `complete_unranked`: finished but not verified. `failed`: stopped at the step named in `failedAt`. `unfinished`: stopped by the time cap |
+| one player's whole run | Wall time from `GET /today` to the leaderboard read for one player, including their think time |
+| pairing wait | From the `queue:join` emit to the `queue:matched` event, only for searchers who were paired |
+| unpaired rate | Searchers not paired: gave up (`backfilled`, would have played Fritz), server `queue:timeout`, or never resolved. `pairedPct` plus `unpairedPct` is 100 |
+| queue depth | `queued` from `queue:online`, polled every second by a monitor socket (the server's own count of searchers in the queue) |
+| pairing loop | Server CPU during the queue phase minus an idle baseline taken before the first arrival, the event-loop lag, and `passCostMs`: the time of one real `findPairs()` pass at 10 to 1600 queued searchers when nobody can pair (worst case; each `queue:join` triggers one such pass, plus one every 2 s) |
+| server cpu% | `ps` CPU of the server process, 100 = one core, sampled every 2 s, as in `runner.ts`; mean / p95 / max over the run |
+| RSS | Server resident memory, idle after boot and peak |
+| event loop lag | `monitorEventLoopDelay` inside the server (the in-process probe), 10 ms resolution subtracted: p99 of the median window, p99 of the worst 1 s window, and max |
+| background cpu% | CPU of every process that is NOT part of the stack under test or the harness (other apps, other agents): if this is high the run is not valid, repeat it in a quiet window |
+| gateway buckets | Per `METHOD table` database request counts and p50/p95/p99 as seen between the server and PostgREST |
+| BREAKING POINT | Printed when the error rate exceeds `--max-error-pct`, an operation's p99 exceeds `--max-p99-ms` (Quick Match: the pairing wait p99, 45 s), players did not finish, or the loop lag worst window exceeded 500 ms (Quick Match) |
+
+### 12.5 Limits of this harness (read before quoting numbers)
+
+- Daily Fritz: `/today`, `/start` and the submit routes have per-IP limits hard-coded in `server/src/index.ts` (20/min, 90 per 5 min). The harness gives each
+  synthetic player its own `CF-Connecting-IP` (honoured because loopback counts as trusted infrastructure), as every real player has their own address;
+  the limits themselves are untouched. Without that, 12 of 20 starts get 429.
+- It is a single local machine: server, Postgres, PostgREST, the gateway and the load generator share 8 cores and 8 GiB. The harness process is one
+  Node process (the Daily Fritz spike is plain HTTP, fine to 1600; for Quick Match 1600 sockets in one process is near its comfortable limit, so look at
+  `loadgen` cpu% in the summary).
+- The verified write path is real (real verifier, real database writes), but the transcripts are the SAME set for every user and are accepted because the
+  server re-derives Fritz's moves; per-user variation in play is not simulated. Think times are short by default.
+- Quick Match: the pairing wait is dominated by arrival rate against rating spread, not only by server speed. Compare runs with the same `--rating-sd`,
+  `--arrival` and `--seed`. Fritz back-fill is simulated by the leave only (as in production the practice game runs on the player's device).
+  Quick-match rooms open with a pre-game draw that the harness does not drive, so move traffic after a match is **UNMEASURED** here (a first attempt
+  to play showed `hand:ready` being ignored during the draw); matched players join, hold the seat and leave.
+- Nothing here measures a Render vCPU, hosted Supabase, TLS, or real network.
+
+### Results
+
+_Not yet measured. The lead records the Daily Fritz spike (100 / 400 / 1000 / 1600) and the Quick Match runs here, with the summary tables and the
+background-CPU line for each, in a quiet window._

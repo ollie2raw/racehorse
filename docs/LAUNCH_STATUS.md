@@ -66,7 +66,7 @@ What changed since 2026-12-18, each with its evidence. Anything I could not chec
 | D3 review hidden on iOS unless `VITE_ENABLE_REVIEW=true` (#588) | done | takes effect in the next iOS build |
 | E4 Terms and Support wording for moderation (#592) | done | effective date comes from `VITE_LEGAL_POLICY_EFFECTIVE_DATE` (O9) |
 | New-player report: one Sentry message (#591) | done, live | the Sentry email rule is an owner step |
-| E2 `review_completion_jobs.user_id` cascade (#589) | **merged, migration NOT applied; pending owner approval** (row-9a result 2026-12-21: `review_completion_jobs_user_id_fkey` is `SET NULL`) | exact steps, before/after queries and undo: `docs/ops/e2-owner-steps.md`; contract test passes 6/6 on a scratch database; nothing applies migrations automatically |
+| E2 `review_completion_jobs.user_id` cascade (#589) | **APPLIED AND VERIFIED in production 2026-12-21 (owner):** before `SET NULL`, after `CASCADE`, orphaned rows (`user_id is null`) = 0. Account deletion now removes a player's review jobs. Still to confirm: the next weekly Security posture run shows 0 findings in `cascade-delete-completeness` | `docs/ops/e2-owner-steps.md`; owner's before/after result |
 
 ### 2b. Engineering items still open or waiting on you
 
@@ -91,7 +91,7 @@ Lead times are LAUNCH_V1's estimates (Unverified) unless a source is named. "Sta
 | O4 | Render plan: choose an always-on paid plan | a decision plus 30 minutes | nothing | The free instance sleeps after about 15 minutes; a reviewer opening a sleeping server sees a broken app. `docs/ops/hosting-cost-plan.md` assumes the free plan plus a `/ping` keep-awake monitor; if that monitor is kept and proven to hold the instance awake, O4 may be unnecessary (LAUNCH_V1 does not say so), but the 5 GB bandwidth cap and the lag at about 4 live matches remain |
 | O5 | Supabase backups: verify automated backups exist or schedule `pg_dump` | 1 day | nothing | never verified |
 | O6 | Support mailbox, Supabase custom SMTP, Site URL `https://playracehorse.com` and redirect URLs | 1 to 2 days (DNS, mailbox) | nothing | password reset from the app, and the 24-hour report response Apple expects (R3) |
-| O7 | Apply the production moderation migrations, then the 14-item live check with two test accounts; also apply the E2 migration | 1 day | nothing | Guideline 1.2 evidence |
+| O7 | Apply the production moderation migrations, then the 14-item live check with two test accounts; the E2 migration is already applied (2026-12-21) | 1 day | nothing | Guideline 1.2 evidence |
 | O8 | Privacy: PostHog Coarse Location decision, speed-beacon purpose; manifest, App Privacy answers and policy must agree | 1 day | nothing | R4 |
 | O9 | Real `VITE_LEGAL_*` values and the real `client/.env.ios` | 1 day | the support address chosen (my inference; LAUNCH_V1 puts O6 and O9 both in week 2) | the release guard refuses anything else |
 | O10 | Real-device TestFlight pass on two iPhones (device matrix, cold start, moderation on device) | 3 to 5 days including fixes | O1, O3, O9, and O7 (the on-device moderation check) and O4 (an awake server); the icon (O2) and privacy manifest (O8) belong in the first build | closes R11 and tests D2 |
@@ -156,7 +156,7 @@ Tick an item only when the evidence exists. Order is the order to do them.
 - [ ] O4: always-on Render plan chosen and live; `/ready` stays 200 after 20 minutes idle
 - [ ] O5: Supabase backups verified or a scheduled dump in place
 - [ ] O6: support mailbox receives mail; Supabase SMTP, Site URL and redirect URLs set; a password reset from the app arrives
-- [ ] O7: moderation migrations applied; the 14-item live check passed with two accounts; the E2 migration applied and the weekly security check shows 0 findings
+- [ ] O7: moderation migrations applied; the 14-item live check passed with two accounts (**still open**); ~~the E2 migration applied~~ done 2026-12-21, and the weekly security check shows 0 findings (to confirm on its next run)
 - [ ] O8: privacy manifest, App Privacy answers and policy text agree
 
 **The build**
