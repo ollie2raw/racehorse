@@ -68,9 +68,9 @@ describe('Home with a rejected Daily Fritz run today (cross-track)', () => {
     expect(card.queryByText(/\bstreak\b/i)).toBeNull();
   });
 
-  it("Daily Puzzles card and the strip show the server rule's combined 'Daily streak'", () => {
+  it("Puzzle Rush card and the strip show the server rule's combined 'Daily streak'", () => {
     mount();
-    const puzzleSummary = within(screen.getByLabelText('Daily Puzzle result summary'));
+    const puzzleSummary = within(screen.getByLabelText('Puzzle Rush result summary'));
     const num = puzzleSummary.getByText('Daily streak', { selector: 'span' }).querySelector('strong');
     expect(num?.textContent).toBe(String(SERVER_RULE_STREAK));
     expect(screen.getByText(`Daily streak: ${SERVER_RULE_STREAK} days`)).toBeTruthy();

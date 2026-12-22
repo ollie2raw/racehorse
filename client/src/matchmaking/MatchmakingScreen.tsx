@@ -335,7 +335,7 @@ export default function MatchmakingScreen(props: MatchmakingScreenProps) {
                     Ranked 1v1, matched near your rating.
                   </span>
                   <span className="mp-hub-subtitle-line rh-web-only">
-                    Skill-based 1v1 dominos. We pair you with a player near your rating and expand the
+                    Skill-based 1v1 dominoes. We pair you with a player near your rating and expand the
                   </span>
                   <span className="mp-hub-subtitle-line rh-web-only">search every 30 seconds.</span>
                 </p>

@@ -40,11 +40,10 @@ export default function JourneyComingSoonScreen({
               Journey
             </p>
             <h1 className="mt-3 text-[32px] font-bold tracking-[-0.03em] text-[rgba(255,255,255,0.95)]">
-              Coming Soon
+              Not available yet
             </h1>
             <p className="mt-4 text-[16px] leading-relaxed text-[rgba(255,255,255,0.6)]">
-              Journey is being reworked into something worth the name. It will be back
-              when it is ready.
+              Journey is being reworked and is not open yet.
             </p>
             <Button variant="secondary" className="mt-8" data-rh-parent-back onClick={onBack} type="button">
               ← Back to Single Player

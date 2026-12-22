@@ -60,7 +60,7 @@ describe('buildHomeActivityTimeline', () => {
     expect(completed.events).toEqual([expect.objectContaining({ id: 'daily-fritz:2026-07-10:completed', type: 'daily_fritz_completed', occurredAt: '2026-07-10T10:00:00Z' })]);
   });
 
-  it('emits Daily Puzzle started and completed events', () => {
+  it('emits Puzzle Rush started and completed events', () => {
     const result = buildHomeActivityTimeline(model({ daily: { ...model().daily, puzzle: source({ state: 'started', score: 20, runDate: '2026-07-10', nextAvailableSlotIndex: 2, completedAt: null }) } }), NOW);
     expect(result.events[0]).toMatchObject({ id: 'daily-puzzle:2026-07-10:started', type: 'daily_puzzle_started', priority: HOME_ACTIVITY_EVENT_PRIORITIES.daily_puzzle_started });
 

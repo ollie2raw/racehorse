@@ -3,9 +3,9 @@
  * must be served correctly when guest play is off).
  *
  * Covers: the Home streak strip never tells a signed-out visitor to "Start your streak" or shows a zeroed week, and the
- * Daily Puzzles card leads to a Puzzle Rush hub whose primary action opens the real auth modal (no dead 401 text).
+ * Puzzle Rush card leads to a Puzzle Rush hub whose primary action opens the real auth modal (no dead 401 text).
  *
- * NOT covered here: the signed-in "completed" Daily Puzzle state (needs server data; vitest only), and the Journey home
+ * NOT covered here: the signed-in "completed" Puzzle Rush state (needs server data; vitest only), and the Journey home
  * card (JourneyHomeEntryCard is not mounted on Home, so no browser path reaches it; vitest only).
  */
 import { expect, test } from '@playwright/test';
@@ -28,9 +28,9 @@ test.describe('a signed-out visitor, guest play off', () => {
     await expect(strip).not.toContainText('/ 7 Days');
   });
 
-  test('Daily Puzzles -> Puzzle Rush offers "Sign in to play", which opens the auth modal', async ({ page }) => {
+  test('the Home Puzzle Rush card leads to a hub that offers "Sign in to play", which opens the auth modal', async ({ page }) => {
     await page.goto('/');
-    const card = page.getByRole('region', { name: /^Daily Puzzle/ });
+    const card = page.getByRole('region', { name: /^Puzzle Rush/ });
     await card.getByRole('button', { name: /Sign in to play|Play|Continue|View Results/ }).click();
 
     const cta = page.getByRole('button', { name: /sign in to play/i });
@@ -44,7 +44,7 @@ test.describe('a signed-out visitor, guest play off', () => {
 
   test('the nav Sign In on the Puzzle Rush hub opens the auth modal', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('region', { name: /^Daily Puzzle/ }).getByRole('button', { name: /Sign in to play|Play|Continue|View Results/ }).click();
+    await page.getByRole('region', { name: /^Puzzle Rush/ }).getByRole('button', { name: /Sign in to play|Play|Continue|View Results/ }).click();
     await expect(page.getByRole('button', { name: /sign in to play/i })).toBeVisible({ timeout: 20_000 });
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(page.getByRole('dialog', { name: /sign in|create account/i })).toBeVisible();

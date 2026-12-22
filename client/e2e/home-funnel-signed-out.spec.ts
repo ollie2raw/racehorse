@@ -54,9 +54,9 @@ test('the entry leaves Home for the guided match', async ({ page }) => {
   }).toPass({ timeout: 30_000 });
 });
 
-test('the Daily Puzzles card does not say Play to a signed-out visitor', async ({ page }) => {
+test('the Puzzle Rush card does not say Play to a signed-out visitor', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
-  const card = page.getByRole('region', { name: /^Daily Puzzle/ });
+  const card = page.getByRole('region', { name: /^Puzzle Rush/ });
   await expect(card.getByRole('button', { name: /sign in to play/i })).toBeVisible({ timeout: 20_000 });
 });

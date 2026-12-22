@@ -111,15 +111,15 @@ export function calculateHomeMomentum(
   const puzzleStartedEvent = timeline.events.find((event) => event.type === 'daily_puzzle_started');
   const puzzleComplete = puzzleCompletedEvent?.type === 'daily_puzzle_completed';
   if (puzzleComplete) {
-    reasons.push(reason('daily_puzzle_completed', 'Finished Daily Puzzle'));
-    completedToday.push({ id: 'daily_puzzle', label: 'Daily Puzzle' });
+    reasons.push(reason('daily_puzzle_completed', 'Finished Puzzle Rush'));
+    completedToday.push({ id: 'daily_puzzle', label: 'Puzzle Rush' });
     score += HOME_MOMENTUM_WEIGHTS.daily_puzzle_completed;
   } else if (puzzleStartedEvent?.type === 'daily_puzzle_started') {
-    reasons.push(reason('daily_puzzle_started', 'Started Daily Puzzle'));
+    reasons.push(reason('daily_puzzle_started', 'Started Puzzle Rush'));
     score += HOME_MOMENTUM_WEIGHTS.daily_puzzle_started;
-    missingOpportunities.push({ id: 'daily_puzzle', label: 'Continue Daily Puzzle' });
+    missingOpportunities.push({ id: 'daily_puzzle', label: 'Continue Puzzle Rush' });
   } else if (puzzleReady && puzzle?.state === 'unstarted') {
-    missingOpportunities.push({ id: 'daily_puzzle', label: 'Today’s Daily Puzzle' });
+    missingOpportunities.push({ id: 'daily_puzzle', label: 'Today’s Puzzle Rush' });
   }
 
   if (

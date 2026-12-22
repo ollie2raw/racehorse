@@ -1,5 +1,5 @@
 /**
- * Daily Puzzle is Puzzle Rush.
+ * Home's Puzzle Rush card launches Puzzle Rush.
  *
  * Source-level guards rather than renders: the thing that must not regress is
  * *which mode the entry points route to*, and that the retired ladder has no
@@ -24,7 +24,7 @@ const dailyPuzzleModules = Object.keys(
   import.meta.glob('../dailyPuzzle/*.{ts,tsx}', { eager: false }),
 ).map((p) => p.replace('../dailyPuzzle/', ''));
 
-/** The Daily Puzzle card's JSX, isolated from the rest of Home. */
+/** The Puzzle Rush card's JSX, isolated from the rest of Home. */
 function dailyPuzzleCard(): string {
   const start = homeSource.indexOf('daily-puzzle-card-container');
   expect(start).toBeGreaterThan(-1);
@@ -33,7 +33,7 @@ function dailyPuzzleCard(): string {
   return homeSource.slice(start, end);
 }
 
-describe("Home's Daily Puzzle card", () => {
+describe("Home's Puzzle Rush card", () => {
   it('routes straight into Rush, with no intermediate choice screen', () => {
     const card = dailyPuzzleCard();
     expect(card).toContain("navigate('puzzleRush')");
@@ -79,7 +79,7 @@ describe('retired ladder entry points', () => {
   });
 
   it('the Single Player hub no longer lists Rush', () => {
-    // Rush moved out of Single Player and into Daily Puzzle.
+    // Rush moved out of Single Player and into the Home Puzzle Rush card.
     expect(singlePlayerHubSource).not.toContain('puzzleRush');
   });
 

@@ -22,7 +22,7 @@ async function assertReachable(page: Page, viewport: { width: number; height: nu
     await expect(page.locator('.learn-hub-main .rh-back-button')).toBeHidden();
   }
   const cards = page.locator('.learn-mode-card');
-  await expect(cards).toHaveCount(4);
+  await expect(cards).toHaveCount(3);
   for (const card of await cards.all()) {
     await expect(card).toBeVisible();
     const box = await card.boundingBox();
@@ -33,8 +33,7 @@ async function assertReachable(page: Page, viewport: { width: number; height: nu
     }
   }
   // Every card exposes a single actionable control >=44px tall: an enabled
-  // CTA for the three unlocked modes, or the disabled "Coming Soon" button
-  // for the locked one.
+  // CTA of each open mode.
   for (const card of await cards.all()) {
     const control = card.locator('button');
     await expect(control).toHaveCount(1);
@@ -61,8 +60,8 @@ test('Learn at 844x390 canonical geometry', async ({ page }) => {
     expect(boxes[2]!.y).toBeGreaterThan(boxes[0]!.y + boxes[0]!.height - 2);
   }
 
-  await expect(page.locator('.sp-solo-mode-card--locked')).toHaveCount(1);
-  await expect(page.getByRole('button', { name: 'Coming Soon' })).toBeDisabled();
+  await expect(page.locator('.sp-solo-mode-card--locked')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Coming Soon' })).toHaveCount(0);
 
   if (diagnosticDir) await page.screenshot({ path: `${diagnosticDir}/after-learn-844x390.png` });
   if (test.info().project.name === 'chromium-mobile-visual') {
@@ -80,15 +79,11 @@ for (const viewport of [...MOBILE_LANDSCAPE_VIEWPORTS, MOBILE_PORTRAIT_VIEWPORT,
   });
 }
 
-test('Learn Lesson Library lock is conveyed by more than color alone', async ({ page }) => {
+test('Learn has no Lesson Library placeholder card (OUT of v1)', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await openLearn(page);
-  const libraryCta = page.getByRole('button', { name: 'Coming Soon' });
-  await expect(libraryCta).toBeDisabled();
-  await expect(libraryCta).toHaveText(/Coming Soon/);
-  const libraryCard = page.locator('.learn-library-card-container');
-  await expect(libraryCard).toHaveAttribute('aria-disabled', 'true');
-  await expect(libraryCard.locator('.learn-mode-card__lock')).toBeVisible();
+  await expect(page.locator('.learn-library-card-container')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Coming Soon' })).toHaveCount(0);
 });
 
 test('Learn How to Play CTA keeps native keyboard and focus behavior', async ({ page }) => {

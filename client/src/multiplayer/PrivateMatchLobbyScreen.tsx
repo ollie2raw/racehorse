@@ -130,7 +130,7 @@ export default function PrivateMatchLobbyScreen({
                     Invite-only 1v1. Share a code and play.
                   </span>
                   <span className="mp-hub-subtitle-line rh-web-only">
-                    Invite only 1v1 dominos. Host a room, share code or link, and your guest may join
+                    Invite only 1v1 dominoes. Host a room, share code or link, and your guest may join
                   </span>
                   <span className="mp-hub-subtitle-line rh-web-only">anytime. Start when ready.</span>
                 </p>

@@ -57,7 +57,7 @@ describe('HomeStreakStrip', () => {
       },
     };
     render(<HomeStreakStrip summary={incompleteSummary} />);
-    expect(screen.getByText('Play Fritz or Puzzle today to keep it going.')).toBeInTheDocument();
+    expect(screen.getByText('Play Fritz or Puzzle Rush today to keep it going.')).toBeInTheDocument();
   });
 
   it('shows a played-but-not-counted day as a third, hollow state with an accessible name', () => {
@@ -88,7 +88,7 @@ describe('HomeStreakStrip', () => {
       render(<HomeStreakStrip summary={failed} />);
       expect(screen.queryByText(/start your streak/i)).toBeNull();
       expect(screen.queryByText('/ 7 Days')).toBeNull();
-      expect(screen.queryByText('Play Fritz or Puzzle today.')).toBeNull();
+      expect(screen.queryByText('Play Fritz or Puzzle Rush today.')).toBeNull();
     });
 
     it('says plainly that the streak is unavailable', () => {

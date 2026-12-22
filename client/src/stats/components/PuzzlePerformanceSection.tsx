@@ -14,9 +14,9 @@ export function PuzzlePerformanceSection({ puzzle }: { puzzle: PlayerIdentityMod
   return (
     <StatsModeCard
       accent="blue"
-      eyebrow="Daily Puzzle"
+      eyebrow="Puzzle Rush"
       title="A record of small edges"
-      empty={played ? null : 'Complete a Daily Puzzle to begin building your record.'}
+      empty={played ? null : 'Finish a Puzzle Rush run to begin building your record.'}
     >
       <StatsFigureGrid>
         <StatsFigure tone="accent" value={puzzle.currentStreak ?? DASH} label="current streak" />

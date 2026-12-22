@@ -1,5 +1,5 @@
 /**
- * Truthful Home, signed in (route-mocked): the Daily Puzzle card reads today's Puzzle Rush state off the daily-summary the
+ * Truthful Home, signed in (route-mocked): the Puzzle Rush card reads today's Puzzle Rush state off the daily-summary the
  * Home screen already loads. Reuses the mobile fixture's dev-auth seeding (no server, no Supabase), then overrides only
  * GET /api/home/daily-summary (the last-registered route wins).
  */
@@ -26,11 +26,11 @@ async function openHome(page: Page, body: SummaryBody) {
 }
 
 test.describe('a signed-in player, route-mocked daily summary', () => {
-  test('today puzzleCompleted=true shows the finished Daily Puzzle card with View Results', async ({ page }) => {
+  test('today puzzleCompleted=true shows the finished Puzzle Rush card with View Results', async ({ page }) => {
     const body = baseSummary();
     body.week = body.week.map((d) => (d.isToday ? { ...d, puzzleCompleted: true } : d));
     await openHome(page, body);
-    const card = page.getByRole('region', { name: 'Daily Puzzle completed results' });
+    const card = page.getByRole('region', { name: 'Puzzle Rush completed results' });
     await expect(card).toBeVisible({ timeout: 20_000 });
     await expect(card.getByRole('button', { name: /View Results/ })).toBeVisible();
     await expect(card.getByText('Not played yet today')).toHaveCount(0);
@@ -38,10 +38,10 @@ test.describe('a signed-in player, route-mocked daily summary', () => {
 
   test('today puzzleCompleted=false still says Not played yet today and offers Play', async ({ page }) => {
     await openHome(page, baseSummary());
-    const card = page.getByRole('region', { name: /^Daily Puzzle/ });
+    const card = page.getByRole('region', { name: /^Puzzle Rush/ });
     await expect(card.getByText('Not played yet today')).toBeVisible({ timeout: 20_000 });
     await expect(card.getByRole('button', { name: /Play|Continue/ })).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Daily Puzzle completed results' })).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Puzzle Rush completed results' })).toHaveCount(0);
   });
 
   test('a degraded summary (completion_history_unavailable) claims neither a finished puzzle nor a zeroed streak', async ({ page }) => {
@@ -51,7 +51,7 @@ test.describe('a signed-in player, route-mocked daily summary', () => {
     body.weeklyCompletedCount = 0;
     body.currentStreakCount = 0;
     await openHome(page, body);
-    const card = page.getByRole('region', { name: /^Daily Puzzle/ });
+    const card = page.getByRole('region', { name: /^Puzzle Rush/ });
     await expect(card.getByText('Status unavailable')).toBeVisible({ timeout: 20_000 });
     await expect(card.getByText('Not played yet today')).toHaveCount(0);
     const strip = page.getByRole('region', { name: 'Daily streak status' });

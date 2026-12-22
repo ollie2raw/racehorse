@@ -47,7 +47,7 @@ function createInitialModel(identity: HomeIdentity, tournament: TournamentHookSt
     daily: {
       summary: emptySource(dailyStatus),
       fritz: emptySource(guest ? 'unavailable' : dailyStatus),
-      // Daily Puzzle Ladder retired (Puzzle Rush is the Daily Puzzle). No request of its own:
+      // Puzzle Rush Ladder retired (Puzzle Rush replaced it). No request of its own:
       // today's Rush state is derived from the daily summary, and only for signed-in players.
       puzzle: emptySource(guest ? 'unavailable' : dailyStatus),
     },
@@ -161,7 +161,7 @@ export function useHomeCommandCenter(tournament: TournamentHookState): HomeComma
       if (!identity.userId) return;
       const puzzle = deriveDailyPuzzleFromSummary(summary);
       if (puzzle) commitDaily('puzzle', puzzle);
-      else failDaily('puzzle', new Error('Daily Puzzle status unavailable'));
+      else failDaily('puzzle', new Error('Puzzle Rush status unavailable'));
     };
 
     // These calls have no data dependency and are intentionally started together.

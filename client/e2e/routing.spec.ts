@@ -108,12 +108,12 @@ test.describe('browser routing', () => {
     await expect(page.getByText(/invalid_tournament_id/)).toHaveCount(0);
   });
 
-  test('Puzzle Rush (the Daily Puzzle) has a URL and browser-back returns home', async ({ page }) => {
+  test('Puzzle Rush (the Puzzle Rush) has a URL and browser-back returns home', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { name: "Today's Race" })).toBeVisible();
 
     await page
-      .getByRole('region', { name: 'Daily Puzzle' })
+      .getByRole('region', { name: 'Puzzle Rush' })
       .getByRole('button', { name: /play|continue|view results/i })
       .click();
 

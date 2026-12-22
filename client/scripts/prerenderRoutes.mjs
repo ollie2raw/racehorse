@@ -14,7 +14,7 @@ export const PRERENDER_ROUTES = [
     title: 'Racehorse Dominoes | Daily Strategy Game',
     description: 'Play Racehorse Dominoes with daily strategy challenges, competitive modes, guided learning, and Fritz.',
     heading: 'Daily dominoes, built for strategy.',
-    body: 'Play today’s Daily Fritz set, solve the Daily Puzzle, learn the game, or compete online.',
+    body: 'Play today’s Daily Fritz set, play Puzzle Rush, learn the game, or compete online.',
     image: homeImage,
   },
   {

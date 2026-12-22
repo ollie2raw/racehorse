@@ -52,7 +52,7 @@ describe('Home command-center normalization', () => {
     expect(normalizeDailyFritz({ ...fritzBase, attempt_status: 'started' })).toMatchObject({ state: 'started', nextAction: 'play_hand' });
   });
 
-  it('normalizes Daily Puzzle progress without treating missing payload as complete', () => {
+  it('normalizes Puzzle Rush progress without treating missing payload as complete', () => {
     expect(normalizeDailyPuzzle({
       ok: true,
       runDate: '2026-07-10',

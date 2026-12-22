@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * The real useHomeCommandCenter feeding the real HomeScreen, mocked only at the loader boundary: a Rush run
- * finished today (as the daily summary reports it) must show on the Daily Puzzle card, and a failed summary must
+ * finished today (as the daily summary reports it) must show on the Puzzle Rush card, and a failed summary must
  * show an unavailable state rather than "Not played yet today" / "Start your streak".
  * No browser proof exists for the signed-in completed state: it needs server data the e2e harness does not have.
  */
@@ -65,10 +65,10 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('Home, real hook + real screen', () => {
-  it('shows the Daily Puzzle card as finished when the summary says today\'s Rush run is done', async () => {
+  it('shows the Puzzle Rush card as finished when the summary says today\'s Rush run is done', async () => {
     loaders.loadDailySummary.mockResolvedValue(summary({ puzzleCompleted: true }));
     mount();
-    const card = await screen.findByRole('region', { name: 'Daily Puzzle completed results' });
+    const card = await screen.findByRole('region', { name: 'Puzzle Rush completed results' });
     expect(within(card).getByRole('button', { name: /View Results/ })).toBeTruthy();
     expect(within(card).queryByText('Not played yet today')).toBeNull();
   });
@@ -77,7 +77,7 @@ describe('Home, real hook + real screen', () => {
     loaders.loadDailySummary.mockResolvedValue(summary({}));
     mount();
     await waitFor(() => expect(screen.getByText('Daily streak: 4 days')).toBeTruthy());
-    const card = within(screen.getByRole('region', { name: 'Daily Puzzle' }));
+    const card = within(screen.getByRole('region', { name: 'Puzzle Rush' }));
     expect(card.getByText('Not played yet today')).toBeTruthy();
     expect(card.getByRole('button', { name: /Play/ })).toBeTruthy();
   });
@@ -85,8 +85,8 @@ describe('Home, real hook + real screen', () => {
   it('shows "Status unavailable" on the puzzle card and no zeroed streak when the summary request fails', async () => {
     loaders.loadDailySummary.mockRejectedValue(new Error('Request failed (500)'));
     mount();
-    await waitFor(() => expect(within(screen.getByRole('region', { name: 'Daily Puzzle' })).queryByText('Status unavailable')).toBeTruthy());
-    expect(within(screen.getByRole('region', { name: 'Daily Puzzle' })).queryByText('Not played yet today')).toBeNull();
+    await waitFor(() => expect(within(screen.getByRole('region', { name: 'Puzzle Rush' })).queryByText('Status unavailable')).toBeTruthy());
+    expect(within(screen.getByRole('region', { name: 'Puzzle Rush' })).queryByText('Not played yet today')).toBeNull();
     expect(screen.queryByText(/start your streak/i)).toBeNull();
     expect(screen.queryByText('/ 7 Days')).toBeNull();
   });

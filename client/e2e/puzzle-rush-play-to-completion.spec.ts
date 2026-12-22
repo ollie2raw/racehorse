@@ -32,7 +32,7 @@ import { expect, test, type Page } from '@playwright/test';
  * (120s base + per-solve bonus seconds) hitting zero. This plays a real run
  * to the results view and asserts it renders with a score and solved count.
  *
- *   home entry     region "Daily Puzzle" -> button /play|continue/i (no URL route)
+ *   home entry     region "Puzzle Rush" -> button /play|continue/i (no URL route)
  *   start          .df-pvf-start-btn ("Start Puzzle Rush" / "Play Again")
  *   playable tile  .hand-container button.domino-tile:not(.unplayable):not(.disabled)
  *   placement      .placement-zone.active
@@ -70,7 +70,7 @@ test.describe.configure({ retries: process.env.CI ? 2 : 1 });
 async function startPuzzleRush(page: Page) {
   await page.goto('/');
   await page
-    .getByRole('region', { name: /Daily Puzzle/ })
+    .getByRole('region', { name: /Puzzle Rush/ })
     .getByRole('button', { name: /play|continue|view results/i })
     .click();
   await expect(page.locator('.df-page, .df-shell').first()).toBeVisible({ timeout: 15_000 });

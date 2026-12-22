@@ -28,7 +28,8 @@ async function assertReachable(page: Page, viewport: { width: number; height: nu
     await expect(page.locator('.sp-solo-main .rh-back-button')).toBeHidden();
   }
   const cards = page.locator('.sp-solo-mode-card');
-  await expect(cards).toHaveCount(3);
+  // Journey is OUT of v1 for non-admins (docs/LAUNCH_V1.md): Fritz and Ghost only, no placeholder.
+  await expect(cards).toHaveCount(2);
   const isRail = viewport.width <= RAIL_MAX_WIDTH && compact && viewport.height <= 430;
   const firstCard = cards.first();
   await expect(firstCard).toBeVisible();
@@ -70,8 +71,8 @@ for (const state of SOLO_STATES) {
       await expect(page.locator('.sp-solo-mode-card').first().getByText('—')).toHaveCount(2);
     }
     if (state === 'solo/journey-locked' || state === 'solo/empty' || state === 'solo/populated') {
-      await expect(page.locator('.sp-solo-mode-card--locked')).toHaveCount(1);
-      await expect(page.getByRole('button', { name: 'Coming Soon' })).toBeDisabled();
+      await expect(page.locator('.sp-solo-mode-card--locked')).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Coming Soon' })).toHaveCount(0);
     }
     if (diagnosticDir) await page.screenshot({ path: `${diagnosticDir}/after-solo-844x390-${state.split('/')[1]}.png` });
     if (test.info().project.name === 'chromium-mobile-visual') {
@@ -117,12 +118,10 @@ test('Solo Fritz card keeps native keyboard and focus behavior', async ({ page }
   await expect(page).toHaveURL(/\/solo\/fritz$/);
 });
 
-test('Journey lock is conveyed by more than color alone', async ({ page }) => {
+test('Journey is not offered to non-admins: no locked card and no dead end', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await openSolo(page, 'solo/journey-locked');
-  const journeyCta = page.getByRole('button', { name: 'Coming Soon' });
-  await expect(journeyCta).toBeDisabled();
-  await expect(journeyCta).toHaveText(/Coming Soon/);
-  const journeyCard = page.locator('.journey-card-container');
-  await expect(journeyCard).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.locator('.journey-card-container')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Journey' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Coming Soon' })).toHaveCount(0);
 });
