@@ -21,7 +21,7 @@ vi.mock('../social/socialAuth', async () => {
   return { ...actual, requireAuth: requireAuthMock };
 });
 
-import { registerAccountRoutes } from './routes';
+import { registerAccountRoutes, resetAnonymiseUnavailableWarningForTests } from './routes';
 import type { Router } from 'express';
 
 type Handler = (req: unknown, res: unknown) => unknown | Promise<unknown>;
@@ -51,6 +51,9 @@ function makeHarness() {
 
 const USER_ID = '11111111-1111-1111-1111-111111111111';
 
+/** Lets the fire-and-forget second pass (which runs after the response) settle. */
+const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
+
 /** The profile lookup the route does before it will accept the confirmation. */
 const profileRow = [{ username: 'oliver' }];
 
@@ -63,6 +66,7 @@ describe('DELETE /api/account', () => {
     logWarnMock.mockReset();
     logInfoMock.mockReset();
     logErrorMock.mockReset();
+    resetAnonymiseUnavailableWarningForTests();
   });
 
   it('refuses an unauthenticated caller and deletes nothing', async () => {
@@ -186,9 +190,10 @@ describe('DELETE /api/account', () => {
 
       expect(response.status).toBe(200);
       expect(response.body).toEqual({ ok: true });
+      await flush();
       expect(authDeleteIndex()).toBeGreaterThan(-1);
       // the failure is logged without the id, the username or the error text (which can echo either)
-      expect(logWarnMock).toHaveBeenCalledTimes(2); // first and second pass both failed
+      expect(logWarnMock).toHaveBeenCalledTimes(3); // first and second pass both failed, plus the one-off "unavailable" hint
       const logged = JSON.stringify(logWarnMock.mock.calls);
       expect(logged).not.toContain(USER_ID);
       expect(logged).not.toContain('oliver');
@@ -263,11 +268,80 @@ describe('DELETE /api/account', () => {
 
       expect(response.status).toBe(200);
       expect(response.body).toEqual({ ok: true });
+      await flush();
       expect(logWarnMock).toHaveBeenCalledTimes(1);
       const logged = JSON.stringify(logWarnMock.mock.calls);
       expect(logged).not.toContain(USER_ID);
       expect(logged).not.toContain('oliver');
       expect(logged).not.toContain('boom');
+    });
+
+    it('uses a short 3 s timeout for the call before the delete and 10 s for the one after (nobody waits for it)', async () => {
+      answer(async () => ({}));
+      const request = makeHarness();
+
+      await request('DELETE', '/', { confirm: 'oliver' });
+
+      const [first, second] = rpcCalls();
+      expect((first![1] as { timeoutMs: number }).timeoutMs).toBe(3_000);
+      expect((second![1] as { timeoutMs: number }).timeoutMs).toBe(10_000);
+    });
+
+    it('sends the response BEFORE the second call resolves (the user never waits for it)', async () => {
+      let n = 0;
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => { release = resolve; });
+      answer(async () => { n += 1; if (n === 2) await gate; return {}; });
+      const request = makeHarness();
+
+      const response = await request('DELETE', '/', { confirm: 'oliver' }); // would hang if the handler awaited the second call
+
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({ ok: true });
+      expect(rpcCalls()).toHaveLength(2); // the second call has started but is still pending
+      release();
+      await flush();
+      expect(logWarnMock).not.toHaveBeenCalled();
+    });
+
+    it('a second call that fails after the response was sent is harmless, caught and logged without the id', async () => {
+      let n = 0;
+      let fail!: (e: Error) => void;
+      const gate = new Promise<void>((_, reject) => { fail = reject; });
+      answer(async () => { n += 1; if (n === 2) await gate; return {}; });
+      const request = makeHarness();
+
+      const response = await request('DELETE', '/', { confirm: 'oliver' });
+      expect(response.status).toBe(200);
+      fail(new Error(`late failure for ${USER_ID}`));
+      await flush();
+
+      expect(logWarnMock).toHaveBeenCalledTimes(1);
+      expect(JSON.stringify(logWarnMock.mock.calls)).not.toContain(USER_ID);
+      expect(JSON.stringify(logWarnMock.mock.calls)).not.toContain('late failure');
+    });
+
+    it('says once per process that the function looks unavailable (404 / unknown function), without any id', async () => {
+      answer(async () => { throw new Error(`Supabase request failed: 404 {"message":"Could not find the function public.anonymise_deleted_user"}`); });
+      const request = makeHarness();
+
+      await request('DELETE', '/', { confirm: 'oliver' });
+      await request('DELETE', '/', { confirm: 'oliver' });
+      await flush();
+
+      const hints = logWarnMock.mock.calls.filter(([, msg]) => String(msg).includes('anonymise_deleted_user unavailable (is the migration applied?)'));
+      expect(hints).toHaveLength(1);
+      expect(JSON.stringify(logWarnMock.mock.calls)).not.toContain(USER_ID);
+    });
+
+    it('does not say "unavailable" for an ordinary failure such as a timeout', async () => {
+      answer(async () => { throw new Error('Supabase request timed out after 3000ms: /rest/v1/rpc/anonymise_deleted_user'); });
+      const request = makeHarness();
+
+      await request('DELETE', '/', { confirm: 'oliver' });
+      await flush();
+
+      expect(logWarnMock.mock.calls.some(([, msg]) => String(msg).includes('unavailable'))).toBe(false);
     });
 
     it('still tries the second call when the first one failed', async () => {

@@ -31,7 +31,7 @@ const log = childLogger('account');
  *  - `room_match_logs` rows (and `mp_authority_events` verification failures)
  *    are scrubbed first, by `anonymise_deleted_user(uuid)`: the player's id
  *    and username sit in arrays and JSON columns a foreign key cannot reach.
- *    The function swaps them for a fixed placeholder id and "Deleted player"
+ *    The function swaps them for a random placeholder id per player per log and "Deleted player"
  *    and keeps scores, moves and the opponent's side. See
  *    docs/audits/user-data-after-deletion-2026-12-22.md.
  *
@@ -42,12 +42,26 @@ export function isAnonymiseOnAccountDeleteEnabled(): boolean {
   return process.env.ANONYMISE_ON_ACCOUNT_DELETE !== 'false';
 }
 
+/** Warned once per process when the function looks missing, so the owner can see it without a line per deletion. */
+let warnedAnonymiseUnavailable = false;
+export function resetAnonymiseUnavailableWarningForTests(): void {
+  warnedAnonymiseUnavailable = false;
+}
+
+/** PostgREST answers 404 (PGRST202) for an unknown function. Only the verdict is kept, never the error text. */
+function looksLikeMissingFunction(err: unknown): boolean {
+  const message = err instanceof Error ? err.message : '';
+  return /request failed: 404\b/.test(message) || message.includes('PGRST202');
+}
+
 /**
- * Best effort, called BEFORE the auth user is deleted and once more AFTER it succeeds (a save that lands between the first
- * call and the delete would otherwise keep the id; the second call is idempotent and also best effort). A missing function (migration not applied), a timeout or any
- * other failure must never block the deletion the user asked for, so this never throws. The failure is logged WITHOUT the
- * user id, the username or the error text (a database error can echo either); accounts missed this way are covered by the
- * owner's backfill (docs/ops/anonymise-deleted-player-owner-steps.md, step 5).
+ * Best effort, called BEFORE the auth user is deleted (short 3 s timeout: the user is waiting) and once more AFTER it succeeds, from the
+ * route AFTER the response was sent (10 s: nobody waits). A save that lands between the first call and the delete would otherwise keep
+ * the id; the second call is idempotent and also best effort. A missing function (migration not applied), a timeout or any other
+ * failure must never block the deletion the user asked for, so this never throws. The failure is logged WITHOUT the user id, the
+ * username or the error text (a database error can echo either); accounts missed this way are covered by the database trigger and by
+ * the owner backfill step in docs/ops/anonymise-deleted-player-owner-steps.md. A call that times out client-side may keep running in
+ * the database (it is one transaction: all or nothing); that is accepted, the trigger and the backfill cover what it leaves.
  */
 async function anonymiseDeletedUserLogs(userId: string, pass: 'before' | 'after' = 'before'): Promise<void> {
   if (!isAnonymiseOnAccountDeleteEnabled()) return;
@@ -55,10 +69,14 @@ async function anonymiseDeletedUserLogs(userId: string, pass: 'before' | 'after'
     await supabaseFetch('/rest/v1/rpc/anonymise_deleted_user', {
       method: 'POST',
       body: JSON.stringify({ p_user_id: userId }),
-      timeoutMs: 10_000,
+      timeoutMs: pass === 'before' ? 3_000 : 10_000,
     });
   } catch (err) {
     log.warn({ errorName: err instanceof Error ? err.name : typeof err }, `anonymising old match logs failed (${pass} the auth delete); continuing with account deletion`);
+    if (!warnedAnonymiseUnavailable && looksLikeMissingFunction(err)) {
+      warnedAnonymiseUnavailable = true;
+      log.warn({}, 'anonymise_deleted_user unavailable (is the migration applied?)');
+    }
   }
 }
 
@@ -92,11 +110,12 @@ export function registerAccountRoutes(router: Router): void {
         method: 'DELETE',
       });
 
-      // Second pass, even if the first failed: catches a save that landed between the first call and the delete.
-      await anonymiseDeletedUserLogs(userId, 'after');
-
       log.info({ userId }, 'account deleted');
       res.json({ ok: true });
+
+      // Second pass, even if the first failed: catches a save that landed between the first call and the delete. After the
+      // response, so the user never waits for it; anonymiseDeletedUserLogs never throws, the catch is belt and braces.
+      void anonymiseDeletedUserLogs(userId, 'after').catch(() => undefined);
     } catch (err) {
       log.error({ err, userId }, 'account deletion failed');
       sendServerError(res, err, 'Unable to delete your account.');
