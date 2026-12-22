@@ -1,4 +1,5 @@
 import { createHash } from 'crypto';
+import { isDailyFritzNewcomerAttempt } from '../../dailyFritzNewcomerRamp';
 import { removeGuests } from '../../guests/guestEligibility';
 import {
   generateDailyFritzRun,
@@ -722,6 +723,20 @@ export async function listDailyFritzAttemptsForUser(userId: string, limit = 10):
   return rows.map(toDailyFritzAttemptRecord);
 }
 
+/**
+ * How many completed Daily Fritz sets this player has, counted up to `limit` (the newcomer ramp only needs to know whether it is
+ * below 3, so it never reads more than `limit` rows and never reads their results).
+ */
+export async function countCompletedDailyFritzSetsForUser(userId: string, limit = 3): Promise<number> {
+  const bounded = Math.max(1, Math.min(30, Math.floor(limit)));
+  if (isDailyFritzMemoryStoreEnabled()) return (await memoryListAttemptsForUser(userId, bounded)).length;
+  const rows = await supabaseFetch<Array<{ id: string }>>(
+    `/rest/v1/daily_fritz_attempts?select=id&user_id=eq.${encodeURIComponent(userId)}&status=eq.completed&limit=${bounded}`,
+    { method: 'GET' },
+  );
+  return Array.isArray(rows) ? rows.length : 0;
+}
+
 /** Ids per request: each id costs about 45 characters of URL, and a request line over roughly 16 kB is refused by HTTP layers (about 350 ids). */
 const PROFILE_NAME_IDS_PER_REQUEST = 100;
 
@@ -857,8 +872,11 @@ export async function buildDailyFritzLeaderboardWithVersion(
 }
 
 export function isDailyFritzAttemptLeaderboardEligible(
-  attempt: Pick<DailyFritzAttemptRecord, 'status' | 'result'>,
+  attempt: Pick<DailyFritzAttemptRecord, 'status' | 'result'> & { challengeId?: string | null },
 ): boolean {
+  // A newcomer warm-up set is a completed set (it counts for streaks and history) but is played against a gentler Fritz than
+  // the day's, so it is not comparable with the ranked board. It is excluded here and nowhere else; ranking math is untouched.
+  if (isDailyFritzNewcomerAttempt({ challengeId: attempt.challengeId ?? null })) return false;
   const protocol = Number(attempt.result?.verification_protocol_version);
   if (attempt.status !== 'completed') return false;
   if (protocol !== 1 && protocol !== 2) return false;

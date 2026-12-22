@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { buildDailyFritzPublishedChallenge } from '../../dailyFritzPublishedChallenge';
 import {
   assertDailyFritzAttemptPinsPublishedChallenge,
+  assertDailyFritzRunMatchesPublishedChallenge,
   resolveDailyFritzPublishedGameAuthority,
 } from './dailyFritzPublishedAuthority';
+import { getDailyFritzSeed } from '../../dailyFritz';
 
 const challenge = buildDailyFritzPublishedChallenge({
   runDate: '2026-08-01',
@@ -45,5 +47,30 @@ describe('Daily Fritz published authority resolver', () => {
     expect(() => assertDailyFritzAttemptPinsPublishedChallenge({
       ...attempt(), fritzPolicyVersion: challenge.fritzPolicyVersion + 1,
     }, challenge)).toThrow('daily_fritz_attempt_challenge_version_mismatch');
+  });
+});
+
+describe('Daily Fritz run vs published challenge: the newcomer variant', () => {
+  const run = {
+    runDate: challenge.runDate, seed: getDailyFritzSeed(challenge.runDate), fritzTier: 'elite' as const, dealSize: 7 as const,
+    winningScore: 60, status: 'live' as const, handDeals: [], generatedAt: challenge.publishedAt, invalidatedAt: null, metadata: {},
+  };
+  const variant = buildDailyFritzPublishedChallenge({
+    runDate: challenge.runDate, fritzTier: 'standard', variant: 'newcomer', dealSize: 7, winningScore: 60, publishedAt: challenge.publishedAt,
+  });
+
+  it('lets the variant differ from an elite run by tier only', () => {
+    expect(() => assertDailyFritzRunMatchesPublishedChallenge(run, variant)).not.toThrow();
+  });
+  it('still requires a base challenge to match the run tier exactly (unchanged)', () => {
+    expect(() => assertDailyFritzRunMatchesPublishedChallenge(run, challenge)).not.toThrow();
+    expect(() => assertDailyFritzRunMatchesPublishedChallenge({ ...run, fritzTier: 'master' }, challenge)).toThrow('daily_fritz_legacy_run_publication_mismatch');
+  });
+  it('rejects a variant whose seed, deal size or score differs from the run', () => {
+    expect(() => assertDailyFritzRunMatchesPublishedChallenge({ ...run, winningScore: 90 }, variant)).toThrow('daily_fritz_legacy_run_publication_mismatch');
+    expect(() => assertDailyFritzRunMatchesPublishedChallenge({ ...run, seed: 'other' }, variant)).toThrow('daily_fritz_legacy_run_publication_mismatch');
+  });
+  it('rejects a variant pinned for an attempt whose challenge id is the day\'s id', () => {
+    expect(() => assertDailyFritzAttemptPinsPublishedChallenge({ ...attempt(), challengeId: challenge.challengeId }, variant)).toThrow('daily_fritz_attempt_challenge_version_mismatch');
   });
 });

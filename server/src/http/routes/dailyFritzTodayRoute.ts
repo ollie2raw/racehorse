@@ -9,6 +9,7 @@ import type { Application } from 'express';
 import { getAuthenticatedUserId } from '../../platform/auth/supabaseAuth';
 import { setPrivateShortCache } from './cacheControl';
 import { getPacificDateKey } from '../../shared/pacificDate';
+import { isDailyFritzNewcomerAttempt, resolveNewcomerRampTier } from '../../dailyFritzNewcomerRamp';
 import { buildDailyFritzChallengeId, DAILY_FRITZ_RULES_VERSION, DAILY_FRITZ_SEED_VERSION, DAILY_FRITZ_TIME_ZONE } from '../../dailyFritzIdentity';
 import {
   buildDailyFritzLeaderboard,
@@ -179,6 +180,7 @@ export function registerDailyFritzTodayRoutes(app: Application): void {
         phase: attempt.status,
       }, '[daily-fritz:init] loaded-existing');
     }
+    const attemptIsNewcomer = Boolean(attempt && isDailyFritzNewcomerAttempt(attempt));
     const attemptSetResult = attempt ? normalizeDailyFritzSetResult(attempt.result) : null;
     const attemptAuthorityContract = readDailyFritzAuthorityContract(attempt?.result ?? null);
     const needsCompletion = attempt?.status === 'started' && Boolean(attemptSetResult?.setWinner);
@@ -211,11 +213,14 @@ export function registerDailyFritzTodayRoutes(app: Application): void {
     const payload = {
       ok: true,
       run_date: run.runDate,
-      challenge_id: buildDailyFritzChallengeId(run.runDate),
+      challenge_id: attempt?.challengeId && attemptIsNewcomer
+        ? attempt.challengeId
+        : buildDailyFritzChallengeId(run.runDate),
       rules_version: DAILY_FRITZ_RULES_VERSION,
       seed_version: DAILY_FRITZ_SEED_VERSION,
       time_zone: DAILY_FRITZ_TIME_ZONE,
-      fritz_tier: run.fritzTier,
+      fritz_tier: attemptIsNewcomer ? resolveNewcomerRampTier(run.fritzTier) : run.fritzTier,
+      newcomer_ramp: attemptIsNewcomer,
       deal_size: run.dealSize,
       winning_score: run.winningScore,
       attempt_status: attempt?.status ?? 'none',

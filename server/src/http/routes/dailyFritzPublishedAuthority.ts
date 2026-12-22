@@ -14,6 +14,8 @@ import type {
   DailyFritzAttemptRecord,
   DailyFritzRunRecord,
 } from '../stores/dailyFritzStore';
+import { DAILY_FRITZ_NEWCOMER_VARIANT } from '../../dailyFritzIdentity';
+import { resolveNewcomerRampTier } from '../../dailyFritzNewcomerRamp';
 import { getDailyFritzPublishedChallenge } from '../stores/dailyFritzPublishedChallengeStore';
 
 export type DailyFritzPublishedGameAuthority = {
@@ -46,7 +48,11 @@ export function assertDailyFritzRunMatchesPublishedChallenge(
   if (
     run.runDate !== challenge.runDate
     || run.seed !== challenge.seed
-    || run.fritzTier !== challenge.fritzTier
+    // The newcomer variant differs from the day's run by the Fritz tier ONLY (same seed, deal size, winning score); every other
+    // challenge must match the run's tier exactly, as before.
+    || (challenge.variant === DAILY_FRITZ_NEWCOMER_VARIANT
+      ? challenge.fritzTier !== resolveNewcomerRampTier(run.fritzTier)
+      : run.fritzTier !== challenge.fritzTier)
     || run.dealSize !== challenge.dealSize
     || run.winningScore !== challenge.winningScore
   ) {

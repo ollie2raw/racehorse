@@ -149,6 +149,8 @@ export function resolveGame2SkunkSetWinner(
 export function appendDailyFritzGameToSet(
   current: DailyFritzSetResult,
   game: Omit<DailyFritzSetGameResult, 'skunk' | 'skunkBy'>,
+  /** newcomerRamp: an attempt pinned to the newcomer variant. Its game 1 skunk is recorded on the game but does not end the set. */
+  options: { newcomerRamp?: boolean } = {},
 ): DailyFritzSetResult {
   const losingScore = game.playerWon ? game.fritzScore : game.playerScore;
   const skunk = isDailyFritzSkunk(losingScore);
@@ -161,7 +163,7 @@ export function appendDailyFritzGameToSet(
   const games = [...current.games, enrichedGame];
 
   // Game 1 skunk: mechanical 2–0 / 0–2 set win (instantSkunk).
-  if (game.gameNumber === 1 && skunk && skunkBy) {
+  if (game.gameNumber === 1 && skunk && skunkBy && !options.newcomerRamp) {
     const setWinner: DailyFritzSetWinner = skunkBy === 'player' ? 'player' : 'fritz';
     return {
       version: 2,
