@@ -37,6 +37,12 @@ export function printQuickMatch(r: Common & { outcomes: Record<string, number>; 
   console.log(`requests ${r.requests.total}, errors ${r.requests.errors} (${fmt(r.requests.errorPct, 2)}%) by kind ${JSON.stringify(r.requests.byKind)}; extra ${JSON.stringify(r.extra)}`);
   printOps(r.ops);
   printProcs(r.procs, r.server, r.bgStart, r.bgEnd);
+  const pl = (r as any).play as null | { seatsPlaying: number; gamesFinished: number; seatsGameOver: number; seatsTimedOut: number; picksSent: number; movesSent: number; drawsSent: number; passesSent: number; handReadySent: number; rejected: Record<string, number>; rejectedTotal: number; ackTimeouts: number; playSeconds: number; ackMs: { n: number; ok: number; p50: number; p95: number; p99: number; max: number } | null; server: Parameters<typeof printProcs>[1] | null; procs: Parameters<typeof printProcs>[0] | null };
+  if (pl) {
+    console.log(`play phase (--play-moves): ${pl.seatsPlaying} seats played over ${fmt(pl.playSeconds, 1)}s; games finished ${pl.gamesFinished} (${pl.seatsGameOver} seats saw game over, ${pl.seatsTimedOut} seats hit --play-seconds); pregame picks ${pl.picksSent}, moves ${pl.movesSent}, draws ${pl.drawsSent}, passes ${pl.passesSent}, hand:ready ${pl.handReadySent}`);
+    console.log(`  actions rejected ${pl.rejectedTotal} ${JSON.stringify(pl.rejected)}, ack timeouts ${pl.ackTimeouts}; game:action ack ms n=${pl.ackMs?.n ?? 0} p50/p95/p99/max ${fmt(pl.ackMs?.p50 ?? null)}/${fmt(pl.ackMs?.p95 ?? null)}/${fmt(pl.ackMs?.p99 ?? null)}/${fmt(pl.ackMs?.max ?? null)}`);
+    if (pl.server && pl.procs) { console.log('  server during the play phase only:'); printProcs(pl.procs, pl.server, r.bgStart, r.bgEnd); }
+  }
   gatewayTop(r.gateway);
   verdict(r);
 }

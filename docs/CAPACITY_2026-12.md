@@ -527,7 +527,7 @@ an operation's p99, players that did not finish a verified ranked set, or the ti
 ### 12.3 Quick Match load: `quickMatchLoad.ts`
 
 Searchers connect, identify and send `queue:join` (the ranked queue) with staggered or bursty arrival; the server's pairing loop pairs them; they
-join the matched room, hold the seat for `--hold-ms` and leave (the room is dealt and the leave is processed like a real early exit, including its rated-game write; moves are not played, see 12.5). A searcher that waits too long gives up with
+join the matched room, hold the seat for `--hold-ms` and leave (the room is dealt and the leave is processed like a real early exit, including its rated-game write; by default no moves are played, see 12.5 and `--play-moves` below). A searcher that waits too long gives up with
 `queue:leave`, which is exactly what the client sends before "Play Fritz instead" (that offer plays locally and sends nothing else): 8 s when
 the queue holds at most one searcher, 20 s otherwise (`--giveup-alone-s`, `--giveup-s`; `--giveup-s 0` lets the server's 90 s `queue:timeout`
 decide). Rating windows come from the profiles the script seeds (`--rating-sd`): the wider the spread, the sparser the queue, the longer the
@@ -542,6 +542,13 @@ node --import tsx scripts/loadtest/printLaunchResult.ts <folder>/runs/qm400/quic
 ```
 
 Other flags: `--arrival uniform|poisson|bursty`, `--hold-ms`, `--baseline-seconds`, `--max-seconds`, `--s1`, `--seed`.
+
+`--play-moves` (off by default, so existing runs are unchanged): after the match is made both seats play it through the real room protocol until the
+game ends or `--play-seconds` (90) passes. Each seat picks a tile in the pre-game draw (`game:pregame_draw_pick`), then on its turn sends `game:action`
+(a random legal MOVE from the `legalMoves` the server sends, else DRAW, else PASS) and `hand:ready` between hands, pausing `--move-pause-ms-min`
+to `--move-pause-ms-max` (1000 to 4000 ms; 0 is allowed for speed tests) before each action. The result gains a `play` section (printed by
+`printLaunchResult.ts`): games finished, moves/draws/passes sent, actions rejected by error, `game:action` ack latency, and server CPU and event-loop
+lag over the play phase only.
 
 ### 12.4 What each number means
 

@@ -1,7 +1,7 @@
 /**
  * QUICK MATCH load (local stack only, loopback). N searchers connect, identify (synthetic accounts with seeded ratings) and join the RANKED queue
  * (`queue:join`) with staggered or bursty arrival. They get paired by the server's own pairing loop (rating windows, 2 s tick plus one immediate tick
- * per join), accept the offer by joining the matched room, then hold the seat for a moment and leave (the room is dealt; the harness does NOT play moves: quick-match rooms open with a pre-game draw that is not driven here, so move traffic is UNMEASURED). Searchers who wait too
+ * per join), accept the offer by joining the matched room, then hold the seat for a moment and leave. By DEFAULT the harness does not play (quick-match rooms open with a pre-game draw and move traffic is then unmeasured). With --play-moves each seat plays the game through the real room protocol instead: it picks a tile in the pre-game draw (`game:pregame_draw_pick`, as the client does), then on its turn sends `game:action` (MOVE / DRAW / PASS, a random legal choice from the `legalMoves` / `canDraw` the server sends in `state:update`), and `hand:ready` between hands, until the game ends or --play-seconds passes. Searchers who wait too
  * long GIVE UP, the way a player who accepts "Play Fritz instead" does: that offer plays locally and sends the server only `queue:leave`
  * (docs/quick-match-fritz-backfill-design.md). The harness uses the same clock as that design: give up at 8 s if (almost) nobody else is searching,
  * otherwise at 20 s. The server's own 90 s `queue:timeout` still applies to anyone who does not give up (use --giveup-s 0).
@@ -22,6 +22,9 @@
  * --giveup-alone-s (8) ; --giveup-s (20; 0 = never give up, the server's 90 s timeout applies) ; --hold-ms (2000, seat held after a match before room:leave) ;
  * --timeout-ms (ack timeout, 20000) ; --max-seconds (hard stop, ramp + 150) ;
  * --baseline-seconds (idle CPU baseline before arrivals, 8) ; --s1 0|1 (LIVE_SESSION_LOG_ENTRIES, 1) ; --seed N ; --max-error-pct (1) ; --max-p99-ms (wait p99 breaking rule, 45000) ;
+ * --play-moves (off) ; --play-seconds (90, per seat, from the room join) ; --move-pause-ms-min / --move-pause-ms-max (1000 / 4000, think time before each action and each draw pick; 0 allowed).
+ * With --play-moves the result gains a `play` section: games finished, moves/draws/passes sent, actions rejected by error, per-action ack latency (OpBook `game_action`, `pregame_pick` is fire-and-forget and only counted),
+ * and server CPU and event-loop lag over the play phase (first seat starting to play until the last one stopping).
  * --out DIR.
  */
 import { randomUUID } from 'node:crypto';
@@ -43,7 +46,11 @@ const GIVEUP_ALONE_S = num('giveup-alone-s', 8);
 const GIVEUP_S = num('giveup-s', 20);
 const HOLD_MS = num('hold-ms', 2000);
 const ACK_TIMEOUT = num('timeout-ms', 20_000);
-const MAX_S = num('max-seconds', RAMP_S + 150);
+const PLAY = process.argv.includes('--play-moves');
+const PLAY_S = num('play-seconds', 90);
+const PAUSE_MIN = num('move-pause-ms-min', 1000);
+const PAUSE_MAX = Math.max(PAUSE_MIN, num('move-pause-ms-max', 4000));
+const MAX_S = num('max-seconds', RAMP_S + 150 + (PLAY ? PLAY_S : 0));
 const BASELINE_S = num('baseline-seconds', 8);
 const S1 = arg('s1', '1') === '1';
 const SEED = num('seed', 1);
@@ -62,6 +69,11 @@ const extra = { connects: 0, connectErrors: 0, disconnects: 0, identifyFail: {} 
 let resolved = 0;
 let lastQueued = 0;
 const arrivals: number[] = [];
+const play = { seatsPlaying: 0, active: 0, from: 0, to: 0, gamesFinished: 0, seatsGameOver: 0, seatsTimedOut: 0, picksSent: 0, movesSent: 0, drawsSent: 0, passesSent: 0, handReadySent: 0, rejected: {} as Record<string, number>, ackTimeouts: 0 };
+const pause = () => PAUSE_MIN + rand() * (PAUSE_MAX - PAUSE_MIN);
+type PTile = { high: number; low: number };
+type PMove = { type: string; tile?: PTile; position?: string };
+type PUpdate = { you?: string; legalMoves?: PMove[]; canDraw?: boolean; preGameDraw?: { phase: string; tiles: Array<{ id: string; revealed: boolean; outOfPlay: boolean }>; currentRound?: { you: unknown } } | null; state?: { playerIds: string[]; currentPlayerIndex: number; handNumber: number; handOver: boolean; gameOver: boolean; sequence: number } };
 
 function emitAck(s: Socket, ev: string, op: string, ...a: unknown[]): Promise<Ack | null> {
   return new Promise((resolveAck) => {
@@ -118,9 +130,81 @@ async function searcher(idx: number, offsetMs: number, runEnd: () => boolean): P
   let leaving = false;
   const clearTimers = () => { giveUpTimers.forEach(clearTimeout); giveUpTimers = []; };
 
+  // --- play-moves: the seat's view of the room, driven only by what the server sends ---
+  let seat: string | null = null;
+  let latest: PUpdate | null = null;
+  let over = false;
+  let actingSeq = -2;
+  let pickSig = '';
+  const readySent = new Set<number>();
+  let playRoom: string | null = null;
+  const onPlayUpdate = (p: PUpdate) => {
+    if (!PLAY || !playRoom || over) return;
+    latest = p;
+    if (typeof p.you === 'string' && p.you) seat = p.you;
+    const d = p.preGameDraw;
+    if (d && d.phase !== 'done') {
+      // the pre-game draw: each seat picks one face-down tile; a tie clears the picks and both pick again
+      if ((d.phase === 'pick-player' || d.phase === 'pick-opponent') && d.currentRound && !d.currentRound.you) {
+        const free = d.tiles.filter((t) => !t.revealed && !t.outOfPlay);
+        const sig = `${d.tiles.filter((t) => t.outOfPlay).length}`;
+        if (free.length && sig !== pickSig) {
+          pickSig = sig;
+          const slot = free[Math.floor(rand() * free.length)]!.id;
+          const room = playRoom;
+          void sleep(pause()).then(() => { if (!over && room) { play.picksSent += 1; s.emit('game:pregame_draw_pick', { slotId: slot }); } });
+        }
+      }
+      return;
+    }
+    const st = p.state;
+    if (!st) return;
+    if (st.gameOver) { over = true; play.seatsGameOver += 1; return; }
+    if (st.handOver) {
+      if (!readySent.has(st.handNumber)) {
+        readySent.add(st.handNumber);
+        const room = playRoom;
+        void sleep(pause()).then(async () => { if (over || !room) return; play.handReadySent += 1; await emitAck(s, 'hand:ready', 'hand_ready', room, st.handNumber); });
+      }
+      return;
+    }
+    if (seat && st.playerIds[st.currentPlayerIndex] === seat && actingSeq !== st.sequence) {
+      actingSeq = st.sequence;
+      void (async () => {
+        await sleep(pause());
+        const cur = latest;
+        const now = cur?.state;
+        if (over || !playRoom || !now || now.sequence !== st.sequence || now.handOver || now.gameOver) { if (now && now.sequence === st.sequence) actingSeq = -2; return; }
+        const plays = (cur!.legalMoves ?? []).filter((m) => m.type === 'play' && m.tile && m.position);
+        let action: Record<string, unknown>;
+        if (plays.length) { const m = plays[Math.floor(rand() * plays.length)]!; action = { type: 'MOVE', move: { tile: m.tile, position: m.position }, requestId: randomUUID() }; play.movesSent += 1; }
+        else if (cur!.canDraw) { action = { type: 'DRAW', requestId: randomUUID() }; play.drawsSent += 1; }
+        else { action = { type: 'PASS', requestId: randomUUID() }; play.passesSent += 1; }
+        const r = await emitAck(s, 'game:action', 'game_action', playRoom, action);
+        if (!r) { play.ackTimeouts += 1; actingSeq = -2; }
+        else if (!r.ok) { bump(play.rejected, String(r.error ?? 'unknown')); actingSeq = -2; }
+      })();
+    }
+  };
+  const runPlay = async () => {
+    playRoom = matchedRoom;
+    play.seatsPlaying += 1; play.active += 1;
+    if (!play.from) play.from = Date.now();
+    const end = Date.now() + PLAY_S * 1000;
+    while (!over && Date.now() < end && s.connected && !runEnd()) await sleep(250);
+    if (!over) play.seatsTimedOut += 1;
+    play.to = Date.now(); play.active -= 1;
+    playRoom = null;
+  };
+
   const afterMatch = async (code: string) => {
     const ack = await emitAck(s, 'room:join', 'room_join', code, identity);
     if (!ack?.ok) { bump(extra.roomJoinFail, String(ack?.error ?? 'timeout')); return; }
+    if (PLAY) {
+      if (ack.you && typeof ack.you === 'string') seat = ack.you;
+      if (ack.state || ack.preGameDraw) onPlayUpdate({ you: seat ?? undefined, state: ack.state, legalMoves: ack.legalMoves, canDraw: Boolean(ack.canDraw), preGameDraw: ack.preGameDraw } as PUpdate);
+      await runPlay();
+    }
     await sleep(HOLD_MS);
     void emitAck(s, 'room:leave', 'room_leave', code);
     await sleep(300);
@@ -128,13 +212,14 @@ async function searcher(idx: number, offsetMs: number, runEnd: () => boolean): P
   };
 
   // state:update arrives once both players are seated (the room is dealt, starting in its pre-game draw); only counted, never answered (see the header)
-  s.on('state:update', () => { extra.stateUpdates += 1; });
+  s.on('state:update', (p: PUpdate) => { extra.stateUpdates += 1; onPlayUpdate(p); });
   s.on('queue:matched', (p: { roomCode?: string }) => {
     extra.offersSeen += 1;
     if (outcome === 'backfilled' || !p?.roomCode) return;
     clearTimers();
     if (!outcome) { waits.push(Date.now() - joinedAt); finish('paired'); }
     matchedRoom = p.roomCode;
+    playRoom = PLAY ? p.roomCode : null;
     void afterMatch(p.roomCode);
   });
   s.on('queue:timeout', () => { clearTimers(); finish('server_timeout'); s.close(); });
@@ -226,7 +311,7 @@ async function main() {
       const s = sampler.tick();
       series.push({ t: Date.now() - runStart, arrived: arrivals.length, resolved, paired: outcomes.paired ?? 0, queued: lastQueued, serverCpu: +s.server.toFixed(1), rssMiB: +(s.serverRssKb / 1024).toFixed(0) });
       // all searchers have an outcome and the matched ones have left their rooms
-      if (arrivals.length >= PLAYERS && resolved >= PLAYERS && Date.now() - runStart > RAMP_S * 1000) { await sleep(HOLD_MS + 1500); break; }
+      if (arrivals.length >= PLAYERS && resolved >= PLAYERS && Date.now() - runStart > RAMP_S * 1000 && play.active === 0) { await sleep(HOLD_MS + 1500); break; }
     }
     ended = true;
     monStop = true;
@@ -259,7 +344,7 @@ async function main() {
     if (lag.lagP99MsWorstWindow > 500) reasons.push(`event loop lag worst-window p99 ${lag.lagP99MsWorstWindow.toFixed(0)} ms > 500 ms`);
     const result = {
       kind: 'quick-match', at: new Date().toISOString(), machine: machineInfo(),
-      config: { players: PLAYERS, rampSeconds: RAMP_S, arrival: ARRIVAL, bursts: BURSTS, ratingSd: RATING_SD, giveUpAloneS: GIVEUP_ALONE_S, giveUpS: GIVEUP_S, holdMs: HOLD_MS, s1: S1, seed: SEED, maxErrPct: MAX_ERR_PCT, maxWaitP99Ms: MAX_WAIT_P99 },
+      config: { players: PLAYERS, rampSeconds: RAMP_S, arrival: ARRIVAL, bursts: BURSTS, ratingSd: RATING_SD, giveUpAloneS: GIVEUP_ALONE_S, giveUpS: GIVEUP_S, holdMs: HOLD_MS, playMoves: PLAY, playSeconds: PLAY_S, movePauseMsMin: PAUSE_MIN, movePauseMsMax: PAUSE_MAX, s1: S1, seed: SEED, maxErrPct: MAX_ERR_PCT, maxWaitP99Ms: MAX_WAIT_P99 },
       bootMs, diskFreeGiBStart: diskStart, diskFreeGiBEnd: diskFreeGiB(), bgStart, bgEnd, topBackgroundAtEnd: topBg, wallSeconds: (runEnd - runStart) / 1000,
       outcomes, pairedPct: (100 * paired) / PLAYERS, unpairedPct: (100 * unpaired) / PLAYERS,
       wait: { n: waits.length, p50: pct(waits, 50), p95: pct(waits, 95), p99: pct(waits, 99), max: pct(waits, 100), mean: mean(waits) },
@@ -267,7 +352,14 @@ async function main() {
       queueDepth: { max: Math.max(0, ...depthVals), mean: mean(depthVals), p95: pct(depthVals, 95), series: depth },
       matchmakingMatchRows: Number(matchRows), extra,
       requests: { total, errors: errs, errorPct: errPct, byKind: book.errorsByKind() },
-      ops, server: lag, procs, idleBaseline: idleProcs,
+      ops, server: lag, procs,
+      play: PLAY ? {
+        ...play, gamesFinished: Math.floor(play.seatsGameOver / 2), playSeconds: play.from ? ((play.to || runEnd) - play.from) / 1000 : 0,
+        ackMs: ops.game_action ?? null, handReadyAckMs: ops.hand_ready ?? null,
+        rejectedTotal: Object.values(play.rejected).reduce((a, b) => a + b, 0),
+        server: play.from ? server.report(play.from, play.to || runEnd) : null,
+        procs: play.from ? summariseSamples(sampler.samples, play.from, play.to || runEnd, idleRssKb) : null,
+      } : null, idleBaseline: idleProcs,
       pairingLoop: {
         note: 'tick interval 2000 ms plus one immediate pass per queue:join; cost per pass is findPairs() on a queue of that depth where nobody can pair (worst case), timed in this process',
         passCostMs: [10, 50, 100, 200, 400, 800, 1600].map(pairingPassCost),
