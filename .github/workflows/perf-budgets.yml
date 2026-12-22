@@ -8,19 +8,7 @@ name: Perf Budgets
 # job-level `if` (as ci.yml's "Detect Non-Shipping-Only Diff" does for Playwright), because a skipped job counts as passing.
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'client/src/**'
-      - 'client/index.html'
-      - 'client/package.json'
-      - 'client/vite.config.ts'
-      - 'client/scripts/perf/**'
-      - 'server/src/**'
-      - 'server/package.json'
-      - 'packages/game-core/**'
-      - 'package-lock.json'
-      - '.github/workflows/perf-budgets.yml'
+  # Not on pull requests (fast gate): runs on pushes to main, nightly and on demand.
   push:
     branches: [main]
     paths:
