@@ -582,5 +582,32 @@ Both scripts write one JSON file (`df-spike-<N>.json`, `quick-match-<N>.json`, w
 
 ### Results
 
-_Not yet measured. The lead records the Daily Fritz spike (100 / 400 / 1000 / 1600) and the Quick Match runs here, with the summary tables and the
-background-CPU line for each, in a quiet window._
+**Windows.** Window 1: **21:08:28 to 21:38:50** on 2026-12-21 (30 min 22 s, all of it these runs: no other job of mine, no subagent). Window 2: **21:40 to 22:35** the same evening (it first waited for the machine to go quiet; started at 21:51:12). Same laptop as the rest of this document (Apple M2, 8 cores, 8 GiB, macOS, Node 25), local stack with the FULL schema (section 12.1), S1 on, `LT_SEED=1`, the harness of section 12. Idle CPU at the start of each window: 92 % and 87 %. **Background CPU** (everything on the machine that is not the stack or the load generator, from the runner's `ps` sampling) is in the tables per run; it was NOT low: the Mac's own daemons (Spotlight, contacts, logging, analytics) used 70 to 160 % of one core on average during most runs and up to 420 %, so read every number as "on a busy laptop". Not production, no hosted service, no credentials.
+
+**Daily Fritz launch-day spike** (`dfSpike.ts`: N players start within 10 s, each plays a full verified, ranked 3-game set of 22 hands with 300 ms between hands, then reads the leaderboard; real players think far longer, so this is a harsh spike):
+
+| Players | Whole run per player p50 / p95 / p99 | Requests/s | Errors | Players not finished | Server CPU mean / p95 (100 = one core) | Server RSS peak | Event-loop lag, worst window p99 | Background CPU mean / max |
+|---|---|---|---|---|---|---|---|---|
+| 100 | 7.0 / 9.5 / 11.2 s | 117 | 0 | 0 | 64 / 108 % | 415 MiB | 16 ms | 71 / 230 % |
+| 200 | 14.0 / 16.1 / 17.3 s | 183 | 0 | 0 | 99 / 131 % | 576 MiB | 95 ms | 161 / 315 % |
+| 300 | 23.5 / 28.8 / 30.6 s | 202 | 0 | 0 | 116 / 154 % | 702 MiB | 165 ms | 75 / 120 % |
+| **400** (run 1) | 29.3 / 38.4 / 40.4 s | 203 | 59 (0.62 %) | **50 of 400** | 123 / 154 % | 619 MiB | 336 ms | 15 / 56 % |
+| **400** (run 2, window 2) | 28.6 / 36.9 / 38.7 s | 202 | 60 (0.64 %) | **50 of 400** | 119 / 162 % | 727 MiB | 185 ms | 83 / 187 % |
+
+**First breaking point: between 300 and 400 players starting within 10 seconds, reproduced twice (50 of 400 players, 12.5 %, did not finish).** What it looks like: throughput stops growing at about **200 requests per second** (at 300 and at 400 players it is the same 202/s) so the per-player run time grows with the crowd (14 s at 200, 23.5 s at 300, 29 s at 400); `/today` and `/start` p99 reach 6 to 14 s at 300 to 400 players; and at 400 some requests die with connection resets (`ECONNRESET`, `EPIPE`) while the event loop stays healthy (worst window p99 under 340 ms) and the database answers quickly (p99 under 100 ms per query, 0 database errors). The server process uses about 1.2 cores (it is Node plus the verifier work). Reading, **not proven**: the single Node process is the first thing to saturate, and the resets are the connection layer shedding under queueing (the load generator has no retry, whereas a browser retries a reset request), so a real crowd would see slow responses first, errors later. All verified runs were ranked and complete; the database count of completed attempts matched. Memory is not the limit (peak 727 MiB at 400 on a laptop; Render's instance size is not known).
+**Two runs are excluded as invalid** and not tabulated: a third 400-player run in window 2 and a 1,600-player Quick Match run in window 1. In both the whole Node process stood still for 10 to 16 minutes (event-loop lag maximum 600 s and 983 s) while the machine reported heavy background activity; most likely macOS stopped the machine or throttled it. Their error counts mean nothing.
+
+**Quick Match load** (`quickMatchLoad.ts`: N searchers join the ranked queue with bursty arrival over 60 s, rating spread 300, matched pairs join their room and leave, a searcher alone for 20 s gives up as a player accepting "Play Fritz instead" would; no moves are played after the match, see 12.5):
+
+| Searchers | Paired | Gave up (Fritz instead) | Pairing wait p50 / p95 / p99 / max | Queue depth max | Errors | Server CPU mean / p95 | Server RSS peak | Background CPU mean / max |
+|---|---|---|---|---|---|---|---|---|
+| 100 (uniform 30 s) | 98.0 % | 2 | 14 ms / 2.0 s / 3.6 s / 3.6 s | 3 | 0 | 6 / 15 % | 243 MiB | 90 / 345 % |
+| 400 | 99.0 % | 4 | 9 ms / 411 ms / 13.4 s / 13.5 s | 6 | 0 | 8 / 33 % | 254 MiB | 71 / 165 % |
+| 1,000 | 99.4 % | 6 | 7 ms / 138 ms / 473 ms / 15.0 s | 8 | 0 | 14 / 57 % | 367 MiB | 98 / 420 % |
+| 1,600 | 99.9 % | 2 | 10 ms / 87 ms / 572 ms / 16.9 s | 6 | 0 | 19 / 80 % | 422 MiB | 90 / 316 % |
+
+No breaking point up to 1,600 searchers: no errors, the queue never holds more than 8, and the pairing loop costs 19 points of server CPU at 1,600. The long maxima (13 to 17 s) are searchers who arrived alone in a burst gap and waited for a partner inside their rating window. **The pairing pass itself is the thing to watch:** measured worst case (nobody pairs) is 0.7 ms at 100 searchers, 4.2 ms at 400, 18 ms at 800 and **89 ms at 1,600** per pass, growing faster than linearly; at 5,000 searchers waiting at once it would be of the order of a second per pass (an extrapolation, **UNMEASURED**). Quick Match with real games running at the same time (moves, persistence) is **UNMEASURED**; the earlier 1,600-player live-game runs of sections 3 and 11 are the nearest figures.
+
+**What was not measured:** Render or hosted Supabase speeds, TLS, mobile networks; 1,000 and 1,600 Daily Fritz players (stopped at the first breaking point as designed); `--transactional 0`; poisson arrival; the server's 90 s `queue:timeout`; a spike that arrives while live games run; per-user variation in play.
+
+**Reproduce:** section 12.1 to 12.3 (commands above). The Daily Fritz harness now records the network error cause code (`ECONNRESET`, `EPIPE`) per failure.

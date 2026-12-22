@@ -160,7 +160,9 @@ async function call(op: string, method: 'GET' | 'POST', path: string, userIdx: n
     b.record(op, ms);
     return { status: r.status, json };
   } catch (e) {
-    const name = (e as Error)?.name === 'TimeoutError' ? 'timeout' : `net:${(e as Error)?.name ?? 'error'}`;
+    // The cause code (ECONNRESET, ECONNREFUSED, UND_ERR_SOCKET, ...) says whether the server or the generator dropped the connection.
+    const causeCode = ((e as { cause?: { code?: string } })?.cause?.code ?? '').toString();
+    const name = (e as Error)?.name === 'TimeoutError' ? 'timeout' : `net:${(e as Error)?.name ?? 'error'}${causeCode ? `:${causeCode}` : ''}`;
     b.record(op, performance.now() - t0, name);
     lastError = `${op} ${name}`;
     return null;
