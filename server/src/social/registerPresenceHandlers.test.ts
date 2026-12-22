@@ -332,3 +332,35 @@ describe('presence:identify in flight (Phase 4A)', () => {
     }
   });
 });
+
+describe('presence:identify display name', () => {
+  async function identify(socket: Socket, resolved: { username: string; userId: string | null }) {
+    const handlers = captureHandlers(socket);
+    const { io } = createIo();
+    registerPresenceHandlers(socket, {
+      io,
+      socketsByUserId: registrySockets,
+      resolveSocketIdentity: async () => resolved,
+      normalizeUserId,
+      isUuidLike,
+    });
+    const cb = vi.fn();
+    await handlers['presence:identify']({ userId: resolved.userId }, cb);
+    return cb;
+  }
+
+  it('keeps an earlier real name when a later identify only got the neutral label', async () => {
+    const socket = createSocketStub({ data: { userId: USER_A, username: 'RealName' } });
+    await identify(socket, { username: 'Unknown player', userId: USER_A });
+    expect(socket.data.username).toBe('RealName');
+  });
+
+  it('replaces the neutral label with the real name on a later successful identify, in the room roster too', async () => {
+    const { setRoomRoster, getRoomRoster } = await import('../multiplayer/roomSession');
+    setRoomRoster('ROOMX', [{ id: 'seat-1', socketId: 'sock-1', username: 'Unknown player', userId: USER_A }]);
+    const socket = createSocketStub({ data: { userId: USER_A, username: 'Unknown player', roomId: 'ROOMX' } });
+    await identify(socket, { username: 'RealName', userId: USER_A });
+    expect(socket.data.username).toBe('RealName');
+    expect(getRoomRoster('ROOMX')[0].username).toBe('RealName');
+  });
+});

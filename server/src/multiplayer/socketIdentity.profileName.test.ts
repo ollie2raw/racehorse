@@ -13,7 +13,7 @@ vi.mock('../platform/auth/authResolution', async () => {
 });
 
 import { resolveSocketIdentityFromConfig, type SocketIdentityHelpers } from './socketIdentity';
-import { createProfileUsernameLookup } from './profileDisplayName';
+import { NEUTRAL_PLAYER_LABEL, createProfileUsernameLookup } from './profileDisplayName';
 
 const USER = '11111111-1111-4111-8111-111111111111';
 
@@ -96,6 +96,26 @@ describe('display name from the verified profile', () => {
     const id = await resolveSocketIdentityFromConfig({ username: 'Spoof', authToken: 'bad' }, helpers());
     expect(id.userId).toBeNull();
     expect(id.username).toBe('Guest');
+  });
+});
+
+describe('neutral label and lookup timeout', () => {
+  it('uses a label that the username policy rejects, so no real account can carry it', () => {
+    expect(NEUTRAL_PLAYER_LABEL).not.toMatch(/^[a-z0-9_]{3,}$/i);
+  });
+
+  it('gives up on a hung profile read after about one second by default', async () => {
+    vi.useFakeTimers();
+    try {
+      const p = resolveSocketIdentityFromConfig(
+        { username: 'x', authToken: 'good-token' },
+        helpers({ lookupProfileUsername: () => new Promise<string | null>(() => {}) }),
+      );
+      await vi.advanceTimersByTimeAsync(1100);
+      expect((await p).username).toBe(NEUTRAL_PLAYER_LABEL);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
