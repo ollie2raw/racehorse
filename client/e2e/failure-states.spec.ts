@@ -56,7 +56,7 @@ async function expectTappable(page: Page, selector: string) {
 }
 
 // Each case loads the dev build cold under parallel workers; the states themselves settle in seconds.
-test.setTimeout(60_000);
+test.setTimeout(120_000); // was 60 s: on a loaded CI shard the cold dev build alone can take most of that (the offline-banner case timed out at its last step in a 10x repeat)
 
 for (const size of SIZES) {
   test.describe(`failure states at ${size.w}x${size.h}`, () => {
@@ -65,7 +65,9 @@ for (const size of SIZES) {
       // A sleeping free-tier server accepts nothing and answers nothing: hold every socket request open.
       await page.route(/socket\.io/, () => { /* never respond */ });
       await page.goto('/multiplayer');
-      await expect(page.getByText('Connecting…').first()).toBeVisible();
+      // The screen must name what is happening. "Connecting…" is only the first 5 s; on a loaded CI shard the page itself can take longer than that to
+      // appear, so the first thing seen may already be the waking message. Either one satisfies "named", and the waking message must follow.
+      await expect(page.getByText(/Connecting…|Waking up game server/).first()).toBeVisible({ timeout: 30_000 }); // the page itself can be slow to appear under load
       await expect(page.getByText(/Waking up game server/)).toBeVisible({ timeout: 9_000 });
       await expect(page.getByRole('button', { name: /Retry now/ })).toBeVisible();
       await expectTappable(page, 'button.mm-connect-retry');
@@ -88,15 +90,18 @@ for (const size of SIZES) {
       await context.setOffline(true);
       const banner = page.locator('[data-ui="offline-banner"]');
       await expect(banner).toBeVisible();
-      const overlaps = await page.evaluate(() => {
-        const b = document.querySelector('[data-ui="offline-banner"]')!.getBoundingClientRect();
+      // One evaluate for everything: the banner can unmount between two separate calls (a later `banner.boundingBox()` then waited for it until the test timed out, in 2 of 10 repeats).
+      const { overlaps, box } = await page.evaluate(() => {
+        const el = document.querySelector('[data-ui="offline-banner"]');
+        if (!el) return { overlaps: ['offline banner gone before it could be measured'], box: null };
+        const b = el.getBoundingClientRect();
         const hit = (r: DOMRect) => r.right > b.left && r.left < b.right && r.bottom > b.top && r.top < b.bottom;
-        return Array.from(document.querySelectorAll('nav a, nav button, .rh-global-nav a, .rh-global-nav button, [role="tab"]'))
+        const overlaps = Array.from(document.querySelectorAll('nav a, nav button, .rh-global-nav a, .rh-global-nav button, [role="tab"]'))
           .map((e) => ({ t: (e.textContent ?? '').trim().slice(0, 20), r: e.getBoundingClientRect() }))
           .filter((x) => x.r.width > 0 && hit(x.r)).map((x) => x.t);
+        return { overlaps, box: { x: b.x, y: b.y, width: b.width, height: b.height } };
       });
       expect(overlaps, 'navigation controls under the offline banner').toEqual([]);
-      const box = await banner.boundingBox();
       expect(box && box.y >= 0 && box.y + box.height <= size.h && box.x >= 0 && box.x + box.width <= size.w).toBe(true);
     });
 
