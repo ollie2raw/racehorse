@@ -382,6 +382,15 @@ export async function processRealtimeMultiplayerGame(params: {
   };
 }
 
+/** Commit one player's result against an explicit opponent snapshot (the other seat has no profile any more). Same math as the two-seat path. */
+export async function processRealtimeSinglePlayerGame(params: {
+  profile: Profile;
+  game: RankedGame;
+  opponent: OpponentSnapshot;
+}) {
+  return commitProcessedGame(params.profile, params.game, params.opponent, new Date().toISOString());
+}
+
 /** Drain predecessors before taking the immutable owner snapshot. The insert
  * trigger rechecks under the profile lock, closing the concurrent-insert race. */
 export async function prepareRankedGameProfile(userId: string, excludeSourceMatchId?: string): Promise<Profile> {
