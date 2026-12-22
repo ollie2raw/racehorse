@@ -98,7 +98,9 @@ Open `http://localhost:5173` in multiple browser windows to test the game interf
 
 ## Build & Validation Commands
 
-Validate client and server codebases:
+Validate client and server codebases.
+
+**Every unit-test suite from a fresh clone, one command** (installs, builds the workspace packages the suites import, runs game-core, review-engine, match-protocol, server and client, prints totals; about 25 to 40 minutes): `npm run test:all` (or `bash scripts/test-all.sh`). The individual commands:
 
 ```bash
 # Typecheck client
