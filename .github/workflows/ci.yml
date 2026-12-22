@@ -408,13 +408,28 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
 
+      # node_modules restored from a cache keyed on the lockfile: `npm ci` runs only on a miss (it was about 40 s of every Playwright job).
+      - name: Cache node_modules
+        id: nm-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            node_modules
+            client/node_modules
+            server/node_modules
+            packages/*/node_modules
+          key: nm-${{ runner.os }}-node24-${{ hashFiles('package-lock.json') }}
+
       - name: Install dependencies
+        if: steps.nm-cache.outputs.cache-hit != 'true'
         run: npm ci
 
       - name: Build game-core
         run: npm run build -w @racehorse/game-core
 
+      # The server build only feeds the socket smoke and rematch specs, which are in the full suite (main, nightly, manual), not in the PR smoke list.
       - name: Build server (socket smoke + rematch E2E need dist scoring helpers)
+        if: needs.changes.outputs.full == 'true'
         run: npm run build --prefix server
 
       - name: Get installed Playwright version
