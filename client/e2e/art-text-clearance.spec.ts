@@ -124,6 +124,9 @@ for (const size of SIZES) {
     for (const s of SCREENS) {
       test(`${s.key}: no copy under the mascot`, async ({ page }) => {
         await open(page, size, s);
+        // The copy under test arrives with async data (the Daily Fritz hub loads its card after the shell); measuring before it exists read "not on screen" on loaded CI shards.
+        await expect(page.locator(s.key === 'solo' ? '.sp-solo-mode-card__desc-short' : '.df-pvf-opponent-card .df-pvf-card-description').first()).toBeVisible({ timeout: 30_000 });
+        await layoutSettled(page);
         if (s.key === 'solo') {
           // The e2e build shows the locked Journey card; the shipped app hides it (hidesComingSoonSurfaces), leaving the two-card "pair" grid.
           await page.evaluate(() => { document.querySelector('.journey-card-container')?.remove(); document.querySelector('.sp-solo-grid')?.classList.add('sp-solo-grid--pair'); });
