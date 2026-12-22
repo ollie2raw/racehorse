@@ -108,7 +108,7 @@ export function resolveQueueIdentity(
   }
 
   // The legacy sim-bot name is checked on the raw client name, before it is replaced by the guest label.
-  if (isForbiddenMatchmakingPlayer({ userId: payloadUserId, username: payloadUsername })) {
+  if (isForbiddenMatchmakingPlayer({ userId: payloadUserId, username: payloadUsername, isSim: false })) {
     return { ok: false, error: 'synthetic_forbidden' };
   }
 
