@@ -34,6 +34,16 @@ import { capture500, log, prodSafeError } from './dailyFritzRouteErrors';
 import { readDailyFritzActiveCheckpoint } from './dailyFritzCheckpointPolicy';
 import { resolveDailyFritzClientNextAction } from './dailyFritzClientPhase';
 
+/** Read-only twin of what start does before it pins a newcomer: the variant must exist live, or be buildable from the day's own hands. */
+async function newcomerVariantAvailable(runDate: string): Promise<boolean> {
+  try {
+    const fullRun = await ensureDailyFritzRunForDate(runDate);
+    return Boolean(fullRun) && (await resolveNewcomerVariantChallenge(fullRun, { publish: false })) !== null;
+  } catch {
+    return false;
+  }
+}
+
 export function registerDailyFritzTodayRoutes(app: Application): void {
   app.get('/api/daily-fritz/history', async (req, res) => {
     try {
@@ -193,7 +203,7 @@ export function registerDailyFritzTodayRoutes(app: Application): void {
         warn: (message, detail) => log.warn(detail ?? {}, message),
       })
       // Start only pins the warm-up when the variant challenge can be had (live row, or buildable from the same hands): ask the same, read-only.
-      && (await resolveNewcomerVariantChallenge(run, { publish: false })) !== null;
+      && await newcomerVariantAvailable(runDate);
     const showNewcomerTier = attemptIsNewcomer || previewIsNewcomer;
     const attemptSetResult = attempt ? normalizeDailyFritzSetResult(attempt.result) : null;
     const attemptAuthorityContract = readDailyFritzAuthorityContract(attempt?.result ?? null);
