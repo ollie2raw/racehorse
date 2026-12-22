@@ -72,6 +72,11 @@ function createInitialModel(identity: HomeIdentity, tournament: TournamentHookSt
   return model;
 }
 
+const errorStatus = (error: unknown): number | null => {
+  const status = (error as { status?: unknown } | null)?.status;
+  return typeof status === 'number' ? status : null;
+};
+
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -147,7 +152,7 @@ export function useHomeCommandCenter(tournament: TournamentHookState): HomeComma
     };
     const failDaily = (key: 'summary' | 'fritz' | 'puzzle', error: unknown) => {
       if (cancelled || controller.signal.aborted) return;
-      setModel((current) => withDaily(current, key, { ...current.daily[key], status: 'error' as const, stale: Boolean(current.daily[key].data), error: errorMessage(error) } as HomeCommandCenterModel['daily'][typeof key]));
+      setModel((current) => withDaily(current, key, { ...current.daily[key], status: 'error' as const, stale: Boolean(current.daily[key].data), error: errorMessage(error), errorStatus: errorStatus(error) } as HomeCommandCenterModel['daily'][typeof key]));
     };
 
     // Puzzle Rush completion rides on the summary response (no extra request). Signed-out

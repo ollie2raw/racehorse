@@ -133,12 +133,15 @@ function StatusRow({
   color = 'var(--accent-green)',
   accentColor = 'var(--tier-rookie)',
   onRetry,
+  unknownLabel = 'Status unavailable',
 }: {
   status: 'started' | 'none' | 'unknown' | 'loading' | 'locked';
   color?: string;
   accentColor?: string;
   /** Offered beside "Status unavailable": on a short screen a Retry below the card is clipped, so it lives on the status line. */
   onRetry?: () => void;
+  /** What the "unknown" row says; a rate-limited answer says to wait rather than that something broke. */
+  unknownLabel?: string;
 }) {
   if (status === 'started') {
     return (
@@ -166,7 +169,7 @@ function StatusRow({
         <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-white/20">
           <div className="h-2 w-2 rounded-full bg-white/25" />
         </span>
-        <span style={{ color: 'var(--text-muted)' }}>Status unavailable</span>
+        <span style={{ color: 'var(--text-muted)' }}>{unknownLabel}</span>
         {onRetry && (
           <Button
             variant="ghost"
@@ -336,6 +339,7 @@ export default function RacehorseHomeScreen({
                       status={fritzStatusRow}
                       color="var(--tier-elite)"
                       accentColor="var(--tier-elite)"
+                      unknownLabel={homeModel.daily.fritz.errorStatus === 429 ? 'Busy. Wait a moment' : undefined}
                       onRetry={fritzCard.kind === 'unavailable' && homeModel.refreshDailyFritz ? () => { void homeModel.refreshDailyFritz?.(); } : undefined}
                     />
                   </div>}

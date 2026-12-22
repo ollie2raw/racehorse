@@ -2671,6 +2671,11 @@
     line-height: 1.15;
   }
 
+  /* ...and a two-line label must not push its input below its neighbour's: side-by-side fields sit on their row's bottom edge. */
+  .rh-native .rh-settings-section:has(> .rh-settings-field + .rh-settings-field) > .rh-settings-field {
+    align-self: end;
+  }
+
   .rh-native .rh-settings-section-title {
     font-size: 17px !important;
     line-height: 1.05 !important;

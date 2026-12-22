@@ -129,6 +129,16 @@ for (const viewport of VIEWPORTS) {
     });
 
     // A 401 is handled app-wide by opening the sign-in dialog over Home (covered below); 409/500 leave the card to the player.
+    // The server's HTTP 429 body: the card says to wait a moment (not that the status is broken), and Retry is still offered.
+    test('a 429 on /today says to wait a moment, with Retry, and fits', async ({ page }) => {
+      await openHome(page, () => ({ status: 429, body: { error: 'Too many requests. Please slow down.' } }));
+      const card = fritzCard(page);
+      await expect(card.getByText('Busy. Wait a moment')).toBeVisible({ timeout: 20_000 });
+      await expect(card.getByText('Status unavailable')).toHaveCount(0);
+      await expect(card.getByRole('button', { name: 'Retry' })).toBeVisible();
+      await expectReachableWithoutOverflow(page);
+    });
+
 for (const status of [409, 500]) {
       test(`a ${status} on /today is Status unavailable; the primary CTA opens the hub and Retry only refreshes`, async ({ page }) => {
         // Not request-counted: React StrictMode's dev double effect fires the load twice.

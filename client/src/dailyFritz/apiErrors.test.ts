@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { DailyFritzNextHandHttpError } from './apiErrors';
+import { DailyFritzNextHandHttpError, resolveDailyFritzApiError } from './apiErrors';
+
+describe('resolveDailyFritzApiError carries the HTTP status', () => {
+  it.each([[429], [500], [503]])('status %i', (status) => {
+    expect((resolveDailyFritzApiError('/api/daily-fritz/today', 'Too many requests.', status) as Error & { status?: number }).status).toBe(status);
+  });
+});
 
 describe('DailyFritzNextHandHttpError -- currentHandIndex (2026-09 retry-storm fix)', () => {
   it('carries a provided currentHandIndex', () => {

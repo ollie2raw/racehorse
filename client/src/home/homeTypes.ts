@@ -21,6 +21,8 @@ export type HomeSourceState<T> = {
   status: HomeSourceStatus;
   stale: boolean;
   error: string | null;
+  /** HTTP status of the failed request when the error carried one (e.g. 429), else absent. */
+  errorStatus?: number | null;
   fetchedAt: number | null;
 };
 
