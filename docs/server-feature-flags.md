@@ -184,3 +184,7 @@ legacy global `ghost_games_match_id_unique` still existed; see `docs/ops/senior-
 Step 8). Boot sweep at +30 s, then every 15 min. While the legacy constraint exists a sweep is 2 requests and
 changes nothing. Requires `2026-10-15_ghost_precontract_deferral.sql`; without it the sweep's first request 404s and
 logs a warning.
+
+## `MODERATION_NEUTRAL_UNKNOWN_TARGET`
+
+On unless exactly `false`. `POST /api/moderation/reports` and `POST /api/moderation/blocks/:userId` answer `{ ok: true }` for an id that is not an account (nothing is stored), the same as for a real account, so the endpoints do not tell a caller which ids exist. `false` restores the 404 "Player not found." Self-report, self-block, malformed id and daily-cap answers are unchanged. The server also no longer sends the `X-Powered-By` header.

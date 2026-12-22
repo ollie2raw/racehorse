@@ -362,6 +362,8 @@ const corsOptions: CorsOptions = {
 runBootEnvCheck();
 
 const app = express();
+// Do not announce the framework in every response.
+app.disable('x-powered-by');
 // AU-3 (HARDENING_PLAN §6.3), corrected 2026-09-04. Render fronts this app with
 // its platform Cloudflare AND an internal load balancer — the real chain is two
 // hops (`X-Forwarded-For` = `<client>, <cloudflare>, <render-internal>`), not
