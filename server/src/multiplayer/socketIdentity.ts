@@ -1,6 +1,16 @@
 import { AuthUnavailableError, resolveAccessToken } from '../platform/auth/authResolution';
 import type { RoomJoinConfig } from './roomSession';
 
+/** Longest display name a socket may carry. The name is client-supplied, so it is bounded before it reaches rosters and invites. */
+export const MAX_SOCKET_DISPLAY_NAME_LENGTH = 32;
+
+/** Drops control characters and bounds the length of a client-supplied display name; an emptied name falls back to the helper's default. */
+function boundDisplayName(name: string, fallback: string): string {
+  // eslint-disable-next-line no-control-regex
+  const cleaned = name.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, MAX_SOCKET_DISPLAY_NAME_LENGTH).trim();
+  return cleaned || fallback;
+}
+
 export type SocketIdentityHelpers = {
   normalizeUsername: (value: unknown) => string;
   normalizeUserId: (value: unknown) => string | null;
@@ -16,7 +26,7 @@ export async function resolveSocketIdentityFromConfig(
   config: RoomJoinConfig,
   h: SocketIdentityHelpers,
 ): Promise<{ username: string; userId: string | null }> {
-  const username = h.normalizeUsername(config.username);
+  const username = boundDisplayName(h.normalizeUsername(config.username), h.normalizeUsername(undefined));
   const claimedUserId = h.normalizeUserId(config.userId);
   const authToken = h.normalizeAuthToken(config.authToken);
   if (!authToken) {
