@@ -90,15 +90,18 @@ for (const size of SIZES) {
       await context.setOffline(true);
       const banner = page.locator('[data-ui="offline-banner"]');
       await expect(banner).toBeVisible();
-      const overlaps = await page.evaluate(() => {
-        const b = document.querySelector('[data-ui="offline-banner"]')!.getBoundingClientRect();
+      // One evaluate for everything: the banner can unmount between two separate calls (a later `banner.boundingBox()` then waited for it until the test timed out, in 2 of 10 repeats).
+      const { overlaps, box } = await page.evaluate(() => {
+        const el = document.querySelector('[data-ui="offline-banner"]');
+        if (!el) return { overlaps: ['offline banner gone before it could be measured'], box: null };
+        const b = el.getBoundingClientRect();
         const hit = (r: DOMRect) => r.right > b.left && r.left < b.right && r.bottom > b.top && r.top < b.bottom;
-        return Array.from(document.querySelectorAll('nav a, nav button, .rh-global-nav a, .rh-global-nav button, [role="tab"]'))
+        const overlaps = Array.from(document.querySelectorAll('nav a, nav button, .rh-global-nav a, .rh-global-nav button, [role="tab"]'))
           .map((e) => ({ t: (e.textContent ?? '').trim().slice(0, 20), r: e.getBoundingClientRect() }))
           .filter((x) => x.r.width > 0 && hit(x.r)).map((x) => x.t);
+        return { overlaps, box: { x: b.x, y: b.y, width: b.width, height: b.height } };
       });
       expect(overlaps, 'navigation controls under the offline banner').toEqual([]);
-      const box = await banner.boundingBox();
       expect(box && box.y >= 0 && box.y + box.height <= size.h && box.x >= 0 && box.x + box.width <= size.w).toBe(true);
     });
 
