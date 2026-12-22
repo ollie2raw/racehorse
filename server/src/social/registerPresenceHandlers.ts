@@ -10,6 +10,9 @@ const log = childLogger('presence');
 /** Most ids one presence:online request will look at; the rest are ignored. */
 export const PRESENCE_ONLINE_MAX_IDS = 200;
 
+/** Account ids are UUIDs; local, legacy and guest-style sockets carry short plain ids, so accept a tight safe shape. */
+const PRESENCE_ID_SHAPE = /^[A-Za-z0-9_-]{1,64}$/;
+
 export type PresenceHandlerDeps = {
   io: Server;
   socketsByUserId: Map<string, Set<string>>;
@@ -151,7 +154,7 @@ export function registerPresenceHandlers(
       for (const raw of argUserIds) {
         if (userIds.length >= PRESENCE_ONLINE_MAX_IDS) break;
         const id = deps.normalizeUserId(raw);
-        if (!id || !deps.isUuidLike(id) || seen.has(id)) continue;
+        if (!id || !PRESENCE_ID_SHAPE.test(id) || seen.has(id)) continue;
         seen.add(id);
         userIds.push(id);
       }
