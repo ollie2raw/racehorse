@@ -1,2 +1,16 @@
-# Specs (file names under client/e2e/) that passed 10 repeats with no retries in WebKit, one per line. The "stable x10" job of
-# .github/workflows/webkit-preflight.yml runs exactly these. Empty until the first full preflight run has been read; add a spec here only with the run that proves it.
+# Specs (file names under client/e2e/) that passed in WebKit at iPhone landscape size in the first full preflight run (PR #669, 2026-12-22) and are now
+# repeated 10 times with no retries by the "stable x10" job of .github/workflows/webkit-preflight.yml. A spec stays here only while that job is green.
+opponent-disconnect-banner.spec.ts
+private-lobby-short-landscape.spec.ts
+puzzle-rush-complete-retry.spec.ts
+self-hosted-fonts.spec.ts
+series-result-fit.spec.ts
+touch-targets-menus.spec.ts
+truthful-home-signed-in.spec.ts
+truthful-home-signed-out.spec.ts
+compact-landscape-layout.spec.ts
+daily-fritz-hud-clearance.spec.ts
+daily-fritz-render-loop.spec.ts
+first-game-hints.spec.ts
+fritz-end-card.spec.ts
+home-first-regular-game.spec.ts
