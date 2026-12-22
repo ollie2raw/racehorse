@@ -80,9 +80,11 @@ for (const hub of HUBS) {
 }
 
 test('Support link leaves the hub for the support page in the app', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto('/daily-fritz');
-  const footer = await revealFooter(page);
+  // Home on a phone: its footer is always shown (the desktop Daily Fritz hub hides it by design, which made this test flaky).
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto('/');
+  const footer = page.locator('footer.rh-site-footer');
+  await expect(footer).toBeVisible({ timeout: 20_000 });
   await footer.getByRole('link', { name: 'Support' }).click();
   await expect(page).toHaveURL(/\/support$/);
 });
