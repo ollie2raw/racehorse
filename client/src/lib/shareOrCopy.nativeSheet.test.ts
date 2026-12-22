@@ -68,6 +68,16 @@ describe('shareOrCopy native share sheet', () => {
     expect(writeText).not.toHaveBeenCalled();
   });
 
+  it('flag on, native: an error that merely mentions cancel is a failure, not a dismissal (falls back to copy)', async () => {
+    vi.stubEnv('VITE_NATIVE_SHARE_SHEET', 'true');
+    isNativePlatform.mockReturnValue(true);
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    setNav({ clipboard: { writeText } });
+    share.mockRejectedValue(new Error('Could not cancel the transfer: quota exceeded'));
+    expect(await shareOrCopy({ text: 'card' })).not.toBe('dismissed');
+    expect(writeText).toHaveBeenCalledWith('card');
+  });
+
   it('flag on, web: unchanged, plugin never called', async () => {
     vi.stubEnv('VITE_NATIVE_SHARE_SHEET', 'true');
     const webShare = vi.fn().mockResolvedValue(undefined);

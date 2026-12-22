@@ -63,7 +63,7 @@ async function tryNativeShareSheet(text: string): Promise<'shared' | 'dismissed'
     return 'shared';
   } catch (error) {
     const message = (error as { message?: unknown } | null)?.message;
-    return typeof message === 'string' && /cancel/i.test(message) ? 'dismissed' : 'failed';
+    return typeof message === 'string' && /^share cancell?ed\.?$/i.test(message.trim()) ? 'dismissed' : 'failed';
   }
 }
 
