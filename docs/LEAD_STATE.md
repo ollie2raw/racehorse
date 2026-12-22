@@ -1,6 +1,6 @@
 # LEAD STATE (read this first; every lead run updates it before it reports)
 
-Last updated: 2026-12-22 (run H: train merged, Playwright diet merged, funnel and ramp in flight). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
+Last updated: 2026-12-22 (run I: live client confirmed at the train, funnel and analysis/guided PRs in CI). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
 
 ## Product in three lines
 Racehorse is a premium, competitive dominoes game: race the Fritz bot to 60, ranked multiplayer, a Daily Fritz challenge and Puzzle Rush, free to play (solo needs no account).
@@ -11,7 +11,7 @@ Launch gate is `docs/LAUNCH_V1.md`; device pass starts 2027-01-11, code freeze 2
 | What | Value | Checked |
 |---|---|---|
 | Server release | `37ba1a51` (the merge train; Render deployed it, uptime 138 s at 10:24 PST) | 2026-12-22 |
-| Live web client | `af88fd39` (the commit before the train: Vercel's deploy of the train commit had not landed at 10:24 PST; re-check) | 2026-12-22 |
+| Live web client | `37ba1a51` (the train; Vercel Production deployment succeeded 18:25 UTC) | 2026-12-22 10:27 PST |
 | `/health` liveRooms | 0 | 2026-12-22 10:24 PST |
 | Daily Fritz flag `DAILY_FRITZ_TRANSACTIONAL_COMMANDS` | ON, stays on (rollback does not freeze players: `docs/ops/daily-fritz-transactional-rollback.md`) | owner ruling |
 
@@ -21,10 +21,11 @@ How to check without credentials: `curl https://racehorse.onrender.com/health` (
 Update this table from `gh pr list --state open`.
 | PR | What | Tier | State |
 |---|---|---|---|
-| #706 | signed-out homepage funnel (hero, permanent guided-match entry, honest Daily Puzzles label) | B | main merged into it; CI had not started at 10:24 PST; merge when substantively green (owner ruling) |
+| #706 | signed-out homepage funnel | B | CI in progress at 10:33 PST on the OLD gate (Playwright shard 1 and the changed-spec repeat were the only jobs pending; run created 18:23 UTC, started before the smoke diet merged); lead-reviewed; merge when substantively green (owner ruling) |
 | #676 | synthetic production health check | A | HELD until the Actions queue clears and the owner adds the secrets |
 | #678 | account deletion calls the anonymise function | C | open until the owner applies the #681 migration |
-| branch `feat/first-daily-ramp` | gentler first three Daily Fritz sets for newcomers | C | being built; draft PR if safe; do not merge without the lead |
+| #710 (draft) | gentler first three Daily Fritz sets: eligibility function, flag `DAILY_FRITZ_NEWCOMER_RAMP`, design doc and draft migration SQL (nothing applied) | C | lead-reviewed, left DRAFT: the flag is read by nothing; the real change needs a migration (marker column + Standard challenge variant), the skunk exception pinned per attempt, a verifier transcript run and a leaderboard filter; owner decides whether to take the migration route or defer past launch |
+| #711 | analysis never stalls silently (bounded pause, 'busy, try again'); guided match: face-down tile backstop and a reason line beside a disabled Play Move | B | lead-reviewed (no blockers); CI just started; merge when substantively green; stuck-tile root cause NOT reproduced |
 
 The merge train #702 merged on 2026-12-22 (commit `37ba1a51`); its 12 constituents (#692 #675 #674 #679 #680 #681 #682 #698 #699 #683 #687 #689) are closed. #708 (Playwright diet) merged.
 
@@ -74,3 +75,4 @@ Pull requests run the **fast gate** (`docs/ci-fast-gate.md`: lint and typecheck,
 | 2026-12-22, run F (this) | 16 / 2 before, 0 / 1 after the priority lane | #704 docs; closed #690 #695 | pending in #702 (train CI nearly done): rating unified, Puzzle Rush copy, tournament cards and time zones, display names, Daily Fritz leaderboard for 350+ finishers; ready on branch `feat/home-funnel`: signed-out homepage funnel |
 | 2026-12-22, run G (this) | 3 / 1 | docs only (#706 opened; train pending) | pending: everything in #702 and the funnel (#706) |
 | 2026-12-22, run H (this) | 6 / 4 | #702 (train: 12 PRs), #708 (Playwright diet), #707; closed the 12 constituents | rating unified everywhere, Puzzle Rush rules and goal copy, tournament cards at 977 px plus time zones, display names from the verified profile, leaderboard names for 350+ finishers, server hardening (server live at `37ba1a51`; the web client deploy was still pending). Gate wall clock before the diet: 18.6 min (4.8 min queued; Playwright shard 1 longest at 11.4 min); after-diet figure pending the first PR run |
+| 2026-12-22, run I (this) | 13 queued / 4 running at the start | none merged yet (funnel #706 and #711 in CI) | confirmed live: the train (rating, Puzzle Rush copy, tournament cards and zones, display names, leaderboard fix); gate timing on the smoke gate: pending a PR run that started after #708 |
