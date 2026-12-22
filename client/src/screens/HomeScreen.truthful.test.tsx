@@ -76,11 +76,11 @@ describe('Home Daily Puzzle card', () => {
     expect(card.getByRole('button', { name: /Play|Continue/ })).toBeTruthy();
   });
 
-  it('for a signed-out visitor (puzzle source unavailable) never claims a finished run and still offers Play', () => {
+  it('for a signed-out visitor (puzzle source unavailable) never claims a finished run and still offers Sign in to play', () => {
     authUser = null;
     model = homeModel(src(null, 'unavailable'), { identity: { kind: 'guest', userId: null, displayName: null } });
     mount();
     expect(screen.queryByRole('region', { name: 'Daily Puzzle completed results' })).toBeNull();
-    expect(within(puzzleCard()).getByRole('button', { name: /Play|Continue/ })).toBeTruthy();
+    expect(within(puzzleCard()).getByRole('button', { name: /Sign in to play|Play|Continue/ })).toBeTruthy();
   });
 });

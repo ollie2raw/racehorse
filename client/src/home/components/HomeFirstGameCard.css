@@ -52,3 +52,16 @@
     justify-content: flex-start;
   }
 }
+
+/* Permanent signed-out entry to the guided match: a quiet one-line action under the heading. */
+.rh-guided-entry {
+  display: flex;
+  justify-content: center;
+  margin: 4px 16px 0;
+}
+
+@media (--short-landscape) {
+  .rh-guided-entry {
+    margin-top: 0;
+  }
+}

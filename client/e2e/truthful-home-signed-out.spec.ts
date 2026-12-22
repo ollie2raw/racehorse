@@ -31,7 +31,7 @@ test.describe('a signed-out visitor, guest play off', () => {
   test('Daily Puzzles -> Puzzle Rush offers "Sign in to play", which opens the auth modal', async ({ page }) => {
     await page.goto('/');
     const card = page.getByRole('region', { name: /^Daily Puzzle/ });
-    await card.getByRole('button', { name: /Play|Continue|View Results/ }).click();
+    await card.getByRole('button', { name: /Sign in to play|Play|Continue|View Results/ }).click();
 
     const cta = page.getByRole('button', { name: /sign in to play/i });
     await expect(cta).toBeVisible({ timeout: 20_000 });
@@ -44,7 +44,7 @@ test.describe('a signed-out visitor, guest play off', () => {
 
   test('the nav Sign In on the Puzzle Rush hub opens the auth modal', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('region', { name: /^Daily Puzzle/ }).getByRole('button', { name: /Play|Continue|View Results/ }).click();
+    await page.getByRole('region', { name: /^Daily Puzzle/ }).getByRole('button', { name: /Sign in to play|Play|Continue|View Results/ }).click();
     await expect(page.getByRole('button', { name: /sign in to play/i })).toBeVisible({ timeout: 20_000 });
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(page.getByRole('dialog', { name: /sign in|create account/i })).toBeVisible();
