@@ -51,3 +51,30 @@ describe('immutable Daily Fritz challenge contract', () => {
       .toThrow('Daily Fritz game 1 draw package is inconsistent.');
   });
 });
+
+describe('Daily Fritz newcomer challenge variant', () => {
+  it('keeps the same seed, draws and hands as the day, with its own id, tier and digest', () => {
+    const base = buildDailyFritzPublishedChallenge({ runDate: '2026-12-22', fritzTier: 'elite', publishedAt: '2026-12-22T07:00:00.000Z' });
+    const variant = buildDailyFritzPublishedChallenge({
+      runDate: '2026-12-22', fritzTier: 'standard', variant: 'newcomer', publishedAt: '2026-12-22T07:00:00.000Z',
+    });
+    expect(variant.challengeId).toBe('daily-fritz:2026-12-22:r2:s1:newcomer');
+    expect(variant.variant).toBe('newcomer');
+    expect(variant.fritzTier).toBe('standard');
+    expect(variant.seed).toBe(base.seed);
+    expect(variant.games.map((game) => game.contentDigest)).toEqual(base.games.map((game) => game.contentDigest));
+    expect(variant.contentDigest).not.toBe(base.contentDigest);
+    expect(() => assertValidDailyFritzPublishedChallenge(variant)).not.toThrow();
+  });
+
+  it('does not change the base challenge: no variant field, same digest as before', () => {
+    const base = buildDailyFritzPublishedChallenge({ runDate: '2026-12-22', fritzTier: 'elite' });
+    expect('variant' in base).toBe(false);
+  });
+
+  it('refuses a variant challenge at a harder tier than standard, or under the wrong id', () => {
+    expect(() => buildDailyFritzPublishedChallenge({ runDate: '2026-12-22', fritzTier: 'elite', variant: 'newcomer' })).toThrow();
+    const variant = buildDailyFritzPublishedChallenge({ runDate: '2026-12-22', fritzTier: 'standard', variant: 'newcomer' });
+    expect(() => assertValidDailyFritzPublishedChallenge({ ...variant, challengeId: 'daily-fritz:2026-12-22:r2:s1' })).toThrow();
+  });
+});
