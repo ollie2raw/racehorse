@@ -1,4 +1,6 @@
+import { Capacitor } from '@capacitor/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { isNativeShareSheetEnabled } from '../config/nativeShareSheet';
 
 /**
  * What happened to a share request.
@@ -47,8 +49,27 @@ export async function copyText(text: string): Promise<boolean> {
   return copyWithExecCommand(text);
 }
 
+/**
+ * Native iOS share sheet (behind VITE_NATIVE_SHARE_SHEET, off by default, native platform only). The plugin is imported lazily so it stays out of
+ * the main chunk. Returns true when the sheet completed; false on any error or cancel, so the caller falls back to the clipboard.
+ */
+async function tryNativeShareSheet(text: string): Promise<boolean> {
+  if (!isNativeShareSheetEnabled() || !Capacitor.isNativePlatform()) return false;
+  try {
+    const { Share } = await import('@capacitor/share');
+    await Share.share({ text });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Native share when available, otherwise clipboard. Never rejects. */
 export async function shareOrCopy(payload: { text: string; title?: string }): Promise<ShareOutcome> {
+  if (isNativeShareSheetEnabled() && Capacitor.isNativePlatform()) {
+    if (await tryNativeShareSheet(payload.text)) return 'shared';
+    return (await copyText(payload.text)) ? 'copied' : 'failed';
+  }
   if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
     try {
       await navigator.share(payload.title ? { title: payload.title, text: payload.text } : { text: payload.text });
