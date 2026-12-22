@@ -45,7 +45,7 @@ const CARDS = [
     out: 'dailypuzzleHOMEBG.png',
     art: 'dailypuzzleHOMEBG.webp',
     eyebrow: 'Puzzle Rush',
-    title: 'Three puzzles.\nOne a day.',
+    title: '15 puzzles.\nTwo minutes.\nBeat the clock.',
     kicker: 'playracehorse.com',
   },
   // One card per mode, so a shared link says what is behind it instead of every page showing the home or puzzle card.
