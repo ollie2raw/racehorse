@@ -2,7 +2,7 @@
 
 Owner actions: see `docs/OWNER_ACTIONS.md` (one page, exact clicks).
 
-Last updated: 2026-12-22 (run O: ramp server half in CI, share preview being trimmed, gate wall clock measured). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
+Last updated: 2026-12-22 (run P: #710 ramp server half merged; #722 share preview open). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
 
 ## Product in three lines
 Racehorse is a premium, competitive dominoes game: race the Fritz bot to 60, ranked multiplayer, a Daily Fritz challenge and Puzzle Rush, free to play (solo needs no account).
@@ -12,7 +12,7 @@ Launch gate is `docs/LAUNCH_V1.md`; device pass starts 2027-01-11, code freeze 2
 ## Production now
 | What | Value | Checked |
 |---|---|---|
-| Server release | `4a998aad` (#678 deployed, uptime 26 s at 11:38 PST; includes the account-deletion anonymise calls, inert until a deletion) | 2026-12-22 |
+| Server release | `4a998aad` at 11:50 PST; #710 merged at `e2f43688` at ~11:52 PST: the Render deploy of it is pending, re-check release = `e2f43688` and then verify the ramp with a fresh account | 2026-12-22 |
 | Live web client | `4a998aad` at 11:40 PST (#716 merged at `2d981f1d`; Vercel's newest Production deployment was `4a998aad`: the deploys of `2d981f1d` and later were still pending; re-check the bundle hash) | 2026-12-22 |
 | `/health` liveRooms | 0 | 2026-12-22 10:24 PST |
 | Daily Fritz flag `DAILY_FRITZ_TRANSACTIONAL_COMMANDS` | ON, stays on (rollback does not freeze players: `docs/ops/daily-fritz-transactional-rollback.md`) | owner ruling |
@@ -25,8 +25,7 @@ Update this table from `gh pr list --state open`.
 |---|---|---|---|
 | #676 | synthetic production health check | A | HELD until the Actions queue clears and the owner adds the secrets |
 | branch `fix/profile-daily-best-rush-refetch` (no PR yet: WIP is at 5) | (1) Profile Daily Fritz Best finish now = today's placement from the same read as the Home card (keeps the better of it and an earlier value), Best margin = best over ANY completed set (a lost set gives a negative number, not a dash); (2) Puzzle Rush hub re-reads its stats when the auth user changes (sign-in), no reload | B | tests failing first, passing (identity + puzzleRush: 36 files, 227 tests; `tsc -b` clean); open the PR when #706 or #711 merges; needs a non-author review; found by the lead's live verification 2026-12-22 |
-| #710 | Daily Fritz newcomer ramp, server half (migration APPLIED by the owner 2026-12-22) | C | head `1e0eca46` (lead delta-review posted: timeout-only change): main merged; one CI failure fixed (the 24-day verifier replay test timed out at the 5 s default on CI; now 180 s, 4 s locally); CI re-running; merge at liveRooms 0 when substantively green, then verify with a fresh account |
-| branch `feat/share-result-v2` (PR when it fits) | share preview before copy (Daily Fritz under `VITE_DAILY_FRITZ_SHARE_CARD`; Puzzle Rush half only if it fits or on its own branch `feat/share-result-v2-rush`) | B | owner ruling: trim to the cap with NO baseline exception (at most 1,000 B growth, or one labelled BASELINE of at most 1.5 kB); the subagent is lazy-loading and shrinking it; non-author review before merge |
+| #722 | Daily Fritz share preview before copy (flag: the existing `VITE_DAILY_FRITZ_SHARE_CARD`; no new flag), +798 B local | B | open; non-author review posted (no blockers; its medium, preview and shared text being two derivations, is fixed in head `6e976e17`: the parents now share the exact previewed payload); CI running; merge when substantively green. The Puzzle Rush half is parked on branch `feat/share-result-v2-rush` (+1.4 kB: does not fit; needs its own flag justification) |
 
 The merge train #702 merged on 2026-12-22 (commit `37ba1a51`); its 12 constituents (#692 #675 #674 #679 #680 #681 #682 #698 #699 #683 #687 #689) are closed. #708 (Playwright diet) merged.
 
@@ -85,3 +84,4 @@ Pull requests run the **fast gate** (`docs/ci-fast-gate.md`: lint and typecheck,
 | 2026-12-22, run N | 5 / 2 | owner applied the ramp migration in production | database only; no player-visible change until the #710 server code deploys |
 | 2026-12-22, run N (this) | 3 / 4 | #678 (account deletion anonymises old logs), #716 (Profile best finish/margin labels, Puzzle Rush refetch on sign-in) | pending deploy of #716; server `4a998aad` live; gate wall clock this run not measured (runs were queued behind each other) |
 | 2026-12-22, run O (this) | 5 / 4 | none new (#710 in CI) | none new. Gate wall clock on the smoke gate: #678 10.9 min, #716 10.7 and 11.4 min, #710 6.2 and 10.9 min; long pole = Playwright smoke job (5 to 6.4 min of run, including npm ci and the game-core and server builds) plus 3 to 5 min of runner queue wait (a run is about 22 jobs on the 20-job limit). Candidate trims (not done): drop the server build from the PR smoke job, cache `node_modules` |
+| 2026-12-22, run P (this) | 5 / 2 | #710 (Daily Fritz newcomer ramp, server half; migration applied by the owner earlier) | pending deploy: first three Daily Fritz sets for a new account use Standard Fritz on the same deals, a game-1 skunk no longer ends the set, warm-up sets stay off the ranked board but count for streaks; verify with a fresh account after the deploy |
