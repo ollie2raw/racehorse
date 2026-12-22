@@ -16,7 +16,7 @@ import { expect, test, type Page } from '@playwright/test';
  *
  * Deliberately targets the *featured* ghost ("oliver", FEATURED_GHOST_USERNAME
  * in GhostSetupScreen.tsx), not the QA account's own ghost — your own ghost is
- * locked behind UNLOCK_THRESHOLD=5 Fritz games, and the featured ghost has no
+ * locked behind UNLOCK_THRESHOLD=5 rated games (Play vs Fritz and ranked online), and the featured ghost has no
  * such lock regardless of the signed-in account's own history. This is what
  * makes the mode reachable without also seeding 5 games of match history.
  *

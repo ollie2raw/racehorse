@@ -26,9 +26,9 @@ import GhostSetupScreen from './GhostSetupScreen';
 
 const DIAGNOSTIC_WORDS = /diagnostics|training counter|style\s+snapshots|move memory|padding games|average turn|rebuilt|unavailable/i;
 
-function renderScreen(fritzGamesPlayed: number) {
+function renderScreen(fritzGamesPlayed: number | null | undefined, userId: string | null = 'u1') {
   return render(
-    <GhostSetupScreen userId="u1" fritzGamesPlayed={fritzGamesPlayed} onBack={() => {}} onStart={() => {}} />,
+    <GhostSetupScreen userId={userId} fritzGamesPlayed={fritzGamesPlayed as number | undefined} onBack={() => {}} onStart={() => {}} />,
   );
 }
 
@@ -69,5 +69,31 @@ describe('GhostSetupScreen copy', () => {
     const { container } = renderScreen(6);
     await waitFor(() => expect(screen.getByText(/could not load this ghost/i)).toBeTruthy());
     expect(container.textContent ?? '').not.toMatch(/unavailable/i);
+  });
+
+  it('profile still loading: no progress numbers, no bar, not treated as 0 of 5', async () => {
+    const { container } = renderScreen(null);
+    await waitFor(() => expect(screen.getAllByText(/checking your ghost/i).length).toBeGreaterThan(0));
+    const text = container.textContent ?? '';
+    expect(text).not.toMatch(/\d+ of 5/);
+    expect(text).not.toMatch(/Finish \d+ more/);
+    expect(container.querySelector('.ghost-progress-bar')).toBeNull();
+    const play = screen.getByRole('button', { name: /Play Ghost/ }) as HTMLButtonElement;
+    expect(play.disabled).toBe(true);
+  });
+
+  it('signed out: no lock card and no loading line', async () => {
+    const { container } = renderScreen(undefined, null);
+    await Promise.resolve();
+    const text = container.textContent ?? '';
+    expect(text).not.toMatch(/checking your ghost/i);
+    expect(text).not.toMatch(/unlocks after 5/i);
+    expect(container.querySelector('.ghost-progress-bar')).toBeNull();
+  });
+
+  it('featured ghost row shows the name with no tier claim', () => {
+    vi.mocked(fetchGhostProfileSummary).mockResolvedValue(summary);
+    const { container } = renderScreen(6);
+    expect(container.textContent ?? '').not.toMatch(/Master/);
   });
 });

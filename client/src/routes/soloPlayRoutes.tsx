@@ -589,7 +589,7 @@ export function GhostSetupRoute({
       <Suspense fallback={<ScreenLoader label="Loading Ghost Setup…" />}>
         <GhostSetupScreen
           userId={authUser?.id ?? null}
-          fritzGamesPlayed={authProfile?.ranked_games_played ?? 0}
+          fritzGamesPlayed={authUser && !authProfile ? null : authProfile?.ranked_games_played ?? 0}
           onBack={() => setAppMode('singlePlayerHub')}
           onNavigate={setAppMode}
           onOpenAuth={() => setAuthModalOpen(true)}

@@ -52,7 +52,8 @@ const IconTrend = ({ color = 'currentColor' }: { color?: string }) => (
 
 interface GhostSetupScreenProps {
   userId: string | null;
-  fritzGamesPlayed?: number;
+  /** Rated games played. `null` means the profile has not loaded yet (unknown, not zero). */
+  fritzGamesPlayed?: number | null;
   onBack: () => void;
   onStart: (summary: GhostProfileSummary, opponentName: string, opponentUserId: string | null) => void;
   onNavigate?: (mode: AppMode) => void;
@@ -91,8 +92,11 @@ export default function GhostSetupScreen({
   const error = selectedUserId ? summaryError : null;
 
   const isViewingOwnGhost = selectedUserId === userId;
-  const isLocked = Boolean(userId) && isViewingOwnGhost && fritzGamesPlayed < UNLOCK_THRESHOLD;
-  const canPlay = Boolean(summary) && !loading && !isLocked;
+  const isCountUnknown = fritzGamesPlayed === null;
+  const isCheckingUnlock = Boolean(userId) && isViewingOwnGhost && isCountUnknown;
+  const isLocked =
+    Boolean(userId) && isViewingOwnGhost && fritzGamesPlayed !== null && fritzGamesPlayed < UNLOCK_THRESHOLD;
+  const canPlay = Boolean(summary) && !loading && !isLocked && !isCheckingUnlock;
 
   useEffect(() => {
     let active = true;
@@ -133,7 +137,8 @@ export default function GhostSetupScreen({
 
   const confidence = summary?.styleProfile?.confidence ?? 0;
   const confidencePct = Math.round(confidence * 100);
-  const gamesToUnlock = Math.max(0, UNLOCK_THRESHOLD - fritzGamesPlayed);
+  const gamesPlayedKnown = fritzGamesPlayed ?? 0;
+  const gamesToUnlock = Math.max(0, UNLOCK_THRESHOLD - gamesPlayedKnown);
   const recentScores = summary?.recentScores.slice(0, 5) ?? [];
 
   const isOliverSelected = Boolean(featuredUserId && selectedUserId === featuredUserId);
@@ -339,7 +344,7 @@ export default function GhostSetupScreen({
                       }
                     },
                     icon: <IconCrown color={ELITE_GOLD} size={18} />,
-                    name: 'Oliver · Master',
+                    name: 'Oliver',
                     label: 'FEATURED',
                   })}
 
@@ -433,6 +438,11 @@ export default function GhostSetupScreen({
                   <p className="ghost-pvf-plain">Preparing {selectedUsername}…</p>
                 )}
                 {selectedUserId && !loading && error && <p className="ghost-pvf-plain">{error}</p>}
+                {isCheckingUnlock && (
+                  <div className="ghost-pvf-locked-block">
+                    <p className="ghost-locked-title">Checking your ghost…</p>
+                  </div>
+                )}
                 {isLocked && (
                   <div className="ghost-pvf-locked-block">
                     <p className="ghost-locked-title">Your ghost unlocks after {UNLOCK_THRESHOLD} rated games.</p>
@@ -444,11 +454,11 @@ export default function GhostSetupScreen({
                       <div className="ghost-progress-bar">
                         <div
                           className="ghost-progress-fill"
-                          style={{ width: `${Math.min(100, (fritzGamesPlayed / UNLOCK_THRESHOLD) * 100)}%` }}
+                          style={{ width: `${Math.min(100, (gamesPlayedKnown / UNLOCK_THRESHOLD) * 100)}%` }}
                         />
                       </div>
                       <span className="ghost-progress-label">
-                        {fritzGamesPlayed} of {UNLOCK_THRESHOLD}
+                        {gamesPlayedKnown} of {UNLOCK_THRESHOLD}
                       </span>
                     </div>
                   </div>
@@ -458,7 +468,9 @@ export default function GhostSetupScreen({
               <div className="pvf-section-gap ghost-pvf-section--play">
                 <div className="fritz-section-label">3. START MATCH</div>
                 <p className="fritz-summary-note ghost-pvf-cta-note">
-                  {isLocked
+                  {isCheckingUnlock
+                    ? 'Checking your ghost…'
+                    : isLocked
                     ? `Unlocks after ${UNLOCK_THRESHOLD} rated games`
                     : loading
                       ? 'Loading ghost profile…'
