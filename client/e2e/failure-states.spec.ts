@@ -56,7 +56,7 @@ async function expectTappable(page: Page, selector: string) {
 }
 
 // Each case loads the dev build cold under parallel workers; the states themselves settle in seconds.
-test.setTimeout(60_000);
+test.setTimeout(120_000); // was 60 s: on a loaded CI shard the cold dev build alone can take most of that (the offline-banner case timed out at its last step in a 10x repeat)
 
 for (const size of SIZES) {
   test.describe(`failure states at ${size.w}x${size.h}`, () => {
@@ -67,7 +67,7 @@ for (const size of SIZES) {
       await page.goto('/multiplayer');
       // The screen must name what is happening. "Connecting…" is only the first 5 s; on a loaded CI shard the page itself can take longer than that to
       // appear, so the first thing seen may already be the waking message. Either one satisfies "named", and the waking message must follow.
-      await expect(page.getByText(/Connecting…|Waking up game server/).first()).toBeVisible();
+      await expect(page.getByText(/Connecting…|Waking up game server/).first()).toBeVisible({ timeout: 30_000 }); // the page itself can be slow to appear under load
       await expect(page.getByText(/Waking up game server/)).toBeVisible({ timeout: 9_000 });
       await expect(page.getByRole('button', { name: /Retry now/ })).toBeVisible();
       await expectTappable(page, 'button.mm-connect-retry');
