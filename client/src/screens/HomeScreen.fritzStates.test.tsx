@@ -16,7 +16,7 @@ vi.mock('../legal/LegalFooter', () => ({ LegalFooter: () => null }));
 import RacehorseHomeScreen from './HomeScreen';
 
 const TODAY = getLocalDateKey();
-const src = <T,>(data: T | null, status = 'ready', stale = false) => ({ data, status, stale, error: status === 'error' ? 'boom' : null, fetchedAt: 0 });
+const src = <T,>(data: T | null, status = 'ready', stale = false) => ({ data, status, stale, error: status === 'error' ? 'boom' : null, fetchedAt: 0, errorStatus: null as number | null });
 const fritzData = (over: Record<string, unknown> = {}) => ({
   state: 'unstarted', outcome: null, rank: null, currentGame: null, streak: 6, runDate: TODAY, nextAction: 'play_hand', verificationStatus: null, ...over,
 });
@@ -110,11 +110,18 @@ describe('Home Daily Fritz card states', () => {
   });
 
   it('unavailable because of an HTTP 429: says to wait a moment (not "Status unavailable"), Retry still offered', () => {
-    const rateLimited = { ...src(null, 'error'), error: 'Too many requests. Please slow down.' };
+    const rateLimited = { ...src(null, 'error'), error: 'Too many requests. Please slow down.', errorStatus: 429 };
     const card = mount(rateLimited);
     expect(card.getByText('Busy. Wait a moment')).toBeTruthy();
     expect(card.queryByText('Status unavailable')).toBeNull();
     expect(card.getByRole('button', { name: /Retry/ })).toBeTruthy();
+  });
+
+  // Decided on the HTTP status, never on the error text: the same words under another status are not "busy".
+  it.each([[500], [503]])('unavailable with HTTP %i and rate-limit wording: still "Status unavailable"', (errorStatus) => {
+    const card = mount({ ...src(null, 'error'), error: 'Too many requests. Please slow down.', errorStatus });
+    expect(card.getByText('Status unavailable')).toBeTruthy();
+    expect(card.queryByText('Busy. Wait a moment')).toBeNull();
   });
 
   it('Retry is a separate 44px control', () => {

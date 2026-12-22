@@ -4,7 +4,7 @@ import { useState, type CSSProperties } from 'react';
 import { getLocalDateKey } from '../dailyPuzzle/date';
 import { GlobalNav } from '../components';
 import { Button } from '../components/primitives';
-import { isRateLimitedMessage, getHomeDailyCardState, getHomeDailyResultCopy, getHomeFritzCardState, getHomeFritzCardView, HOME_FRITZ_NOT_ON_LEADERBOARD_COPY, HOME_FRITZ_UNRANKED_COPY } from '../home/homeDailyCardPresentation';
+import { getHomeDailyCardState, getHomeDailyResultCopy, getHomeFritzCardState, getHomeFritzCardView, HOME_FRITZ_NOT_ON_LEADERBOARD_COPY, HOME_FRITZ_UNRANKED_COPY } from '../home/homeDailyCardPresentation';
 import { HomeStreakStrip } from '../home/components/HomeStreakStrip';
 import { HomeFirstGameCard, HomeRegularGameCard } from '../home/components/HomeFirstGameCard';
 import {
@@ -339,7 +339,7 @@ export default function RacehorseHomeScreen({
                       status={fritzStatusRow}
                       color="var(--tier-elite)"
                       accentColor="var(--tier-elite)"
-                      unknownLabel={isRateLimitedMessage(homeModel.daily.fritz.error) ? 'Busy. Wait a moment' : undefined}
+                      unknownLabel={homeModel.daily.fritz.errorStatus === 429 ? 'Busy. Wait a moment' : undefined}
                       onRetry={fritzCard.kind === 'unavailable' && homeModel.refreshDailyFritz ? () => { void homeModel.refreshDailyFritz?.(); } : undefined}
                     />
                   </div>}
