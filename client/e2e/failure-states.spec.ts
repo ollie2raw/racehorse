@@ -65,7 +65,9 @@ for (const size of SIZES) {
       // A sleeping free-tier server accepts nothing and answers nothing: hold every socket request open.
       await page.route(/socket\.io/, () => { /* never respond */ });
       await page.goto('/multiplayer');
-      await expect(page.getByText('Connecting…').first()).toBeVisible();
+      // The screen must name what is happening. "Connecting…" is only the first 5 s; on a loaded CI shard the page itself can take longer than that to
+      // appear, so the first thing seen may already be the waking message. Either one satisfies "named", and the waking message must follow.
+      await expect(page.getByText(/Connecting…|Waking up game server/).first()).toBeVisible();
       await expect(page.getByText(/Waking up game server/)).toBeVisible({ timeout: 9_000 });
       await expect(page.getByRole('button', { name: /Retry now/ })).toBeVisible();
       await expectTappable(page, 'button.mm-connect-retry');
