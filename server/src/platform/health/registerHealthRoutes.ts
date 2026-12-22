@@ -36,7 +36,9 @@ function allEnvPresent(names: readonly string[]): boolean {
 const DEFAULT_PROBE_CACHE_MS = 5_000;
 function probeCacheMs(): number {
   if (process.env.HEALTH_PROBE_CACHE === 'false') return 0;
-  const n = Number(process.env.HEALTH_PROBE_CACHE_MS);
+  const raw = process.env.HEALTH_PROBE_CACHE_MS?.trim();
+  if (!raw) return DEFAULT_PROBE_CACHE_MS;
+  const n = Number(raw);
   return Number.isInteger(n) && n >= 0 ? n : DEFAULT_PROBE_CACHE_MS;
 }
 
@@ -85,7 +87,15 @@ function getProcessErrorLogPayload(error: unknown): { name?: string; message: st
  */
 const SUPABASE_READINESS_TIMEOUT_MS = 2_000;
 
-async function probeSupabase(): Promise<{ ok: boolean; latencyMs: number; error?: string }> {
+type ProbeResult = { ok: boolean; latencyMs: number; error?: string; detail?: string };
+
+/** Short, sanitized text for Sentry only; never returned publicly. */
+function probeErrorDetail(error: unknown): string {
+  const raw = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  return raw.replace(/\s+/g, ' ').slice(0, 200);
+}
+
+async function probeSupabase(): Promise<ProbeResult> {
   const startedAt = Date.now();
   try {
     await supabaseFetch('/rest/v1/profiles?select=id&limit=1', {
@@ -97,30 +107,52 @@ async function probeSupabase(): Promise<{ ok: boolean; latencyMs: number; error?
     return { ok: true, latencyMs: Date.now() - startedAt };
   } catch (error) {
     log.error(getProcessErrorLogPayload(error), 'supabase readiness check failed');
-    // Once per real probe: the shared probe answers repeated requests from its cached result.
-    Sentry.captureException(new Error('/healthz DB probe failed'));
     return {
       ok: false,
       latencyMs: Date.now() - startedAt,
       error: 'db_unavailable',
+      detail: probeErrorDetail(error),
     };
   }
 }
 
-/** One probe at a time, and its answer reused for a few seconds, per route registration. */
+/** While a failure lasts, Sentry hears about it again at most this often. */
+const SENTRY_REPEAT_MS = 5 * 60_000;
+
+/**
+ * One probe at a time. Only an OK answer is reused for a few seconds; a failure is probed again on the next request
+ * (still sharing one in-flight probe), so restart and readiness polls are never held back by a stale failure.
+ * Sentry is told when the probe changes from ok to failed, and again every 5 minutes while it stays failed.
+ */
 function createSharedReadinessProbe() {
-  let inFlight: Promise<{ ok: boolean; latencyMs: number; error?: string }> | null = null;
-  let last: { at: number; value: { ok: boolean; latencyMs: number; error?: string } } | null = null;
-  return async () => {
+  let inFlight: Promise<ProbeResult> | null = null;
+  let lastOk: { at: number; value: ProbeResult } | null = null;
+  let wasFailing = false;
+  let lastReportedAt = 0;
+  const record = (value: ProbeResult) => {
+    const now = Date.now();
+    if (value.ok) {
+      wasFailing = false;
+      lastOk = { at: now, value };
+      return;
+    }
+    lastOk = null;
+    if (!wasFailing || now - lastReportedAt >= SENTRY_REPEAT_MS) {
+      lastReportedAt = now;
+      Sentry.captureException(new Error('/healthz DB probe failed'), { extra: { detail: value.detail } });
+    }
+    wasFailing = true;
+  };
+  const strip = ({ detail: _detail, ...rest }: ProbeResult) => rest;
+  return async (): Promise<{ ok: boolean; latencyMs: number; error?: string }> => {
     const ttl = probeCacheMs();
-    if (ttl <= 0) return probeSupabase();
-    if (last && Date.now() - last.at < ttl) return last.value;
+    if (ttl > 0 && lastOk && Date.now() - lastOk.at < ttl) return strip(lastOk.value);
     if (!inFlight) {
       inFlight = probeSupabase()
-        .then((value) => { last = { at: Date.now(), value }; return value; })
+        .then((value) => { record(value); return value; })
         .finally(() => { inFlight = null; });
     }
-    return inFlight;
+    return strip(await inFlight);
   };
 }
 
