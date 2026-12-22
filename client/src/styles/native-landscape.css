@@ -5461,3 +5461,26 @@
     line-height: 1.15;
   }
 }
+
+/* Copy never runs under the mascot (docs/POLISH_AUDIT_2026-12.md P1-6, P2-1, P2-2). In the shipped two-card Single Player hub the art is half
+   faded in 19% into its slot (42% of the card), so the description and stats stop and wrap there. On the Daily Fritz opponent card the caption keeps to
+   the left of the mascot's head (42%). */
+.rh-native .sp-solo-main:not(.learn-hub-main) .sp-solo-grid--pair .sp-solo-mode-card__desc,
+.rh-native .sp-solo-main:not(.learn-hub-main) .sp-solo-grid--pair .sp-solo-stats {
+  max-width: calc(50% - 8px);
+}
+
+.rh-native .sp-solo-main:not(.learn-hub-main) .sp-solo-grid--pair .sp-solo-mode-card__desc {
+  -webkit-line-clamp: 3;
+}
+
+.rh-native .sp-solo-main:not(.learn-hub-main) .sp-solo-grid--pair .sp-solo-stats {
+  column-gap: 12px;
+  row-gap: 4px;
+}
+
+/* Scoped to the Daily Fritz hub only (not Puzzle Rush, which reuses the df-pvf classes). The Play vs Fritz setup caption was left out: a 54% / 3-line cap clipped
+   its copy on CI's Linux fonts at 667px (tight-screens-geometry), so P2-1's setup half stays open. */
+.rh-native .df-pvf-opponent-card[aria-label='Daily Fritz overview'] .df-pvf-card-header .df-pvf-card-description {
+  max-width: 42%;
+}

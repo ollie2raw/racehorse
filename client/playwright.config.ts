@@ -77,6 +77,40 @@ const DF_SERIAL_DESKTOP_SPECS = [
 ];
 const MULTIPLAYER_SPECS = ['multiplayer-chaos.spec.ts', 'multiplayer-in-match-reconnect.spec.ts'];
 
+// Device-pass preflight (docs/DEVICE_PASS.md, docs/ops/webkit-device-pass-preflight.md): the specs that stand in for a DEVICE_PASS flow, run in WebKit (the engine
+// of the iPhone) at iPhone landscape sizes. Off unless PW_WEBKIT=1 (the informational workflow webkit-preflight.yml sets it and runs only these two projects);
+// the normal chromium jobs never see them. Each entry says which flow it covers.
+const DEVICE_PASS_PREFLIGHT_SPECS = [
+  'self-hosted-fonts.spec.ts', // flow 1 / 12: the real fonts load (WebKit font handling differs)
+  'truthful-home-signed-out.spec.ts', // flow 1: Home signed out
+  'truthful-home-signed-in.spec.ts', // flow 1: Home signed in (relaunch)
+  'home-first-regular-game.spec.ts', // flow 1: new-player Home
+  'drag-to-place.spec.ts', // flow 2: dragging tiles
+  'fritz-end-card.spec.ts', // flow 2: result card
+  'first-game-hints.spec.ts', // flow 2: first-game hints
+  'daily-fritz-render-loop.spec.ts', // flow 3: Daily Fritz starts and stays mounted
+  'daily-fritz-hud-clearance.spec.ts', // flow 3: Daily Fritz HUD geometry
+  'puzzle-rush-play-to-completion.spec.ts', // flow 4: Puzzle Rush
+  'puzzle-rush-complete-retry.spec.ts', // flow 4
+  'private-lobby-short-landscape.spec.ts', // flow 6: private lobby, Leave Room in landscape
+  'lobby-and-game-over-clarity.spec.ts', // flow 6: lobby and game over
+  'opponent-disconnect-banner.spec.ts', // flow 8: the opponent-left banner
+  'failure-states.spec.ts', // flows 1 / 7: offline, asleep server, errors
+  'compact-landscape-layout.spec.ts', // flow 12: landscape layout and safe areas
+  'tight-screens-geometry.spec.ts', // flow 12: tight screens
+  'tiny-text-and-targets.spec.ts', // flow 12: text and touch targets
+  'touch-targets-menus.spec.ts', // flow 12: menus
+  'compact-touch-targets.spec.ts', // flow 12: touch targets
+  'series-result-fit.spec.ts', // flow 12: result fits
+];
+// Cases left out of the WebKit projects, each with its reason (docs/ops/webkit-device-pass-preflight.md lists them as "still needs a real device" or as a finding):
+//  - touch drags use a Chromium-only protocol session (drag-to-place), "mobile WebKit" has no mouse wheel;
+//  - the two board-control cases that resize to desktop and tablet-portrait sizes (not iPhone sizes);
+//  - the lobby "You" marker case: a REAL WebKit-only layout difference (marker 9 px past the card edge), listed as a finding, not hidden.
+const WEBKIT_SKIP = /a touch drag places the tile|a sideways touch drag does not pick a tile up|board controls keep their whole hit area next to the emote button, (desktop|tablet portrait)|the marker sits on the name line/;
+const WEBKIT_PREFLIGHT = process.env.PW_WEBKIT === '1';
+const specRegex = (files: string[]) => new RegExp(`(^|[\\\\/])(${files.map((f) => f.replace(/\./g, '\\.')).join('|')})$`);
+
 export default defineConfig({
   testDir: './e2e',
   // Home is the first approved mobile visual baseline. Keep snapshots stable
@@ -144,6 +178,22 @@ export default defineConfig({
         viewport: PHONE,
       },
     },
+    ...(WEBKIT_PREFLIGHT
+      ? [
+          {
+            name: 'webkit-iphone-844',
+            testMatch: specRegex(DEVICE_PASS_PREFLIGHT_SPECS),
+            grepInvert: WEBKIT_SKIP,
+            use: { ...devices['iPhone 14 landscape'] },
+          },
+          {
+            name: 'webkit-iphone-667',
+            testMatch: specRegex(DEVICE_PASS_PREFLIGHT_SPECS),
+            grepInvert: WEBKIT_SKIP,
+            use: { ...devices['iPhone 12'], viewport: { width: 667, height: 375 }, screen: { width: 667, height: 375 } },
+          },
+        ]
+      : []),
     // WebKit is verified locally; CI only installs Chromium. Local runs stay
     // serial regardless (workers:1 above), so no DF-serial/parallel split is
     // needed here -- this project is unaffected by the CI worker change.

@@ -1,0 +1,31 @@
+# WebKit device-pass preflight (2026-12-22)
+
+What it is: a CI run, separate from CI Gate and informational, that plays the e2e specs standing in for a `docs/DEVICE_PASS.md` flow in **WebKit** (the iPhone's browser engine; the Chromium jobs never touch it) at two iPhone landscape sizes (844x390, 667x375), against the same local e2e servers. Workflow: `.github/workflows/webkit-preflight.yml`; projects `webkit-iphone-844` and `webkit-iphone-667` in `client/playwright.config.ts` (on only with `PW_WEBKIT=1`); the list of specs is `DEVICE_PASS_PREFLIGHT_SPECS` there. Locally: `cd client && PW_WEBKIT=1 npx playwright test --project=webkit-iphone-844 e2e/<spec>` (WebKit must be installed: `npx playwright install webkit`).
+It is **not a substitute for the real two-iPhone pass**: Linux WebKit is not iOS Safari, there is no touch pinch, no keyboard, no safe-area hardware, no audio route, no background or lock.
+
+## 1. First full run (PR #669, 2026-12-22, one run, no retries)
+The discovery run covered 26 spec files at the two sizes (one of the four shards, 667 shard 1, produced no report, so the 667 results are partial; the 844 results are complete). **14 spec files passed outright** (every case, at 844x390), including opponent-left banner (40 of 40 at both sizes), private lobby in short landscape, Puzzle Rush retry, fonts, series result fit, touch targets and menus, signed-in and signed-out Home, compact landscape layout, Daily Fritz render loop and HUD clearance, first-game hints, Fritz end card (60 of 60), new-player Home.
+
+## 2. Flow by flow: what the preflight covers and what still needs a real device
+| DEVICE_PASS flow | Covered in WebKit now | Still needs a real device |
+|---|---|---|
+| 1 Install, first launch, sign up, relaunch | Home signed out and in, new-player Home, fonts load, relaunch state (signed-in Home) | The App Store install, the home-screen icon and label, launch time with a stopwatch, no white flash at launch, the keyboard over sign-up fields, relaunch after force-quit |
+| 2 Play vs Fritz to the result | The end card, first-game hints, drag geometry (layout) | A whole game to the result in WebKit timed out at 10 minutes in CI (the spec runs 600 s; not stable there), touch drags and pinch (they use a Chromium-only protocol session: those cases cannot run in WebKit at all), Fritz move pace, tile feel and sound |
+| 3 Daily Fritz | Starts and stays mounted, HUD geometry | Force-quit mid-game and resume, the share sheet (the browser share API is not the iOS sheet), leaderboard on a phone |
+| 4 Puzzle Rush | Retry path | Playing a run to the end (that spec needs a signed-in test account fixture and is skipped) |
+| 5 Quick Match (two phones) | none | everything: two devices, real network |
+| 6 Private room by code | Lobby layout and Leave Room in landscape (private-lobby spec), game-over clarity | Two real phones, the code field's autocorrect, rematch |
+| 7 Airplane mode and network change | Failure and waiting screens (offline banner, sleeping server) | A real network drop and recovery mid-match |
+| 8 Disconnect, forfeit, idle warning | The opponent-left banner | Real disconnects, the idle-forfeit timing, notification of the opponent |
+| 9 Background and lock mid-match | none | everything |
+| 10 Sign out, switch account, password reset | none (needs real mailboxes) | everything |
+| 11 Safety and account deletion | none here (covered by unit tests and by the owner's live check) | the real flow on a phone |
+| 12 Landscape, safe areas, keyboard, links, endurance | Landscape layout at iPhone sizes, tight screens, text and target sizes, touch-target menus | Notch and Dynamic Island, the keyboard over fields, orientation change, 20-minute endurance and heat, links that open Safari |
+
+## 3. Findings
+- **Real WebKit-only layout difference (listed, not fixed here):** in the private lobby the guest's "You" marker ends about 9 px past the right edge of its card at 844x390 in WebKit (`lobby-and-game-over-clarity.spec.ts`, "the marker sits on the name line ... inside the card horizontally": limit 322.4, measured 331.1; reproduced on a Mac WebKit run, so it is not a CI artefact). Chromium passes. The case is excluded from the WebKit projects until it is fixed, so the run does not stay permanently red. Likely cause: the name row is a centred wrapping flex row whose text plus the marker (letter-spaced, 11 px) is wider than the narrow card (about 100 px of inner width) in WebKit's font metrics. A fix (tighter marker spacing at this width, or letting the marker wrap under the name) is a small Tier B CSS change that needs the WebKit run to prove it.
+- **Specs that are not WebKit failures but do not apply:** `smoke.spec.ts` expects desktop navigation labels; `mobile-shell-contract.spec.ts` asserts a 390-wide portrait contract; the two board-control cases resize to desktop and tablet sizes. They are left out of the preflight, not failing silently.
+- **Timing flake found on the way, fixed separately:** the Quick Match "server never answers" case assumed a 5-second transient text and failed on loaded shards (pull request #670).
+
+## 4. Stable x10 and whether it blocks
+`client/e2e/webkit-preflight-stable.txt` lists the 14 spec files that passed in the discovery run. The "stable x10" job repeats them 10 times at 844x390 with `--retries=0`. **The preflight stays informational (not in CI Gate).** Why: one full discovery run plus one x10 run is not enough history to block merges on a second browser engine on a shared runner; Linux WebKit also differs from iOS Safari, so a failure there is a prompt to look, not proof of an iPhone bug. Rule for making it blocking later: the x10 job green on at least five consecutive pull requests, with the failures per week from the informational job near zero, and then moving the job into `ci.yml` and the CI Gate list as a deliberate change.
