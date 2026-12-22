@@ -107,7 +107,7 @@ const DEVICE_PASS_PREFLIGHT_SPECS = [
 //  - touch drags use a Chromium-only protocol session (drag-to-place), "mobile WebKit" has no mouse wheel;
 //  - the two board-control cases that resize to desktop and tablet-portrait sizes (not iPhone sizes);
 //  - the lobby "You" marker case: a REAL WebKit-only layout difference (marker 9 px past the card edge), listed as a finding, not hidden.
-const WEBKIT_SKIP = /a touch drag places the tile|a sideways touch drag does not pick a tile up|board controls keep their whole hit area next to the emote button, (desktop|tablet portrait)|the marker sits on the name line/;
+const WEBKIT_SKIP = /a touch drag places the tile|a sideways touch drag does not pick a tile up|board controls keep their whole hit area next to the emote button, (desktop|tablet portrait)/;
 const WEBKIT_PREFLIGHT = process.env.PW_WEBKIT === '1';
 const specRegex = (files: string[]) => new RegExp(`(^|[\\\\/])(${files.map((f) => f.replace(/\./g, '\\.')).join('|')})$`);
 

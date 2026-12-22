@@ -2,7 +2,7 @@
  * E2E-only harness (served by Vite from e2e/harness, not part of the app build). Mounts the real private-lobby screen in the "room"
  * phase with two seated players and no socket, so the matchup cards and the footer button can be measured without a server.
  * Options: ?seat=guest (default: you are the joining guest, so the footer says "Waiting for host…") | seat=host (you are the host),
- * &names=same (both players are called "Guest", as in the audit capture) | &players=1 (only the host is seated: the footer says "Waiting for opponent", as a host who just created the room sees it).
+ * &names=same (both players are called "Guest", as in the audit capture) | &you=<name> (your own seat's username, to test long names) | &players=1 (only the host is seated: the footer says "Waiting for opponent", as a host who just created the room sees it).
  * Tapping Leave Room increments window.__leaveTaps (no socket to leave).
  */
 import '../../src/styles/tokens.css';
@@ -33,10 +33,11 @@ import PrivateMatchLobbyScreen from '../../src/multiplayer/PrivateMatchLobbyScre
 const q = new URLSearchParams(location.search);
 const seat = q.get('seat') === 'host' ? 'host' : 'guest';
 const same = q.get('names') === 'same';
+const you = q.get('you');
 const hostAlone = q.get('players') === '1';
 const seated = [
-  { id: 'host-seat', username: same ? 'Guest' : 'Guest 4242', userId: 'u-host' },
-  { id: 'guest-seat', username: same ? 'Guest' : 'Guest 4343', userId: 'u-guest' },
+  { id: 'host-seat', username: you && seat === 'host' ? you : same ? 'Guest' : 'Guest 4242', userId: 'u-host' },
+  { id: 'guest-seat', username: you && seat === 'guest' ? you : same ? 'Guest' : 'Guest 4343', userId: 'u-guest' },
 ];
 const players = hostAlone ? seated.slice(0, 1) : seated;
 const noop = () => undefined;
