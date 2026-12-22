@@ -35,26 +35,38 @@ describe('display name from the verified profile', () => {
     expect(id).toEqual({ username: 'RealName', userId: USER });
   });
 
-  it('gives identical output when the client name equals the profile name', async () => {
-    const withFlag = await resolveSocketIdentityFromConfig({ username: 'RealName', authToken: 'good-token' }, helpers());
+  it('gives identical output when the client name equals the profile name, and consults the profile', async () => {
+    const lookup = vi.fn(async () => 'RealName');
+    const withFlag = await resolveSocketIdentityFromConfig(
+      { username: 'RealName', authToken: 'good-token' },
+      helpers({ lookupProfileUsername: lookup }),
+    );
+    expect(lookup).toHaveBeenCalledTimes(1);
+    expect(lookup).toHaveBeenCalledWith(USER);
     const flagOff = await resolveSocketIdentityFromConfig(
       { username: 'RealName', authToken: 'good-token' },
-      helpers({ displayNameFromProfile: false, lookupProfileUsername: undefined }),
+      helpers({ displayNameFromProfile: false, lookupProfileUsername: lookup }),
     );
+    expect(lookup).toHaveBeenCalledTimes(1);
     expect(withFlag).toEqual(flagOff);
   });
 
-  it('fails closed to the bounded client name when the lookup throws or finds nothing', async () => {
+  it('shows a neutral label, never the client name, when the lookup throws, times out or finds no username', async () => {
     const thrown = await resolveSocketIdentityFromConfig(
-      { username: 'x'.repeat(100), authToken: 'good-token' },
+      { username: 'Spoofed Admin', authToken: 'good-token' },
       helpers({ lookupProfileUsername: async () => { throw new Error('db down'); } }),
     );
-    expect(thrown.username).toBe('x'.repeat(32));
+    expect(thrown.username).toBe('Player');
     const none = await resolveSocketIdentityFromConfig(
-      { username: 'Fallback', authToken: 'good-token' },
+      { username: 'Spoofed Admin', authToken: 'good-token' },
       helpers({ lookupProfileUsername: async () => null }),
     );
-    expect(none.username).toBe('Fallback');
+    expect(none.username).toBe('Player');
+    const slow = await resolveSocketIdentityFromConfig(
+      { username: 'Spoofed Admin', authToken: 'good-token' },
+      helpers({ lookupProfileUsername: () => new Promise<string | null>(() => {}), lookupTimeoutMs: 20 }),
+    );
+    expect(slow.username).toBe('Player');
   });
 
   it('with the flag off, behaves as before plus the cap (client name wins)', async () => {
@@ -65,18 +77,19 @@ describe('display name from the verified profile', () => {
     expect(id.username).toBe('Spoof');
   });
 
-  it('gives a guest a server-generated label, never free text', async () => {
+  it('derives a guest label from the guest id only, ignoring any client-supplied name', async () => {
     const free = await resolveSocketIdentityFromConfig({ username: 'Totally Official', userId: 'guest_abc_123' }, helpers());
     expect(free.username).toMatch(/^Guest \d{4}$/);
     const again = await resolveSocketIdentityFromConfig({ username: 'Other Text', userId: 'guest_abc_123' }, helpers());
     expect(again.username).toBe(free.username);
+    const forged = await resolveSocketIdentityFromConfig({ username: 'Guest 1234', userId: 'guest_abc_123' }, helpers());
+    expect(forged.username).toBe(free.username);
+    const bare = await resolveSocketIdentityFromConfig({ username: 'Guest', userId: 'guest_abc_123' }, helpers());
+    expect(bare.username).toBe(free.username);
     const noId = await resolveSocketIdentityFromConfig({ username: 'Anything' }, helpers());
     expect(noId.username).toBe('Guest');
-  });
-
-  it('keeps an existing guest name of the Guest NNNN form unchanged', async () => {
-    const id = await resolveSocketIdentityFromConfig({ username: 'Guest 1234', userId: 'guest_zzz' }, helpers());
-    expect(id.username).toBe('Guest 1234');
+    const noIdForged = await resolveSocketIdentityFromConfig({ username: 'Guest 9999' }, helpers());
+    expect(noIdForged.username).toBe('Guest');
   });
 
   it('treats a rejected token as an unverified guest', async () => {
@@ -99,6 +112,16 @@ describe('createProfileUsernameLookup', () => {
     now += 60_001;
     await lookup(USER);
     expect(fetchRows).toHaveBeenCalledTimes(2);
+  });
+
+  it('serves the last known name when a later lookup fails, and still throws if none was ever known', async () => {
+    const fetchRows = vi.fn().mockResolvedValueOnce([{ username: 'Known' }]).mockRejectedValue(new Error('boom'));
+    let now = 1000;
+    const lookup = createProfileUsernameLookup({ fetchRows, now: () => now, ttlMs: 10 });
+    expect(await lookup(USER)).toBe('Known');
+    now += 100;
+    expect(await lookup(USER)).toBe('Known');
+    await expect(createProfileUsernameLookup({ fetchRows })('22222222-2222-4222-8222-222222222222')).rejects.toThrow();
   });
 
   it('does not cache a failure', async () => {

@@ -47,12 +47,23 @@ describe('resolveQueueIdentity', () => {
       username: 'Guest',
     });
 
-    expect(identity).toEqual({
-      ok: true,
-      userId: 'guest_local_123',
-      username: 'Guest',
-      authenticated: false,
+    expect(identity).toMatchObject({ ok: true, userId: 'guest_local_123', authenticated: false });
+    expect((identity as { username: string }).username).toMatch(/^Guest \d{4}$/);
+  });
+
+  it('shows a neutral label, not the payload name, for an authenticated socket with no username', () => {
+    const identity = resolveQueueIdentity(socketWithData({ userId: validUserId }), {
+      userId: validUserId,
+      username: 'Spoofed Admin',
     });
+    expect(identity).toEqual({ ok: true, userId: validUserId, username: 'Player', authenticated: true });
+  });
+
+  it('derives a guest queue label from the guest id and ignores a forged Guest NNNN payload name', () => {
+    const a = resolveQueueIdentity(socketWithData({}), { userId: 'guest_local_123', username: 'Guest 0001' });
+    const b = resolveQueueIdentity(socketWithData({}), { userId: 'guest_local_123', username: 'Something else' });
+    expect(a).toMatchObject({ ok: true });
+    expect((a as { username: string }).username).toMatch(/^Guest \d{4}$/);
+    expect((b as { username: string }).username).toBe((a as { username: string }).username);
   });
 });
-
