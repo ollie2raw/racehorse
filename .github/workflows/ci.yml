@@ -427,6 +427,10 @@ jobs:
       - name: Build game-core
         run: npm run build -w @racehorse/game-core
 
+      # The e2e web server imports the review-engine package build (the server's own build used to produce it as its prebuild step).
+      - name: Build review-engine
+        run: npm run build -w @racehorse/review-engine
+
       # The server build only feeds the socket smoke and rematch specs, which are in the full suite (main, nightly, manual), not in the PR smoke list.
       - name: Build server (socket smoke + rematch E2E need dist scoring helpers)
         if: needs.changes.outputs.full == 'true'
