@@ -144,14 +144,18 @@ export function registerPresenceHandlers(
   );
 
   socket.on('presence:online', (argUserIds: unknown, cb?: AckFn) => {
-    const userIds = Array.isArray(argUserIds)
-      ? [...new Set(
-          argUserIds
-            .slice(0, PRESENCE_ONLINE_MAX_IDS)
-            .map((id) => deps.normalizeUserId(id))
-            .filter((id): id is string => Boolean(id) && deps.isUuidLike(id)),
-        )]
-      : [];
+    // Filter first (well-formed, unique), then stop at the bound: junk or repeats at the front must not use up the allowance.
+    const userIds: string[] = [];
+    if (Array.isArray(argUserIds)) {
+      const seen = new Set<string>();
+      for (const raw of argUserIds) {
+        if (userIds.length >= PRESENCE_ONLINE_MAX_IDS) break;
+        const id = deps.normalizeUserId(raw);
+        if (!id || !deps.isUuidLike(id) || seen.has(id)) continue;
+        seen.add(id);
+        userIds.push(id);
+      }
+    }
     const onlineUserIds = userIds.filter((id) => isOnline(id));
     log.info({
       requested: userIds.length,

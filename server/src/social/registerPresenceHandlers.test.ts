@@ -350,6 +350,22 @@ describe('presence:online bounds', () => {
     expect(answer.onlineUserIds).toEqual([many[0]]);
   });
 
+  it('filters first (well-formed, unique) and then cuts at the bound', () => {
+    const socket = createSocketStub();
+    const handlers = captureHandlers(socket);
+    const { io } = createIo();
+    registerPresenceHandlers(socket, { io, socketsByUserId: registrySockets, resolveSocketIdentity: vi.fn(), normalizeUserId, isUuidLike });
+    const valid = Array.from({ length: 150 }, (_, i) => `00000000-0000-4000-8000-${String(i + 1000).padStart(12, '0')}`);
+    for (const id of valid) addSocket(id, `sock-${id}`);
+    // 250 entries: the first 100 are junk or repeats of the first valid id, then 150 distinct valid ids.
+    const junkHead = Array.from({ length: 100 }, (_, i) => (i % 2 === 0 ? 'not-a-uuid' : valid[0]!));
+    const cb = vi.fn();
+    handlers['presence:online']([...junkHead, ...valid], cb);
+    const answer = cb.mock.calls[0]![0] as { ok: boolean; onlineUserIds: string[] };
+    expect(answer.onlineUserIds).toHaveLength(150);
+    expect(new Set(answer.onlineUserIds)).toEqual(new Set(valid));
+  });
+
   it('answers an empty list for a payload that is not an array', () => {
     const socket = createSocketStub();
     const handlers = captureHandlers(socket);
