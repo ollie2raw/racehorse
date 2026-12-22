@@ -939,7 +939,13 @@ function sameGameIds(a: readonly string[] | null | undefined, b: readonly string
  * builder change, games it didn't see) falls back to the rebuild.
  */
 export async function getGhostProfileSummary(userId: string): Promise<GhostProfileSummary> {
-  const profile = await ensureGhostProfileStyleSource(userId);
+  // A read never creates the row: a player with none yet gets the default summary, and the row is made where a game is completed.
+  const profile = (await fetchGhostProfileStyleSource(userId)) ?? {
+    user_id: userId,
+    ghost_rating: 800,
+    games_played: 0,
+    recentGameStyles: null,
+  };
   const latest = await fetchRecentGhostGameScores(userId, GHOST_COMPOSITE_GAME_WINDOW);
   if (
     latest.length > 0 &&
@@ -990,12 +996,19 @@ async function rebuildGhostProfileSummary(
   };
 }
 
+export class GhostProfileNotFoundError extends Error {
+  constructor(username: string) {
+    super(`Ghost profile not found for @${username}.`);
+    this.name = 'GhostProfileNotFoundError';
+  }
+}
+
 export async function getGhostProfileSummaryByUsername(
   username: string,
 ): Promise<{ userId: string; username: string; summary: GhostProfileSummary }> {
   const profile = await fetchProfileByUsername(username);
   if (!profile) {
-    throw new Error(`Ghost profile not found for @${username.trim().replace(/^@/, '')}.`);
+    throw new GhostProfileNotFoundError(username.trim().replace(/^@/, ''));
   }
   const summary = await getGhostProfileSummary(profile.id);
   return {

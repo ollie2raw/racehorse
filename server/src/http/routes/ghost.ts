@@ -4,6 +4,7 @@ import {
   completeGhostGame as completeGhostGameDefault,
   getGhostProfileSummary,
   getGhostProfileSummaryByUsername,
+  GhostProfileNotFoundError,
   type GhostCompositeLog,
   type GhostMoveLogEntry,
 } from '../../ghost/service';
@@ -21,6 +22,7 @@ import { verifyPlayerMoveLog } from '../../ghost/verifier';
 import { withGhostCompletionLock } from '../../ghost/ghostCompletionLock';
 import { isRatingCutoverQuiescedError, withRatingCompletion } from '../../ranking/ratingCutoverGate';
 import { sendServerError } from '../errors';
+import { isProfileUserId } from './ranking';
 
 export type GhostRouteDeps = {
   getAuthenticatedUserId: (req: Request) => Promise<string | null>;
@@ -115,6 +117,10 @@ export function registerGhostRoutes(app: Application, deps: GhostRouteDeps): voi
       res.status(400).json({ error: 'userId is required.' });
       return;
     }
+    if (!isProfileUserId(userId)) {
+      res.status(400).json({ error: 'userId must be a registered player id.' });
+      return;
+    }
 
     try {
       const summary = await getGhostProfileSummary(userId);
@@ -137,6 +143,10 @@ export function registerGhostRoutes(app: Application, deps: GhostRouteDeps): voi
       setPublicShortCache(res, 60, 300);
       res.json({ ok: true, ...result });
     } catch (error) {
+      if (error instanceof GhostProfileNotFoundError) {
+        res.status(404).json({ error: 'Profile not found' });
+        return;
+      }
       sendServerError(res, error, 'Failed to load ghost profile.');
     }
   });

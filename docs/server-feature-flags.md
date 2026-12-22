@@ -184,3 +184,9 @@ legacy global `ghost_games_match_id_unique` still existed; see `docs/ops/senior-
 Step 8). Boot sweep at +30 s, then every 15 min. While the legacy constraint exists a sweep is 2 requests and
 changes nothing. Requires `2026-10-15_ghost_precontract_deferral.sql`; without it the sweep's first request 404s and
 logs a warning.
+
+## `RANKING_PROFILE_RANK_CACHE`
+
+On unless exactly `false`. `/api/ranking/profile/:userId` reads the ranked ordering (ids only) once per 30 s across callers instead of once per request, and
+reads at most the 500 most recent matches for the win streak. A rank can therefore lag a rating change by up to 30 s. `GET /api/ghost/profile/:userId`
+no longer creates a `ghost_profiles` row (rows are created when a ghost game completes) and answers 400 for an id that is not a registered player id.
