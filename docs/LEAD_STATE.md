@@ -1,6 +1,6 @@
 # LEAD STATE (read this first; every lead run updates it before it reports)
 
-Last updated: 2026-12-22 (run: priority lane, train read, homepage funnel built). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
+Last updated: 2026-12-22 (run G: funnel PR opened, train still waiting on its last jobs). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
 
 ## Product in three lines
 Racehorse is a premium, competitive dominoes game: race the Fritz bot to 60, ranked multiplayer, a Daily Fritz challenge and Puzzle Rush, free to play (solo needs no account).
@@ -21,12 +21,13 @@ How to check without credentials: `curl https://racehorse.onrender.com/health` (
 Update this table from `gh pr list --state open`.
 | PR | What | Tier | State |
 |---|---|---|---|
-| #702 | the merge train: 12 reviewed PRs (#692 #675 #674 #679 #680 #681 #682 #698 #699 #683 #687 #689) + one BASELINE commit | C | fast-gate CI: 22 of 23 jobs done, none failed; last read waiting on Playwright E2E shard 1/4, CI Gate not yet reported. Merge at liveRooms 0 when CI Gate is green, then close the 12 constituents |
+| #702 | the merge train: 12 reviewed PRs (#692 #675 #674 #679 #680 #681 #682 #698 #699 #683 #687 #689) + one BASELINE commit | C | fast-gate CI: 23 of 24 jobs done, none failed; last read only the Playwright E2E join was pending, CI Gate not yet reported. Merge at liveRooms 0 when CI Gate is green, then close the 12 constituents |
+| #706 | signed-out homepage funnel | B | CI pending (8 jobs listed at last read); merge when green |
 | #676 | synthetic production health check | A | HELD until the Actions queue clears and the owner adds the secrets |
 | #678 | account deletion calls the anonymise function | C | open until the owner applies the #681 migration |
 | the 12 constituents | superseded by #702 | | open until #702 merges (their CI was cancelled on purpose) |
 
-Branch `feat/home-funnel` (no PR yet, head `5e4443ff`): signed-out homepage funnel (hero line, permanent "New here? Play the guided match" entry, Daily Puzzles says "Sign in to play" signed out); tests, 90/90 e2e repeats, +0.4 kB JS; PR body draft in `docs/polish-audit/fixes/home-funnel/PR_BODY.md`. Open the PR after #702 merges.
+PR #706 (`feat/home-funnel`, head `5e4443ff`, Tier B, reviewed by the lead, CI pending; owner pre-approved merge when green): signed-out homepage funnel (hero line, permanent "New here? Play the guided match" entry, Daily Puzzles says "Sign in to play" signed out); tests, 90/90 e2e repeats, +0.4 kB JS; PR body draft in `docs/polish-audit/fixes/home-funnel/PR_BODY.md`. Merge when its CI Gate is green (client only, no liveRooms check).
 
 Closed 2026-12-22, branches kept: #688 (`test/quickmatch-play-moves`), #694 (`ci/loadtest-hosted-target`), #697 (`fix/leaveroom-clip`), #690 (`proposal/guided-board-tile-size`), #695 (`wip/owner-journey-dec11`).
 
@@ -71,3 +72,4 @@ Pull requests run the **fast gate** (`docs/ci-fast-gate.md`: lint and typecheck,
 | 2026-12-22, run D (this) | 28 / 5 after cancels | #701 (fast gate), the train (pending) | pending: the train carries the rating, Puzzle Rush copy and tournament time-zone fixes |
 | 2026-12-22, run E (this) | 17 / 1 | #703; closed #688 #694 #697 | pending in #702 (not yet on main): one rating everywhere (header, profile, history), Puzzle Rush rules and goal copy, tournament cards at 977 px and time zones on event times, display names from the verified profile, Daily Fritz leaderboard names for 350+ finishers, and the server hardening PRs |
 | 2026-12-22, run F (this) | 16 / 2 before, 0 / 1 after the priority lane | #704 docs; closed #690 #695 | pending in #702 (train CI nearly done): rating unified, Puzzle Rush copy, tournament cards and time zones, display names, Daily Fritz leaderboard for 350+ finishers; ready on branch `feat/home-funnel`: signed-out homepage funnel |
+| 2026-12-22, run G (this) | 3 / 1 | docs only (#706 opened; train pending) | pending: everything in #702 and the funnel (#706) |
