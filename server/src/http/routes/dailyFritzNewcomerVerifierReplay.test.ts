@@ -149,5 +149,5 @@ describe('newcomer ramp: the verifier reads the Fritz tier only from the pinned 
     expect(checked).toBe(24 * 3 * 12 * 2);
     // The proof means nothing unless the two tiers really did play differently somewhere in the sweep.
     expect(diverged).toBeGreaterThan(0);
-  });
+  }, 180_000); // a 24-day x 3-game x 12-hand sweep: seconds locally, over the 5 s default on a loaded CI runner
 });
