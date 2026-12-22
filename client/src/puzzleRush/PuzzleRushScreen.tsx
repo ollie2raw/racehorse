@@ -140,8 +140,9 @@ export function PuzzleRushScreen({ onBack, onNavigate, onOpenAuth, onSignOut }: 
         throw err;
       }
     },
-    [todayNonce],
-    { enabled: phase === 'intro' },
+    // The signed-in user is a dependency: stats read while signed out are not the player's, so signing in re-reads them.
+    [todayNonce, user?.id ?? null],
+    { enabled: phase === 'intro' && !authLoading },
   );
 
   // A hub left open across Pacific midnight must re-read /today (new day: no
@@ -160,9 +161,9 @@ export function PuzzleRushScreen({ onBack, onNavigate, onOpenAuth, onSignOut }: 
   // The streak is Home's streak (Fritz or puzzle day), not a Rush-only count.
   // After a run (todayNonce > 0) the refetch bypasses the browser HTTP cache so the new streak shows.
   const { data: dailySummary, loading: dailySummaryLoading } = useAsyncData(
-    () => getHomeDailySummary({ fresh: todayNonce > 0 || rolloverNonce > 0 }),
-    [todayNonce, rolloverNonce],
-    { enabled: phase === 'intro' },
+    () => getHomeDailySummary({ fresh: todayNonce > 0 || rolloverNonce > 0 || Boolean(user) }),
+    [todayNonce, rolloverNonce, user?.id ?? null],
+    { enabled: phase === 'intro' && !authLoading },
   );
   // A run left open earlier, too old to ever be scored: held back so the hub
   // can say so before the player spends a run's worth of time on it.
