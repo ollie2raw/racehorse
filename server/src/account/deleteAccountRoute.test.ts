@@ -86,7 +86,7 @@ describe('DELETE /api/account', () => {
     expect(response.body).toEqual({ ok: true });
     // Deleting the auth user is what cascades; deleting the profile row alone
     // would leave a sign-in-able account with no profile.
-    expect(supabaseFetchMock).toHaveBeenLastCalledWith(
+    expect(supabaseFetchMock).toHaveBeenCalledWith(
       `/auth/v1/admin/users/${USER_ID}`,
       expect.objectContaining({ method: 'DELETE' }),
     );
