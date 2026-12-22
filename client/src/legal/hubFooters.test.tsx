@@ -22,8 +22,10 @@ function expectFooter(onNavigate: ReturnType<typeof vi.fn>) {
 }
 
 describe('hub footers', () => {
-  it('says the same thing as the signed-out Home hero', () => {
-    expect(RACEHORSE_TAGLINE).toBe(HOME_SIGNED_OUT_HERO);
+  it('makes only claims true on every screen it shows on (no account-free promise: Daily Fritz needs an account)', () => {
+    expect(RACEHORSE_TAGLINE).not.toMatch(/no account/i);
+    expect(RACEHORSE_TAGLINE).toMatch(/free to play, no wagering/i);
+    expect(HOME_SIGNED_OUT_HERO).toMatch(/no account needed to play solo/i);
   });
 
   it.each([false, true])('Daily Fritz hub (signed in: %s)', (signedIn) => {

@@ -2,7 +2,7 @@ import { LegalLinks } from './LegalLinks';
 import type { LegalMode } from './legalModes';
 
 /** What Racehorse is, in one line. Must stay identical to the signed-out Home hero (a test pins it). */
-export const RACEHORSE_TAGLINE = 'Competitive dominoes. Race Fritz to 60. Free, no account needed to play solo.';
+export const RACEHORSE_TAGLINE = 'Competitive dominoes. Race Fritz to 60. Free to play, no wagering.';
 
 /** Shared quiet footer for Home and the legal/support reading pages. */
 export function LegalFooter({ current, onNavigate, className }: {

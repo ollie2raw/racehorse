@@ -7,7 +7,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const SHOTS = '../docs/polish-audit/fixes/about-footer';
-const TAGLINE = 'Competitive dominoes. Race Fritz to 60. Free, no account needed to play solo.';
+const TAGLINE = 'Competitive dominoes. Race Fritz to 60. Free to play, no wagering.';
 const HUBS = [
   { name: 'home', route: '/' },
   { name: 'daily-fritz', route: '/daily-fritz', lockedDesktop: true },
