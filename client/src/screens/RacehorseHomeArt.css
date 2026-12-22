@@ -815,14 +815,14 @@
 }
 
 /* Separate from gameplay navigation; share its desktop content gutters. */
-.today-home .home-legal-footer {
+.home-main .rh-site-footer {
   position: relative;
   z-index: 2;
   margin-inline: 16px;
 }
 
 @media (--desk) {
-  .today-home .home-legal-footer {
+  .home-main .rh-site-footer {
     margin-inline: 56px;
   }
 }

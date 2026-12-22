@@ -3967,8 +3967,9 @@
     overflow: hidden;
   }
 
-  .rh-native .today-home .home-legal-footer {
-    padding-top: 2px;
+  /* Fixed screen, no scroll: the footer would only squeeze the card row. Privacy, Terms and Support stay in Settings. */
+  .rh-native .today-home .home-main .rh-site-footer {
+    display: none;
   }
 
   /* The first-game card is a one-row strip here; the phone stack is too tall for a screen with no scroll. */

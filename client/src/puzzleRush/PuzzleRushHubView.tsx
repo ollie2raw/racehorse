@@ -17,6 +17,7 @@ import {
 import type { PuzzleRushStage } from './types';
 import type { PendingSaveState } from './usePendingRushCompletion';
 import '../dailyFritz/dailyFritz.css';
+import { LegalFooter } from '../legal/LegalFooter';
 import './puzzleRush.css';
 
 /**
@@ -478,6 +479,7 @@ export function PuzzleRushHubView({
               </div>
             </div>
           </section>
+          <LegalFooter onNavigate={onNavigate} />
         </div>
       </div>
     </div>

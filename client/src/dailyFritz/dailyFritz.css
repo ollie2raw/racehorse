@@ -56,6 +56,21 @@
   padding: 0 36px;
 }
 
+/* Quiet legal footer at the end of the hub's scroll area. Where the hub is a locked, no-scroll desktop
+   composition (wide and tall) there is no room for it without clipping the card, so it appears only
+   where the hub scrolls: the compact phone and short-landscape layouts. */
+.df-pvf-layout .rh-site-footer {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+}
+
+@media (min-width: 769px) and (min-height: 600px) {
+  .df-pvf-layout .rh-site-footer {
+    display: none;
+  }
+}
+
 /* ── Daily Fritz loading (mirrors Daily Puzzle ladder preparing layout; brass accent) ── */
 
 .df-fritz-loading-root {
@@ -5736,7 +5751,8 @@
 
   .df-shell--daily-fritz .pvf-control-panel.df-pvf-control-panel {
     width: 100% !important;
-    flex: 0 1 auto !important;
+    /* Never shrink: a shrunken panel paints its rows outside its box and over whatever follows it. */
+    flex: 0 0 auto;
     position: relative !important;
     margin-top: 8px;
   }

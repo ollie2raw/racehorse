@@ -85,8 +85,9 @@
   line-height: 1.5;
 }
 
-.rh-site-footer__copyright {
-  white-space: nowrap;
+.rh-site-footer__tagline {
+  max-width: 44ch;
+  text-align: center;
 }
 
 @media (--desk) {
