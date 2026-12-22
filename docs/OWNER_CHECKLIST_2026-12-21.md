@@ -43,6 +43,14 @@ waits for this pass.
 ## 2027-01-15: code freeze
 Only P0 fixes merge, each its own PR with a stated bundle impact.
 
+## Added 2026-12-22 (owner actions and decisions)
+- **Read and decide (Tier C, open PRs):** #675 display names from the verified profile; #674 health endpoints; #677 profile endpoints; #679 socket events; #680 small hardening; #678 account deletion anonymises old match logs; #681 the DRAFT migration behind it (owner steps in `docs/ops/anonymise-deleted-player-owner-steps.md`, apply only after #678 is understood; run its "before" query first).
+- **Merge rule for server PRs:** read public `/health`; merge only when `reviewYield.liveRooms` is 0.
+- **Synthetic health check (#676):** create a dedicated test account and add four repository secrets (`docs/ops/synthetic-health-check-owner-steps.md`); until then it only runs the public checks.
+- **Native share sheet (#682):** off; the first Xcode build is where it is compiled for the first time (`docs/ops/native-share-sheet-owner-steps.md`).
+- **Daily Fritz rollback (#684):** read the finding: turning the flag off does not freeze in-flight players. Decide whether to fix that before launch day.
+- **Real-device pass:** everything the WebKit preflight cannot cover (touch drags, pinch, safe areas, VoiceOver) still needs the real phones.
+
 ## Open owner decisions already recorded
 Accepted: the Quick Match offer's bundle cost (+6.5 kB raw, +2.4 kB gzip; flag off). Pending: #634 (migration), #639 (Vercel), the write path.
 
@@ -61,3 +69,11 @@ select
   to_regclass('public.room_live_session_generations') as fence_generations_table,
   (select count(*) from pg_proc p where p.proname = 'guard_room_live_session_generation') as fence_generation_guard_function;
 ```
+
+## State at the weekly usage limit (2026-12-22, evening): what is left, exactly
+The agent usage limit was reached; it resets 2026-12-25 06:00 America/New_York. Nothing below was merged beyond what the report says.
+- **Done and pushed, waiting on CI then a merge pass:** #676 (+ write footprint and tidy-up SQL), #684 (+ runbook and rollback doc matched to the rehearsal), #685, #686, #691, #693 (one-command test script), #688 (draft), #683, #687, #689, #682 (bundle fixed, cancel = dismissed, privacy manifest: no new entry), #692 (+ 400-finisher test; touches only the name lookup), #680/#679 (updated), #681 (distinct placeholder, trigger guard, owner steps).
+- **Independent reviews posted:** #675 (no blockers, 2 medium), #674 (no blockers, 2 medium). **Not yet reviewed:** #677, #678, #681, #679, #680, #692, #682.
+- **Partial work saved on branches (nothing lost):** `wip/dispfix2` (#675 review fixes: failing tests committed, fix not written), `wip/healthfix2` (#674 review fixes: failing tests, fix not written), `wip/leaveroom` (Leave Room clipped at 667: partial), `ci/loadtest-hosted-target` (hosted-target guard for the load harness: partial), `proposal/guided-board-tile-size` (#690, unchanged: the all-steps check was not done).
+- **Not started:** the Tier C merge sequence (item 4), the fresh-clone run of `npm run test:all` (#693) with totals, the full suites and restart-chaos on a fresh main after the Tier C merges, the second measurement window (Quick Match games that finish at 400 and 800; Daily Fritz at 600 after #692), the `compact-touch-targets` diagnostic, and #678's second call to the anonymise function after the auth delete.
+- **Main checkout (read this):** my earlier `reset` removed uncommitted work from 2026-12-11 (Journey canonical files and small edits) that I had by mistake committed as `b3c49b67`. It is kept in the local branch `backup/owner-wip-from-main-checkout` and in `~/Documents/racehorse-backups/main-checkout-fix-*`. To get it back as uncommitted files: `git -C /Users/olivermorid/racehorse-dominoes restore --source=backup/owner-wip-from-main-checkout --worktree -- client/src/journey/canonical client/src/journey/lessons/greedyHands client/src/learn/howToPlay/howToPlayModules.ts packages/game-core/src/__tests__/goOutBonusRounding.test.ts k-summary.py`
