@@ -4,6 +4,7 @@ import { Button } from '../components/primitives/Button';
 import type { MatchFoundPayload } from './types';
 import { fetchRankingProfile, fetchUserStatsByUserId } from '../stats/statsApi';
 import { hidesComingSoonSurfaces } from '../config/nativeAppSurface';
+import { SEARCH_BAND_SCHEDULE, searchBandIndex } from './ratingWindowSchedule';
 import './matchFoundOverlay.css';
 
 type Props = {
@@ -49,16 +50,8 @@ function formatElo(n: number): string {
   return Math.round(n).toLocaleString();
 }
 
-const STAKE_SEGMENTS = [
-  { range: '±100' },
-  { range: '±200' },
-  { range: '±300' },
-  { range: 'Any' },
-] as const;
-
 function stakeLabelFromElapsed(elapsedMs: number): string {
-  const seg = Math.min(3, Math.floor(elapsedMs / 30_000));
-  return STAKE_SEGMENTS[seg].range;
+  return SEARCH_BAND_SCHEDULE[searchBandIndex(elapsedMs)].range;
 }
 
 const RING_R = 52;

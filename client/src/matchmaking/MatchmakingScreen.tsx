@@ -9,6 +9,7 @@ import { QuickMatchFritzOffer, type PracticeTier } from './QuickMatchFritzOffer'
 import { useQuickMatchFritzOffer } from './useQuickMatchFritzOffer';
 import { useMatchmaking, type PracticeLeaveResult } from './useMatchmaking';
 import type { MatchFoundPayload } from './types';
+import { SEARCH_BAND_SCHEDULE, searchBandIndex } from './ratingWindowSchedule';
 import { MultiplayerTopBar } from './MultiplayerTopBar';
 import { ArenaRings } from '../multiplayer/ArenaRings';
 import { IconFlame, IconPlus, IconUserBust } from '../multiplayer/MultiplayerDuelIcons';
@@ -57,8 +58,8 @@ function formatElapsed(ms: number): string {
 
 function ratingSegmentIndex(state: 'idle' | 'searching' | 'timeout', elapsedMs: number): number {
   if (state === 'idle') return 0;
-  if (state === 'timeout') return 3;
-  return Math.min(3, Math.floor(elapsedMs / 30_000));
+  if (state === 'timeout') return SEARCH_BAND_SCHEDULE.length - 1;
+  return searchBandIndex(elapsedMs);
 }
 
 const MatchmakingRatingTrack = memo(function MatchmakingRatingTrack({
@@ -75,7 +76,7 @@ const MatchmakingRatingTrack = memo(function MatchmakingRatingTrack({
 
   return (
     <div className="mm-rating-track" role="list" aria-label="Rating search window over time">
-      {RATING_SEGMENTS.map((seg, i) => (
+      {SEARCH_BAND_SCHEDULE.map((seg, i) => (
         <div
           key={seg.when}
           role="listitem"
@@ -167,13 +168,6 @@ function IconDominoes({ size = 16 }: { size?: number }) {
 
 /** How long Quick Match waits for the game server before it says the server may be waking up. */
 export const SLOW_CONNECT_MS = 5000;
-
-const RATING_SEGMENTS = [
-  { range: '±100', when: '0–30s' },
-  { range: '±200', when: '30–60s' },
-  { range: '±300', when: '60–90s' },
-  { range: 'Any', when: '90s+' },
-] as const;
 
 export default function MatchmakingScreen(props: MatchmakingScreenProps) {
   const {
@@ -563,7 +557,7 @@ export default function MatchmakingScreen(props: MatchmakingScreenProps) {
                 <div className="mm-section">
                   <div className="fritz-section-label">2. RATING RANGE</div>
                   <h2 className="mm-section-heading">Expanding skill window</h2>
-                  <p className="mm-section-body">Current search band updates as you wait.</p>
+                  <p className="mm-section-body">The window widens the longer you wait.</p>
                   <MatchmakingRatingTrack
                     queueState={queueUiState}
                     searchStartedAtMs={mm.searchStartedAtMs}
