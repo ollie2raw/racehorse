@@ -60,12 +60,12 @@ interface GlobalNavProps {
 
 /**
  * `mode` navigates; its absence means sign out. `group` starts a new run of rows, divided from the one before it.
- * Privacy / Terms / Support live here rather than in a page footer, so the game screens stay footer-free.
+ * Privacy / Terms / Support are not here: the page footer and the Settings screen own them.
  */
 type AccountMenuItem = {
   label: string;
   mode?: AppMode;
-  group?: 'legal' | 'session';
+  group?: 'session';
   /** What a click does when it is not a plain navigation (without `mode` or `action` it signs out). */
   action?: 'create-account' | 'leave-guest';
 };
@@ -74,9 +74,6 @@ const ACCOUNT_MENU_ITEMS: AccountMenuItem[] = [
   { label: 'Profile', mode: 'stats' },
   { label: 'My games', mode: 'games' },
   { label: 'Settings', mode: 'settings' },
-  { label: 'Privacy', mode: 'privacy', group: 'legal' },
-  { label: 'Terms', mode: 'terms', group: 'legal' },
-  { label: 'Support', mode: 'support', group: 'legal' },
   { label: 'Sign out', group: 'session' },
 ];
 
@@ -88,9 +85,6 @@ const GUEST_ACCOUNT_MENU_ITEMS: AccountMenuItem[] = [
   { label: 'Create account', action: 'create-account' },
   { label: 'My games', mode: 'games' },
   { label: 'Settings', mode: 'settings' },
-  { label: 'Privacy', mode: 'privacy', group: 'legal' },
-  { label: 'Terms', mode: 'terms', group: 'legal' },
-  { label: 'Support', mode: 'support', group: 'legal' },
   { label: 'Leave guest session', group: 'session', action: 'leave-guest' },
 ];
 
@@ -493,9 +487,7 @@ function GlobalNavChrome({
                         variant="ghost"
                         size="sm"
                         role="menuitem"
-                        className={['rh-nav-account-menu-item', item.group === 'legal' && 'rh-nav-account-menu-item--legal']
-                          .filter(Boolean)
-                          .join(' ')}
+                        className="rh-nav-account-menu-item"
                         onClick={() => {
                           if (item.action === 'leave-guest' && !confirmingLeave) {
                             setConfirmingLeave(true);

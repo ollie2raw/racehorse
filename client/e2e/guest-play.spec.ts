@@ -77,7 +77,7 @@ for (const vp of [
 
     test('offers making an account first and leaving last, and fits on screen', async ({ page }) => {
       const items = await page.getByRole('menuitem').allTextContents();
-      expect(items).toEqual(['Create account', 'My games', 'Settings', 'Privacy', 'Terms', 'Support', 'Leave guest session']);
+      expect(items).toEqual(['Create account', 'My games', 'Settings', 'Leave guest session']);
 
       const menu = await page.getByRole('menu', { name: 'Account' }).boundingBox();
       expect(menu).not.toBeNull();

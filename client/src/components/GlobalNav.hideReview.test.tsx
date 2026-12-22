@@ -40,6 +40,6 @@ describe('GlobalNav account menu and review surfaces', () => {
     hides.mockReturnValue(true);
     render(<GlobalNav />);
     openMenu();
-    expect(labels()).toEqual(['Profile', 'Settings', 'Privacy', 'Terms', 'Support', 'Sign out']);
+    expect(labels()).toEqual(['Profile', 'Settings', 'Sign out']);
   });
 });
