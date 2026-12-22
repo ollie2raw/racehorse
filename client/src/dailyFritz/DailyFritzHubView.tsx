@@ -1,6 +1,7 @@
 import { BoneyardStackIcon, GlobalNav } from '../components';
 import { Button } from '../components/primitives';
 import type { AppMode } from '../types';
+import { LegalFooter } from '../legal/LegalFooter';
 import {
   DfIconCalendar,
   DfIconFlame,
@@ -336,6 +337,7 @@ export function DailyFritzHubView({
               </div>
             </div>
           </section>
+          <LegalFooter onNavigate={onNavigate} />
         </div>
       </div>
     </div>
