@@ -107,7 +107,7 @@ const DEVICE_PASS_PREFLIGHT_SPECS = [
 //  - touch drags use a Chromium-only protocol session (drag-to-place), "mobile WebKit" has no mouse wheel;
 //  - the two board-control cases that resize to desktop and tablet-portrait sizes (not iPhone sizes);
 //  - the lobby "You" marker case: a REAL WebKit-only layout difference (marker 9 px past the card edge), listed as a finding, not hidden.
-const WEBKIT_SKIP = /a touch drag places the tile|a sideways touch drag does not pick a tile up|board controls keep their whole hit area next to the emote button, (desktop|tablet portrait)|the marker sits on the name line/;
+const WEBKIT_SKIP = /a touch drag places the tile|a sideways touch drag does not pick a tile up|board controls keep their whole hit area next to the emote button, (desktop|tablet portrait)/;
 const WEBKIT_PREFLIGHT = process.env.PW_WEBKIT === '1';
 // The preflight's runner is ~3x slower than the Chromium jobs: tests that pass in 20-31 s there hit the 30 s default (puzzle-rush-complete-retry,
 // tight-screens-geometry, truthful-home-signed-out, the 667 LiveMatchScreen case: a pass in one shard, a timeout in another). Specs that set their own timeout keep it.
