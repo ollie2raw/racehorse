@@ -286,7 +286,22 @@ describe('PostGameReviewPrompt — a queued or stalled review says so', () => {
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
   });
 
-  it('says it is paused while games are live, not Queued, with no "taking longer" note and no Try again', () => {
+  it('a pause past its bound says the analysis is busy and offers Try again', () => {
+    render(
+      <PostGameReviewPrompt
+        {...requiredProps}
+        analysis={baseAnalysis()}
+        accuracyModelPending
+        reviewWait={{ stage: 'queued', stalled: true, sweepErrorCode: null, pausedForLivePlay: true }}
+        onRetryReview={() => undefined}
+      />,
+    );
+    expect(screen.getByText('Analysis is busy, try again in a few minutes')).toBeInTheDocument();
+    expect(screen.queryByText(PAUSED_FOR_LIVE_PLAY_TEXT)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
+  it('says it is paused for a quieter moment, not Queued, with no "taking longer" note and no Try again', () => {
     render(
       <PostGameReviewPrompt
         {...requiredProps}

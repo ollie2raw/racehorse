@@ -128,7 +128,7 @@ describe('buildPostGameReviewView: the server job stage (#496) reaches the card'
     expect(view.progress).toBeNull();
   });
 
-  it('says it is paused while games are live, with no stall note and no Try again, even after 90 s; the review still opens', () => {
+  it('says it is paused for a quieter moment, with no stall note and no Try again, even after 90 s; the review still opens', () => {
     const view = buildPostGameReviewView({
       ...base,
       accuracyModelPending: true,
@@ -140,6 +140,24 @@ describe('buildPostGameReviewView: the server job stage (#496) reaches the card'
     expect(view.canOpen).toBe(true);
     expect(view.canRetry).toBe(false);
     expect(view.note).toBeNull();
+  });
+
+  it('a pause that outlasts its bound says the analysis is busy and offers a retry, never "while games are live"', () => {
+    const view = buildPostGameReviewView({
+      ...base,
+      accuracyModelPending: true,
+      decisionLedger: ledger0,
+      reviewWait: { stage: 'queued', stalled: true, sweepErrorCode: null, pausedForLivePlay: true },
+      retryAvailable: true,
+    })!;
+    expect(view.statusText).toBe('Analysis is busy, try again in a few minutes');
+    expect(view.statusText).not.toMatch(/games are live/i);
+    expect(view.canRetry).toBe(true);
+    expect(view.retryLabel).toBe('Try again');
+  });
+
+  it('never tells the viewer games are live while a pause is within its bound', () => {
+    expect(PAUSED_FOR_LIVE_PLAY_TEXT).not.toMatch(/games are live/i);
   });
 
   it('says Analyzing once a pass holds the job, and also once decisions have completed even if the stage still says queued', () => {

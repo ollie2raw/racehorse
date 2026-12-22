@@ -5,7 +5,7 @@ import {
   type PlayerDecisionLedgerSummary,
 } from '../../modules/review/reviewDecisionAccounting';
 import type { ReviewUnavailableReason, ReviewWaitState } from '../../modules/review/reviewCompletionClient';
-import { PAUSED_FOR_LIVE_PLAY_TEXT } from '../../modules/review/pausedCopy';
+import { ANALYSIS_BUSY_TEXT, PAUSED_FOR_LIVE_PLAY_TEXT } from '../../modules/review/pausedCopy';
 import '../../styles/dossierRecord.css';
 import './postGameReviewPrompt.css';
 
@@ -105,10 +105,13 @@ export function resolveAccuracyStatValues({
     // "Queued" until a pass actually holds the job: saying "Analyzing 0 / 50" about a job nothing is working on is what made a stuck review look busy.
     const queued = reviewWait?.stage === 'queued' && (done ?? 0) === 0;
     const paused = reviewWait?.pausedForLivePlay === true;
+    const busy = paused && reviewWait?.stalled === true;
     return {
-      accuracyText: paused ? 'Paused…' : queued ? 'Queued…' : 'Analyzing game…',
+      accuracyText: busy ? 'Busy…' : paused ? 'Paused…' : queued ? 'Queued…' : 'Analyzing game…',
       gradeText: '—',
-      coverageText: paused
+      coverageText: busy
+        ? ANALYSIS_BUSY_TEXT
+        : paused
         ? PAUSED_FOR_LIVE_PLAY_TEXT
         : queued
         ? 'Waiting for the analysis to start'
@@ -217,7 +220,7 @@ export function PostGameReviewPrompt({
 
             {coverageText ? <p className="pgr-coverage-note">{coverageText}</p> : null}
             {switchedOff ? <p className="pgr-coverage-note" role="status">{SWITCHED_OFF_NOTE}</p> : null}
-            {stalled ? (
+            {stalled && reviewWait?.pausedForLivePlay !== true ? (
               <p className="pgr-coverage-note" role="status">
                 {setupProblem ? SETUP_NOTE : reviewRetryState === 'idle' ? STALLED_NOTE : RETRY_NOTE[reviewRetryState]}
               </p>
