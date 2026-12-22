@@ -38,23 +38,22 @@ export function buildSpoilerFreeShareText(vm: DailyFritzSetOverlayViewModel, var
   const day = vm.shareDate ?? '';
   const won = vm.resultValue === 'Victory';
   const lost = vm.resultValue === 'Defeat';
-  const setScore = (vm.setScoreValue ?? '').trim();
+  const sc = (vm.setScoreValue ?? '').trim();
+  const score = sc && sc !== '—' ? ` ${sc}` : '';
   const margin = vm.marginValue && vm.marginValue !== '—' ? vm.marginValue : '';
   const rank = vm.ranked === false ? '' : (vm.rankShort ?? '').trim();
+  const join = (parts: string[], sep: string) => parts.filter(Boolean).join(sep);
   const outcome = won ? 'Won' : lost ? 'Lost' : '';
-  const scorePart = setScore && setScore !== '—' ? ` ${setScore}` : '';
-
   if (variant === 'b') {
-    const bits = [outcome ? `${outcome}${scorePart}` : '', margin ? `margin ${margin}` : '', rank ? `rank ${rank}` : ''].filter(Boolean);
-    return [`Daily Fritz${day ? `, ${day}` : ''}`, bits.join(' · '), SITE_DOMAIN].filter(Boolean).join('\n');
+    return join([`Daily Fritz${day && `, ${day}`}`, join([outcome && outcome + score, margin && `margin ${margin}`, rank && `rank ${rank}`], ' · '), SITE_DOMAIN], '\n');
   }
   if (variant === 'c') {
-    const verdict = won ? `I beat Fritz${scorePart ? ` (${setScore})` : ''}` : lost ? `Fritz beat me${scorePart ? ` (${setScore})` : ''}` : 'I played today’s Daily Fritz';
-    const tail = [margin ? `margin ${margin}` : '', rank ? `${rank} on today’s board` : ''].filter(Boolean).join(', ');
-    return [`${verdict}${day ? ` on ${day}` : ''}${tail ? `: ${tail}` : ''}.`, `Same set for everyone. ${SITE_DOMAIN}`].join('\n');
+    const brackets = score && ` (${sc})`;
+    const verdict = won ? `I beat Fritz${brackets}` : lost ? `Fritz beat me${brackets}` : 'I played today’s Daily Fritz';
+    const tail = join([margin && `margin ${margin}`, rank && `${rank} on today’s board`], ', ');
+    return `${verdict}${day && ` on ${day}`}${tail && `: ${tail}`}.\nSame set for everyone. ${SITE_DOMAIN}`;
   }
-  const line = [outcome ? `${outcome} the set${scorePart}` : '', margin ? `margin ${margin}` : '', rank ? `${rank} today` : ''].filter(Boolean).join(' · ');
-  return [`Racehorse Daily Fritz${day ? ` · ${day}` : ''}`, line, SITE_DOMAIN].filter(Boolean).join('\n');
+  return join([`Racehorse Daily Fritz${day && ` · ${day}`}`, join([outcome && `${outcome} the set${score}`, margin && `margin ${margin}`, rank && `${rank} today`], ' · '), SITE_DOMAIN], '\n');
 }
 
 export function buildShareText(
