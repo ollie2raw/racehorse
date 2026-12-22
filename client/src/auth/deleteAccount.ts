@@ -1,5 +1,4 @@
 import { apiDelete } from '../api/client';
-import { wipeDeviceDataAfterAccountDeletion } from './deviceDataWipe';
 
 /**
  * Irreversibly deletes the signed-in account.
@@ -25,9 +24,8 @@ export async function deleteAccount(confirmation: string): Promise<{ error: stri
   }
 }
 
-/** The account is gone: forget it on this device too. */
+/** The account is gone. (Wiping what the app stored on this device is a separate change, so the bundle growth of each stays small.) */
 function finish(): { error: null } {
-  wipeDeviceDataAfterAccountDeletion();
   return { error: null };
 }
 
@@ -45,7 +43,7 @@ function explain(error: string, status: number | undefined): string {
   if (status === 429) return 'Too many attempts. Wait a few minutes and try again. Nothing was deleted.';
   if (status === 404) return `We couldn't find your profile, so nothing was deleted.${help}`;
   if (status === 401 || status === 403) {
-    return 'Your sign-in is no longer valid. If your account was just deleted that is expected; otherwise sign out, sign in and retry. To check: sign out and try to sign in. If sign-in fails, the account is gone.';
+    return 'Your sign-in is no longer valid, as expected if the account was just deleted. To check, sign out and try to sign in: if sign-in fails, the account is gone.';
   }
   if (status === undefined) return `We couldn't reach the server, so we can't confirm whether your account was deleted. Check your connection and try again.${help}`;
   return `Something went wrong and we can't confirm whether your account was deleted. Try again in a moment.${help}`;

@@ -260,7 +260,7 @@ function DangerZoneSection({
         undone, and the handle becomes available for someone else to take.
       </p>
       <p className="rh-settings-section-note">
-        What stays: results of games against other players, without your name, and records our analytics and error-reporting providers already hold. See the Privacy Policy.
+        What stays: game results against other players (without your name) and records our analytics and error tools hold. See the Privacy Policy.
       </p>
 
       {confirming ? (
