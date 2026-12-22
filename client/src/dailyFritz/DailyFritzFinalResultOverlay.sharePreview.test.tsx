@@ -17,19 +17,19 @@ afterEach(() => {
 });
 
 describe('Daily Fritz Share Result preview', () => {
-  it('flag on: Share opens the preview with the shared string and shares only on confirm', () => {
+  it('flag on: Share opens the preview with the shared string and shares only on confirm', async () => {
     vi.stubEnv('VITE_DAILY_FRITZ_SHARE_CARD', 'a');
     const onShare = vi.fn();
     render(<DailyFritzFinalResultOverlay overlay={overlay} shareDone={false} onShare={onShare} />);
     fireEvent.click(screen.getByRole('button', { name: 'Share Result' }));
     expect(onShare).not.toHaveBeenCalled();
-    const shown = screen.getByTestId('share-preview-text').textContent;
+    const shown = (await screen.findByTestId('share-preview-text')).textContent;
     expect(shown).toBe(buildShareText(overlay));
     expect(shown).not.toMatch(/streak|🟩|🟥|7/);
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
     expect(onShare).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Share Result' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Share' }));
     expect(onShare).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId('share-preview-text')).toBeNull();
   });

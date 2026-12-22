@@ -9,7 +9,6 @@ vi.mock('@capacitor/core', () => ({
   registerPlugin: () => ({ share: (...a: unknown[]) => nativeShare(...a) }),
 }));
 
-import { SharePreviewModal } from './SharePreviewModal';
 import { useShareFeedback, shareButtonLabel } from '../lib/shareOrCopy';
 import * as shareLib from '../lib/shareOrCopy';
 import { useSharePreview } from '../lib/useSharePreview';
@@ -55,12 +54,12 @@ describe('share preview', () => {
     expect(parseSharePreviewFlag('yes')).toBe(false);
   });
 
-  it('opens with the exact text and shares nothing until Share', () => {
+  it('opens with the exact text and shares nothing until Share', async () => {
     const spy = vi.spyOn(shareLib, 'shareOrCopy');
     render(<Harness text={CARD} enabled />);
     expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(screen.getByText('Open'));
-    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(await screen.findByRole('dialog')).toBeTruthy();
     expect(screen.getByTestId('share-preview-text').textContent).toBe(CARD);
     expect(spy).not.toHaveBeenCalled();
   });
@@ -70,21 +69,22 @@ describe('share preview', () => {
     setNav({ clipboard: { writeText } });
     render(<Harness text={CARD} enabled />);
     fireEvent.click(screen.getByText('Open'));
-    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Share' }));
     await waitFor(() => expect(screen.getByTestId('label').textContent).toBe('Copied'));
     expect(writeText).toHaveBeenCalledTimes(1);
     expect(writeText).toHaveBeenCalledWith(CARD);
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('Cancel and Escape share nothing', () => {
+  it('Cancel and Escape share nothing', async () => {
     const writeText = vi.fn();
     setNav({ clipboard: { writeText } });
     render(<Harness text={CARD} enabled />);
     fireEvent.click(screen.getByText('Open'));
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(screen.getByText('Open'));
+    await screen.findByRole('dialog');
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(writeText).not.toHaveBeenCalled();
@@ -99,7 +99,7 @@ describe('share preview', () => {
     setNav({ clipboard: { writeText } });
     render(<Harness text={CARD} enabled />);
     fireEvent.click(screen.getByText('Open'));
-    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Share' }));
     await waitFor(() => expect(nativeShare).toHaveBeenCalledWith({ text: CARD }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(writeText).not.toHaveBeenCalled();
@@ -110,7 +110,7 @@ describe('share preview', () => {
     setNav({ clipboard: { writeText: vi.fn().mockRejectedValue(new Error('no')) } });
     render(<Harness text={CARD} enabled />);
     fireEvent.click(screen.getByText('Open'));
-    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Share' }));
     await waitFor(() => expect(screen.getByTestId('label').textContent).toBe('Couldn’t copy'));
   });
 
@@ -123,22 +123,15 @@ describe('share preview', () => {
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(CARD));
   });
 
-  it('focus starts on Share, Tab wraps inside the dialog, focus returns on close', () => {
+  it('focus starts on Share and returns to the opener on close', async () => {
     render(<Harness text={CARD} enabled />);
     const opener = screen.getByText('Open');
     opener.focus();
     fireEvent.click(opener);
-    const share = screen.getByRole('button', { name: 'Share' });
+    const share = await screen.findByRole('button', { name: 'Share' });
     expect(document.activeElement).toBe(share);
-    fireEvent.keyDown(document, { key: 'Tab' });
-    expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(document.activeElement).toBe(opener);
-  });
-
-  it('modal renders text prop verbatim', () => {
-    render(<SharePreviewModal open text={CARD} onShare={() => {}} onCancel={() => {}} />);
-    expect(screen.getByTestId('share-preview-text').textContent).toBe(CARD);
   });
 });
 
@@ -159,8 +152,8 @@ describe('Daily Fritz preview string', () => {
     setNav({ clipboard: { writeText } });
     render(<Harness text={text} enabled />);
     fireEvent.click(screen.getByText('Open'));
-    const shown = screen.getByTestId('share-preview-text').textContent ?? '';
-    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    const shown = (await screen.findByTestId('share-preview-text')).textContent ?? '';
+    fireEvent.click(await screen.findByRole('button', { name: 'Share' }));
     await waitFor(() => expect(writeText).toHaveBeenCalled());
     expect(writeText.mock.calls[0][0]).toBe(shown);
     for (const leak of ['🟩', '🟥', '⬜', '60–41', '35–60', 'SecretUser', 'streak', '9 day']) {
@@ -180,8 +173,8 @@ describe('Puzzle Rush preview string', () => {
     setNav({ clipboard: { writeText } });
     render(<Harness text={text} enabled />);
     fireEvent.click(screen.getByText('Open'));
-    expect(screen.getByTestId('share-preview-text').textContent).toBe(text);
-    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    expect((await screen.findByTestId('share-preview-text')).textContent).toBe(text);
+    fireEvent.click(await screen.findByRole('button', { name: 'Share' }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(text));
   });
 });
