@@ -6,6 +6,8 @@ import { AnimatedScore } from '../components/AnimatedScore';
 import type { PuzzleRushCompleteResponse, PuzzleRushStage, RushPuzzleResult } from './types';
 import { stageProgress } from './rushScoring';
 import { shareButtonLabel, useShareFeedback } from '../lib/shareOrCopy';
+import { useSharePreview } from '../lib/useSharePreview';
+import { isSharePreviewEnabled } from '../config/sharePreview';
 import { buildRushShareText } from './rushShareCard';
 
 /**
@@ -98,14 +100,16 @@ export function RushResultsView({
   );
 
   const { status: shareStatus, share: shareResult } = useShareFeedback();
+  const { request: requestShare, element: sharePreview } = useSharePreview({ enabled: isSharePreviewEnabled(), share: shareResult });
   const handleShare = useCallback(() => {
     if (!shareText) return;
     track('share_initiated', { mode: 'puzzle_rush' });
-    void shareResult({ title: 'Puzzle Rush', text: shareText });
-  }, [shareText, shareResult]);
+    requestShare({ title: 'Puzzle Rush', text: shareText });
+  }, [shareText, requestShare]);
 
   return (
     <div className="pr-results" data-ui="rush-results">
+      {sharePreview}
       <header className="pr-results__head">
         <div className="pr-results__head-copy">
           <span className="pr-results__eyebrow">

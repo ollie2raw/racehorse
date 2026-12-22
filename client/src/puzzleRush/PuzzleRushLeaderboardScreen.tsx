@@ -8,6 +8,8 @@ import { formatCountdownHms, secondsUntilNextPacificMidnight } from '../dailyFri
 import type { AppMode } from '../types';
 import { fetchPuzzleRushLeaderboard } from './api';
 import { shareButtonLabel, useShareFeedback } from '../lib/shareOrCopy';
+import { useSharePreview } from '../lib/useSharePreview';
+import { isSharePreviewEnabled } from '../config/sharePreview';
 import { buildRushShareText } from './rushShareCard';
 import type { PuzzleRushLeaderboardEntry, PuzzleRushLeaderboardResponse } from './types';
 // Fritz's board depends on all three, in this order: the tokens the dfl-*
@@ -202,14 +204,16 @@ export function PuzzleRushLeaderboardScreen({
     return buildRushShareText({ solved: selfRow.puzzlesSolved, runDate: data.runDate });
   }, [data, filter, selfRow]);
 
+  const { request: requestShare, element: sharePreview } = useSharePreview({ enabled: isSharePreviewEnabled(), share: shareResult });
   const handleShareResult = useCallback(() => {
     if (!shareText) return;
     track('share_initiated', { mode: 'puzzle_rush', context: 'leaderboard' });
-    void shareResult({ title: 'Puzzle Rush', text: shareText });
-  }, [shareText, shareResult]);
+    requestShare({ title: 'Puzzle Rush', text: shareText });
+  }, [shareText, requestShare]);
 
   return (
     <div className="rh-hub-screen dfl-page pr-board">
+      {sharePreview}
       <div className="rh-hub-shell">
         <GlobalNav currentMode="puzzleRush" onNavigate={onNavigate} activeColor="var(--tier-standard)" />
 

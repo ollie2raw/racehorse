@@ -1,0 +1,32 @@
+.rh-share-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rh-share-preview__hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--rh-text-muted, rgba(255, 255, 255, 0.6));
+}
+
+.rh-share-preview__text {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--rh-border, rgba(255, 255, 255, 0.1));
+  background: rgba(0, 0, 0, 0.28);
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.rh-share-preview__actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
