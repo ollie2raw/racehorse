@@ -24,9 +24,9 @@ export function FritzPerformanceSection({ fritz }: { fritz: PlayerIdentityModel[
     <StatsModeCard
       accent="green"
       wide
-      eyebrow="Fritz"
+      eyebrow="Solo vs Fritz"
       title="Against every difficulty"
-      empty={played ? null : 'Play Fritz to start a record here.'}
+      empty={played ? null : 'Play Fritz to start a solo record here. Daily Fritz is counted separately.'}
     >
       <StatsFigureGrid>
         <StatsFigure

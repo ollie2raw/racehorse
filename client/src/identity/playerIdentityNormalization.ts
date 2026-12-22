@@ -1,6 +1,7 @@
 import type { PersonalStatsInsights } from '../stats/statsTypes';
 import type { PublicProfile } from '../social/socialApi';
 import type { HomeJourneyModel, HomeSourceStatus } from '../home/homeTypes';
+import { resolveDisplayRating } from '../ranking/displayRating';
 import type { PlayerIdentityModel, PlayerRivalSummary } from './playerIdentityTypes';
 
 const SOURCE_KEYS = ['public_profile', 'personal_insights', 'journey', 'rivals'] as const;
@@ -66,6 +67,12 @@ export function applyPublicProfile(
 ): PlayerIdentityModel {
   const wins = nonNegativeOrNull(profile.wins);
   const losses = nonNegativeOrNull(profile.losses);
+  const shown = resolveDisplayRating({
+    rating: numberOrNull(profile.glicko_rating),
+    peak: numberOrNull(profile.peak_rating),
+    games: nonNegativeOrNull(profile.ranked_games_played),
+    provisional: typeof profile.provisional === 'boolean' ? profile.provisional : null,
+  });
   return {
     ...model,
     subject: {
@@ -79,10 +86,10 @@ export function applyPublicProfile(
     },
     competitive: {
       ...model.competitive,
-      rating: numberOrNull(profile.glicko_rating),
-      peakRating: numberOrNull(profile.peak_rating),
+      rating: shown.rating,
+      peakRating: shown.peak,
+      provisional: shown.provisional,
       globalRank: nonNegativeOrNull(profile.global_rank),
-      provisional: typeof profile.provisional === 'boolean' ? profile.provisional : null,
       rankedGames: nonNegativeOrNull(profile.ranked_games_played),
       wins,
       losses,
@@ -118,14 +125,20 @@ export function applyPersonalInsights(model: PlayerIdentityModel, insights: Pers
   const fritz = insights.fritz;
   const puzzle = insights.puzzle;
   const ghost = insights.ghost;
+  const shown = resolveDisplayRating({
+    rating: numberOrNull(ranking?.glicko_rating) ?? model.competitive.rating,
+    peak: numberOrNull(ranking?.peak_rating) ?? model.competitive.peakRating,
+    games: nonNegativeOrNull(ranking?.ranked_games_played) ?? nonNegativeOrNull(base.onlineGamesPlayed),
+    provisional: typeof ranking?.provisional === 'boolean' ? ranking.provisional : model.competitive.provisional,
+  });
   return {
     ...model,
     competitive: {
       ...model.competitive,
-      rating: numberOrNull(ranking?.glicko_rating) ?? model.competitive.rating,
-      peakRating: numberOrNull(ranking?.peak_rating) ?? model.competitive.peakRating,
+      rating: shown.rating,
+      peakRating: shown.peak,
       globalRank: nonNegativeOrNull(ranking?.rank) ?? model.competitive.globalRank,
-      provisional: typeof ranking?.provisional === 'boolean' ? ranking.provisional : model.competitive.provisional,
+      provisional: shown.provisional,
       rankedGames: nonNegativeOrNull(ranking?.ranked_games_played) ?? nonNegativeOrNull(base.onlineGamesPlayed),
       wins: nonNegativeOrNull(base.wins),
       losses: nonNegativeOrNull(base.losses),
@@ -165,6 +178,25 @@ export function applyJourney(model: PlayerIdentityModel, journey: HomeJourneyMod
     ...model,
     learning: { completedNodes: journey.completedNodes, totalNodes: journey.totalNodes, activeChapterId: journey.activeChapterId, activeChapterTitle: journey.activeChapterTitle },
     sourceStatus: { ...model.sourceStatus, journey: 'ready' },
+  };
+}
+
+/** Daily Fritz sets from the player's recent history (the server lists the latest 10). */
+export function applyDailyFritzHistory(
+  model: PlayerIdentityModel,
+  entries: Array<{ player_score: number; fritz_score: number; won: boolean; completed_at: string | null; verification_status: string }>,
+): PlayerIdentityModel {
+  const done = entries.filter((e) => e.completed_at != null && e.verification_status !== 'rejected' && e.verification_status !== 'in_progress');
+  const wins = done.filter((e) => e.won);
+  const margins = wins.map((e) => e.player_score - e.fritz_score).filter(Number.isFinite);
+  return {
+    ...model,
+    dailyFritz: {
+      ...model.dailyFritz,
+      completions: done.length,
+      wins: wins.length,
+      bestMargin: margins.length ? Math.max(...margins) : null,
+    },
   };
 }
 
