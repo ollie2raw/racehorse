@@ -3322,6 +3322,15 @@
     min-width: 0 !important;
   }
 
+  /* PROPOSAL (draft PR, owner to judge): from 800 wide the coach column gives up 8 points of width to the board (52% to 44%). Measured at
+     844x390 the board tiles grow from 35x18 to 41x21 px and the coaching copy still shows whole; at 667 the copy would scroll, so it stays at 52%. */
+  @media (min-width: 800px) {
+    .rh-native .rh-presentation .learn-guided-pvf .pvf-layout > .pvf-left-col.learn-guided-pvf__left {
+      flex-basis: 44% !important;
+      width: 44% !important;
+    }
+  }
+
   .rh-native .rh-presentation .learn-guided-pvf .pvf-layout > .learn-guided-pvf__panel {
     flex: 1 1 0 !important;
     min-width: 0 !important;
