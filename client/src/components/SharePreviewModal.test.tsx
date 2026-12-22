@@ -14,8 +14,6 @@ import * as shareLib from '../lib/shareOrCopy';
 import { useSharePreview } from '../lib/useSharePreview';
 import { buildSpoilerFreeShareText } from '../dailyFritz/shareCard';
 import type { DailyFritzSetOverlayViewModel } from '../dailyFritz/setOverlayViewModel';
-import { buildRushShareText } from '../puzzleRush/rushShareCard';
-import { parseSharePreviewFlag } from '../config/sharePreview';
 
 const CARD = 'Racehorse Daily Fritz · Dec 22\nWon the set 2–1\nracehorse.example';
 
@@ -47,13 +45,6 @@ afterEach(() => {
 });
 
 describe('share preview', () => {
-  it('flag parser: only true / 1', () => {
-    expect(parseSharePreviewFlag('true')).toBe(true);
-    expect(parseSharePreviewFlag('1')).toBe(true);
-    expect(parseSharePreviewFlag(undefined)).toBe(false);
-    expect(parseSharePreviewFlag('yes')).toBe(false);
-  });
-
   it('opens with the exact text and shares nothing until Share', async () => {
     const spy = vi.spyOn(shareLib, 'shareOrCopy');
     render(<Harness text={CARD} enabled />);
@@ -159,22 +150,5 @@ describe('Daily Fritz preview string', () => {
     for (const leak of ['🟩', '🟥', '⬜', '60–41', '35–60', 'SecretUser', 'streak', '9 day']) {
       expect(shown).not.toContain(leak);
     }
-  });
-});
-
-describe('Puzzle Rush preview string', () => {
-  it('is only the number, the grid, solved count and the site, shown and shared identically', async () => {
-    const text = buildRushShareText({ solved: 9, runDate: '2026-12-22' });
-    expect(text.split('\n')).toHaveLength(5);
-    expect(text).toContain('9 solved');
-    expect((text.match(/🟩/g) ?? []).length).toBe(9);
-    expect((text.match(/🟥/g) ?? []).length).toBe(6);
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    setNav({ clipboard: { writeText } });
-    render(<Harness text={text} enabled />);
-    fireEvent.click(screen.getByText('Open'));
-    expect((await screen.findByTestId('share-preview-text')).textContent).toBe(text);
-    fireEvent.click(await screen.findByRole('button', { name: 'Share' }));
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith(text));
   });
 });

@@ -1,30 +1,34 @@
-# Share result v2: preview before sharing (Tier B, client only)
+# Share result v2: Daily Fritz preview before sharing (Tier B, client only)
 
-**Tier B** (client UI and copy). Branch `feat/share-result-v2`.
+**Tier B** (client UI and copy). Branch `feat/share-result-v2`. The Puzzle Rush half is NOT in this PR: it is parked on `feat/share-result-v2-rush` (no PR) so this one fits the bundle cap with no baseline exception.
 
 ## What a player sees
-Before: Share on a Daily Fritz or Puzzle Rush result copied or shared at once, so the player never saw the words.
-After (flag on): Share opens a small dialog "Share preview" with the exact text, then Share or Cancel. Cancel or Escape shares nothing. Native sheet cancel closes the preview with no copy and no toast. Web: Web Share, else copy with the existing "Copied" label; a failed copy shows "Couldn't copy".
-Flags: Daily Fritz preview only when `VITE_DAILY_FRITZ_SHARE_CARD` is on (flag off: no preview, identical behaviour). Puzzle Rush: new build-time `VITE_SHARE_PREVIEW` (`true`/`1`, default off; the repo had no Puzzle Rush share flag). Runbook row added.
+Before: Share Result on the Daily Fritz result card copied or shared at once, so the player never saw the words.
+After (flag on): Share Result opens a small dialog "Share preview" with the exact text, then Share or Cancel. Cancel, Escape or tapping outside shares nothing. A native sheet cancel closes the preview with no copy and no toast. Web: Web Share, else copy with the existing "Copied" label; a failed copy shows "Couldn't copy". Focus starts on Share and returns to the Share Result button on close.
+
+## Flag story (one flag)
+The preview is on exactly when `VITE_DAILY_FRITZ_SHARE_CARD` is on. Flag off: no preview, identical behaviour, default build unchanged. No new flag, no new env var, no runbook change. Rollback = unset `VITE_DAILY_FRITZ_SHARE_CARD` and redeploy.
 
 ## Text
-Single source: the preview shows the same string that is shared (Daily Fritz: `buildShareText(overlay)` = spoiler-free card with the flag on; Rush: `buildRushShareText`). The Rush text is unchanged: puzzle number (day), a fixed 15-cell solved/unsolved grid, "N solved", site. It has no username and no puzzle content, and the builder takes only solved count and date. It carries no points total: only the solved count is persisted for both surfaces.
+The preview shows the same string that is shared (`buildShareText(overlay)`: the spoiler-free card with the flag on). No tiles, per-game scores, username or streak (asserted in tests).
+
+## What changed to fit the bundle
+One small hook, `client/src/lib/useSharePreview.tsx`, built directly on the existing `Modal` and `Button` primitives (no separate modal component, no own focus-trap code, no config module). Two findings drove the size: a lazy chunk costs more than it saves here (its preload dependency list is about 0.8 kB), and the React Compiler memo boilerplate was larger than the logic, so the hook opts out with `'use no memo'`. Accepted behaviour change from the first version: Tab is not wrapped inside the dialog beyond what the `Modal` primitive does (`aria-modal` dialog, Escape and backdrop close).
 
 ## Evidence
-Screenshots in this folder: `share-preview-375x667.png`, `share-preview-1280x800.png` (Rush text), `daily-fritz-share-preview-375x667.png`, `daily-fritz-share-preview-1280x800.png` (over the Daily Fritz result card; elementFromPoint confirmed the dialog is on top). Taken from a throwaway Vite harness, not committed.
-Tests (failed first: the module did not exist): `client/src/components/SharePreviewModal.test.tsx`, `client/src/dailyFritz/DailyFritzFinalResultOverlay.sharePreview.test.tsx`. Cover: opens with exact text, Share calls the share path once with it, Cancel/Escape share nothing, native cancel closes with no copy or toast, copy toast, failed copy, flag off unchanged, preview string equals shared string with no tiles, per-game scores, username or streak, focus starts on Share, Tab wraps, focus returns on close.
-Local: vitest dailyFritz, puzzleRush, lib, components suites pass; `tsc -b` clean; eslint clean on touched files; `check:architecture` certified locally (INV-06b skipped in worktree).
+Screenshots in this folder: `daily-fritz-share-preview-375x667.png`, `daily-fritz-share-preview-1280x800.png` (from the first version's markup; the dialog is the same primitive, spacing from the same CSS class names, retaken screenshots not done).
+Tests: `client/src/components/SharePreviewModal.test.tsx`, `client/src/dailyFritz/DailyFritzFinalResultOverlay.sharePreview.test.tsx` (failed first in the earlier commit: the module did not exist; updated for the move, Tab-wrap test replaced by focus start/return). Local: vitest components, dailyFritz, puzzleRush, lib pass (887 tests); `tsc -b` clean.
 
-## Bundle (CI-equivalent build)
-Main: 3499.3 kB total JS (baseline 3499.2). This branch: 3502.1 to 3502.3 kB, about +3.0 kB. That is over the 1.0 kB tolerance and over the 1.5 kB BASELINE cap, so **no BASELINE commit was made and the ratchet fails as it stands**. New `SharePreviewModal` chunk about 1.9 kB (plus the existing shareOrCopy it now shares), rest in the two Rush screens, the overlay and the hook. Needs a decision: trim further, or a justified larger baseline.
+## Bundle (CI-equivalent build command, local)
+Main: 3500.1 kB total JS. This branch: 3500.9 kB, about +0.8 kB (the Daily Fritz overlay chunk, +798 B). Ratchet: OK locally (tolerance 1.0 kB). CI has measured 300 to 500 B above a local build, so it may land near or over the tolerance; no BASELINE commit is made. If CI fails the ratchet, one labelled `BASELINE:` commit of at most 1.5 kB follows.
 
 ## Self-review checklist
 - [x] failing test first, no flaky test, no e2e spec added
-- [x] flags default off, default build unchanged
+- [x] flag off: default build unchanged; no new flag
 - [x] matte surface, tokens, Button/Modal primitives, no `!important`, `rh-` prefix
-- [ ] bundle ratchet green (NOT: +3.0 kB)
-- [ ] independent review (not done)
+- [x] bundle ratchet green locally (+0.8 kB)
+- [ ] independent review (pending)
 - [ ] CI Gate
 
 ## Not verified
-CI; a real phone or the native sheet (only mocked); VoiceOver; the runtime Daily Fritz path (`useDailyFritzRuntime`, bot match) beyond the shared overlay unit test; Rush preview on the live screens (harness only).
+CI bundle number; a real phone or the native sheet (only mocked); VoiceOver; the runtime Daily Fritz path (`useDailyFritzRuntime`, bot match) beyond the shared overlay unit test; screenshots were not retaken after the slimming.
