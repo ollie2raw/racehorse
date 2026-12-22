@@ -36,6 +36,9 @@ origin/main into your own branches, check public endpoints with read-only GETs.
 Never claim production-safe because tests pass. Keep disk above 3 GiB before sprints. One build at a time. No
 `npm install` in a worktree.
 
+### Worktree check before any commit
+Before every `git commit`, `git merge`, `git reset` or `git push`, confirm you are inside a worktree and not the main checkout: `git -C <dir> rev-parse --git-dir` must end in `.git/worktrees/<name>` (and `git -C <dir> rev-parse --show-toplevel` must be under `.claude/worktrees/`). If it is the main checkout, stop and report. Once, a commit landed on the main checkout's local `main` because a shell had been left there.
+
 ### Shell: absolute paths, no cd chains
 Always use absolute paths, or `git -C <dir>`, `npm --prefix <dir>`, `npx vitest run --root <dir>` and similar flags. Never write
 `cd dir && command` chains: if the `cd` fails, the rest of the line runs in whatever directory the shell was left in (once, a

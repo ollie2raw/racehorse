@@ -43,6 +43,14 @@ waits for this pass.
 ## 2027-01-15: code freeze
 Only P0 fixes merge, each its own PR with a stated bundle impact.
 
+## Added 2026-12-22 (owner actions and decisions)
+- **Read and decide (Tier C, open PRs):** #675 display names from the verified profile; #674 health endpoints; #677 profile endpoints; #679 socket events; #680 small hardening; #678 account deletion anonymises old match logs; #681 the DRAFT migration behind it (owner steps in `docs/ops/anonymise-deleted-player-owner-steps.md`, apply only after #678 is understood; run its "before" query first).
+- **Merge rule for server PRs:** read public `/health`; merge only when `reviewYield.liveRooms` is 0.
+- **Synthetic health check (#676):** create a dedicated test account and add four repository secrets (`docs/ops/synthetic-health-check-owner-steps.md`); until then it only runs the public checks.
+- **Native share sheet (#682):** off; the first Xcode build is where it is compiled for the first time (`docs/ops/native-share-sheet-owner-steps.md`).
+- **Daily Fritz rollback (#684):** read the finding: turning the flag off does not freeze in-flight players. Decide whether to fix that before launch day.
+- **Real-device pass:** everything the WebKit preflight cannot cover (touch drags, pinch, safe areas, VoiceOver) still needs the real phones.
+
 ## Open owner decisions already recorded
 Accepted: the Quick Match offer's bundle cost (+6.5 kB raw, +2.4 kB gzip; flag off). Pending: #634 (migration), #639 (Vercel), the write path.
 
