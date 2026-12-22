@@ -16,18 +16,6 @@ const FEATURED_GHOST_USERNAME = 'oliver';
 const GHOST_ACCENT = '#4FC3F7';
 const ELITE_GOLD = '#E7B64A';
 
-function formatDiagnosticDate(value: string | null | undefined): string {
-  if (!value) return 'Not built yet';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return 'Unknown';
-  return date.toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-}
-
 const IconLightning = ({ color = 'currentColor' }: { color?: string }) => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden>
     <path d="M13 3L5 14H12L11 21L19 10H12L13 3Z" fill={color} />
@@ -105,7 +93,6 @@ export default function GhostSetupScreen({
   const isViewingOwnGhost = selectedUserId === userId;
   const isLocked = Boolean(userId) && isViewingOwnGhost && fritzGamesPlayed < UNLOCK_THRESHOLD;
   const canPlay = Boolean(summary) && !loading && !isLocked;
-  const trainingGamesPlayed = summary?.gamesPlayed ?? fritzGamesPlayed;
 
   useEffect(() => {
     let active = true;
@@ -148,22 +135,6 @@ export default function GhostSetupScreen({
   const confidencePct = Math.round(confidence * 100);
   const gamesToUnlock = Math.max(0, UNLOCK_THRESHOLD - fritzGamesPlayed);
   const recentScores = summary?.recentScores.slice(0, 5) ?? [];
-  const compositeLog = summary?.compositeLog ?? null;
-  const compositeSourceGames = compositeLog?.sourceGameIds.length ?? 0;
-  const compositeStateCount = compositeLog?.states.length ?? 0;
-  const styleSnapshotCount = compositeLog?.recentGameStyles.length ?? 0;
-  const trainingHealth =
-    !summary
-      ? 'Unavailable'
-      : trainingGamesPlayed === 0
-        ? 'No completed games yet'
-        : styleSnapshotCount === 0
-          ? 'No usable style snapshots'
-          : compositeStateCount === 0
-            ? 'No playable move memory'
-            : confidence < 0.85
-              ? 'Still learning'
-              : 'Healthy';
 
   const isOliverSelected = Boolean(featuredUserId && selectedUserId === featuredUserId);
   const isOwnGhostSelected = Boolean(userId && selectedUserId === userId && !isOliverSelected);
@@ -287,8 +258,8 @@ export default function GhostSetupScreen({
                 <h2 className="pvf-card-name">Ghost</h2>
                 <p className="pvf-card-description">
                   <span className="rh-web-only">
-                    Your ghost learns how you play from Fritz matches. Unlock it in five games, then sharpen it as you keep
-                    playing.
+                    Your ghost learns how you play from Fritz matches. Unlock it after five rated games, then sharpen it as
+                    you keep playing.
                   </span>
                   <span className="rh-app-only" aria-hidden="true">Learns from your Fritz matches.</span>
                 </p>
@@ -308,10 +279,10 @@ export default function GhostSetupScreen({
                       <IconShield />
                     </span>
                     <span className="pvf-card-badge-title" style={{ color: 'var(--pvf-dynamic-color)' }}>
-                      Unlock at 5 games
+                      Unlock at 5 rated games
                     </span>
                   </div>
-                  <div className="pvf-card-badge-desc">Then you can play against your own ghost.</div>
+                  <div className="pvf-card-badge-desc">Then you can play your own ghost.</div>
                 </div>
                 <div className="pvf-card-badge">
                   <div className="pvf-card-badge-header">
@@ -464,9 +435,10 @@ export default function GhostSetupScreen({
                 {selectedUserId && !loading && error && <p className="ghost-pvf-plain">{error}</p>}
                 {isLocked && (
                   <div className="ghost-pvf-locked-block">
-                    <p className="ghost-locked-title">Your ghost unlocks after {UNLOCK_THRESHOLD} Fritz games.</p>
+                    <p className="ghost-locked-title">Your ghost unlocks after {UNLOCK_THRESHOLD} rated games.</p>
                     <p className="ghost-flat-body">
-                      Complete <strong>{gamesToUnlock}</strong> more Fritz {gamesToUnlock === 1 ? 'game' : 'games'} to start playing.
+                      Finish <strong>{gamesToUnlock}</strong> more rated {gamesToUnlock === 1 ? 'game' : 'games'} to start playing. Play vs
+                      Fritz and ranked online games count. Daily Fritz, Ghost and unrated practice games do not count.
                     </p>
                     <div className="ghost-progress-row">
                       <div className="ghost-progress-bar">
@@ -476,7 +448,7 @@ export default function GhostSetupScreen({
                         />
                       </div>
                       <span className="ghost-progress-label">
-                        {fritzGamesPlayed}/{UNLOCK_THRESHOLD}
+                        {fritzGamesPlayed} of {UNLOCK_THRESHOLD}
                       </span>
                     </div>
                   </div>
@@ -485,22 +457,14 @@ export default function GhostSetupScreen({
 
               <div className="pvf-section-gap ghost-pvf-section--play">
                 <div className="fritz-section-label">3. START MATCH</div>
-                <div className="ghost-training-diagnostics">
-                  Ghost diagnostics: {trainingHealth}. Training counter {trainingGamesPlayed}; recent logs {compositeSourceGames}; style
-                  snapshots {styleSnapshotCount}; move memory {compositeStateCount}; padding games {summary?.paddingGames ?? 0}; average turn
-                  points{' '}
-                  {summary?.styleProfile ? summary.styleProfile.avgTurnPoints.toFixed(1) : 'unavailable'}; rebuilt{' '}
-                  {formatDiagnosticDate(compositeLog?.generatedAt)}.
-                </div>
-
                 <p className="fritz-summary-note ghost-pvf-cta-note">
                   {isLocked
-                    ? `Unlocks after ${UNLOCK_THRESHOLD} Fritz games`
+                    ? `Unlocks after ${UNLOCK_THRESHOLD} rated games`
                     : loading
                       ? 'Loading ghost profile…'
                       : summary
                         ? `Opponent: ${selectedUsername}`
-                        : 'Ghost profile unavailable'}
+                        : 'Could not load this ghost.'}
                 </p>
                 <button
                   type="button"
