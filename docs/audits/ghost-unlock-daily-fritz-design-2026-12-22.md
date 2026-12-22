@@ -122,7 +122,7 @@ client reading it, then flag on. Option B would add `profiles.ghost_games_counte
 before the server deploy that writes it (missing column otherwise 500s the finalize hook; the hook must be best-effort).
 
 ## 7. Kill switch, rollback, client behaviour, copy
-- Flag: `GHOST_UNLOCK_DAILY_FRITZ` in `server/src/envSchema.ts` (kind `flagUnlessFalse`? recommended `flagTrue`: off until the owner turns it
+- Flag: `GHOST_UNLOCK_DAILY_FRITZ` in `server/src/envSchema.ts` (kind `flagTrue`: off until the owner turns it
   on after review, as `DF_HAND_RECORDS_ENABLED` does). Document in `docs/server-feature-flags.md`.
 - Rollback: set the flag to anything but `true` and restart; the daily term disappears and counts fall back to ranked-only. Players who had
   unlocked via Daily re-lock (tell the owner: this is visible; option: grandfather by keeping any ghost that already has `ghost_profiles` games).
