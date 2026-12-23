@@ -1,4 +1,5 @@
 import { Button, GlassCard } from '../../components/primitives';
+import type { WelcomeStep } from '../welcomeStepPolicy';
 import './HomeFirstGameCard.css';
 
 export type HomeFirstGameCardProps = {
@@ -6,26 +7,21 @@ export type HomeFirstGameCardProps = {
   onDismiss: () => void;
 };
 
-/**
- * Shown on Home to a brand-new player only (see firstGameCardPolicy). The two daily cards ask a
- * newcomer to race the clock against everyone else before they know the rules; this offers the
- * gentler first game, one coached match against Fritz, and gets out of the way for good once it
- * is used or dismissed.
- */
-export function HomeFirstGameCard({ onStart, onDismiss }: HomeFirstGameCardProps) {
+/** [region label, kicker, sentence, button]. One shape for every first-game card, so the welcome step takes the same slot and styling. */
+type CardCopy = readonly [string, string, string, string];
+
+export function FirstGameCard({ copy: [region, kicker, text, cta], onStart, onDismiss }: { copy: CardCopy; onStart: () => void; onDismiss: () => void }) {
   return (
-    <GlassCard accent="green" className="rh-first-game" role="region" aria-label="New to Racehorse">
+    <GlassCard accent="green" className="rh-first-game" role="region" aria-label={region}>
       <div className="rh-first-game__copy">
-        <p className="rh-first-game__kicker">New here?</p>
-        <p className="rh-first-game__text">
-          Play one coached game against Fritz. Every move is explained as you go.
-        </p>
+        <h2 className="rh-first-game__kicker">{kicker}</h2>
+        <p className="rh-first-game__text">{text}</p>
       </div>
       <div className="rh-first-game__actions">
         <Button variant="tier-rookie" onClick={onStart}>
-          Play a guided game
+          {cta}
         </Button>
-        <Button variant="ghost" size="sm" onClick={onDismiss}>
+        <Button variant="ghost" onClick={onDismiss}>
           Not now
         </Button>
       </div>
@@ -33,27 +29,16 @@ export function HomeFirstGameCard({ onStart, onDismiss }: HomeFirstGameCardProps
   );
 }
 
-export type HomeRegularGameCardProps = {
-  onStart: () => void;
-  onDismiss: () => void;
+export const GUIDED_COPY: CardCopy = ['New to Racehorse', 'New here?', 'Play one coached game against Fritz. Every move is explained as you go.', 'Play a guided game'];
+export const REGULAR_COPY: CardCopy = ['Ready for a real game', 'Ready for a real game?', 'Same Fritz you just beat. One tap, no setup.', 'Play Fritz'];
+const W = 'Welcome to Racehorse';
+export const WELCOME_COPY: Record<WelcomeStep, CardCopy> = {
+  guided: [W, W, 'One coached game against Fritz. Every move is explained.', 'Play your guided first match'],
+  daily: [
+    W,
+    W,
+    'Your first Daily sets are warm-ups on Standard Fritz: same deals as everyone, they count toward your streak, not the leaderboard.',
+    "Play today's warm-up set",
+  ],
+  fritz: [W, W, 'A regular game against Fritz.', 'Play Fritz'],
 };
-
-/** After Guided Match: one tap into a regular game against the same Fritz. "Not now" only hides it for this visit. */
-export function HomeRegularGameCard({ onStart, onDismiss }: HomeRegularGameCardProps) {
-  return (
-    <GlassCard accent="green" className="rh-first-game" role="region" aria-label="Ready for a real game">
-      <div className="rh-first-game__copy">
-        <p className="rh-first-game__kicker">Ready for a real game?</p>
-        <p className="rh-first-game__text">Same Fritz you just beat. One tap, no setup.</p>
-      </div>
-      <div className="rh-first-game__actions">
-        <Button variant="tier-rookie" onClick={onStart}>
-          Play Fritz
-        </Button>
-        <Button variant="ghost" size="sm" onClick={onDismiss}>
-          Not now
-        </Button>
-      </div>
-    </GlassCard>
-  );
-}

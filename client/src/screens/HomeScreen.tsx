@@ -6,13 +6,16 @@ import { GlobalNav } from '../components';
 import { Button } from '../components/primitives';
 import { getHomeDailyCardState, getHomeDailyResultCopy, getHomeFritzCardState, getHomeFritzCardView, HOME_FRITZ_NOT_ON_LEADERBOARD_COPY, HOME_FRITZ_UNRANKED_COPY } from '../home/homeDailyCardPresentation';
 import { HomeStreakStrip } from '../home/components/HomeStreakStrip';
-import { HomeFirstGameCard, HomeRegularGameCard } from '../home/components/HomeFirstGameCard';
+import { FirstGameCard, GUIDED_COPY, REGULAR_COPY, WELCOME_COPY } from '../home/components/HomeFirstGameCard';
 import {
   hasFinishedWithFirstGameCard,
+  isNewPlayer,
   markFirstGameCardDone,
   pickFirstGameCard,
 } from '../home/firstGameCardPolicy';
 import { getFirstRegularGameState, markFirstRegularGameNew } from '../home/firstRegularGamePolicy';
+import { markWelcomeStepDone, pickWelcomeStep, shouldShowWelcomeCard } from '../home/welcomeStepPolicy';
+import { WELCOME_MODAL_VISIBLE } from '../components/welcomeModalPolicy.ts';
 import './RacehorseHomeArt.css';
 import { isSpectatorModeEnabled } from '../config/spectatorModeFeature.ts';
 import { isTournamentsEnabled } from '../config/tournamentsFeature.ts';
@@ -193,6 +196,14 @@ function StatusRow({
   );
 }
 
+const hasSeenWelcome = () => {
+  try {
+    return window.localStorage.getItem('hasSeenWelcome') != null;
+  } catch {
+    return false; // blocked storage: the modal cannot be known to be done, so the card waits
+  }
+};
+
 export default function RacehorseHomeScreen({
   setAppMode,
   onOpenAuth,
@@ -224,7 +235,10 @@ export default function RacehorseHomeScreen({
     navigate(mode);
   };
   const homeModel = useHomeCommandCenter(tournament);
-  const firstGameCard = pickFirstGameCard(homeModel, { regularState, guidedCardFinished: firstGameDone, regularDismissed });
+  const authenticated = homeModel.identity.kind === 'authenticated';
+  const picked = pickFirstGameCard(homeModel, { regularState, guidedCardFinished: firstGameDone, regularDismissed });
+  // A signed-in account gets the welcome card in the first-game card's slot (never both); guests keep the device-level card.
+  const firstGameCard = authenticated && picked === 'guided' ? null : picked;
   const fritz = homeModel.daily.fritz.data;
   const puzzle = homeModel.daily.puzzle.data;
   const fritzCard = getHomeFritzCardState({
@@ -236,6 +250,38 @@ export default function RacehorseHomeScreen({
     todayPacificKey: getLocalDateKey(),
     guestPlayEnabled: isGuestPlayEnabled(),
   });
+  const welcomeUserId = homeModel.identity.userId;
+  const welcomeStep = pickWelcomeStep({
+    guided: !!onStartGuidedGame,
+    guidedDone: regularState === 'offered' || regularState === 'done',
+    // The warm-up copy is only true when the server really put this account on the newcomer ramp.
+    daily: fritzCard.kind === 'notStarted' && fritz?.newcomerRamp === true,
+    dailyDone: fritz?.state === 'completed',
+    fritz: !!onStartRegularGame,
+  });
+  const [welcomeFinished, setWelcomeFinished] = useState(false);
+  const showWelcome =
+    !welcomeFinished &&
+    picked !== 'regular' &&
+    shouldShowWelcomeCard(
+      authenticated ? welcomeUserId : null,
+      // The first-visit modal (parked behind WELCOME_MODAL_VISIBLE) goes first; read per render so the card follows it.
+      !!welcomeStep && isNewPlayer(homeModel) && !(WELCOME_MODAL_VISIBLE && !hasSeenWelcome()),
+    );
+  const finishWelcome = () => {
+    if (welcomeUserId) markWelcomeStepDone(welcomeUserId);
+    setWelcomeFinished(true);
+  };
+  const startWelcomeStep = () => {
+    finishWelcome();
+    finishFirstGameCard();
+    if (welcomeStep === 'guided') {
+      // Home accepted this player as new: the same positive evidence that arms the first-regular-game framing.
+      markFirstRegularGameNew();
+      onStartGuidedGame?.();
+    } else if (welcomeStep === 'daily') navigate('dailyFritz');
+    else onStartRegularGame?.();
+  };
   const { completed: fritzCompleted, statusRow: fritzStatusRow, ctaLabel: fritzCtaLabel, resultCopy: fritzResultCopy } = getHomeFritzCardView(fritzCard);
   const puzzleStatus = homeModel.daily.puzzle.status === 'error'
     ? 'unknown'
@@ -302,8 +348,13 @@ export default function RacehorseHomeScreen({
             </div>
           )}
 
+          {showWelcome && welcomeStep && (
+            <FirstGameCard copy={WELCOME_COPY[welcomeStep]} onStart={startWelcomeStep} onDismiss={finishWelcome} />
+          )}
+
           {firstGameCard === 'guided' && onStartGuidedGame && (
-            <HomeFirstGameCard
+            <FirstGameCard
+              copy={GUIDED_COPY}
               onStart={() => {
                 finishFirstGameCard();
                 // This card is shown only when Home's new-player check accepted the player: that is the positive evidence
@@ -315,7 +366,8 @@ export default function RacehorseHomeScreen({
             />
           )}
           {firstGameCard === 'regular' && onStartRegularGame && (
-            <HomeRegularGameCard
+            <FirstGameCard
+              copy={REGULAR_COPY}
               onStart={() => {
                 finishFirstGameCard();
                 onStartRegularGame();

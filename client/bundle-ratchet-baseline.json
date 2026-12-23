@@ -1,5 +1,5 @@
 {
-  "total": 3588282,
+  "total": 3588967,
   "chunks": {
     "ActivityFeedLobbyBridge": 33755,
     "analyzer": 106411,
@@ -17,7 +17,7 @@
     "GuidedMatchRecorderScreen": 36117,
     "GuidedMatchSourceEditor": 11234,
     "HistoricalGameReviewPortal": 25285,
-    "HomeScreen": 32216,
+    "HomeScreen": 32867,
     "index": 611841,
     "LearnHome": 14712,
     "LearnHowToPlayRacehorse": 36076,

@@ -62,6 +62,7 @@ export function normalizeDailyFritz(raw: DailyFritzTodayResponse): DailyFritzMod
     competitiveVerificationAvailable: typeof raw.competitive_verification_available === 'boolean'
       ? raw.competitive_verification_available
       : null,
+    newcomerRamp: raw.newcomer_ramp === true,
   };
 }
 
