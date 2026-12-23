@@ -14,10 +14,11 @@
   privacy answers (docs/ops/ios-release-build.md). Other User Content covers the
   records a player creates besides games: friend requests and friendships, the
   activity-feed entries posted when games finish, and reports and blocks (the
-  privacy policy lists all of them). Coarse Location is declared
-  because PostHog derives approximate location from the IP address unless the
-  project's "discard client IP data" setting is on; remove it only after that
-  setting is confirmed.
+  privacy policy lists all of them). No location data type is declared:
+  no code collects location, and this relies on the owner having turned on PostHog "Discard
+  client IP data" and Sentry "Prevent Storing of IP Addresses" (see
+  docs/ops/app-store-candidate/m1-posthog-sentry-settings.md). If either is
+  off, Coarse Location must be declared again.
 -->
 <plist version="1.0">
 <dict>
@@ -90,18 +91,6 @@
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeProductInteraction</string>
-			<key>NSPrivacyCollectedDataTypeLinked</key>
-			<true/>
-			<key>NSPrivacyCollectedDataTypeTracking</key>
-			<false/>
-			<key>NSPrivacyCollectedDataTypePurposes</key>
-			<array>
-				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
-			</array>
-		</dict>
-		<dict>
-			<key>NSPrivacyCollectedDataType</key>
-			<string>NSPrivacyCollectedDataTypeCoarseLocation</string>
 			<key>NSPrivacyCollectedDataTypeLinked</key>
 			<true/>
 			<key>NSPrivacyCollectedDataTypeTracking</key>
