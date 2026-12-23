@@ -2,7 +2,7 @@
 
 Owner actions: see `docs/OWNER_ACTIONS.md` (one page, exact clicks).
 
-Last updated: 2026-12-22 evening (run S: day complete). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
+Last updated: 2026-12-22 night (run T: #742 merged, ghost-count PR #745 open for the owner). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
 
 ## Product in three lines
 Racehorse is a premium, competitive dominoes game: race the Fritz bot to 60, ranked multiplayer, a Daily Fritz challenge and Puzzle Rush, free to play (solo needs no account).
@@ -13,7 +13,7 @@ Launch gate is `docs/LAUNCH_V1.md`; device pass starts 2027-01-11, code freeze 2
 | What | Value | Checked |
 |---|---|---|
 | Server release | `53f499ea` (#731; includes #727 hub tier preview and the #710 ramp), uptime about 2 h at 16:18 PST, `liveRooms` 0, `/healthz` `/ready` `/health` 200, daily endpoint 401 signed out | 2026-12-22 16:18 PST |
-| Live web client | `feab37fc` (#739) at 16:18 PST: includes #735, #737, #738, #739 and everything before; #740 art, #741 `64ef9537` still deploying; #742 not merged | 2026-12-22 16:18 PST |
+| Live web client | `c3e93ba9` (#742; includes #741 and everything before) at 17:00 PST. Vercel's free plan rate-limited one deploy that evening ("retry in 24 hours"), then a later commit deployed normally: after a heavy merge day, check the commit status `Vercel` before assuming a deploy landed | 2026-12-22 17:00 PST |
 | `/health` liveRooms | 0 | 2026-12-22 10:24 PST |
 | Daily Fritz flag `DAILY_FRITZ_TRANSACTIONAL_COMMANDS` | ON, stays on (rollback does not freeze players: `docs/ops/daily-fritz-transactional-rollback.md`) | owner ruling |
 
@@ -24,7 +24,7 @@ Update this table from `gh pr list --state open`.
 | PR | What | Tier | State |
 |---|---|---|---|
 | #676 | synthetic production health check | A | HELD until the owner adds the four secrets |
-| #742 | return to an invited `/players/<name>` profile after sign-in (path grammar `/players/[A-Za-z0-9_]{1,32}`, localStorage `{path, at}`, 30-minute window, consumed once, only from Home at `/`) | B | independent review: no blockers; CI running; 30-min window and /players-only scope accepted by the owner; not verified in a browser or with a real email round trip |
+| #745 | Daily Fritz sets count toward the own-ghost unlock (derived count, no write path, count only, flag `GHOST_UNLOCK_DAILY_FRITZ` OFF by default) | **C** | open for the owner's read; independent review: no blockers, mediums fixed or stated (hung request falls back after 5 s; the 5-game gate is client-only, so the endpoint is advisory; a Daily-only unlocker may have no ghost summary: not verified on a device); grandfathering NOT built (no durable place for the marker without a migration: flag off would re-lock Daily-only unlocks; owner decision on `profiles.ghost_unlocked_at`, sketch in `docs/ops/ghost-unlock-daily-owner-steps.md`); never merged by the lead; do not turn the flag on without the owner |
 
 The merge train #702 merged on 2026-12-22 (commit `37ba1a51`); its 12 constituents (#692 #675 #674 #679 #680 #681 #682 #698 #699 #683 #687 #689) are closed. #708 (Playwright diet) merged.
 
@@ -53,7 +53,7 @@ Full list with exact steps and what each unblocks: `docs/OWNER_ACTIONS.md` (in d
 - **Ghost build ruled (2026-12-22):** warm-up sets count toward the own-ghost unlock; build the Daily Fritz count before the freeze, next run, per `docs/audits/ghost-unlock-daily-fritz-design-2026-12-22.md` (Tier C: derived count, flag `GHOST_UNLOCK_DAILY_FRITZ`, owner reads before merge).
 - **Share art coupling:** `client/public/dailypuzzleHOMEBG.png` says "15 puzzles. Two minutes. Beat the clock." These are the live Puzzle Rush hub figures (15 puzzles, 120 s base clock, verified 2026-12-22). If either changes, regenerate with `cd client && node scripts/generate-og-images.mjs dailypuzzleHOMEBG.png` (needs network fonts) and update the script string.
 - **Lessons (more):** (4) Deleting a stylesheet or module: grep the e2e harnesses and tooling folders too, not just `client/src` (#741: ten harness files imported the deleted pill CSS; the tripwire test now scans them). (5) A geometry check can pass locally and fail on CI because the CI runner's fallback fonts are wider: give text a layout that fits whatever font renders (#737 shortens the copyright under 420 px). (6) Auto-mode refused one baseline commit until the owner authorised editing `bundle-ratchet-baseline.json` explicitly: keep the owner's approval for a baseline in the run prompt.
-- **Merged-today note:** 70 PRs merged on 2026-12-22 by GitHub's UTC count (#639 to #740 range), plus #741 and #743 after it.
+- **Merged-today note:** 70 PRs merged on 2026-12-22 by GitHub's UTC count (#639 to #740 range), plus #741, #742, #743, #744 after it. Open now: #676 (held) and #745 (Tier C, owner).
 
 ## Workflow rules (permanent)
 60 to 90 minute runs with one outcome; at most one subagent; no polling, monitors or waits over 10 minutes (park the item, list it as pending); report pending instead of waiting; worktrees only; WIP limit 5 open PRs after a run; one merge train instead of many small CI runs; failing test first; independent non-author review for Tier B and C; docs move with the code; update this file in the same run.
@@ -86,3 +86,5 @@ Pull requests run the **fast gate** (`docs/ci-fast-gate.md`: lint and typecheck,
 | 2026-12-22, run R (this) | 0 to 3 queued / 0 to 4 running | #722 (Daily Fritz share preview), #726 (hub skeletons), #727 (hub previews the newcomer tier + warm-up copy), #728 (CI fix for #724), #729 (footers), #730 (About/FAQ on Support), #731 (queue wait screen shows the server's real search windows), #732 (ghost unlock copy, no diagnostics text), #733 (ghost design doc), #734 (ghost label and loading state) | on main: share text preview, skeletons instead of full-screen loaders, honest Daily hub tier before the first set, footer with legal links, About/FAQ, true search-window copy. Gate numbers after the #728 fix: wall clock 6.3 to 11.7 min (outlier 16.3 with a flaky spec of its own), smoke job 4.3 to 7.0 min (before: 10.7 to 11.4 and 5.1 to 6.4); first-job queue 0.3 to 0.8 min |
 
 | 2026-12-22, run S (this) | 0 to 7 queued / 0 to 4 running | #729 (footers), #730 (About and FAQ), #731 (true search windows on the queue wait screen), #732 (ghost unlock copy), #733 (ghost design), #734 (ghost label, loading state), #735 (names, dead cards), #736, #737 (one-line footer), #738 (Soon tab and empty head-to-head gone on web), #739 (copy username, share invite link), #740 (Puzzle Rush share art), #741 (dormant UI deleted, bundle -3.9 kB), #743 (launch-readiness refresh) | live on web: one-line legal footer and About/FAQ, honest ranked wait copy, ghost screen says what counts, Puzzle Rush and The Lab names, no dead-end cards, invite link. Gate numbers after #728: wall clock 6.3 to 11.7 min, smoke job 4.3 to 7.0 min |
+
+| 2026-12-22, run T (this) | 0 to 7 queued / 0 to 4 running | #742 (return to an invited profile after sign-in), #744 | live: #741 and #742 (c3e93ba9). Server `53f499ea`. Ghost-count build open as #745 (Tier C, flag off) |
