@@ -2,7 +2,7 @@
 
 Owner actions: see `docs/OWNER_ACTIONS.md` (one page, exact clicks).
 
-Last updated: 2026-12-22 night (run U: #745 merged with the flag off, #747 marker migration drafted). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
+Last updated: 2026-12-22 evening (run V: #750 totals in CI, turning-point review stopped at a design doc). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
 
 ## Product in three lines
 Racehorse is a premium, competitive dominoes game: race the Fritz bot to 60, ranked multiplayer, a Daily Fritz challenge and Puzzle Rush, free to play (solo needs no account).
@@ -12,7 +12,7 @@ Launch gate is `docs/LAUNCH_V1.md`; device pass starts 2027-01-11, code freeze 2
 ## Production now
 | What | Value | Checked |
 |---|---|---|
-| Server release | `53f499ea` before #745; the #745 deploy to Render follows its merge at 17:10 PST (verify release, `/healthz` `/ready` `/health`, daily 401 once it lands) | 2026-12-22 17:10 PST |
+| Server release | `6fd1826d` (#745: ghost unlock-progress read, flag off; includes #731, #727, #710), `liveRooms` 0, `/healthz` `/ready` `/health` 200, daily endpoint 401 and `/api/ghost/unlock-progress` 401 signed out | 2026-12-22 18:01 PST |
 | Live web client | `c3e93ba9` (#742; includes #741 and everything before) at 17:00 PST. Vercel's free plan rate-limited one deploy that evening ("retry in 24 hours"), then a later commit deployed normally: after a heavy merge day, check the commit status `Vercel` before assuming a deploy landed | 2026-12-22 17:00 PST |
 | `/health` liveRooms | 0 | 2026-12-22 10:24 PST |
 | Daily Fritz flag `DAILY_FRITZ_TRANSACTIONAL_COMMANDS` | ON, stays on (rollback does not freeze players: `docs/ops/daily-fritz-transactional-rollback.md`) | owner ruling |
@@ -24,7 +24,8 @@ Update this table from `gh pr list --state open`.
 | PR | What | Tier | State |
 |---|---|---|---|
 | #676 | synthetic production health check | A | HELD until the owner adds the four secrets |
-| #747 | ghost unlock grandfather marker: migration `2026-12-23_profiles_ghost_unlocked_at.sql`, rollback and owner steps (`docs/ops/ghost-unlock-grandfather-owner-steps.md`); NOT applied, no code reads or writes the column yet | C | open for the lead/owner read; after the owner applies it, a later Tier C code PR writes and reads the marker; flag-on order: marker applied, then the Daily-only ghost device check, then the flag |
+| #750 | Today in Daily Fritz: public totals line (sets finished, percent beat Fritz, skunks; both hidden under 10 scored sets; warm-ups out of percent and skunks; guests count; 60 s cache; kill switch `DAILY_FRITZ_TODAY_TOTALS_ENABLED`; hidden in short landscape) | B (server touched: merge only at liveRooms 0) | independent review done, fixes pushed, +1,031 B labelled BASELINE; CI running; owner accepted the rulings; after merge verify `GET /api/daily-fritz/today-totals` live and the hub line |
+| #751 | turning-point review: design doc only (no feature: the analysis has a per-decision loss, not a swing; Daily Fritz has no analysis hook on its result card) | A | CI running; merges under the docs rule |
 
 - **#745 merged (2026-12-22 17:10 PST, lead-approved Tier C, at liveRooms 0):** Daily Fritz sets count toward the ghost unlock via `GET /api/ghost/unlock-progress`; flag `GHOST_UNLOCK_DAILY_FRITZ` OFF everywhere and stays off until the marker (#747) is applied and a Daily-only ghost device check passes. Rollback: the flag was never on, so merging changed nothing for players; revert #745 if needed.
 
@@ -56,6 +57,7 @@ Full list with exact steps and what each unblocks: `docs/OWNER_ACTIONS.md` (in d
 - **Share art coupling:** `client/public/dailypuzzleHOMEBG.png` says "15 puzzles. Two minutes. Beat the clock." These are the live Puzzle Rush hub figures (15 puzzles, 120 s base clock, verified 2026-12-22). If either changes, regenerate with `cd client && node scripts/generate-og-images.mjs dailypuzzleHOMEBG.png` (needs network fonts) and update the script string.
 - **Lessons (more):** (4) Deleting a stylesheet or module: grep the e2e harnesses and tooling folders too, not just `client/src` (#741: ten harness files imported the deleted pill CSS; the tripwire test now scans them). (5) A geometry check can pass locally and fail on CI because the CI runner's fallback fonts are wider: give text a layout that fits whatever font renders (#737 shortens the copyright under 420 px). (6) Auto-mode refused one baseline commit until the owner authorised editing `bundle-ratchet-baseline.json` explicitly: keep the owner's approval for a baseline in the run prompt.
 - **Merged-today note:** 70 PRs merged on 2026-12-22 by GitHub's UTC count (#639 to #740 range), plus #741, #742, #743, #744 after it. Open now: #676 (held) and #745 (Tier C, owner).
+- **Turning-point review (2026-12-23 design, `docs/audits/turning-point-review-design-2026-12-23.md`):** Solo already has `pivotalTurnSelector` (costliest decisions); a true swing metric needs a per-ply value series in the review contract (Tier C, not before launch). Daily Fritz needs the hand-records migration `2026-11-02_daily_fritz_hand_records.sql` applied plus `DF_HAND_RECORDS_ENABLED` and `REVIEW_SWEEP_ENABLED` on, then a client-only 'your costliest move' card (Tier B, 1 to 1.5 days). P2 under LAUNCH_V1. Owner questions: are those flags/migration on in production; is 'your costliest move' acceptable wording; wait until after launch.
 
 ## Workflow rules (permanent)
 60 to 90 minute runs with one outcome; at most one subagent; no polling, monitors or waits over 10 minutes (park the item, list it as pending); report pending instead of waiting; worktrees only; WIP limit 5 open PRs after a run; one merge train instead of many small CI runs; failing test first; independent non-author review for Tier B and C; docs move with the code; update this file in the same run.
@@ -92,3 +94,5 @@ Pull requests run the **fast gate** (`docs/ci-fast-gate.md`: lint and typecheck,
 | 2026-12-22, run T (this) | 0 to 7 queued / 0 to 4 running | #742 (return to an invited profile after sign-in), #744 | live: #741 and #742 (c3e93ba9). Server `53f499ea`. Ghost-count build open as #745 (Tier C, flag off) |
 
 | 2026-12-22, run U (this) | 0 / 1 | #745 (ghost count, flag off), #746 | nothing visible: the flag is off. #747 migration draft open |
+
+| 2026-12-22, run V (this) | 0 / 1 | #747 (marker migration file, not applied), #749 (Apple retry note) | nothing visible. #750 and #751 in CI |
