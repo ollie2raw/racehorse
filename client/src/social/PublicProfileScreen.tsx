@@ -1,4 +1,5 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { rememberReturnPath, safeReturnPath } from '../auth/returnPath';
 import type { User } from '@supabase/supabase-js';
 import { sendFriendRequest } from '../friends/friendsApi';
 import { InviteFriendActions } from '../friends/InviteFriendActions';
@@ -40,6 +41,13 @@ export default function PublicProfileScreen({ username, user, onClose, showToast
     showToast(`Friend request sent to ${model.subject.username}`);
   };
 
+  // A signed-out visitor on an invite link: remember where to come back to after sign-in or sign-up.
+  const guestReturnPath = !user ? safeReturnPath(`/players/${username}`) : null;
+  const showingGuestGate = Boolean(guestReturnPath) && !identityState.loading && (!model || model.sourceStatus.public_profile === 'error' || model.sourceStatus.public_profile === 'unavailable');
+  useEffect(() => {
+    if (showingGuestGate) rememberReturnPath(guestReturnPath);
+  }, [showingGuestGate, guestReturnPath]);
+
   if (identityState.loading) {
     return <div className="rh-pp-screen" aria-busy="true"><div className="rh-pp-loading"><div className="identity-loading-skeleton" aria-label="Loading player profile"><span className="identity-loading-skeleton__avatar" /><span className="identity-loading-skeleton__line identity-loading-skeleton__line--name" /><span className="identity-loading-skeleton__line" /><span className="identity-loading-skeleton__panel" /></div></div></div>;
   }
@@ -58,7 +66,7 @@ export default function PublicProfileScreen({ username, user, onClose, showToast
         <div className="rh-pp-error-state" role="alert">
           <p className="rh-pp-error-state__message">
             {isGuestGate
-              ? 'Sign in to view player profiles.'
+              ? (guestReturnPath ? `Sign in to see ${username}’s profile. You will come back here.` : 'Sign in to view player profiles.')
               : (identityState.error ?? `We couldn’t find a player called “${username}”.`)}
           </p>
           <div className="rh-pp-error-state__actions">

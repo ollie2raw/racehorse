@@ -16,6 +16,7 @@ import { useJourneyProgressSync } from './journey/useJourneyProgressSync';
 import { useClearJourneyChallengeOutsideMatch } from './journey/useJourneyChallengeLifecycle';
 import { useAppSessionUi } from './auth/useAppSessionUi';
 import { isGuestUser } from './auth/guestSession';
+import { useReturnPathAfterAuth } from './auth/useReturnPathAfterAuth';
 import type { GameState } from './types';
 import { useBotGamePreferences } from './bot/useBotGamePreferences';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -493,6 +494,17 @@ export default function App() {
     mpSubView,
     setMpSubView,
     mpSubViewRef,
+  });
+
+  useReturnPathAfterAuth({
+    user: authUser,
+    loading: authLoading,
+    appMode,
+    onReturn: (username) => {
+      setProfileTarget(username);
+      setProfileOriginMode('home');
+      navigateAppMode('profile');
+    },
   });
 
   useRegisterTournamentSocketHandlers({
