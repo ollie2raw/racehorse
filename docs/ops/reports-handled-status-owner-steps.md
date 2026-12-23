@@ -22,7 +22,7 @@ the same before and after. Nobody but the service role (and you, in the dashboar
 - Rollback file: `supabase/rollbacks/2026-12-23_user_reports_handled_status.sql`.
 
 ## Steps (Supabase dashboard, production project, SQL editor)
-One statement per paste. Keep a text file for the outputs. Write down the time you run step 3 (UTC is fine): it is the `<migration apply time>` below.
+One statement per paste. Keep a text file for the outputs. Write down the time you run step 3 written with an explicit offset, for example `'2026-12-23 18:30:00+00'` (not just a date, and not a time without an offset): it is the `<migration apply time>` below, used word for word in step 5 and in the measurement statement.
 
 **1. Backup note (read-only).** Record the count.
 ```sql
@@ -59,6 +59,12 @@ returning id;
 Then read the open reports with the daily statement in the verification pack (section 4a): it should return nothing until a new report arrives.
 
 Paste back "applied", the step 4 numbers and the step 5 row count. Never paste a password or key.
+
+## Re-opening a report
+If you marked one by mistake, set both columns together (the database rejects one without the other):
+```sql
+update public.user_reports set status = 'open', handled_at = null where id = '<report id>' returning id, status, handled_at;
+```
 
 ## Undo (only if you decide to back out)
 Nothing in the server reads the columns, so this is safe at any time. It loses only the handled marks. To keep them, save them first:

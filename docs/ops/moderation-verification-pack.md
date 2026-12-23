@@ -149,7 +149,7 @@ existing seat.
 
 ## 4a. Handled status: the owner statements (need the migration `2026-12-23_user_reports_handled_status.sql`)
 
-Status: **NOT APPLIED.** Run in the Supabase SQL editor, one statement per paste. No handle or id is ever written into the repo. Full apply steps:
+Status: the migration is written but **not applied until the owner says so**; these statements need its columns. Run in the Supabase SQL editor, one statement per paste. No handle or id is ever written into the repo. Full apply steps:
 `docs/ops/reports-handled-status-owner-steps.md`.
 
 **Open reports, oldest first (daily):**
@@ -174,7 +174,7 @@ update public.user_reports
 returning id, status, handled_at;
 ```
 
-**Measure the 24-hour aim** (one row of counts; hold the window with the date you applied the migration):
+**Measure the 24-hour aim** (one row of counts; use the same apply timestamp literal as the backlog statement):
 ```sql
 select count(*)                                                                                       as reports,
        count(*) filter (where status <> 'open' and handled_at - created_at <= interval '24 hours')   as handled_within_24h,
@@ -184,13 +184,14 @@ select count(*)                                                                 
        max(case when status = 'open' then now() - created_at end)                                    as oldest_open_age
 from public.user_reports
 where created_at >= now() - interval '30 days'
-  and created_at >= '<migration apply date>';
+  and created_at >= '<migration apply time>'
+  and (handled_at is null or handled_at >= created_at);
 ```
 The aim is being kept when `handled_late` and `open_overdue` are both 0.
 
 **One-time backlog statement (owner ruling: the backlog is stamped reviewed).** Run it ONCE, right after the migration, NOT inside the
-migration. It records that you reviewed every report that existed at the moment of the migration. Use the apply time you noted in step 2
-of the owner steps. Reports filed after that time stay open.
+migration. It records that you reviewed every report that existed at the moment of the migration. Use the apply time you noted in step 3
+of the owner steps, written with an explicit offset, for example `'2026-12-23 18:30:00+00'`. Reports filed after that time stay open.
 ```sql
 update public.user_reports
    set status = 'no_action', handled_at = now()
@@ -198,7 +199,7 @@ update public.user_reports
    and created_at < '<migration apply time>'
 returning id;
 ```
-Expect one row per existing report. Reports handled this way are excluded from the measurement by the `created_at >= '<migration apply date>'` filter.
+Expect one row per existing report. Reports handled this way are excluded from the measurement by the `created_at >= '<migration apply time>'` filter (the same timestamp literal).
 
 ## 5. Support mailbox delivery test
 

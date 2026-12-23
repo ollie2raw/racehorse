@@ -86,6 +86,8 @@ select t.name as what_is_checked, 'constraint exists' as expected,
   from (values ('user_reports_not_self', 'public.user_reports'),
                ('user_reports_once_per_category', 'public.user_reports'),
                ('user_reports_category_check', 'public.user_reports'),
+               -- After M1 (2026-12-23_user_reports_handled_status.sql) is applied, also expect user_reports_status_check,
+               -- user_reports_handled_consistency and index user_reports_open_idx (13 constraints, 7 indexes in verify.sql V6). Not listed here: this kit runs before M1.
                ('user_blocks_not_self', 'public.user_blocks'),
                ('user_blocks_pkey', 'public.user_blocks')) as t(name, rel)
  order by 1;

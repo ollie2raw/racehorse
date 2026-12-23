@@ -73,6 +73,8 @@ Tournament bracket assignments are not covered yet: see the hard gate in
      `user_blocks_not_self`, `_pkey`, two FKs. Indexes: `user_blocks_blocked_idx`,
      `user_blocks_pkey`, `user_reports_once_per_category`, `user_reports_pkey`,
      `user_reports_reported_created_idx`, `user_reports_reporter_created_idx`.
+   - After M1 (`2026-12-23_user_reports_handled_status.sql`) is applied, V6 instead shows 13 constraints (adds `user_reports_status_check`,
+     `user_reports_handled_consistency`) and 7 indexes (adds `user_reports_open_idx`).
    - V7 four FKs to `auth.users`, `confdeltype = c`; V8 all false;
      V9 `hard_fail_count = 0`; V10 equals P5.
 4. **Smoke** — run `smoke.sql`. It writes throwaway rows inside a transaction
