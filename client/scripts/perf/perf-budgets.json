@@ -2,14 +2,14 @@
   "_comment": "Thresholds for perfBudgetsTier1.mjs (blocking) and the report-only limits for perfTimingTier2.mjs. See docs/perf-budget.md. Tier 1 are counts and bytes (they do not depend on runner speed). Tier 2 limits are provisional: calibrate to about 2.5x the CI p95 after ten PRs of data, and only then make a timing check blocking.",
   "tier1": {
     "jsBeforeFirstPaintBrotliBytes": {
-      "min": 330000,
-      "max": 460000,
-      "note": "entry script + every modulepreload in dist/index.html, brotli quality 6 (the staticServer's). Measured 440185 on 2026-11-15. min is about 75% of that: a drop below it is either a broken measure or a deliberate split, and the PR that does it changes min here with the measurement."
+      "min": 250000,
+      "max": 380000,
+      "note": "entry script + every modulepreload in dist/index.html, brotli quality 6 (the staticServer's). Measured 342226 on 2026-12-23 after the entry stopped importing the bot engine, the review analyzer and the guided lessons (440185 on 2026-11-15, 14 files). max is the measurement plus about 11%, so a chunk that creeps back into the cold load fails here as well as in the bundle ratchet's initialJs section. min is about 73% of the measurement: a drop below it is either a broken measure or a deliberate split, and the PR that does it changes min here with the measurement."
     },
     "jsBeforeFirstPaintFiles": {
-      "min": 12,
-      "max": 16,
-      "note": "entry script + modulepreloads in dist/index.html: 14 on 2026-11-15. Pinned on purpose: 0 means the parse stopped matching (a Vite upgrade, modulePreload: false, a transformIndexHtml plugin), not that the page got fast. Change min/max in the PR that changes the split, with the measurement."
+      "min": 4,
+      "max": 8,
+      "note": "entry script + modulepreloads in dist/index.html: 6 on 2026-12-23 (14 on 2026-11-15, before the entry chunk split). Pinned on purpose: 0 means the parse stopped matching (a Vite upgrade, modulePreload: false, a transformIndexHtml plugin), not that the page got fast. Change min/max in the PR that changes the split, with the measurement."
     },
     "dailyCheckpointPostsOver3Hands": {
       "min": 3,
