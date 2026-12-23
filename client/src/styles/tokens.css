@@ -17,6 +17,8 @@
 
   /* Channel triples for the same two tiers, for rules that need rgba() with a
      runtime alpha. Keep in step with the hex values above. */
+  /* Fill of the primary Button: --tier-standard darkened to the least that gives white text 4.5:1 (#3C83F7 is 3.63:1, this is 4.51:1). */
+  --button-primary-fill: #1D6FF6;
   --tier-standard-rgb: 60, 131, 247;
   --tier-elite-rgb:    231, 182, 74;
   --tier-master-rgb:   175, 92, 254;
