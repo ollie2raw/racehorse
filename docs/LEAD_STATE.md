@@ -2,7 +2,7 @@
 
 Owner actions: see `docs/OWNER_ACTIONS.md` (one page, exact clicks).
 
-Last updated: 2026-12-22 night (run T: #742 merged, ghost-count PR #745 open for the owner). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
+Last updated: 2026-12-22 night (run U: #745 merged with the flag off, #747 marker migration drafted). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
 
 ## Product in three lines
 Racehorse is a premium, competitive dominoes game: race the Fritz bot to 60, ranked multiplayer, a Daily Fritz challenge and Puzzle Rush, free to play (solo needs no account).
@@ -12,7 +12,7 @@ Launch gate is `docs/LAUNCH_V1.md`; device pass starts 2027-01-11, code freeze 2
 ## Production now
 | What | Value | Checked |
 |---|---|---|
-| Server release | `53f499ea` (#731; includes #727 hub tier preview and the #710 ramp), uptime about 2 h at 16:18 PST, `liveRooms` 0, `/healthz` `/ready` `/health` 200, daily endpoint 401 signed out | 2026-12-22 16:18 PST |
+| Server release | `53f499ea` before #745; the #745 deploy to Render follows its merge at 17:10 PST (verify release, `/healthz` `/ready` `/health`, daily 401 once it lands) | 2026-12-22 17:10 PST |
 | Live web client | `c3e93ba9` (#742; includes #741 and everything before) at 17:00 PST. Vercel's free plan rate-limited one deploy that evening ("retry in 24 hours"), then a later commit deployed normally: after a heavy merge day, check the commit status `Vercel` before assuming a deploy landed | 2026-12-22 17:00 PST |
 | `/health` liveRooms | 0 | 2026-12-22 10:24 PST |
 | Daily Fritz flag `DAILY_FRITZ_TRANSACTIONAL_COMMANDS` | ON, stays on (rollback does not freeze players: `docs/ops/daily-fritz-transactional-rollback.md`) | owner ruling |
@@ -24,7 +24,9 @@ Update this table from `gh pr list --state open`.
 | PR | What | Tier | State |
 |---|---|---|---|
 | #676 | synthetic production health check | A | HELD until the owner adds the four secrets |
-| #745 | Daily Fritz sets count toward the own-ghost unlock (derived count, no write path, count only, flag `GHOST_UNLOCK_DAILY_FRITZ` OFF by default) | **C** | open for the owner's read; independent review: no blockers, mediums fixed or stated (hung request falls back after 5 s; the 5-game gate is client-only, so the endpoint is advisory; a Daily-only unlocker may have no ghost summary: not verified on a device); grandfathering NOT built (no durable place for the marker without a migration: flag off would re-lock Daily-only unlocks; owner decision on `profiles.ghost_unlocked_at`, sketch in `docs/ops/ghost-unlock-daily-owner-steps.md`); never merged by the lead; do not turn the flag on without the owner |
+| #747 | ghost unlock grandfather marker: migration `2026-12-23_profiles_ghost_unlocked_at.sql`, rollback and owner steps (`docs/ops/ghost-unlock-grandfather-owner-steps.md`); NOT applied, no code reads or writes the column yet | C | open for the lead/owner read; after the owner applies it, a later Tier C code PR writes and reads the marker; flag-on order: marker applied, then the Daily-only ghost device check, then the flag |
+
+- **#745 merged (2026-12-22 17:10 PST, lead-approved Tier C, at liveRooms 0):** Daily Fritz sets count toward the ghost unlock via `GET /api/ghost/unlock-progress`; flag `GHOST_UNLOCK_DAILY_FRITZ` OFF everywhere and stays off until the marker (#747) is applied and a Daily-only ghost device check passes. Rollback: the flag was never on, so merging changed nothing for players; revert #745 if needed.
 
 The merge train #702 merged on 2026-12-22 (commit `37ba1a51`); its 12 constituents (#692 #675 #674 #679 #680 #681 #682 #698 #699 #683 #687 #689) are closed. #708 (Playwright diet) merged.
 
@@ -88,3 +90,5 @@ Pull requests run the **fast gate** (`docs/ci-fast-gate.md`: lint and typecheck,
 | 2026-12-22, run S (this) | 0 to 7 queued / 0 to 4 running | #729 (footers), #730 (About and FAQ), #731 (true search windows on the queue wait screen), #732 (ghost unlock copy), #733 (ghost design), #734 (ghost label, loading state), #735 (names, dead cards), #736, #737 (one-line footer), #738 (Soon tab and empty head-to-head gone on web), #739 (copy username, share invite link), #740 (Puzzle Rush share art), #741 (dormant UI deleted, bundle -3.9 kB), #743 (launch-readiness refresh) | live on web: one-line legal footer and About/FAQ, honest ranked wait copy, ghost screen says what counts, Puzzle Rush and The Lab names, no dead-end cards, invite link. Gate numbers after #728: wall clock 6.3 to 11.7 min, smoke job 4.3 to 7.0 min |
 
 | 2026-12-22, run T (this) | 0 to 7 queued / 0 to 4 running | #742 (return to an invited profile after sign-in), #744 | live: #741 and #742 (c3e93ba9). Server `53f499ea`. Ghost-count build open as #745 (Tier C, flag off) |
+
+| 2026-12-22, run U (this) | 0 / 1 | #745 (ghost count, flag off), #746 | nothing visible: the flag is off. #747 migration draft open |
