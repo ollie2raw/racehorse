@@ -34,7 +34,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  /* Wide fallback fonts make "Play your guided first match" wider than the card: the buttons wrap and shrink, never push Home sideways. */
+  flex-wrap: wrap;
   gap: 8px;
+}
+
+.rh-first-game__actions > * {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
 }
 
 @media (min-width: 769px) and (min-height: 600px) {
@@ -58,6 +66,13 @@
   display: flex;
   justify-content: center;
   margin: 4px 16px 0;
+}
+
+/* A wide fallback font must not push Home sideways: the label wraps inside the entry. */
+.rh-guided-entry > * {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
 }
 
 @media (--short-landscape) {
@@ -98,18 +113,11 @@
 
   .rh-first-game__actions {
     flex-shrink: 0;
+    flex-wrap: nowrap;
     gap: 6px;
-  }
-}
-
-/* The two buttons ("Play your guided first match" + "Not now") were wider than a 320px screen: let them wrap inside the card. */
-@media (max-width: 359px) {
-  .rh-first-game__actions {
-    flex-wrap: wrap;
   }
 
   .rh-first-game__actions > * {
-    min-width: 0;
-    max-width: 100%;
+    white-space: nowrap;
   }
 }

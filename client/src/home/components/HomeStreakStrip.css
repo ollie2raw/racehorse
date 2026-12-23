@@ -334,6 +334,9 @@
 
   .streak-label {
     font-size: 13px;
+    /* With wide fallback fonts the label is wider than its column: it wraps to a second line instead of running under the day dots. */
+    line-height: 1.05;
+    white-space: normal;
   }
 
   .streak-flame-wrap {
