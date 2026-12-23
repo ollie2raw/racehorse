@@ -181,6 +181,16 @@ lost.
   it's a legitimate Step-2 if the convention proves worth enforcing, but it's
   exactly the "flag-management system" this pass was told not to build.
 
+## `GHOST_UNLOCK_DAILY_FRITZ`
+
+Off unless exactly `true`. Read per request by `GET /api/ghost/unlock-progress` (`server/src/ghost/unlockProgress.ts`). On, the own-ghost
+unlock count is `min(5, profiles.ranked_games_played + distinct days with a completed, verified Daily Fritz set)`; the response carries
+`sources.daily` as a number and the client shows the "Daily Fritz sets count" copy. Off (default), `sources.daily` is `null`, the Daily
+tables are not read and the count is the ranked count exactly as before. It only reads: it writes no rating, ranked game or counter, and a
+Daily set does not train the ghost. Rollback: unset it or set anything but `true`; there is no persisted "unlocked" marker, so a player
+unlocked only through Daily sets is locked again until the ranked count reaches 5 (see `docs/ops/ghost-unlock-daily-owner-steps.md`).
+Do not turn it on before the owner has read the PR.
+
 ## `GHOST_DEFERRED_DRAIN_ENABLED`
 
 On unless exactly `false`. Drains `ghost_deferred_completions` (second human account of a match completed while the
