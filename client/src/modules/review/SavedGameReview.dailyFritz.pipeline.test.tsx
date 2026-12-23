@@ -67,7 +67,7 @@ beforeEach(() => {
     return { jobId: 'job-1', status: 'pending', progress: { total: evaluations.size, forced: 0, scored: 0, remaining: evaluations.size } };
   });
 });
-afterEach(() => vi.clearAllMocks());
+afterEach(() => { vi.clearAllMocks(); vi.unstubAllEnvs(); });
 
 describe('a saved Daily Fritz game, reviewed through the real pipeline', () => {
   it('sends the server only the player\'s decisions under the game\'s own id, labels it Daily Fritz, and saves the finished review', async () => {
@@ -105,5 +105,22 @@ describe('a saved Daily Fritz game, reviewed through the real pipeline', () => {
     expect(body.sourceMatchId).toBe(ID);
     expect(body.evaluations).toHaveLength(request.snapshots.length);
     expect(body.replayArtifact).toBeTruthy();
+
+    // The costliest-move card is behind its own flag, off by default: with it unset nothing about it is on screen.
+    expect(screen.queryByText(/costliest move/i)).toBeNull();
+  }, 240_000);
+
+  it('with VITE_DAILY_FRITZ_COSTLIEST_MOVE on, names the costliest move once the review is fully resolved, or says nothing', async () => {
+    vi.stubEnv('VITE_DAILY_FRITZ_COSTLIEST_MOVE', 'true');
+    render(<SavedGameReview sourceMatchId={ID} onClose={vi.fn()} />);
+    await waitFor(() => {
+      const accuracy = screen.getByText('Accuracy').closest('.dfd__stat');
+      expect(accuracy?.textContent).toMatch(/\d+(\.\d)?%/);
+    }, { timeout: 120_000 });
+    const card = await screen.findByRole('region', { name: 'Your costliest move' }, { timeout: 30_000 });
+    expect(card.textContent).toMatch(/Your costliest move: hand \d+, move \d+/);
+    expect(card.textContent).toMatch(/About \d+ points?/);
+    expect(card.textContent).toMatch(/You played/);
+    expect(card.textContent).toMatch(/A better move/);
   }, 240_000);
 });

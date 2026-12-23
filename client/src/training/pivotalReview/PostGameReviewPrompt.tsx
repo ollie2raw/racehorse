@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { GameOverlayPortal } from '../../components/GameOverlayPortal';
 import type { GameAnalysis } from '../../analyzer/moveAnalyzer';
 import {
@@ -49,6 +50,8 @@ export type PostGameReviewPromptProps = {
   /** Re-run an analysis the server gave up on. Only offered while `reviewUnavailable`. */
   onRetryReview?: () => void;
   reviewRetryState?: ReviewRetryUiState;
+  /** Optional extra content under the summary stats (the Daily Fritz costliest-move card, behind its flag). */
+  extra?: ReactNode;
   onReviewGame: () => void;
   onSkip: () => void;
 };
@@ -149,6 +152,7 @@ export function PostGameReviewPrompt({
   decisionLedger = null,
   onRetryReview: retryHandler,
   reviewRetryState = 'idle',
+  extra = null,
   onReviewGame,
   onSkip,
 }: PostGameReviewPromptProps) {
@@ -228,6 +232,8 @@ export function PostGameReviewPrompt({
             {reviewUnavailable && onRetryReview ? (
               <p className="pgr-coverage-note" role="status">{RETRY_NOTE[reviewRetryState]}</p>
             ) : null}
+
+            {extra}
 
             <div className="dfd__actions">
               {canRetry ? (

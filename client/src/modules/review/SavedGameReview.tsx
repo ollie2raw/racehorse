@@ -13,12 +13,17 @@ import type { RebuiltGame } from './rebuildGameFromRecord';
 import type { SavedMultiplayerRecord } from './rebuildMultiplayerGameFromRecord';
 import { loadSavedGame, type LoadSavedGameResult } from './savedGames';
 import { usePostGamePivotalReview } from './usePostGamePivotalReview';
+import { isDailyFritzCostliestMoveEnabled } from '../../config/dailyFritzCostliestMove';
+import { isCostliestMoveAnalysisComplete } from '../../dailyFritz/costliestMoveGate';
 import { retryableLazy } from '../../routes/retryableLazy';
 import { REVIEW_CODE_BUILT, notBuilt } from '../../config/buildSurface';
 import '../../styles/dossierRecord.css';
 import '../../training/pivotalReview/postGameReviewPrompt.css';
 
 const GameReviewer = retryableLazy(() => (REVIEW_CODE_BUILT ? import('../../analyzer/GameReviewer') : notBuilt('analyzer/GameReviewer')));
+
+// The Daily Fritz costliest-move card: a lazy chunk, loaded only when its flag is on (docs/daily-fritz-costliest-move.md).
+const CostliestMoveSlot = retryableLazy(() => (REVIEW_CODE_BUILT ? import('../../dailyFritz/CostliestMoveCard') : notBuilt('dailyFritz/CostliestMoveCard')));
 
 const FRITZ_TIERS: readonly FritzTier[] = ['rookie', 'standard', 'elite', 'master'];
 const toFritzTier = (value: string | null): FritzTier => (FRITZ_TIERS as readonly string[]).includes(value ?? '') ? (value as FritzTier) : 'elite';
@@ -149,6 +154,10 @@ function SavedGameReviewRun({ record, game, onClose }: { record: SavedGameRecord
   }
 
   if (review.postGameAnalysis) {
+    const showCostliestMove = record.mode === 'dfz'
+      && isDailyFritzCostliestMoveEnabled()
+      && isCostliestMoveAnalysisComplete({ ledger: review.decisionLedger, reviewUnavailable: review.reviewUnavailable, batchDone: review.reviewWorkerBatch.done })
+      && !review.accuracyModelPending;
     const won = record.result.winner === 'you' ? true : record.result.winner === 'opponent' ? false : null;
     return (
       <PostGameReviewPrompt
@@ -168,6 +177,17 @@ function SavedGameReviewRun({ record, game, onClose }: { record: SavedGameRecord
         decisionLedger={review.decisionLedger}
         onRetryReview={review.retryReview}
         reviewRetryState={review.reviewRetryState}
+        extra={showCostliestMove ? (
+          <Suspense fallback={null}>
+            <CostliestMoveSlot
+              analysis={review.postGameAnalysis}
+              moveLog={game.moveLog}
+              evaluationsByDecisionId={review.reviewWorkerBatch.resultsByDecisionId}
+              decisionIdByMoveNumber={review.decisionIdByMoveNumber}
+              winningScore={record.winningScore ?? 60}
+            />
+          </Suspense>
+        ) : null}
         onReviewGame={review.openReviewGameFromPrompt}
         onSkip={onClose}
       />
