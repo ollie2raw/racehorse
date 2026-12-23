@@ -50,10 +50,13 @@ export function applyHead(template, route) {
     html = html.replace(/<link rel="canonical" href="[^"]*"\s*\/>/, `<link rel="canonical" href="${url}" />`);
     html = replaceMeta(html, 'property="og:url"', url);
   } else {
+    const anchor = /(<meta name="description" content="[^"]*"\s*\/>)/;
+    // Fail the build rather than ship a "noindex" route without its robots meta.
+    if (!anchor.test(html)) throw new Error(`Cannot add robots meta to ${route.path}: description meta not found`);
     html = html
       .replace(/\s*<link rel="canonical" href="[^"]*"\s*\/>/, '')
       .replace(/\s*<meta property="og:url" content="[^"]*"\s*\/>/, '')
-      .replace(/(<meta name="description" content="[^"]*"\s*\/>)/, '$1\n    <meta name="robots" content="noindex, follow" />');
+      .replace(anchor, '$1\n    <meta name="robots" content="noindex, follow" />');
   }
   return html;
 }

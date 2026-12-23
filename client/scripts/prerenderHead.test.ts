@@ -37,8 +37,27 @@ const tag = (html: string, selector: string): string | undefined =>
 const titleOf = (html: string) => html.match(/<title>([^<]*)<\/title>/)?.[1];
 const canonicalOf = (html: string) => html.match(/<link rel="canonical" href="([^"]*)"/)?.[1];
 
-/** Daily surfaces must not claim a Fritz strength (dailyFritzCopy.noStrengthClaims.test.tsx pins the in-app copy). */
-const STRENGTH_CLAIM = /\b(elite|master|rookie|standard (fritz|tier|level|difficulty)|strongest|brutal|weaker|easier|softer|harder|stronger|tougher|beginner|expert)\b/i;
+/** Mirrors the DENYLIST in src/dailyFritz/dailyFritzCopy.noStrengthClaims.test.tsx (#766). Keep the two in step. */
+const STRENGTH_CLAIMS: RegExp[] = [
+  /\belite\b/i,
+  /\bmaster\b/i,
+  /\brookie\b/i,
+  /\bstandard (fritz|tier|level|difficulty)\b/i,
+  /\b(fritz|tier|level|difficulty) standard\b/i,
+  /\bstrongest\b/i,
+  /\bbrutal\b/i,
+  /\bweaker\b/i,
+  /\beasier\b/i,
+  /\bsofter\b/i,
+  /\bharder\b/i,
+  /\bstronger\b/i,
+  /\btougher\b/i,
+  /\bcasual (opponent|tier)\b/i,
+  /\bstrong (play|opponent)\b/i,
+  /\bsame fritz\b/i,
+  /\bbeginner\b/i,
+  /\bexpert\b/i,
+];
 
 describe.each(routes.map((route) => [route.path, route] as const))('head of %s', (_path, route) => {
   const html = applyHead(template, route) as string;
@@ -95,9 +114,11 @@ describe.each(routes.map((route) => [route.path, route] as const))('head of %s',
     });
   }
 
-  if (route.path.startsWith('/daily-fritz')) {
+  // Every route that mentions Daily Fritz anywhere in its head or shell text, not only the /daily-fritz paths.
+  if (/daily fritz/i.test(`${route.title} ${route.description} ${route.heading} ${(route as Route & { body?: string }).body ?? ''} ${(IMAGE_ALT as Record<string, string>)[route.image]}`)) {
     it('makes no Fritz strength claim', () => {
-      expect(`${route.title} ${route.description} ${route.heading}`).not.toMatch(STRENGTH_CLAIM);
+      const text = `${route.title} ${route.description} ${route.heading} ${(route as Route & { body?: string }).body ?? ''} ${(IMAGE_ALT as Record<string, string>)[route.image]}`;
+      expect(STRENGTH_CLAIMS.filter((re) => re.test(text)).map(String)).toEqual([]);
     });
   }
 });
@@ -164,6 +185,30 @@ describe('every public or account path has the shell its head promises', () => {
 
   it('keeps the catch-all last', () => {
     expect(vercel.rewrites.at(-1)!.source).toBe('/(.*)');
+  });
+
+  /** First matching rewrite, the way Vercel evaluates them: `:name` is one path segment, `(.*)` is anything. */
+  const firstMatch = (pathname: string) =>
+    vercel.rewrites.find((rule) => new RegExp(`^${rule.source.replace(/:[A-Za-z]+/g, '[^/]+').replace('(.*)', '.*')}$`).test(pathname))?.destination;
+
+  it.each([
+    // Invite and return-path deep links (returnPath.ts accepts only /players/<name>) keep the profile shell.
+    ['/players/Some_Name', '/players.html'],
+    ['/players/abc', '/players.html'],
+    ['/tournament/abc', '/tournament-detail.html'],
+    ['/tournament/abc/result', '/tournament-result.html'],
+    ['/tournament/history', '/tournament-detail.html'],
+    // No /s/... or invite route exists in the app; such paths reach the SPA through the catch-all and resolve to home.
+    ['/s/abc', '/index.html'],
+    ['/invite/abc', '/index.html'],
+  ])('%s is served by %s, not shadowed by a new rewrite', (pathname, destination) => {
+    expect(firstMatch(pathname)).toBe(destination);
+  });
+
+  it('every new account-shell source is an exact path the app resolves', () => {
+    for (const rule of vercel.rewrites.filter((r) => r.destination === '/account.html')) {
+      expect(resolveAppRoute(rule.source).mode, rule.source).not.toBe('home');
+    }
   });
 });
 
