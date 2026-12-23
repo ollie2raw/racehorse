@@ -10,7 +10,11 @@ export function resolveGuestTrialInvite(args: {
   enabled: boolean;
   signedIn: boolean;
   onOpenAuth: () => void;
+  /** Modes that are not a plain practice game: no invitation there. */
+  excluded?: { unratedPractice?: boolean; journeyChallenge?: unknown; guided?: boolean; authoring?: boolean };
 }): { text: string; actionLabel: string; onAction: () => void } | null {
+  const x = args.excluded;
+  if (x && (x.unratedPractice || x.journeyChallenge || x.guided || x.authoring)) return null;
   if (!args.enabled || args.signedIn || !hasGuestTrial()) return null;
   return {
     text: GUEST_FUNNEL_COPY.inviteText,

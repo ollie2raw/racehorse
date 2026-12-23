@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { isAnonymousUser } from '../auth/guestSession';
+import { hasPendingReturnPath } from '../auth/returnPath';
 import { track } from '../lib/analytics';
 import { clearGuestTrial, takeFunnelReturn, type FunnelReturnMode } from './guestFunnelStorage';
 
@@ -24,6 +25,9 @@ export function useGuestFunnelReturnAfterAuth(params: {
     if (!enabled || loading || !signedIn) return;
     clearGuestTrial();
     const mode = takeFunnelReturn();
+    // A stored player-profile return path (#742) was set by an explicit invite tap and wins: this effect runs before App's own
+    // return-path effect (children first), so the entry is still there to see. The funnel marker is already consumed above.
+    if (hasPendingReturnPath()) return;
     if (!mode || !MOVABLE_FROM.includes(appMode) || appMode === mode) return;
     track('guest_funnel_return_applied', { surface: mode === 'dailyFritz' ? 'daily_fritz' : 'puzzle_rush' });
     onReturn(mode);

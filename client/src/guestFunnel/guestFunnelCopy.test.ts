@@ -1,17 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { GUEST_FUNNEL_COPY } from './guestFunnelCopy';
 
-/** The Daily strength-claim denylist (dailyFritzCopy.noStrengthClaims.test.tsx), applied to every string the funnel can show. */
-const STRENGTH = [/\belite\b/i, /\bmaster\b/i, /\brookie\b/i, /\bstandard (fritz|tier|level|difficulty)\b/i, /\bstrongest\b/i, /\bbrutal\b/i, /\bweaker\b/i, /\beasier\b/i, /\bsofter\b/i, /\bharder\b/i, /\bstronger\b/i, /\btougher\b/i, /\bstrong (play|opponent)\b/i, /\bsame fritz\b/i, /\bbeginner\b/i, /\bexpert\b/i, /\bworld.?class\b/i];
+// Strength claims are pinned by dailyFritzCopy.noStrengthClaims.test.tsx, which scans guestFunnelCopy.ts itself (one denylist, no copy of it here).
 const FAKE_URGENCY = [/\blimited\b/i, /\bhurry\b/i, /\bdon'?t miss\b/i, /\bonly \d/i, /\bexpires?\b/i, /\blast chance\b/i, /\bnow or\b/i, /\b\d+ (players|people)\b/i];
 const SAVES = [/\bsaved\b/i, /\bwe('| wi)ll keep\b/i, /\bnothing is lost\b/i, /\bnothing you have played\b/i];
 
 const all = Object.entries(GUEST_FUNNEL_COPY);
 
 describe('guest funnel copy table', () => {
-  it('has no strength claims, fake urgency, or invented numbers', () => {
+  it('has no fake urgency, or invented numbers', () => {
     for (const [key, text] of all) {
-      for (const re of [...STRENGTH, ...FAKE_URGENCY]) expect({ key, hit: re.test(text) }).toEqual({ key, hit: false });
+      for (const re of FAKE_URGENCY) expect({ key, hit: re.test(text) }).toEqual({ key, hit: false });
       expect({ key, digits: /\d/.test(text) }).toEqual({ key, digits: false });
     }
   });

@@ -32,3 +32,14 @@ describe('resolveGuestTrialInvite', () => {
     expect(takeFunnelReturn()).toBe('dailyFritz');
   });
 });
+
+describe('resolveGuestTrialInvite exclusions', () => {
+  const base = { enabled: true, signedIn: false, onOpenAuth: vi.fn() };
+  it('gives no invitation in unrated practice, a Journey trial, guided or authoring modes', () => {
+    rememberGuestTrial();
+    expect(resolveGuestTrialInvite({ ...base, excluded: {} })).not.toBeNull();
+    for (const excluded of [{ unratedPractice: true }, { journeyChallenge: { id: 'j' } }, { guided: true }, { authoring: true }]) {
+      expect(resolveGuestTrialInvite({ ...base, excluded })).toBeNull();
+    }
+  });
+});

@@ -509,7 +509,6 @@ export default function App() {
     },
   });
 
-
   useRegisterTournamentSocketHandlers({
     enabled: Boolean(socket),
     getScope: () => ({

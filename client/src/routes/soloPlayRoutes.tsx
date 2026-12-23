@@ -564,8 +564,13 @@ export function BotMatchRoute({
               : null
           }
           signUpInvite={
-            GUEST_PLAY_FUNNEL_ON && !unratedPractice && !journeyChallenge && !isGuidedMode && !isGuidedV2Mode && !isAuthoringMode && !isAuthoringV2Mode
-              ? resolveGuestTrialInvite({ enabled: true, signedIn: Boolean(authUser), onOpenAuth: () => setAuthModalOpen(true) })
+            GUEST_PLAY_FUNNEL_ON
+              ? resolveGuestTrialInvite({
+                  enabled: true,
+                  signedIn: Boolean(authUser),
+                  onOpenAuth: () => setAuthModalOpen(true),
+                  excluded: { unratedPractice, journeyChallenge, guided: isGuidedMode || isGuidedV2Mode, authoring: isAuthoringMode || isAuthoringV2Mode },
+                })
               : null
           }
         /></UnratedPracticeContext.Provider>}

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { rememberReturnPath } from '../auth/returnPath';
 import { hasGuestTrial, rememberFunnelReturn, rememberGuestTrial } from './guestFunnelStorage';
 import { useGuestFunnelReturnAfterAuth } from './useGuestFunnelReturnAfterAuth';
 
@@ -66,5 +67,18 @@ describe('useGuestFunnelReturnAfterAuth', () => {
     const onReturn = vi.fn();
     renderHook((p: P) => useGuestFunnelReturnAfterAuth(p), { initialProps: { ...base, loading: true, onReturn } as P });
     expect(onReturn).not.toHaveBeenCalled();
+  });
+});
+
+describe('precedence over the player-profile return path', () => {
+  beforeEach(() => localStorage.clear());
+  it('yields to a pending /players/ return path, and still consumes its own marker', () => {
+    rememberReturnPath('/players/Maya');
+    rememberFunnelReturn('dailyFritz');
+    const onReturn = vi.fn();
+    renderHook((p: P) => useGuestFunnelReturnAfterAuth(p), { initialProps: { ...base, onReturn } as P });
+    expect(onReturn).not.toHaveBeenCalled();
+    expect(localStorage.getItem('rh.guestFunnel.return.v1')).toBeNull();
+    expect(localStorage.getItem('rh.returnPath.v1')).not.toBeNull(); // left for useReturnPathAfterAuth
   });
 });

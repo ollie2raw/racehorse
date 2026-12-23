@@ -96,7 +96,8 @@ Proposed, not built: `guest_funnel_hub_viewed`, `guest_funnel_practice_completed
 * **Misleading invitation** if a signed-out visitor plays unrelated practice games within 30 minutes: they see the same honest card; it is dismissible by playing on. Acceptable.
 * **Return surprise:** a visitor who signs up from the setup screen lands on the Daily hub. Intended; it only fires from the funnel marker.
 * **Bundle.** The flag is read once as a build-time constant (`GUEST_PLAY_FUNNEL_ON`), so a build without it drops the guarded code and all funnel copy (checked: no funnel string in `dist/assets`). Measured with the CI-equivalent build: total JS +1,079 B (3,589,146 to 3,590,225), mostly the optional props and branches in the hubs and result card; recorded in one labelled BASELINE commit.
-* **Rollback:** unset `VITE_GUEST_PLAY_FUNNEL` and redeploy (every code path checks the flag at call time), or revert the PR. No data to clean up; two stale local markers expire by themselves.
+* **Known behaviour.** The practice invitation shows on any signed-out Play vs Fritz result (not Journey, guided, authoring or unrated practice) within 30 minutes of tapping Try, until they sign in or the marker expires. A pending `/players/` return path (#742) takes precedence over the funnel return, so a visitor is never navigated twice.
+* **Rollback:** unset `VITE_GUEST_PLAY_FUNNEL` and redeploy (the flag is a build-time constant, so a new build is what turns it off), or revert the PR. No data to clean up; two stale local markers expire by themselves.
 
 ## 7. Owner decisions
 1. Turn the flag on for web (not iOS) after a phone walkthrough, or keep it prototype-only until after launch (recommended: after the device pass; this is P2 under `CLAUDE.md` launch triage).
