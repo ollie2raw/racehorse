@@ -12,7 +12,7 @@ Launch gate is `docs/LAUNCH_V1.md`; device pass starts 2027-01-11, code freeze 2
 ## Production now
 | What | Value | Checked |
 |---|---|---|
-| Server release | `cd020f24` (#750 Today totals; includes #745, #731, #727, #710). `liveRooms` 0, `/healthz` `/ready` `/health` 200, daily endpoint 401; `GET /api/daily-fritz/today-totals` answers 200 with integers only (4 sets finished at 18:21 PST, percent and skunks null under 10 scored sets) | 2026-12-22 18:21 PST |
+| Server release | `cd020f24` (#750 Today totals, checked again 2026-12-22 evening: liveRooms 0, health 200, daily 401, ghost progress 401; includes #745, #731, #727, #710). `liveRooms` 0, `/healthz` `/ready` `/health` 200, daily endpoint 401; `GET /api/daily-fritz/today-totals` answers 200 with integers only (4 sets finished at 18:21 PST, percent and skunks null under 10 scored sets) | 2026-12-22 18:21 PST |
 | Live web client | `cd020f24` (#750) at 18:21 PST; the hub line renders signed out ("Today: 4 sets finished" at 375x667, checked on production). Commit `a3ba4249` (docs #751) hit a Vercel deploy rate limit ("retry in 24 hours"), harmless: docs only | 2026-12-22 18:21 PST |
 | `/health` liveRooms | 0 | 2026-12-22 10:24 PST |
 | Daily Fritz flag `DAILY_FRITZ_TRANSACTIONAL_COMMANDS` | ON, stays on (rollback does not freeze players: `docs/ops/daily-fritz-transactional-rollback.md`) | owner ruling |
@@ -24,8 +24,9 @@ Update this table from `gh pr list --state open`.
 | PR | What | Tier | State |
 |---|---|---|---|
 | #676 | synthetic production health check | A | HELD until the owner adds the four secrets |
-| #753 | new-account welcome card on Home: one next step (guided match, else today's warm-up set only when the server put the account on the newcomer ramp, else Play Fritz), dismissible, once per account (`rh_welcome_step_done_v1:<userId>`) | B | independent review: no blockers, mediums fixed (warm-up step now conditional on `newcomer_ramp`; +695 B over the merged baseline); CI running; known lows: device-local flag (a second device can show it once more), casual-only veterans look new, "Not now" is the 34 px button |
 
+- **#753 merged (2026-12-22):** new-account welcome card (one next step, dismissible once per account, device-local flag; "Not now" is the 44 px default button). One labelled BASELINE commit (+685 B) because CI measured just over tolerance.
+- **#755 merged (2026-12-22, `16a49f9b`):** Home fits the viewport without scrolling at 1280x800, 1440x900, 844x390, 667x375, with and without the welcome card; footer removed from signed-in Home only (legal reachable via account menu, Settings, "Legal and support"; signed-out Home and hubs keep it); footer waits for auth to finish loading. Portrait 375x667 and 320x568 still scroll (stacked cards exceed the screen); signed-out landscape hides the sign-in note; landscape welcome card is one row with the kicker visually hidden; daily-card floor 104 px when a welcome or first-game card shows. Lessons: geometry specs must be run under a wide fallback font (CI fonts are wider than local; Verdana reproduces it); gate a footer on auth loading, not just identity; a PR opened before another lands in the same slot needs the other's state in its spec.
 - **#745 merged (2026-12-22 17:10 PST, lead-approved Tier C, at liveRooms 0):** Daily Fritz sets count toward the ghost unlock via `GET /api/ghost/unlock-progress`; flag `GHOST_UNLOCK_DAILY_FRITZ` OFF everywhere and stays off until the marker (#747) is applied and a Daily-only ghost device check passes. Rollback: the flag was never on, so merging changed nothing for players; revert #745 if needed.
 
 The merge train #702 merged on 2026-12-22 (commit `37ba1a51`); its 12 constituents (#692 #675 #674 #679 #680 #681 #682 #698 #699 #683 #687 #689) are closed. #708 (Playwright diet) merged.
@@ -96,4 +97,6 @@ Pull requests run the **fast gate** (`docs/ci-fast-gate.md`: lint and typecheck,
 
 | 2026-12-22, run V (this) | 0 / 1 | #747 (marker migration file, not applied), #749 (Apple retry note) | nothing visible. #750 and #751 in CI |
 
-| 2026-12-22, run W (this) | 0 / 0 to 1 | #750 (Today in Daily Fritz), #751 (turning-point design doc), #752 | live: the Today totals line (rulings: 10-set threshold hides percent and skunks, guests count, hidden in short landscape). #753 in CI |
+| 2026-12-22, run W | 0 / 0 to 1 | #750 (Today in Daily Fritz), #751 (turning-point design doc), #752 | live: the Today totals line (rulings: 10-set threshold hides percent and skunks, guests count, hidden in short landscape). #753 in CI |
+
+| 2026-12-22, run X (this) | 0 / 0 to 1 | #753 (welcome card), #755 (Home fits the viewport, no footer on signed-in Home) | live after deploy: new accounts see one next step on Home; Home no longer scrolls on desktop or landscape. Wide-font CI failures fixed once (button rows and streak label wrap) |
