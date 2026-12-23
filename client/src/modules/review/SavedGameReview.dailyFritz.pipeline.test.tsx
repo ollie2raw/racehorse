@@ -105,5 +105,8 @@ describe('a saved Daily Fritz game, reviewed through the real pipeline', () => {
     expect(body.sourceMatchId).toBe(ID);
     expect(body.evaluations).toHaveLength(request.snapshots.length);
     expect(body.replayArtifact).toBeTruthy();
+
+    // The costliest-move card is behind its own flag, off by default: with it unset nothing about it is on screen.
+    expect(screen.queryByText(/costliest move/i)).toBeNull();
   }, 240_000);
 });

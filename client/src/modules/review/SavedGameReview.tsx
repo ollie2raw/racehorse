@@ -6,19 +6,25 @@ import {
   isPositionalCoachingProseEnabled,
   isPostGameReviewAudience,
 } from '../../training/pivotalReview/postGameReviewPolicy';
-import { PostGameReviewPrompt } from '../../training/pivotalReview/PostGameReviewPrompt';
+import { PostGameReviewPrompt, resolveAccuracyStatValues } from '../../training/pivotalReview/PostGameReviewPrompt';
 import type { FritzTier } from '../fritz/fritzConfig';
 import type { SavedGameRecord } from './rebuildGameFromRecord';
 import type { RebuiltGame } from './rebuildGameFromRecord';
 import type { SavedMultiplayerRecord } from './rebuildMultiplayerGameFromRecord';
 import { loadSavedGame, type LoadSavedGameResult } from './savedGames';
 import { usePostGamePivotalReview } from './usePostGamePivotalReview';
+import { DAILY_FRITZ_COSTLIEST_MOVE_ON } from '../../config/dailyFritzCostliestMove';
 import { retryableLazy } from '../../routes/retryableLazy';
 import { REVIEW_CODE_BUILT, notBuilt } from '../../config/buildSurface';
 import '../../styles/dossierRecord.css';
 import '../../training/pivotalReview/postGameReviewPrompt.css';
 
 const GameReviewer = retryableLazy(() => (REVIEW_CODE_BUILT ? import('../../analyzer/GameReviewer') : notBuilt('analyzer/GameReviewer')));
+
+// The Daily Fritz costliest-move card: a lazy chunk, loaded only when its flag is on (and absent from the build when it is off) (docs/daily-fritz-costliest-move.md).
+const CostliestMoveSlot = DAILY_FRITZ_COSTLIEST_MOVE_ON
+  ? retryableLazy(() => (REVIEW_CODE_BUILT ? import('../../dailyFritz/CostliestMoveCard') : notBuilt('dailyFritz/CostliestMoveCard')))
+  : null;
 
 const FRITZ_TIERS: readonly FritzTier[] = ['rookie', 'standard', 'elite', 'master'];
 const toFritzTier = (value: string | null): FritzTier => (FRITZ_TIERS as readonly string[]).includes(value ?? '') ? (value as FritzTier) : 'elite';
@@ -87,6 +93,26 @@ function SavedGameStatus(props: { title: string; message?: string; onClose: () =
       </div>
     </GameOverlayPortal>
   );
+}
+
+/**
+ * The Daily Fritz costliest-move card (flag off by default). Only for a fully resolved review, the same test that unlocks the accuracy and grade:
+ * with decisions pending, estimated or unavailable, a costlier one could be hiding among them.
+ */
+/** The card (292px, plus its 4px and 16px margins) while its chunk loads, so the summary does not jump. If the review then has no costliest move to name, the space closes. */
+const CARD_SLOT_MIN_HEIGHT = 312;
+
+export function CostliestMoveExtra({ record, review }: { record: SavedGameRecord | SavedMultiplayerRecord; review: ReturnType<typeof usePostGamePivotalReview> }) {
+  'use no memo';
+  if (!CostliestMoveSlot || record.mode !== 'dfz' || !review.postGameAnalysis) return null;
+  const { complete } = resolveAccuracyStatValues({
+    analysis: review.postGameAnalysis,
+    accuracyModelPending: review.accuracyModelPending,
+    reviewUnavailable: review.reviewUnavailable,
+    decisionLedger: review.decisionLedger,
+    reviewWait: review.reviewWait,
+  });
+  return complete ? <Suspense fallback={<div aria-hidden="true" style={{ minHeight: CARD_SLOT_MIN_HEIGHT }} />}><CostliestMoveSlot review={review} /></Suspense> : null;
 }
 
 /**
@@ -168,6 +194,7 @@ function SavedGameReviewRun({ record, game, onClose }: { record: SavedGameRecord
         decisionLedger={review.decisionLedger}
         onRetryReview={review.retryReview}
         reviewRetryState={review.reviewRetryState}
+        extra={<CostliestMoveExtra record={record} review={review} />}
         onReviewGame={review.openReviewGameFromPrompt}
         onSkip={onClose}
       />

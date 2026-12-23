@@ -64,7 +64,7 @@ export const HOW_TO_PLAY_MODULES: HowToPlayModule[] = [
       'Scoring keeps your turn alive — one good count can start a run.',
     ],
     runNote:
-      'When a player goes out and ends that hand, they score the total pips left in their opponent’s hand.',
+      'When you go out, you also score for the pips left in your opponent’s hand. Add them up, divide by five, then round. 22 pips is 4 points. 23 pips is 5.',
     takeaway: 'Read the board total before you commit a tile.',
     visual: 'scoring-open-count',
   },

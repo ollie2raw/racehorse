@@ -41,3 +41,7 @@ Why this and not the alternatives:
 ## What I need from the owner
 
 Only SQL, in DF-2 and DF-3 (two small migrations, each with its own rollback comment, applied by the owner as before). Nothing else is gated.
+
+## Costliest move card
+
+A flagged (`VITE_DAILY_FRITZ_COSTLIEST_MOVE`, off) "Your costliest move" card on the saved Daily Fritz game summary is described in `docs/daily-fritz-costliest-move.md`.
