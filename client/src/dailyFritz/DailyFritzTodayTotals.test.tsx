@@ -16,10 +16,10 @@ describe('describeDailyFritzTodayTotals', () => {
     expect(describeDailyFritzTodayTotals(base)).toBe('Today: 128 sets finished · 61% beat Fritz · 9 skunks');
   });
   it('hides the percent when the server sends none', () => {
-    expect(describeDailyFritzTodayTotals({ ...base, sets_finished: 9, scored_sets: 9, beat_fritz_percent: null })).toBe('Today: 9 sets finished · 9 skunks');
+    expect(describeDailyFritzTodayTotals({ ...base, sets_finished: 9, scored_sets: 9, beat_fritz_percent: null, skunks: null })).toBe('Today: 9 sets finished');
   });
   it('uses singular forms', () => {
-    expect(describeDailyFritzTodayTotals({ ...base, sets_finished: 1, scored_sets: 1, beat_fritz_percent: null, skunks: 1 })).toBe('Today: 1 set finished · 1 skunk');
+    expect(describeDailyFritzTodayTotals({ ...base, sets_finished: 1, scored_sets: 1, beat_fritz_percent: null, skunks: null })).toBe('Today: 1 set finished');
   });
   it('shows the quiet empty state for zero', () => {
     expect(describeDailyFritzTodayTotals({ ...base, sets_finished: 0, scored_sets: 0, beat_fritz_percent: null, skunks: 0 })).toBe('No sets finished yet today');

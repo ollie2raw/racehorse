@@ -48,7 +48,7 @@ const many = (count: number, o: Opts = {}) => Array.from({ length: count }, () =
 describe('computeDailyFritzTodayTotals', () => {
   it('an empty day is all zeros with no percent', () => {
     expect(computeDailyFritzTodayTotals('2026-12-22', [])).toEqual({
-      run_date: '2026-12-22', sets_finished: 0, scored_sets: 0, beat_fritz_percent: null, skunks: 0,
+      run_date: '2026-12-22', sets_finished: 0, scored_sets: 0, beat_fritz_percent: null, skunks: null,
     });
   });
 
@@ -85,8 +85,15 @@ describe('computeDailyFritzTodayTotals', () => {
   });
 
   it('counts a skunk only when the player skunked Fritz, once per set', () => {
-    const t = computeDailyFritzTodayTotals('d', [attempt({ skunkBy: 'player' }), attempt({ skunkBy: 'fritz', won: false }), attempt()]);
+    const t = computeDailyFritzTodayTotals('d', [attempt({ skunkBy: 'player' }), attempt({ skunkBy: 'fritz', won: false }), attempt(), ...many(7)]);
     expect(t.skunks).toBe(1);
+  });
+
+  it('hides the skunk count below 10 scored sets (a lone skunk on a tiny day could be attributed to one player)', () => {
+    const small = computeDailyFritzTodayTotals('d', [attempt({ skunkBy: 'player' }), attempt(), attempt()]);
+    expect(small.skunks).toBeNull();
+    expect(small.beat_fritz_percent).toBeNull();
+    expect(computeDailyFritzTodayTotals('d', many(10, { skunkBy: 'player' })).skunks).toBe(10);
   });
 
   it('contains only integers, a date and null: no ids or names', () => {

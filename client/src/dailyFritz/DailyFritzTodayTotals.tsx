@@ -6,17 +6,17 @@ export type DailyFritzTodayTotalsData = {
   sets_finished: number;
   scored_sets: number;
   beat_fritz_percent: number | null;
-  skunks: number;
+  skunks: number | null;
 };
 
 const n = (c: number, word: string) => `${c} ${word}${c === 1 ? '' : 's'}`;
 
 /** The visible line, or null for "show nothing". The percent appears only when the server sent one (it sends none below 10 scored sets). */
 export function describeDailyFritzTodayTotals(d: DailyFritzTodayTotalsData | null | undefined): string | null {
-  if (!d || !(d.sets_finished >= 0) || !(d.skunks >= 0)) return null;
+  if (!d || !(d.sets_finished >= 0) || (d.skunks != null && !(d.skunks >= 0))) return null;
   if (!d.sets_finished) return 'No sets finished yet today';
   const p = d.beat_fritz_percent;
-  return ['Today: ' + n(d.sets_finished, 'set') + ' finished', ...(p != null ? [`${p}% beat Fritz`] : []), n(d.skunks, 'skunk')].join(' · ');
+  return ['Today: ' + n(d.sets_finished, 'set') + ' finished', ...(p != null ? [`${p}% beat Fritz`] : []), ...(d.skunks != null ? [n(d.skunks, 'skunk')] : [])].join(' · ');
 }
 
 /** One quiet line of public totals. One fetch on mount, no polling; any failure leaves the reserved space empty. */

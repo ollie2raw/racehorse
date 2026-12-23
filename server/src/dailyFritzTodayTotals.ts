@@ -10,7 +10,7 @@ import { isDailyFritzNewcomerAttempt } from './dailyFritzNewcomerRamp';
  * - Only completed, VERIFIED sets count (the same verification test the ranked board uses, minus its warm-up exclusion).
  * - `sets_finished` includes newcomer warm-up sets. `scored_sets`, `beat_fritz_percent` and `skunks` exclude them: warm-ups play
  *   Standard Fritz, so counting them would inflate the share of players who beat Fritz.
- * - `beat_fritz_percent` is null below DAILY_FRITZ_TODAY_TOTALS_MIN_SETS scored sets; a small sample would only show noise.
+ * - `beat_fritz_percent` and `skunks` are null below DAILY_FRITZ_TODAY_TOTALS_MIN_SETS scored sets; a small sample would only show noise, and a single skunk on a tiny day could be attributed to one player.
  * - A skunk is a set in which the player skunked Fritz in any game, by the existing per-game `skunk`/`skunkBy` fields
  *   (loser under 30, see docs/daily-fritz-skunk-source-of-truth.md). A set counts once.
  */
@@ -22,7 +22,7 @@ export type DailyFritzTodayTotals = {
   sets_finished: number;
   scored_sets: number;
   beat_fritz_percent: number | null;
-  skunks: number;
+  skunks: number | null;
 };
 
 export function isDailyFritzTodayTotalsEnabled(): boolean {
@@ -51,7 +51,8 @@ export function computeDailyFritzTodayTotals(runDate: string, attempts: TotalsAt
     sets_finished: setsFinished,
     scored_sets: scored,
     beat_fritz_percent: scored >= DAILY_FRITZ_TODAY_TOTALS_MIN_SETS ? Math.round((wins / scored) * 100) : null,
-    skunks,
+    // A lone skunk on a tiny day could be attributed to a known player: like the percent, hidden below the minimum.
+    skunks: scored >= DAILY_FRITZ_TODAY_TOTALS_MIN_SETS ? skunks : null,
   };
 }
 
