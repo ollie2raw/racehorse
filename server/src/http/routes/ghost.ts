@@ -23,6 +23,8 @@ import { withGhostCompletionLock } from '../../ghost/ghostCompletionLock';
 import { isRatingCutoverQuiescedError, withRatingCompletion } from '../../ranking/ratingCutoverGate';
 import { sendServerError } from '../errors';
 import { isProfileUserId } from './ranking';
+import { countVerifiedDailyFritzSetDaysForUser } from '../stores/dailyFritzStore';
+import { computeGhostUnlockProgress, ghostUnlockDailyFritzEnabled } from '../../ghost/unlockProgress';
 
 export type GhostRouteDeps = {
   getAuthenticatedUserId: (req: Request) => Promise<string | null>;
@@ -63,6 +65,7 @@ export type GhostRouteDeps = {
   supabaseFetch: <T>(path: string, init?: RequestInit) => Promise<T>;
   completeGhostGame?: typeof completeGhostGameDefault;
   getGhostProfileSummary?: typeof getGhostProfileSummary;
+  countVerifiedDailyFritzSetDays?: typeof countVerifiedDailyFritzSetDaysForUser;
 };
 
 /**
@@ -95,6 +98,7 @@ export function registerGhostRoutes(app: Application, deps: GhostRouteDeps): voi
     supabaseFetch,
     completeGhostGame = completeGhostGameDefault,
     getGhostProfileSummary: getProfileSummaryForReplay = getGhostProfileSummary,
+    countVerifiedDailyFritzSetDays = countVerifiedDailyFritzSetDaysForUser,
   } = deps;
 
   async function withReplayCompositeLog(
@@ -110,6 +114,36 @@ export function registerGhostRoutes(app: Application, deps: GhostRouteDeps): voi
       return { ...stored, compositeLog: emptyCompositeLog() };
     }
   }
+
+  /**
+   * The signed-in player's own progress toward unlocking their ghost. A pure read of the caller's own rows (the id comes from the
+   * session, never from the request), private, never cached, and it answers no user ids. See ghost/unlockProgress.ts.
+   */
+  app.get('/api/ghost/unlock-progress', async (req, res) => {
+    try {
+      const userId = await getAuthenticatedUserId(req);
+      if (!userId) {
+        res.status(401).json({ error: 'Sign in to see your ghost progress.' });
+        return;
+      }
+      const progress = await computeGhostUnlockProgress({
+        userId,
+        dailyEnabled: ghostUnlockDailyFritzEnabled(),
+        readRankedGames: async (id) => {
+          const rows = await supabaseFetch<Array<{ ranked_games_played: number | null }>>(
+            `/rest/v1/profiles?select=ranked_games_played&id=eq.${encodeURIComponent(id)}&limit=1`,
+            { method: 'GET' },
+          );
+          return Number(rows?.[0]?.ranked_games_played ?? 0);
+        },
+        readDailySetDays: countVerifiedDailyFritzSetDays,
+      });
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.json({ ok: true, ...progress });
+    } catch (error) {
+      sendServerError(res, error, 'Failed to load ghost progress.');
+    }
+  });
 
   app.get('/api/ghost/profile/:userId', async (req, res) => {
     const userId = typeof req.params.userId === 'string' ? req.params.userId.trim() : '';

@@ -37,4 +37,16 @@ describe('who can write a ranked game', () => {
     expect(forfeit).not.toMatch(/insertRankedGameIdempotent\s*\(/);
     expect(forfeit).toMatch(/completeRatedForfeit/);
   });
+
+  it('the ghost unlock-progress read only reads: no ranked write, no PATCH/POST/PUT/DELETE, no rating column write', () => {
+    const unlock = code(join(src, 'ghost', 'unlockProgress.ts'));
+    const route = code(join(src, 'http', 'routes', 'ghost.ts'));
+    const handler = route.slice(route.indexOf("'/api/ghost/unlock-progress'"), route.indexOf("'/api/ghost/profile/:userId'"));
+    expect(handler.length).toBeGreaterThan(100);
+    for (const text of [unlock, handler]) {
+      expect(text).not.toMatch(/insertRankedGameIdempotent|completeGhostGame|commit_glicko|ranked_games\b/);
+      expect(text).not.toMatch(/method:\s*['"](POST|PATCH|PUT|DELETE)['"]/);
+    }
+    expect(unlock).not.toMatch(/ranked_games_played/);
+  });
 });

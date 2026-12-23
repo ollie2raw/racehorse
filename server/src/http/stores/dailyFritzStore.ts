@@ -737,6 +737,29 @@ export async function countCompletedDailyFritzSetsForUser(userId: string, limit 
   return Array.isArray(rows) ? rows.length : 0;
 }
 
+/**
+ * How many distinct days this player has a completed, VERIFIED Daily Fritz set, counted up to `limit` (ghost unlock progress). Unlike
+ * countCompletedDailyFritzSetsForUser it never counts `legacy_unverified`, rejected, abandoned or in-progress attempts, and it counts a
+ * run_date once however many attempt rows exist for it. Reads at most 4x `limit` rows (id-free, no results). Fails closed: a row with no
+ * verification_status is not counted.
+ */
+export async function countVerifiedDailyFritzSetDaysForUser(userId: string, limit = 5): Promise<number> {
+  const bounded = Math.max(1, Math.min(30, Math.floor(limit)));
+  if (isDailyFritzMemoryStoreEnabled()) {
+    const rows = await memoryListAttemptsForUser(userId, 30);
+    const days = new Set(
+      rows.filter((r) => r.status === 'completed' && r.result?.verification_status === 'verified').map((r) => r.runDate),
+    );
+    return Math.min(bounded, days.size);
+  }
+  const rows = await supabaseFetch<Array<{ run_date: string }>>(
+    `/rest/v1/daily_fritz_attempts?select=run_date&user_id=eq.${encodeURIComponent(userId)}&status=eq.completed&result->>verification_status=eq.verified&order=run_date.desc&limit=${Math.min(30, bounded * 4)}`,
+    { method: 'GET' },
+  );
+  if (!Array.isArray(rows)) return 0;
+  return Math.min(bounded, new Set(rows.map((r) => r.run_date).filter((d) => typeof d === 'string' && d)).size);
+}
+
 /** Ids per request: each id costs about 45 characters of URL, and a request line over roughly 16 kB is refused by HTTP layers (about 350 ids). */
 const PROFILE_NAME_IDS_PER_REQUEST = 100;
 
