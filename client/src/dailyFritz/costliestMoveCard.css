@@ -15,7 +15,7 @@
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.02em;
-  color: var(--dfd-ink, #fff);
+  color: var(--dfd-ink);
 }
 
 .cm-card__board {
@@ -42,14 +42,14 @@
   padding: 7px 0;
   border-top: 1px solid var(--dfd-line, rgba(255, 255, 255, 0.07));
   font-size: 13px;
-  color: var(--dfd-ink, #fff);
+  color: var(--dfd-ink);
 }
 
 .cm-card__label { color: var(--dfd-muted, rgba(255, 255, 255, 0.5)); }
 
-.cm-card__better { color: var(--dfd-win, #6fcf97); }
+.cm-card__better { color: var(--dfd-win); }
 
-.cm-card__cost { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--dfd-loss, #eb5757); }
+.cm-card__cost { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--dfd-loss); }
 
 .cm-card__note {
   margin: 6px 0 0;
