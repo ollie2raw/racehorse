@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { ReviewAction, ReviewEvaluationV1 } from '@racehorse/game-core/review';
 import { buildCostliestMoveModel, costliestMoveActionText, COSTLIEST_MOVE_MIN_POINTS } from './costliestMove';
-import { isCostliestMoveAnalysisComplete } from './costliestMoveGate';
+import { resolveAccuracyStatValues } from '../training/pivotalReview/PostGameReviewPrompt';
+import type { PlayerDecisionLedgerSummary } from '../modules/review/reviewDecisionAccounting';
+import type { GameAnalysis } from '../analyzer/moveAnalyzer';
+import { computeCostliestDecision } from '../modules/review/costliestDecision';
 import { matchFixture } from '../training/pivotalReview/pivotalReviewTestFixtures.ts';
 
 type Fixture = ReturnType<typeof matchFixture>;
@@ -14,8 +17,13 @@ function withHands(fixture: Fixture, hands: number[][]): Fixture {
   return fixture;
 }
 
-const build = (f: Fixture) =>
-  buildCostliestMoveModel(f.analysis, f.moveLog, { evaluationsByDecisionId: f.evaluationsByDecisionId, decisionIdByMoveNumber: f.decisionIdByMoveNumber });
+/** The real selection (which decision) followed by the card model (what to show about it), exactly as the review hook and the card compose them. */
+const build = (f: Fixture, evaluations: ReadonlyMap<string, ReviewEvaluationV1> = f.evaluationsByDecisionId) =>
+  buildCostliestMoveModel(
+    f.analysis,
+    computeCostliestDecision(f.analysis, f.moveLog, { evaluationsByDecisionId: evaluations, decisionIdByMoveNumber: f.decisionIdByMoveNumber }),
+    { evaluationsByDecisionId: evaluations, decisionIdByMoveNumber: f.decisionIdByMoveNumber },
+  );
 
 function setActions(f: Fixture, moveNumber: number, played: ReviewAction, best: ReviewAction) {
   const base = f.evaluationsByDecisionId.get(`decision-${moveNumber}`)!;
@@ -65,13 +73,6 @@ describe('buildCostliestMoveModel', () => {
     expect(build(f)).toBeNull();
   });
 
-  it('returns null when the played and better actions are the same (nothing to compare)', () => {
-    const f = withHands(matchFixture([12]), [[1]]);
-    const same: ReviewAction = { kind: 'play', tile: { low: 2, high: 3 }, position: 'left' };
-    setActions(f, 1, same, same);
-    expect(build(f)).toBeNull();
-  });
-
   it('handles a draw or a pass on either side', () => {
     const f = withHands(matchFixture([12]), [[1]]);
     setActions(f, 1, { kind: 'draw' }, { kind: 'play', tile: { low: 4, high: 4 }, position: 'right' });
@@ -80,9 +81,14 @@ describe('buildCostliestMoveModel', () => {
     expect(build(f)?.better).toEqual({ kind: 'pass' });
   });
 
+  it('returns null when no decision was selected', () => {
+    const f = withHands(matchFixture([12]), [[1]]);
+    expect(buildCostliestMoveModel(f.analysis, null, { evaluationsByDecisionId: f.evaluationsByDecisionId, decisionIdByMoveNumber: f.decisionIdByMoveNumber })).toBeNull();
+  });
+
   it('returns null with no evaluations at all, never a made-up card', () => {
     const f = withHands(matchFixture([12]), [[1]]);
-    expect(buildCostliestMoveModel(f.analysis, f.moveLog, { evaluationsByDecisionId: new Map(), decisionIdByMoveNumber: f.decisionIdByMoveNumber })).toBeNull();
+    expect(build(f, new Map())).toBeNull();
   });
 
   it('carries the board as it stood before the move, taken from the analysis only', () => {
@@ -95,25 +101,28 @@ describe('buildCostliestMoveModel', () => {
 
 describe('costliestMoveActionText', () => {
   it('words each action plainly', () => {
-    expect(costliestMoveActionText({ kind: 'play', tile: { low: 0, high: 1 }, position: 'left' })).toBe('0-1 on the left end');
-    expect(costliestMoveActionText({ kind: 'play', tile: { low: 6, high: 6 }, position: 'right' })).toBe('6-6 on the right end');
-    expect(costliestMoveActionText({ kind: 'play', tile: { low: 2, high: 5 }, position: 'branch-1-2' })).toBe('2-5 on a branch');
+    expect(costliestMoveActionText({ kind: 'play', tile: { low: 0, high: 1 }, position: 'left' })).toBe('0-1, left end');
+    expect(costliestMoveActionText({ kind: 'play', tile: { low: 6, high: 6 }, position: 'right' })).toBe('6-6, right end');
+    expect(costliestMoveActionText({ kind: 'play', tile: { low: 2, high: 5 }, position: 'branch-1-2' })).toBe('2-5, a branch');
     expect(costliestMoveActionText({ kind: 'draw' })).toBe('draw from the boneyard');
     expect(costliestMoveActionText({ kind: 'pass' })).toBe('pass');
   });
 });
 
-describe('isCostliestMoveAnalysisComplete', () => {
-  const ledger = (over: Partial<Record<string, number>> = {}) => ({ scoredCount: 10, estimateCount: 0, forcedCount: 2, unavailableCount: 0, pendingCount: 0, totalDecisions: 12, entries: [], ...over });
+describe('when the card may show: the same "fully resolved" test as the accuracy and grade', () => {
+  const analysis = { accuracyModel: { status: 'complete', heuristicMoveCount: 0, unavailableMoveCount: 0, coverageFraction: 1, accuracy: 70, grade: 'B' } } as unknown as GameAnalysis;
+  const ledger = (over: Partial<Record<string, number>> = {}) => ({ scoredCount: 10, estimateCount: 0, forcedCount: 2, unavailableCount: 0, pendingCount: 0, totalDecisions: 12, entries: [], ...over }) as unknown as PlayerDecisionLedgerSummary;
+  const complete = (decisionLedger: PlayerDecisionLedgerSummary | null, over: { reviewUnavailable?: boolean; accuracyModelPending?: boolean } = {}) =>
+    resolveAccuracyStatValues({ analysis, accuracyModelPending: false, reviewUnavailable: false, decisionLedger, ...over }).complete;
   it('is true only for a fully resolved review', () => {
-    expect(isCostliestMoveAnalysisComplete({ ledger: ledger(), reviewUnavailable: false, batchDone: true })).toBe(true);
+    expect(complete(ledger())).toBe(true);
   });
-  it('is false while pending, partly unavailable, estimated, unavailable overall, not done, or with no ledger', () => {
-    expect(isCostliestMoveAnalysisComplete({ ledger: ledger({ pendingCount: 1 }), reviewUnavailable: false, batchDone: true })).toBe(false);
-    expect(isCostliestMoveAnalysisComplete({ ledger: ledger({ unavailableCount: 1, scoredCount: 9 }), reviewUnavailable: false, batchDone: true })).toBe(false);
-    expect(isCostliestMoveAnalysisComplete({ ledger: ledger({ estimateCount: 1, scoredCount: 9 }), reviewUnavailable: false, batchDone: true })).toBe(false);
-    expect(isCostliestMoveAnalysisComplete({ ledger: ledger(), reviewUnavailable: true, batchDone: true })).toBe(false);
-    expect(isCostliestMoveAnalysisComplete({ ledger: ledger(), reviewUnavailable: false, batchDone: false })).toBe(false);
-    expect(isCostliestMoveAnalysisComplete({ ledger: null, reviewUnavailable: false, batchDone: true })).toBe(false);
+  it('is false while pending, estimated, partly unavailable, unavailable overall, model pending, or with no ledger', () => {
+    expect(complete(ledger({ pendingCount: 1 }))).toBe(false);
+    expect(complete(ledger({ estimateCount: 1, scoredCount: 9 }))).toBe(false);
+    expect(complete(ledger({ unavailableCount: 1, scoredCount: 9 }))).toBe(false);
+    expect(complete(ledger(), { reviewUnavailable: true })).toBe(false);
+    expect(complete(ledger(), { accuracyModelPending: true })).toBe(false);
+    expect(complete(null)).toBe(false);
   });
 });

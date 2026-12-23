@@ -6,15 +6,14 @@ import {
   isPositionalCoachingProseEnabled,
   isPostGameReviewAudience,
 } from '../../training/pivotalReview/postGameReviewPolicy';
-import { PostGameReviewPrompt } from '../../training/pivotalReview/PostGameReviewPrompt';
+import { PostGameReviewPrompt, resolveAccuracyStatValues } from '../../training/pivotalReview/PostGameReviewPrompt';
 import type { FritzTier } from '../fritz/fritzConfig';
 import type { SavedGameRecord } from './rebuildGameFromRecord';
 import type { RebuiltGame } from './rebuildGameFromRecord';
 import type { SavedMultiplayerRecord } from './rebuildMultiplayerGameFromRecord';
 import { loadSavedGame, type LoadSavedGameResult } from './savedGames';
 import { usePostGamePivotalReview } from './usePostGamePivotalReview';
-import { isDailyFritzCostliestMoveEnabled } from '../../config/dailyFritzCostliestMove';
-import { isCostliestMoveAnalysisComplete } from '../../dailyFritz/costliestMoveGate';
+import { DAILY_FRITZ_COSTLIEST_MOVE_ON } from '../../config/dailyFritzCostliestMove';
 import { retryableLazy } from '../../routes/retryableLazy';
 import { REVIEW_CODE_BUILT, notBuilt } from '../../config/buildSurface';
 import '../../styles/dossierRecord.css';
@@ -22,8 +21,10 @@ import '../../training/pivotalReview/postGameReviewPrompt.css';
 
 const GameReviewer = retryableLazy(() => (REVIEW_CODE_BUILT ? import('../../analyzer/GameReviewer') : notBuilt('analyzer/GameReviewer')));
 
-// The Daily Fritz costliest-move card: a lazy chunk, loaded only when its flag is on (docs/daily-fritz-costliest-move.md).
-const CostliestMoveSlot = retryableLazy(() => (REVIEW_CODE_BUILT ? import('../../dailyFritz/CostliestMoveCard') : notBuilt('dailyFritz/CostliestMoveCard')));
+// The Daily Fritz costliest-move card: a lazy chunk, loaded only when its flag is on (and absent from the build when it is off) (docs/daily-fritz-costliest-move.md).
+const CostliestMoveSlot = DAILY_FRITZ_COSTLIEST_MOVE_ON
+  ? retryableLazy(() => (REVIEW_CODE_BUILT ? import('../../dailyFritz/CostliestMoveCard') : notBuilt('dailyFritz/CostliestMoveCard')))
+  : null;
 
 const FRITZ_TIERS: readonly FritzTier[] = ['rookie', 'standard', 'elite', 'master'];
 const toFritzTier = (value: string | null): FritzTier => (FRITZ_TIERS as readonly string[]).includes(value ?? '') ? (value as FritzTier) : 'elite';
@@ -95,6 +96,23 @@ function SavedGameStatus(props: { title: string; message?: string; onClose: () =
 }
 
 /**
+ * The Daily Fritz costliest-move card (flag off by default). Only for a fully resolved review, the same test that unlocks the accuracy and grade:
+ * with decisions pending, estimated or unavailable, a costlier one could be hiding among them.
+ */
+export function CostliestMoveExtra({ record, review }: { record: SavedGameRecord | SavedMultiplayerRecord; review: ReturnType<typeof usePostGamePivotalReview> }) {
+  'use no memo';
+  if (!CostliestMoveSlot || record.mode !== 'dfz' || !review.postGameAnalysis) return null;
+  const { complete } = resolveAccuracyStatValues({
+    analysis: review.postGameAnalysis,
+    accuracyModelPending: review.accuracyModelPending,
+    reviewUnavailable: review.reviewUnavailable,
+    decisionLedger: review.decisionLedger,
+    reviewWait: review.reviewWait,
+  });
+  return complete ? <Suspense fallback={null}><CostliestMoveSlot review={review} /></Suspense> : null;
+}
+
+/**
  * The saved game, replayed through the real engine and recorder, fed to the same review hook the live match uses. The hook
  * enqueues the review job, polls it, builds the analysis and saves the finished review, so the next time this game is
  * opened from History it comes back instantly with no recomputation.
@@ -154,10 +172,6 @@ function SavedGameReviewRun({ record, game, onClose }: { record: SavedGameRecord
   }
 
   if (review.postGameAnalysis) {
-    const showCostliestMove = record.mode === 'dfz'
-      && isDailyFritzCostliestMoveEnabled()
-      && isCostliestMoveAnalysisComplete({ ledger: review.decisionLedger, reviewUnavailable: review.reviewUnavailable, batchDone: review.reviewWorkerBatch.done })
-      && !review.accuracyModelPending;
     const won = record.result.winner === 'you' ? true : record.result.winner === 'opponent' ? false : null;
     return (
       <PostGameReviewPrompt
@@ -177,17 +191,7 @@ function SavedGameReviewRun({ record, game, onClose }: { record: SavedGameRecord
         decisionLedger={review.decisionLedger}
         onRetryReview={review.retryReview}
         reviewRetryState={review.reviewRetryState}
-        extra={showCostliestMove ? (
-          <Suspense fallback={null}>
-            <CostliestMoveSlot
-              analysis={review.postGameAnalysis}
-              moveLog={game.moveLog}
-              evaluationsByDecisionId={review.reviewWorkerBatch.resultsByDecisionId}
-              decisionIdByMoveNumber={review.decisionIdByMoveNumber}
-              winningScore={record.winningScore ?? 60}
-            />
-          </Suspense>
-        ) : null}
+        extra={<CostliestMoveExtra record={record} review={review} />}
         onReviewGame={review.openReviewGameFromPrompt}
         onSkip={onClose}
       />

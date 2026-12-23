@@ -5,7 +5,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { CostliestMoveCard } from './CostliestMoveCard';
 
 vi.mock('../components/Board', () => ({ Board: () => null }));
-vi.mock('../components/DominoTile', () => ({ DominoTile: () => null }));
 
 const DENY: RegExp[] = [/\belite\b/i, /\bmaster\b/i, /\brookie\b/i, /\bstandard (fritz|tier|level)\b/i, /\bstrongest\b/i, /\bbrutal\b/i, /\bweaker\b/i, /\beasier\b/i, /\bharder\b/i, /\bstronger\b/i, /\bexpert\b/i, /\bfritz\b/i, /\btier\b/i, /\bblunder\b/i, /\bturning point\b/i, /\bwin(ning)? probability\b/i, /%/];
 

@@ -1,27 +1,39 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import CostliestMoveSlot, { COSTLIEST_MOVE_CAVEAT, CostliestMoveCard, costliestMoveCostText, costliestMoveHeading } from './CostliestMoveCard';
+import CostliestMoveSlot, { type CostliestMoveSlotProps, COSTLIEST_MOVE_CAVEAT, CostliestMoveCard } from './CostliestMoveCard';
+import { computeCostliestDecision } from '../modules/review/costliestDecision';
 import { matchFixture } from '../training/pivotalReview/pivotalReviewTestFixtures.ts';
 
 vi.mock('../components/Board', () => ({ Board: () => <div data-testid="board" /> }));
-vi.mock('../components/DominoTile', () => ({ DominoTile: ({ tile }: { tile: { low: number; high: number } }) => <span data-testid="tile">{tile.low}|{tile.high}</span> }));
 afterEach(cleanup);
 
-function slotProps(losses: number[]) {
+type ReviewOverrides = { evaluations?: Map<string, unknown> };
+function slotProps(losses: number[], over: ReviewOverrides = {}) {
   const f = matchFixture(losses);
   f.analysis.hands = [{ handNumber: 2, analyzedMoves: f.analysis.analyzedMoves.map((m) => ({ moveNumber: m.moveNumber })) }] as unknown as typeof f.analysis.hands;
-  return { analysis: f.analysis, moveLog: f.moveLog, evaluationsByDecisionId: f.evaluationsByDecisionId, decisionIdByMoveNumber: f.decisionIdByMoveNumber };
+  f.analysis.accuracyModel = { status: 'complete', heuristicMoveCount: 0, unavailableMoveCount: 0, coverageFraction: 1, accuracy: 70, grade: 'B' } as never;
+  const review = {
+    postGameAnalysis: f.analysis,
+    costliestDecision: computeCostliestDecision(f.analysis, f.moveLog, { evaluationsByDecisionId: f.evaluationsByDecisionId, decisionIdByMoveNumber: f.decisionIdByMoveNumber }),
+    accuracyModelPending: false,
+    reviewUnavailable: false,
+    reviewWait: null,
+    decisionLedger: { scoredCount: 10, estimateCount: 0, forcedCount: 2, unavailableCount: 0, pendingCount: 0, totalDecisions: 12, entries: [] },
+    reviewWorkerBatch: { resultsByDecisionId: over.evaluations ?? f.evaluationsByDecisionId },
+    decisionIdByMoveNumber: f.decisionIdByMoveNumber,
+  } as unknown as CostliestMoveSlotProps['review'];
+  return { review };
 }
 
 describe('the costliest move card', () => {
   it('shows the position, the move played, the better move and the cost', () => {
     render(<CostliestMoveSlot {...slotProps([6, 12, 7])} />);
     expect(screen.getByRole('region', { name: 'Your costliest move' })).toBeInTheDocument();
-    expect(screen.getByText('Your costliest move: hand 2, move 2')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Your costliest move: hand 2, move 2' })).toBeInTheDocument();
     expect(screen.getByTestId('board')).toBeInTheDocument();
-    expect(screen.getByText('0-1 on the left end')).toBeInTheDocument();
-    expect(screen.getByText('5-6 on the right end')).toBeInTheDocument();
+    expect(screen.getByText('0-1, left end')).toBeInTheDocument();
+    expect(screen.getByText('5-6, right end')).toBeInTheDocument();
     expect(screen.getByText('About 12 points')).toBeInTheDocument();
     expect(screen.getByText(COSTLIEST_MOVE_CAVEAT)).toBeInTheDocument();
   });
@@ -32,16 +44,13 @@ describe('the costliest move card', () => {
   });
 
   it('shows nothing with no evaluations', () => {
-    const props = slotProps([12]);
-    const { container } = render(<CostliestMoveSlot {...props} evaluationsByDecisionId={new Map()} />);
+    const { container } = render(<CostliestMoveSlot {...slotProps([12], { evaluations: new Map() })} />);
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('words a single point in the singular and a draw without a tile', () => {
-    expect(costliestMoveCostText(1)).toBe('About 1 point');
-    expect(costliestMoveHeading({ handNumber: 1, moveInHand: 3 })).toBe('Your costliest move: hand 1, move 3');
+  it('words a draw without a tile', () => {
     render(<CostliestMoveCard model={{ moveNumber: 1, handNumber: 1, moveInHand: 1, costPoints: 9, played: { kind: 'draw' }, better: { kind: 'pass' }, board: null as never }} />);
     expect(screen.getByText('draw from the boneyard')).toBeInTheDocument();
-    expect(screen.queryByTestId('tile')).not.toBeInTheDocument();
+    expect(screen.getByText('About 9 points')).toBeInTheDocument();
   });
 });

@@ -44,15 +44,7 @@
 
 .cm-card__label { color: var(--dfd-dim, rgba(255, 255, 255, 0.5)); }
 
-.cm-card__action {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.cm-card__row--better .cm-card__action { color: var(--dfd-win, #6fcf97); }
+.cm-card__better { color: var(--dfd-win, #6fcf97); }
 
 .cm-card__cost { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--dfd-loss, #eb5757); }
 
