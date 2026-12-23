@@ -327,8 +327,18 @@
     gap: 7px;
   }
 
+  /* "Daily streak: 3 days" at 15px is wider than this column and ran under the Monday dot at 667px: a smaller label and flame fit it. */
   .streak-identity {
     flex-basis: 153px;
+  }
+
+  .streak-label {
+    font-size: 13px;
+  }
+
+  .streak-flame-wrap {
+    width: 28px;
+    height: 28px;
   }
 
   .streak-sub,
@@ -353,18 +363,21 @@
   .streak-strip {
     display: grid;
     flex: 0 0 auto;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
     padding: 13px;
   }
 
   .streak-identity {
     flex-basis: auto;
+    min-width: 0;
   }
 
+  /* At 320px the note's sentence is wider than the strip; it wraps instead of pushing Home sideways. */
   .streak-sub {
     display: block;
     max-width: none;
+    white-space: normal;
   }
 
   .streak-goal {
