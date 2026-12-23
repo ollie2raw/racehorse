@@ -362,6 +362,11 @@ export function assembleBotMatchViewModel(args: CreateBotMatchViewModelArgs): Bo
       setShowLeaveConfirm: chrome.setShowLeaveConfirm,
       isJourneyTrial,
       isStandaloneFritzMatch,
+      isDailyFritzMode,
+      isGuidedMode,
+      isGuidedV2Mode,
+      isAuthoringMode,
+      isAuthoringV2Mode,
       matchGameOver: match.gameOver,
       navigation: {
         exitJourneyTrial: navigation.exitJourneyTrial,

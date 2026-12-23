@@ -256,3 +256,19 @@ describe('game over, rematch and leaving', () => {
     expect(screen.queryByText(/opponent has left/i)).toBeNull();
   });
 });
+
+describe('the Leave confirmation names the real consequence', () => {
+  it('a live match: forfeit counts as a loss, rating moves when both have accounts, opponent is told', () => {
+    mount({ leave: { showLeaveConfirm: true } });
+    const text = screen.getByRole('dialog', { name: 'Leave game confirmation' }).textContent ?? '';
+    expect(text).toMatch(/forfeits this match and counts as a loss/i);
+    expect(text).toMatch(/both players have accounts, your rating changes/i);
+    expect(text).toMatch(/opponent will be told/i);
+  });
+
+  it('a tournament match: forfeit eliminates you from the bracket', () => {
+    mount({ leave: { showLeaveConfirm: true, leaveModalIsTournament: true } });
+    const text = screen.getByRole('dialog', { name: 'Leave game confirmation' }).textContent ?? '';
+    expect(text).toMatch(/eliminated from the bracket/i);
+  });
+});

@@ -5,6 +5,7 @@ import { Suspense, type CSSProperties } from 'react';
 const GameReviewer = retryableLazy(() => (REVIEW_CODE_BUILT ? import('../../../analyzer/GameReviewer.tsx') : notBuilt('analyzer/GameReviewer.tsx')));
 import LeaveGameModal from '../../../components/LeaveGameModal.tsx';
 import { GameOverlayPortal } from '../../../components/GameOverlayPortal.tsx';
+import { botLeaveCopy, deriveBotLeaveKind } from '../../botLeaveCopy';
 import type { InGameOverlayViewModel } from '../../view-model/botMatchViewModelTypes.ts';
 import { retryableLazy } from '../../../routes/retryableLazy';
 import { REVIEW_CODE_BUILT, notBuilt } from '../../../config/buildSurface';
@@ -38,6 +39,11 @@ export function BotMatchInGameOverlays({
   setShowLeaveConfirm,
   isJourneyTrial,
   isStandaloneFritzMatch,
+  isDailyFritzMode,
+  isGuidedMode,
+  isGuidedV2Mode,
+  isAuthoringMode,
+  isAuthoringV2Mode,
   matchGameOver,
   navigation,
   abandonStandaloneFritzMatch,
@@ -141,6 +147,9 @@ export function BotMatchInGameOverlays({
 
       {showLeaveConfirm && (
         <LeaveGameModal
+          copy={botLeaveCopy(
+            deriveBotLeaveKind({ isJourneyTrial, isDailyFritzMode, isGuidedMode, isGuidedV2Mode, isAuthoringMode, isAuthoringV2Mode, isStandaloneFritzMatch }),
+          )}
           onCancel={() => setShowLeaveConfirm(false)}
           onLeave={() => {
             if (isJourneyTrial) {
