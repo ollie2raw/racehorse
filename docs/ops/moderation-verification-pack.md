@@ -139,13 +139,67 @@ existing seat.
 | File | Player taps Report (profile, or reactions menu in a live match), picks one of four fixed reasons; no text | `PlayerSafetyActions.tsx`; `LiveMatchScreen.tsx:845` | ready |
 | Land | One row in `public.user_reports` (columns `id, reporter_user_id, reported_user_id, category, source, created_at`). No free text, no email, no status column. Service role only: no client can read it | `supabase/migrations/2026-10-12_user_reports_and_blocks.sql` | ready |
 | Notify | One Sentry message per report: "[moderation] new player report", tags `moderation_alert=new_report` and the category; first per category, then at most one per category every 10 minutes (the rest are held back by design) | `server/src/moderation/reportAlert.ts` | ready in code. The Sentry email rule is **needs-owner** (`docs/ops/moderation-rollout/README.md`, steps 1 to 8; `docs/LAUNCH_V1.md:28` records it as an owner step) |
-| Read | You read the table in the SQL editor: daily, read-only (`select id, created_at, category, source, reporter_user_id, reported_user_id from public.user_reports where created_at > now() - interval '1 day' order by created_at desc limit 100;`). Look up the player with `select username from public.profiles where id = '<reported_user_id>' limit 1;` | `docs/ops/moderation-rollout/README.md` "Daily: read new reports" | needs-owner (no admin view; G1) |
-| Act | The only tools today are manual: contact the player, or remove the account in the Supabase dashboard (Authentication, Users). There is no in-app suspend, ban or username-removal action in the server code | none | needs-code (G1, G2) |
+| Read | You read open reports in the SQL editor, oldest first (statement in section 4a, needs the handled-status migration; before it is applied use the old daily read: `select id, created_at, category, source, reporter_user_id, reported_user_id from public.user_reports where created_at > now() - interval '1 day' order by created_at desc limit 100;`). Look up the player with `select username from public.profiles where id = '<reported_user_id>' limit 1;` | `docs/ops/moderation-rollout/README.md` "Daily: read new reports" | needs-owner (no admin view by ruling; G1 closed as manual) |
+| Act | The only tools today are manual: contact the player, or remove the account in the Supabase dashboard (Authentication, Users). There is no in-app suspend, ban or username-removal action in the server code | none | manual by ruling; handled marks per section 4a (G2 closed once the migration is applied) |
 | Respond | Reporter sees a confirmation only; nobody is told what action was taken | `legalContent.mjs:270,420` | ready |
 
 **Response-time promise (quoted).** `client/src/legal/legalContent.mjs:270` (Terms, conduct): "We review every report and aim to act on it within 24 hours. You will see a confirmation that your report was sent, but we do not tell you what action we took against another player, and we cannot promise a particular outcome." Same sentence at `:420` (Support, Reporting and blocking). Locked by `client/src/legal/termsModeration.test.ts:13-15,35-37`.
 
 **Is it operationalised?** Partly. The alert exists in code; nothing in the repo schedules a daily read, defines who covers when you are away, or records handling. **needs-owner:** decide who reads reports and when (a recurring calendar item is enough), and set the Sentry email rule. `docs/LAUNCH_V1.md:120` already names this owner follow-up.
+
+## 4a. Handled status: the owner statements (need the migration `2026-12-23_user_reports_handled_status.sql`)
+
+Status: the migration is written but **not applied until the owner says so**; these statements need its columns. Run in the Supabase SQL editor, one statement per paste. No handle or id is ever written into the repo. Full apply steps:
+`docs/ops/reports-handled-status-owner-steps.md`.
+
+**Open reports, oldest first (daily):**
+```sql
+select r.id, r.created_at, now() - r.created_at as age,
+       (now() - r.created_at) > interval '24 hours' as overdue,
+       r.category, r.source, pr.username as reported_username
+from public.user_reports r
+left join public.profiles pr on pr.id = r.reported_user_id
+where r.status = 'open'
+order by r.created_at asc
+limit 50;
+```
+
+**Mark one report handled** (`actioned` if you did something, `no_action` if not; one row back means it worked, zero rows means it was already handled):
+```sql
+update public.user_reports
+   set status = 'actioned',   -- or 'no_action'
+       handled_at = now()
+ where id = '<report id from the list above>'
+   and status = 'open'
+returning id, status, handled_at;
+```
+
+**Measure the 24-hour aim** (one row of counts; use the same apply timestamp literal as the backlog statement):
+```sql
+select count(*)                                                                                       as reports,
+       count(*) filter (where status <> 'open' and handled_at - created_at <= interval '24 hours')   as handled_within_24h,
+       count(*) filter (where status <> 'open' and handled_at - created_at >  interval '24 hours')   as handled_late,
+       count(*) filter (where status = 'open'  and now() - created_at >  interval '24 hours')        as open_overdue,
+       count(*) filter (where status = 'open'  and now() - created_at <= interval '24 hours')        as open_in_window,
+       max(case when status = 'open' then now() - created_at end)                                    as oldest_open_age
+from public.user_reports
+where created_at >= now() - interval '30 days'
+  and created_at >= '<migration apply time>'
+  and (handled_at is null or handled_at >= created_at);
+```
+The aim is being kept when `handled_late` and `open_overdue` are both 0.
+
+**One-time backlog statement (owner ruling: the backlog is stamped reviewed).** Run it ONCE, right after the migration, NOT inside the
+migration. It records that you reviewed every report that existed at the moment of the migration. Use the apply time you noted in step 3
+of the owner steps, written with an explicit offset, for example `'2026-12-23 18:30:00+00'`. Reports filed after that time stay open.
+```sql
+update public.user_reports
+   set status = 'no_action', handled_at = now()
+ where status = 'open'
+   and created_at < '<migration apply time>'
+returning id;
+```
+Expect one row per existing report. Reports handled this way are excluded from the measurement by the `created_at >= '<migration apply time>'` filter (the same timestamp literal).
 
 ## 5. Support mailbox delivery test
 
@@ -215,8 +269,8 @@ Code gaps found (none is a P0 by itself; if you want any fixed, say so and it is
 - **G1, needs-code: no moderation admin view or action tool.** Reports can only be read as raw rows in the SQL editor, and acting means
   contacting the player or deleting the account in the Supabase dashboard. There is no endpoint that lists reports (by design:
   `routes.ts:35-37`) and no suspend, ban or "remove username" function in `server/src`.
-- **G2, needs-code: `user_reports` has no handled/resolved columns.** You cannot tell from the table which reports were actioned, so the
-  "act within 24 hours" aim cannot be measured. (Adding columns is a migration: Tier C.)
+- **G2, migration written, NOT APPLIED: `user_reports` has no handled/resolved columns.** `supabase/migrations/2026-12-23_user_reports_handled_status.sql`
+  adds `status` and `handled_at`; steps in `docs/ops/reports-handled-status-owner-steps.md`. Until you apply it the "act within 24 hours" aim cannot be measured.
 - **G3, needs-code: reports about an account vanish when that account is deleted** (`reported_user_id ... on delete cascade`). An offender
   who deletes their account removes the evidence. Read reports daily so nothing is lost before you act.
 - **G4, decision, not a defect: leaderboards and profile pages do not hide a blocked player** (section 3). The Terms promise only the

@@ -109,6 +109,32 @@ begin
   end;
 end $$;
 
+-- Handled status (2026-12-23_user_reports_handled_status.sql): new reports default to open; the pair of columns stays consistent.
+do $$
+begin
+  if (select status || ':' || (handled_at is null)::text from public.user_reports
+       where reporter_user_id = 'a1a1a1a1-0000-4000-8000-000000000001') <> 'open:true' then
+    raise exception 'a new report is not open with a null handled_at';
+  end if;
+
+  begin
+    update public.user_reports set status = 'actioned' where reporter_user_id = 'a1a1a1a1-0000-4000-8000-000000000001';
+    raise exception 'handled without handled_at was allowed';
+  exception when check_violation then null;
+  end;
+
+  begin
+    update public.user_reports set status = 'maybe', handled_at = now() where reporter_user_id = 'a1a1a1a1-0000-4000-8000-000000000001';
+    raise exception 'unknown status was allowed';
+  exception when check_violation then null;
+  end;
+
+  update public.user_reports set status = 'no_action', handled_at = now() where reporter_user_id = 'a1a1a1a1-0000-4000-8000-000000000001';
+  if (select status from public.user_reports where reporter_user_id = 'a1a1a1a1-0000-4000-8000-000000000001') <> 'no_action' then
+    raise exception 'owner-style handled update did not apply';
+  end if;
+end $$;
+
 -- Blocks.
 insert into public.user_blocks (blocker_user_id, blocked_user_id)
 values ('a1a1a1a1-0000-4000-8000-000000000001', 'a2a2a2a2-0000-4000-8000-000000000002');
