@@ -73,8 +73,8 @@ describe('each mode page has its own card', () => {
     expect(imageOf('/tournament/result')).toBe(imageOf('/tournament'));
   });
 
-  it('nothing but the Daily Puzzle itself uses the Daily Puzzle card', () => {
-    expect(routes.filter((route) => route.image === '/dailypuzzleHOMEBG.png').map((route) => route.path)).toEqual([]);
+  it('nothing but the Puzzle Rush hub uses the Puzzle Rush card', () => {
+    expect(routes.filter((route) => route.image === '/dailypuzzleHOMEBG.png').map((route) => route.path)).toEqual(['/puzzle-rush']);
   });
 });
 

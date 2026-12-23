@@ -149,9 +149,9 @@ describe('output plan and CLI', () => {
     expect(parseArgs(['--icon', 'a.png', '--dry-run'])).toMatchObject({ icon: 'a.png', dryRun: true });
   });
 
-  it('refuses the current 512 px web icon as a master and writes nothing', () => {
+  it('refuses a small transparent image (the brand logo) as a master and writes nothing', () => {
     const out = tempDir();
-    const r = spawnSync(process.execPath, [SCRIPT, '--icon', path.join(__dirname, '../public/icon-512.png'), '--client-dir', out], { encoding: 'utf8' });
+    const r = spawnSync(process.execPath, [SCRIPT, '--icon', path.join(__dirname, '../public/brand_logo.png'), '--client-dir', out], { encoding: 'utf8' });
     expect(r.status).toBe(1);
     expect(r.stderr).toMatch(/at least 1024/);
     expect(r.stderr).toMatch(/alpha/);

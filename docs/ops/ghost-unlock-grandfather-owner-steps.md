@@ -17,6 +17,15 @@ nothing by itself: no code reads or writes it yet.
    screen and the match behave: not verified yet).
 4. Only after 1 to 3, you may set `GHOST_UNLOCK_DAILY_FRITZ=true` on Render and restart (`/health` shows `liveRooms` 0 first).
 
+## How the code behaves (for the owner's read)
+- The marker is written lazily: only when a signed-in player's own `GET /api/ghost/unlock-progress` sees the count at 5 or more, with the flag
+  on. A player who never opens Ghost setup while the flag is on gets no marker, and loses the unlock if the flag is later turned off.
+- A transient failure reading the marker fails closed: the recount decides (never a false unlock) and the next read tries again.
+- A failed marker write is retried on the next read; failures other than "column missing" log one short warning at most every 10 minutes.
+- With the flag off the marker is neither read nor written.
+- Optional hardening (a separate owner decision, not part of this change): a column-level revoke so signed-in players cannot update the
+  column themselves. The existing own-row update policy has no column restriction.
+
 ## Safety
 - One short transaction, safe to run twice, 3 second lock timeout (if it says `lock timeout`, nothing changed: run it again a minute later).
 - Adds a nullable column with no default: no table rewrite, no value changes, every existing row reads null.

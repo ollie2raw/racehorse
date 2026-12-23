@@ -16,6 +16,7 @@ export const NOINDEX = new Set([
   '/tournament/detail',
   '/tournament/result',
   '/multiplayer/private',
+  '/account',
 ]);
 
 export function isIndexable(route) {
