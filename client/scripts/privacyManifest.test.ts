@@ -3,10 +3,11 @@
  * (docs/ops/app-store-candidate/app-privacy-answers.md). This pins the declared data types, so changing one is a visible decision that has to move the
  * three together, and pins that the manifest never claims tracking.
  *
- * Coarse Location is declared today and is pinned as declared: whether it is dropped is the owner's decision, to be made only after the PostHog and Sentry
- * settings in docs/ops/app-store-candidate/m1-posthog-sentry-settings.md are checked. Dropping it means editing this test in the same change.
+ * No location data type is declared, and the tripwire below fails if location-capable code or a permission key appears while that is so. Declaring
+ * location again (or adding such code) means editing this test, the manifest, the App Store answers and the policy together. The dashboard settings that
+ * stop PostHog and Sentry deriving location from the IP address are in docs/ops/app-store-candidate/m1-posthog-sentry-settings.md.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -46,7 +47,6 @@ describe('iOS privacy manifest', () => {
       ['GameplayContent', 'AppFunctionality'],
       ['OtherUserContent', 'AppFunctionality'],
       ['ProductInteraction', 'Analytics'],
-      ['CoarseLocation', 'Analytics'],
       ['CrashData', 'AppFunctionality'],
       ['PerformanceData', 'AppFunctionality'],
       ['OtherDiagnosticData', 'AppFunctionality'],
@@ -60,5 +60,58 @@ describe('iOS privacy manifest', () => {
   it('declares the UserDefaults required-reason API with CA92.1', () => {
     expect(xml).toContain('NSPrivacyAccessedAPICategoryUserDefaults');
     expect(xml).toContain('<string>CA92.1</string>');
+  });
+});
+
+// Limits of this tripwire: it is a text scan, not proof. It reads client/src (non-test .ts/.tsx/.js/.mjs), package.json deps, Info.plist and every .swift
+// under client/ios and packages/capacitor-keychain-storage. It does not scan server/ (the server sends `Permissions-Policy: geolocation=()`, which is not
+// location use and is not matched), node_modules plugins' native code, or the PostHog/Sentry project settings, which are owner dashboard steps.
+describe('location tripwire', () => {
+  const clientRoot = join(here, '..');
+  const declaresLocation = declaredTypes().some((d) => /Location/.test(d.type));
+
+  function filesUnder(dir: string, re: RegExp, out: string[] = []): string[] {
+    if (!existsSync(dir)) return out;
+    for (const name of readdirSync(dir)) {
+      if (name === 'node_modules' || name === '.build' || name === 'Pods') continue;
+      const full = join(dir, name);
+      if (statSync(full).isDirectory()) filesUnder(full, re, out);
+      else if (re.test(name)) out.push(full);
+    }
+    return out;
+  }
+
+  function sourceFiles(dir: string, out: string[] = []): string[] {
+    for (const name of readdirSync(dir)) {
+      const full = join(dir, name);
+      if (statSync(full).isDirectory()) sourceFiles(full, out);
+      else if (/\.(ts|tsx|js|mjs)$/.test(name) && !/\.(test|spec|behaviorTests)\./.test(name)) out.push(full);
+    }
+    return out;
+  }
+
+  it('declares no location type', () => {
+    expect(declaresLocation).toBe(false);
+  });
+
+  it('has no location plugin, usage-description key or geolocation call while none is declared', () => {
+    const pkg = JSON.parse(readFileSync(join(clientRoot, 'package.json'), 'utf8')) as {
+      dependencies?: Record<string, string>;
+      devDependencies?: Record<string, string>;
+    };
+    const deps = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies });
+    expect(deps.filter((d) => /geolocation|background-geolocation|location/i.test(d))).toEqual([]);
+
+    const plist = readFileSync(join(clientRoot, 'ios', 'App', 'App', 'Info.plist'), 'utf8');
+    expect(plist).not.toMatch(/NSLocation[A-Za-z]*UsageDescription/);
+
+    const swiftFiles = [join(clientRoot, 'ios'), join(clientRoot, '..', 'packages', 'capacitor-keychain-storage')].flatMap((d) => filesUnder(d, /\.swift$/));
+    expect(swiftFiles.length).toBeGreaterThan(0);
+    for (const f of swiftFiles) expect(readFileSync(f, 'utf8'), f).not.toMatch(/CoreLocation|CLLocationManager/);
+
+    const offenders = sourceFiles(join(clientRoot, 'src')).filter((f) =>
+      /navigator\.geolocation|getCurrentPosition|watchPosition|@capacitor\/geolocation/.test(readFileSync(f, 'utf8')),
+    );
+    expect(offenders).toEqual([]);
   });
 });
