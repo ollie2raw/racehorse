@@ -112,7 +112,9 @@ export default function GhostSetupScreen({
   const effectiveGamesPlayed =
     fritzGamesPlayed === null
       ? null
-      : Math.max(fritzGamesPlayed, serverProgress ? Math.min(UNLOCK_THRESHOLD, serverProgress.counted) : 0);
+      : serverProgress?.unlocked === true
+        ? UNLOCK_THRESHOLD
+        : Math.max(fritzGamesPlayed, serverProgress ? Math.min(UNLOCK_THRESHOLD, serverProgress.counted) : 0);
 
   const isViewingOwnGhost = selectedUserId === userId;
   const isCountUnknown = fritzGamesPlayed === null;

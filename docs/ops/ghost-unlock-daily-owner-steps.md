@@ -15,7 +15,7 @@ a player whose unlock came only from Daily sets.
 
 Proposed marker, if the owner wants players never to re-lock: a nullable column `profiles.ghost_unlocked_at timestamptz`, set once
 (`where ghost_unlocked_at is null`) by the unlock-progress read when `counted >= 5` with the flag on, best-effort (a failed write never
-blocks the read), and treated as `counted = 5` whatever the flag says. It is an additive migration and must be applied BEFORE the server
+blocks the read), and treated as `counted = 5` whatever the recount says (read only while the flag is on; with the flag off the marker is ignored). It is an additive migration and must be applied BEFORE the server
 code that writes it.
 
 The migration, when the owner decides, follows the repo convention. Sketch only, not runnable as written:
