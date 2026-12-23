@@ -71,6 +71,12 @@
   }
 }
 
+/* The installed app's hubs are fixed screens, like its Home: the footer would only squeeze the control panel and clip the
+   start button. Privacy, Terms and Support stay in Settings. */
+.rh-native .df-pvf-layout .rh-site-footer {
+  display: none;
+}
+
 /* ── Daily Fritz loading (mirrors Daily Puzzle ladder preparing layout; brass accent) ── */
 
 .df-fritz-loading-root {
