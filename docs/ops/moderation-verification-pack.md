@@ -120,7 +120,7 @@ existing seat.
 | Friend request (route or direct insert) | Refused, 403 with neutral message; the direct client insert is also refused by the database trigger | `server/src/social/socialFriends.ts:12-24`; `supabase/migrations/2026-10-12_user_reports_and_blocks.sql` (`friends_refuse_blocked_pair`) |
 | Existing friendship / pending request | Deleted at the moment of the block | `server/src/moderation/blockStore.ts` (`createBlock`) |
 | Invite / challenge to a game (`friend:invite`) | Not delivered; the inviter gets `recipient_unreachable` (same as offline); lookup failure gives `invite_unavailable` | `server/src/social/registerFriendInviteHandlers.ts:105-111` |
-| Challenge button on the profile | Hidden (`canInteract={Boolean(user) && !blocked}`) for the blocker | `client/src/social/PublicProfileScreen.tsx:93-100` |
+| Challenge button on the profile | Hidden (`canInteract={Boolean(user) && !blocked}`) for the blocker | `client/src/social/PublicProfileScreen.tsx:97-100` |
 | Direct messages | **No DM exists.** There is no free-text channel at all: match chat was removed and only preset emotes remain | `server/src/multiplayer/registerRoomEmoteHandlers.ts:55-62` |
 | Emotes in a **tournament** room | Filtered between blocked pairs (tournaments are off in the iOS build) | `registerRoomEmoteHandlers.ts:68-76` |
 | Quick Match | Never paired (block list read at `queue:join`; lookup failure refuses the join) | `server/src/matchmaking/index.ts:190-222`, `pairing.ts:26-27,54` |
@@ -128,9 +128,9 @@ existing seat.
 | Reclaiming a seat already held | Allowed, no lookup | `blockStore.ts` (`blockStatus` doc comment) |
 | Global activity feed (signed in) | Blocked players' items hidden for the blocker, client-side; shows the error/retry state if the block list cannot load | `client/src/social/ActivityFeedPanel.tsx:208-237` |
 | **Leaderboards** | **Not filtered.** Blocked players still appear on public leaderboards for the blocker | no block reference in any leaderboard code (grep of `client/src` for `blockedUserIds` finds only the feed and profile). Neither the Terms text (`client/src/legal/legalContent.mjs:270`) nor the review notes promise leaderboard hiding. Gap G4: only a decision, not a defect |
-| **Profile visibility** | The blocked player's profile is still viewable by the blocker (needed so Unblock is reachable). Add-friend and Challenge are hidden. The blocked player is never told | `PublicProfileScreen.tsx:93-113`; list endpoint returns only the caller's own blocks (`routes.ts:90-99`) |
+| **Profile visibility** | The blocked player's profile is still viewable by the blocker (needed so Unblock is reachable). Add-friend and Challenge are hidden. The blocked player is never told | `PublicProfileScreen.tsx:97-113`; list endpoint returns only the caller's own blocks (`routes.ts:90-99`) |
 | Unblock | Removes the block only; the friendship is not restored; new requests, invites, matching work again | `blockStore.ts` (`deleteBlock`) |
-| Reports | Cannot be filed against yourself (400), at most 20 per rolling 24 hours (429), one row per reporter, target and category. An unknown target id is answered as success (`MODERATION_NEUTRAL_UNKNOWN_TARGET`, default on) | `routes.ts:45-80`; `moderationPolicy.ts` |
+| Reports | Cannot be filed against yourself (400), at most 20 per rolling 24 hours (429), one row per reporter, target and category. An unknown target id is answered as success (`MODERATION_NEUTRAL_UNKNOWN_TARGET`, default on) | `routes.ts:45-88`; `moderationPolicy.ts` |
 
 ## 4. Report flow, end to end
 
