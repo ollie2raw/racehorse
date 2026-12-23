@@ -16,7 +16,8 @@
  *
  * Each line of MQ_OUT is one game-seat; client/scripts/summarizeReviewedMoveQualityDifferential.mjs turns it into the report.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { setSearchBudgetMode } from '../modules/fritz/searchBudget.ts';
 import {
   deriveReviewedMoveQuality,
   createReviewCompletionJob,
@@ -108,7 +109,32 @@ function shape(game: GeneratedGame, seat: string) {
 }
 
 describe('legacy avgMoveQuality consults the wall clock', () => {
-  it('the legacy analyzer reads performance.now (Fritz Master search deadlines); V2 has no clock input', () => {
+  // Node-count budgets are the default since 2026-12-23 (docs/fritz-node-budget.md). This test documents what the OLD wall-clock
+  // mode did, so it pins time mode explicitly and restores the default afterwards.
+  afterEach(() => setSearchBudgetMode('nodes'));
+
+  it('with the default node budget the legacy number does not depend on how fast the machine is', () => {
+    setSearchBudgetMode('nodes');
+    const game = makeGame(NS, 0);
+    const calls: Record<string, number> = {};
+    const values: Record<string, number | null> = {};
+    for (const [name, step] of [['frozen', 0], ['slow-machine', 5]] as const) {
+      let t = 0;
+      const spy = vi.spyOn(performance, 'now').mockImplementation(() => (t += step));
+      try {
+        values[name] = legacyAvgMoveQuality(game, 'you');
+        calls[name] = spy.mock.calls.length;
+      } finally {
+        spy.mockRestore();
+      }
+    }
+    // Same work on a frozen and a slow clock: the budget no longer binds the search.
+    expect(calls['slow-machine']).toBe(calls.frozen);
+    expect(values.frozen).toBe(values['slow-machine']);
+  }, 60_000);
+
+  it('in time mode the legacy analyzer reads performance.now (Fritz Master search deadlines); V2 has no clock input', () => {
+    setSearchBudgetMode('time');
     const game = makeGame(NS, 0);
     const calls: Record<string, number> = {};
     const values: Record<string, number | null> = {};

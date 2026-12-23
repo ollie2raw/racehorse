@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { playSeededMatch } from './fritzSelfPlay.ts';
 import {
   createSearchBudget,
+  defaultSearchBudgetMode,
   finishSearchBudgetStats,
   getSearchBudgetMode,
   NODES_PER_MS,
@@ -13,11 +14,18 @@ import {
   startSearchBudgetStats,
 } from './searchBudget.ts';
 
-afterEach(() => setSearchBudgetMode('time'));
+afterEach(() => setSearchBudgetMode('nodes'));
 
 describe('SearchBudget', () => {
-  it('defaults to the wall-clock budget', () => {
-    expect(getSearchBudgetMode()).toBe('time');
+  it('defaults to the node budget (same position, same search, on every device)', () => {
+    expect(getSearchBudgetMode()).toBe('nodes');
+  });
+
+  it('VITE_FRITZ_NODE_BUDGET=0 is the only way back to the wall clock', () => {
+    expect(defaultSearchBudgetMode(undefined)).toBe('nodes');
+    expect(defaultSearchBudgetMode('1')).toBe('nodes');
+    expect(defaultSearchBudgetMode('')).toBe('nodes');
+    expect(defaultSearchBudgetMode('0')).toBe('time');
   });
 
   it('a node budget allows exactly ms * NODES_PER_MS checks, then stays exhausted', () => {

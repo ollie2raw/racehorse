@@ -8,11 +8,17 @@
  * ref (fixed heuristic: highest immediate score, then most pips, stable ties).
  * Every seed is played twice with the seats swapped. Search bounds run in node-budget mode so the result does not
  * depend on CPU load. Prints one JSON line per game: {a,b,seed,swap,sa,sb}.
+ *
+ * Public pass/draw evidence: by default each search-bot seat is told which pips its opponent was missing when the
+ * opponent had to draw (the same public fact the shipped client records, mirrored for both seats). Set
+ * SIM_INFERENCE=0 for the older harness behaviour in which only the 'bot' seat received it. Summarise the output
+ * with scripts/fritzTierSimReport.ts.
  */
 import {
   applyPlayMove,
   drawUntilPlayableOrEmpty,
   getLegalMoves,
+  getMatchableOpenEnds,
   type BotMatchState,
   type BotPlayerId,
 } from '../src/modules/match/runtime/botEngine.ts';
@@ -23,6 +29,7 @@ import type { Tile } from '../src/types.ts';
 
 setSearchBudgetMode('nodes');
 const WIN = 60;
+const INFERENCE = process.env.SIM_INFERENCE !== '0';
 
 function rngFor(seed: number): () => number {
   let s = seed;
@@ -73,8 +80,29 @@ function refMove(state: BotMatchState, p: BotPlayerId) {
   }
   return best;
 }
+type Evidence = { known: number[]; evidence: Array<{ pip: number; handNumber: number; turnIndex: number }> };
+const noEvidence = (): Record<BotPlayerId, Evidence> => ({ bot: { known: [], evidence: [] }, you: { known: [], evidence: [] } });
+let seen = noEvidence();
+
+/** Public fact: a player with no play, drawing from a boneyard above the locked count, lacked every open end. */
+function recordDrawEvidence(state: BotMatchState, drawer: BotPlayerId): void {
+  if (!INFERENCE || !state.board || state.boneyard.length <= 2) return;
+  const watcher: BotPlayerId = drawer === 'bot' ? 'you' : 'bot';
+  const ends = getMatchableOpenEnds(state.board).map((x) => x.matchValue);
+  const e = seen[watcher];
+  for (const pip of ends) {
+    if (!e.known.includes(pip)) e.known.push(pip);
+    if (!e.evidence.some((x) => x.pip === pip && x.handNumber === state.handNumber && x.turnIndex === (state.turnIndex ?? 0))) {
+      e.evidence.push({ pip, handNumber: state.handNumber, turnIndex: state.turnIndex ?? 0 });
+    }
+  }
+}
+
 function pick(kind: string, state: BotMatchState, p: BotPlayerId) {
-  const view = p === 'bot' ? state : swap(state);
+  const base = p === 'bot' ? state : swap(state);
+  const view = INFERENCE
+    ? { ...base, opponentKnownMissing: [...seen[p].known], opponentMissingEvidence: [...seen[p].evidence] }
+    : base;
   if (kind === 'ref') return refMove(state, p);
   if (kind.startsWith('off-')) {
     const t = kind.slice(4);
@@ -87,15 +115,16 @@ function pick(kind: string, state: BotMatchState, p: BotPlayerId) {
 // Returns the final scores [score of seat 'bot', score of seat 'you'].
 function play(seed: number, botKind: string, youKind: string): [number, number] {
   const r = rngFor(seed); const kind: Record<BotPlayerId, string> = { bot: botKind, you: youKind };
+  seen = noEvidence();
   let s = deal(r, { you: 0, bot: 0 }, 1);
   let guard = 0;
   while (!s.gameOver && guard++ < 20000) {
-    if (s.handOver) { s = deal(r, { you: s.players.you.score, bot: s.players.bot.score }, s.handNumber + 1); continue; }
+    if (s.handOver) { seen = noEvidence(); s = deal(r, { you: s.players.you.score, bot: s.players.bot.score }, s.handNumber + 1); continue; }
     const p = s.currentPlayer;
     const legal = getLegalMoves(s, p);
-    if (legal.length === 0 || (legal.length === 1 && legal[0].type === 'pass')) { s = drawUntilPlayableOrEmpty(s, p).state; continue; }
+    if (legal.length === 0 || (legal.length === 1 && legal[0].type === 'pass')) { recordDrawEvidence(s, p); s = drawUntilPlayableOrEmpty(s, p).state; continue; }
     const mv = pick(kind[p], s, p);
-    if (!mv) { s = drawUntilPlayableOrEmpty(s, p).state; continue; }
+    if (!mv) { recordDrawEvidence(s, p); s = drawUntilPlayableOrEmpty(s, p).state; continue; }
     s = applyPlayMove(s, p, mv).state;
   }
   return [s.players.bot.score, s.players.you.score];

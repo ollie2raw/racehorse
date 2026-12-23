@@ -4,8 +4,8 @@
  * Until now every bound was a wall-clock deadline, so how deep Fritz looked depended on the device and on what else
  * the machine was doing: the same position could get a different move on a slow phone, and the review-engine studies
  * over the recorded corpus jittered between runs. A node budget counts work instead of time, so the same position
- * always gets the same search. It is off by default (the time budget is the shipped behaviour) until the strength
- * change has been calibrated and approved; see docs/fritz-node-budget.md.
+ * always gets the same search. It is ON by default (owner-approved 2026-12-23); VITE_FRITZ_NODE_BUDGET=0 at build
+ * time, or setSearchBudgetMode('time') in code, restores the wall-clock budget. See docs/fritz-node-budget.md.
  */
 
 export type SearchBudgetMode = 'time' | 'nodes';
@@ -26,7 +26,12 @@ export const UNLIMITED_BUDGET: SearchBudget = { exhausted: () => false, used: 0 
  */
 export const NODES_PER_MS = 85;
 
-let mode: SearchBudgetMode = import.meta.env?.VITE_FRITZ_NODE_BUDGET === '1' ? 'nodes' : 'time';
+/** Node budget unless the build says VITE_FRITZ_NODE_BUDGET=0 (the rollback switch). */
+export function defaultSearchBudgetMode(flag: string | undefined): SearchBudgetMode {
+  return flag === '0' ? 'time' : 'nodes';
+}
+
+let mode: SearchBudgetMode = defaultSearchBudgetMode(import.meta.env?.VITE_FRITZ_NODE_BUDGET);
 
 export function getSearchBudgetMode(): SearchBudgetMode {
   return mode;

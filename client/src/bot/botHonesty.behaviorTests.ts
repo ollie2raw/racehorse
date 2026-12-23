@@ -115,6 +115,24 @@ export function runBotHonestyBehaviorTests(): void {
     assert(moveKey(forward?.move) === moveKey(reversed?.move), 'boneyard order invariant');
   }
 
+  // With public draw evidence set (opponent missing pips), no tier may let the hidden opponent tiles change its move:
+  // the evidence is public, the tiles are not.
+  {
+    const withEvidence = (hand: Tile[]): BotMatchState => ({
+      ...mkEndgameState(hand),
+      opponentKnownMissing: [2, 5],
+      opponentMissingEvidence: [
+        { pip: 2, handNumber: 4, turnIndex: 11 },
+        { pip: 5, handNumber: 4, turnIndex: 11 },
+      ],
+    });
+    for (const tier of ['casual', 'standard', 'hard', 'master'] as const) {
+      const a = chooseBotMove(toBotVisibleState(withEvidence([t(6, 6)])), tier);
+      const b = chooseBotMove(toBotVisibleState(withEvidence([t(0, 0)])), tier);
+      assert(moveKey(a?.move) === moveKey(b?.move), `${tier}: hidden hand invariant with draw evidence`);
+    }
+  }
+
   // Fritz never chooses illegal moves across representative endgame positions.
   {
     const scenarios: BotMatchState[] = [

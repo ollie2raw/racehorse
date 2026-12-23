@@ -126,7 +126,10 @@ export function useForcedDrawHarness(options: HarnessOptions): VisibleModel {
     ports,
     localRun,
     runDrawSequence,
-    fritzDifficulty: 'casual',
+    // Play vs Fritz (non-Daily) uses the search bot, whose Rookie tier plays a lower-ranked move about a third of the time
+    // (seeded per position). These tests pin the draw SEQUENCING after Fritz plays its scoring tile, so the non-Daily
+    // runs use Master, which never lapses. Daily Fritz uses the official policy, unaffected by tier dice.
+    fritzDifficulty: (options.isDailyFritzMode ?? true) ? 'casual' : 'master',
     isDailyFritzMode: options.isDailyFritzMode ?? true,
     dailyFritzPackage: null,
     isGuidedTranscriptMode: false,
