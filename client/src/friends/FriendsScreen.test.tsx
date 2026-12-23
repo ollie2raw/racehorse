@@ -86,6 +86,19 @@ describe('FriendsScreen — friend row interactive structure (S1)', () => {
     expect(document.title).not.toContain('Friends');
   });
 
+  it('offers copy-username and share-invite only when signed in with a username', async () => {
+    const { unmount } = render(<FriendsScreen {...props} />);
+    await screen.findByText('@maya');
+    expect(screen.getByRole('button', { name: /copy my username/i })).toBeTruthy();
+    unmount();
+    const signedOut = render(<FriendsScreen {...props} user={null} />);
+    expect(screen.queryByRole('button', { name: /copy my username/i })).toBeNull();
+    signedOut.unmount();
+    render(<FriendsScreen {...props} currentUsername="" />);
+    await screen.findByText('@maya');
+    expect(screen.queryByRole('button', { name: /share invite link/i })).toBeNull();
+  });
+
   it('does not rename the tab while the screen is closed', async () => {
     document.title = 'Racehorse Dominoes';
     render(<FriendsScreen {...props} open={false} />);

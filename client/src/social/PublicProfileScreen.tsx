@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { sendFriendRequest } from '../friends/friendsApi';
+import { InviteFriendActions } from '../friends/InviteFriendActions';
 import { usePlayerIdentityModel } from '../identity/usePlayerIdentityModel';
 import { PlayerCompetitiveSummary } from '../identity/components/PlayerCompetitiveSummary';
 import { PlayerIdentityHeader } from '../identity/components/PlayerIdentityHeader';
@@ -93,6 +94,7 @@ export default function PublicProfileScreen({ username, user, onClose, showToast
             onChallenge={onChallenge}
             onSpectate={onSpectate}
           />
+          {user && model.subject.isCurrentUser ? <InviteFriendActions username={model.subject.username} /> : null}
           {user && !model.subject.isCurrentUser && model.subject.userId && model.subject.username ? (
             <PlayerSafetyActions
               subjectUserId={model.subject.userId}
