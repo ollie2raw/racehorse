@@ -8,11 +8,12 @@
  * Home (cold, then reload), the main hubs, the sign-in dialog, Play vs Fritz through setup, a started match and a few moves,
  * and finally `import()`s every JS chunk of the build so the lazy review/analyzer/lesson chunks are evaluated too.
  *
- *   npm run build --prefix client && node client/tooling/prod-smoke/prodSmoke.mjs [distDir] [--moves 4]
+ *   npm run build --prefix client && node client/tooling/prod-smoke/prodSmoke.mjs [distDir] [--moves 4] [--lenient]
  *
- * Exit 1 on: a page error, a console error matching ReferenceError / TypeError / "before initialization" / ChunkLoadError / "Failed to
- * fetch dynamically imported module", a non-/api 404, or a chunk that fails to evaluate. /api answers are mocked 503, so an app-level
- * "could not load" state is expected and is not a failure. Steps that cannot be driven (a selector moved) are reported as SKIP, not hidden.
+ * Strict by default (pass --lenient only to debug a moved selector). Exit 1 on: a page error; ANY console.error that is not on the
+ * allow-list below (the mocked /api 503s and the missing Supabase configuration are expected; everything else is a finding); a non-/api
+ * 404 or failed request; a chunk that fails to evaluate; a step that could not be driven (a skipped step is a failure, not a pass); or a
+ * Play vs Fritz match in which fewer than 3 moves were placed.
  */
 import http from 'node:http';
 import fs from 'node:fs';
@@ -27,7 +28,10 @@ const { chromium } = require('@playwright/test');
 const args = process.argv.slice(2);
 const dist = path.resolve(args.find((a) => !a.startsWith('--')) ?? path.join(here, '../../dist'));
 const moves = Number(args[args.indexOf('--moves') + 1]) || 4;
-const FATAL = /ReferenceError|TypeError|before initialization|ChunkLoadError|Failed to fetch dynamically imported module|Importing a module script failed/;
+const strict = !args.includes('--lenient');
+const MIN_MOVES = 3;
+// console.error text that is expected here (ResizeObserver loop is Chromium layout noise the app logs): the mocked /api answers 503, and the build has no Supabase project configured.
+const ALLOWED_CONSOLE = [/Failed to load resource: the server responded with a status of 503/, /Supabase is not configured/i, /VITE_SUPABASE/, /ResizeObserver loop completed with undelivered notifications/];
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2', '.json': 'application/json', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
 
 const server = http.createServer((req, res) => {
@@ -52,14 +56,18 @@ const fatal = [];
 const notes = [];
 let step = 'start';
 page.on('pageerror', (e) => fatal.push(`[${step}] pageerror: ${e.message}`));
-page.on('console', (m) => { if (m.type() === 'error' && FATAL.test(m.text())) fatal.push(`[${step}] console: ${m.text().slice(0, 300)}`); });
+page.on('console', (m) => { if (m.type() === 'error' && !ALLOWED_CONSOLE.some((re) => re.test(m.text()))) fatal.push(`[${step}] console.error: ${m.text().slice(0, 300)}`); });
 page.on('response', (r) => { if (r.status() === 404 && !/\/api\//.test(r.url())) fatal.push(`[${step}] 404 ${r.url()}`); });
 page.on('requestfailed', (r) => { if (!/\/api\//.test(r.url()) && !/net::ERR_ABORTED/.test(r.failure()?.errorText ?? '')) fatal.push(`[${step}] request failed ${r.url()} ${r.failure()?.errorText}`); });
 
 const visited = [];
 async function run(name, fn) {
   step = name;
-  try { await fn(); visited.push(`OK    ${name}`); } catch (e) { visited.push(`SKIP  ${name} (${String(e.message).split('\n')[0].slice(0, 120)})`); }
+  try { await fn(); visited.push(`OK    ${name}`); } catch (e) {
+    const why = String(e.message).split('\n')[0].slice(0, 120);
+    visited.push(`SKIP  ${name} (${why})`);
+    if (strict) fatal.push(`[${name}] step could not be driven: ${why}`);
+  }
 }
 const settle = () => page.waitForTimeout(1200);
 
@@ -96,7 +104,7 @@ await run(`Play vs Fritz match, ${moves} moves`, async () => {
     await page.waitForTimeout(800);
   }
   notes.push(`match: placed ${played} of ${moves} requested moves`);
-  if (played === 0) throw new Error('no move could be placed');
+  if (played < MIN_MOVES) { fatal.push(`[match] only ${played} move(s) placed, need at least ${MIN_MOVES}`); }
 });
 await run('Evaluate every JS chunk (import())', async () => {
   await page.goto(base + '/'); await settle();

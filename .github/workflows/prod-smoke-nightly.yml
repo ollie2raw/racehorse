@@ -1,0 +1,45 @@
+# Production-build smoke (client/tooling/prod-smoke/prodSmoke.mjs). CI's Playwright shards use the Vite dev server, which never exercises Rollup's chunk
+# graph, so a chunking change can ship a "Cannot access X before initialization" or a missing lazy chunk that no PR job sees. This builds the client the
+# way CI does, serves dist, and drives it in headless Chromium (strict: a skipped step, an unexpected console.error or fewer than 3 match moves fails).
+# Separate workflow, nightly and on demand: it is not part of CI Gate and cannot block a merge.
+name: Production smoke (nightly)
+
+on:
+  schedule:
+    - cron: '43 4 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: prod-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: Production build smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - run: npm run build -w @racehorse/game-core
+      - name: Client build
+        env:
+          VITE_APP_VERSION: ${{ github.sha }}
+          VITE_LEGAL_LEGAL_ENTITY_NAME: CI Validation Only
+          VITE_LEGAL_SUPPORT_EMAIL: support@ci-validation.invalid
+          VITE_LEGAL_MINIMUM_AGE: '13'
+          VITE_LEGAL_POLICY_EFFECTIVE_DATE: '2026-01-01'
+          VITE_LEGAL_POSTHOG_LOCATION: discarded
+        run: npm run build --prefix client
+      - name: Install Chromium
+        run: npx playwright install chromium --with-deps
+      - name: Drive the production build
+        working-directory: client
+        run: node tooling/prod-smoke/prodSmoke.mjs dist

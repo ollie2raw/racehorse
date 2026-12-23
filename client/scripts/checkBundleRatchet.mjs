@@ -14,6 +14,7 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
+import { checkBuiltCssOrder } from './cssOrderCheck.mjs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -117,6 +118,19 @@ export function findInitialJsProblems(current, section) {
   return problems;
 }
 
+/** The built eager CSS must follow the source evaluation order (scripts/cssOrderCheck.mjs). Returns the problems (and prints them). */
+function checkCssOrderOfDist() {
+  const html = readFileSync(join(CLIENT_ROOT, 'dist', 'index.html'), 'utf8');
+  const texts = [...html.matchAll(/<link[^>]*rel="stylesheet"[^>]*href="\/assets\/([^"]+\.css)"/g)].map((m) => readFileSync(join(ASSETS, m[1]), 'utf8'));
+  const result = checkBuiltCssOrder(CLIENT_ROOT, texts);
+  for (const p of result.problems) {
+    console.error(`bundle-ratchet: CSS order: ${p.file} (first rule ${p.anchor}) is in the built CSS before an earlier-evaluated stylesheet; the cascade changed`);
+  }
+  if (result.problems.length > 0) console.error('Fix the import order or the manualChunks split in vite.config.ts so dist CSS follows module evaluation order (see scripts/cssOrderCheck.mjs).');
+  else console.log(`bundle-ratchet: CSS order OK (${result.checked} of ${result.files} stylesheets anchored in evaluation order)`);
+  return result.problems;
+}
+
 function measureInitialJs() {
   const html = readFileSync(join(CLIENT_ROOT, 'dist', 'index.html'), 'utf8');
   const files = [...initialJsChunkFiles(html, (f) => (existsSync(join(ASSETS, f)) ? readFileSync(join(ASSETS, f), 'utf8') : null))];
@@ -149,9 +163,10 @@ function main() {
   }
 
   const baseline = JSON.parse(readFileSync(BASELINE_PATH, 'utf8'));
+  const orderProblems = checkCssOrderOfDist();
   const initial = measureInitialJs();
   const growth = [...findGrowth(current, baseline), ...findInitialJsProblems(initial, baseline.initialJs)];
-  if (growth.length > 0) {
+  if (growth.length > 0 || orderProblems.length > 0) {
     for (const g of growth) {
       console.error(
         g.name === 'initial JS parse found no files'
