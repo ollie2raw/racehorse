@@ -8,6 +8,23 @@
  */
 
 const homeImage = '/homeOG.png';
+
+/**
+ * Alt text for every social card, written from the words printed on the card (scripts/generate-og-images.mjs), so it
+ * says what the image says and claims nothing else. The Puzzle Rush line is the owner-ruled headline.
+ */
+export const IMAGE_ALT = {
+  '/homeOG.png': 'Racehorse Dominoes. Daily dominoes, built for strategy.',
+  '/dailyfritznew.png': 'Daily Fritz. One set. Everyone plays it. Best of three vs Fritz.',
+  '/dailypuzzleHOMEBG.png': 'Puzzle Rush. 15 puzzles. Two minutes. Beat the clock.',
+  '/og-play-vs-fritz.png': 'Play vs Fritz. Take a seat. Beat Fritz.',
+  '/og-ghost-mode.png': 'Ghost Mode. Race a ghost of a real player.',
+  '/og-multiplayer.png': 'Multiplayer. Play real people. Race to 60.',
+  '/og-learn.png': 'Learn. Learn to read the board.',
+  '/og-journey.png': 'Journey. Climb the trail. Beat Fritz.',
+  '/og-tournament.png': 'Tournaments. Compete in live tournaments.',
+};
+
 export const PRERENDER_ROUTES = [
   {
     path: '/',
@@ -40,6 +57,15 @@ export const PRERENDER_ROUTES = [
     heading: 'Racehorse Journey',
     body: 'Progress through focused challenges and build a stronger game.',
     image: '/og-journey.png',
+  },
+  {
+    path: '/puzzle-rush',
+    output: 'puzzle-rush.html',
+    title: 'Puzzle Rush | Racehorse Dominoes',
+    description: 'Solve Racehorse Dominoes puzzles against the clock and see how your run ranks.',
+    heading: 'Puzzle Rush',
+    body: 'A timed run of Racehorse Dominoes puzzles. Beat the clock and climb the board.',
+    image: '/dailypuzzleHOMEBG.png',
   },
   {
     path: '/learn',
@@ -179,6 +205,17 @@ export const PRERENDER_ROUTES = [
     description: 'Help with your Racehorse Dominoes account, password resets, multiplayer, reporting and blocking, and how to contact us.',
     heading: 'Support',
     body: 'Account help, multiplayer troubleshooting, reporting and blocking, and how to reach us.',
+    image: homeImage,
+  },
+  {
+    // One noindex shell for the signed-in pages (stats, friends, games, rating history) and the internal tools; vercel.json
+    // rewrites each of them here so they stop inheriting the home page's title and canonical.
+    path: '/account',
+    output: 'account.html',
+    title: 'Racehorse Dominoes',
+    description: 'Racehorse Dominoes account pages: your stats, friends, games and rating history.',
+    heading: 'Racehorse Dominoes',
+    body: 'Sign in to see your stats, friends, games and rating history.',
     image: homeImage,
   },
 ];

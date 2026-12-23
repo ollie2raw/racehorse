@@ -46,6 +46,8 @@ export interface BotPostGameCardProps {
   onOpenReviewAtMove?: (moveNumber: number) => void;
   /** Present for a guest: offers to keep this game by creating an account. */
   onSaveGuestGame?: () => void;
+  /** Guest play funnel: a signed-out visitor's practice game from the Daily Fritz hub. Ignored when `onSaveGuestGame` is present. */
+  signUpInvite?: { text: string; actionLabel: string; onAction: () => void } | null;
   /** Running record against this opponent across rematches. Not shown for a Journey trial. */
   series?: SeriesTally;
 }
@@ -78,6 +80,7 @@ const BotPostGameCardBody: React.FC<BotPostGameCardProps> = ({
   costliestDecision = null,
   onOpenReviewAtMove,
   onSaveGuestGame,
+  signUpInvite,
   series,
 }) => {
   // Read when THIS result overlay mounts (the outer card unmounts this body between games, so a Rematch gives the next result
@@ -162,7 +165,16 @@ const BotPostGameCardBody: React.FC<BotPostGameCardProps> = ({
                 onSaveGuestGame();
               },
             }
-          : undefined
+          : signUpInvite && !isJourneyTrial
+            ? {
+                text: signUpInvite.text,
+                actionLabel: signUpInvite.actionLabel,
+                onAction: () => {
+                  onChangeSetup();
+                  signUpInvite.onAction();
+                },
+              }
+            : undefined
       }
     />
   );

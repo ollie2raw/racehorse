@@ -30,6 +30,8 @@ export type DailyFritzHubViewProps = {
   onSignOut?: () => void;
   onSetAction: () => void;
   onOpenLeaderboard: () => void;
+  /** Guest play funnel (flag on, signed out): a practice-game entry under the main button. Omitted otherwise, and the hub is unchanged. */
+  guestFunnel?: { onTryPractice: () => void; buttonLabel: string; note: string } | null;
 };
 
 export function DailyFritzHubView({
@@ -45,6 +47,7 @@ export function DailyFritzHubView({
   onSignOut,
   onSetAction,
   onOpenLeaderboard,
+  guestFunnel = null,
 }: DailyFritzHubViewProps) {
   const {
     dateLabel,
@@ -329,6 +332,14 @@ export function DailyFritzHubView({
                 {primaryCtaLabel}
                 {!isComplete || !isAuthenticated ? <span className="df-start-match-chevron" aria-hidden> ›</span> : null}
               </Button>
+              {!isAuthenticated && guestFunnel ? (
+                <div className="df-guest-funnel" data-ui="guest-funnel-daily">
+                  <Button type="button" variant="outline" size="sm" onClick={guestFunnel.onTryPractice} data-ui="guest-funnel-try">
+                    {guestFunnel.buttonLabel}
+                  </Button>
+                  <p className="df-guest-funnel__note">{guestFunnel.note}</p>
+                </div>
+              ) : null}
               <div className="df-pvf-footer">
                 <Button type="button" variant="ghost" className="df-pvf-leaderboard-link" onClick={() => void onOpenLeaderboard()}>
                   View Leaderboard →

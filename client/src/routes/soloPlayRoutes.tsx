@@ -7,6 +7,8 @@ import { UnratedPracticeContext } from '../bot/unratedPracticeContext';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { ensureGuestBeforePlay } from '../auth/guestStart';
 import { isGuestUser } from '../auth/guestSession';
+import { GUEST_PLAY_FUNNEL_ON } from '../config/guestPlayFunnelFeature';
+import { resolveGuestTrialInvite } from '../guestFunnel/guestFunnelInvite';
 import type {
   AppRoutesShellProps,
   AppRoutesNavigationProps,
@@ -559,6 +561,16 @@ export function BotMatchRoute({
           onSaveGuestGame={
             !unratedPractice && isGuestUser(authUser) && !journeyChallenge && !isGuidedMode && !isGuidedV2Mode && !isAuthoringMode && !isAuthoringV2Mode
               ? () => setAuthModalOpen(true)
+              : null
+          }
+          signUpInvite={
+            GUEST_PLAY_FUNNEL_ON
+              ? resolveGuestTrialInvite({
+                  enabled: true,
+                  signedIn: Boolean(authUser),
+                  onOpenAuth: () => setAuthModalOpen(true),
+                  excluded: { unratedPractice, journeyChallenge, guided: isGuidedMode || isGuidedV2Mode, authoring: isAuthoringMode || isAuthoringV2Mode },
+                })
               : null
           }
         /></UnratedPracticeContext.Provider>}

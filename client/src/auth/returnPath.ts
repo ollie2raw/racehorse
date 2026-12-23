@@ -19,6 +19,11 @@ export function rememberReturnPath(raw: unknown, now: number = Date.now()): void
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ path, at: now })); } catch { /* storage unavailable: today's behaviour */ }
 }
 
+/** True while an unconsumed return path is stored (read only; the guest funnel yields to it). */
+export function hasPendingReturnPath(): boolean {
+  try { return localStorage.getItem(STORAGE_KEY) !== null; } catch { return false; }
+}
+
 /** Reads and removes the stored path. Null when absent, expired, tampered or storage is unavailable. */
 export function takeReturnPath(now: number = Date.now()): string | null {
   try {

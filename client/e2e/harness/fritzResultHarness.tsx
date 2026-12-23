@@ -2,7 +2,7 @@
  * E2E-only harness. Vite serves it from e2e/harness; it is not part of the app build. It mounts the real Play vs Fritz
  * result card with fixture review states so it can be measured at phone and desktop sizes without playing a match.
  * Views: ?view=preparing|queued|running|stalled|ready|unavailable|plain  (&rating=1 adds a confirmed rating line, &lost=1 a defeat,
- * &series=2-1 the running record against Fritz: wins-losses, &first=1 the first-regular-result variant, &costliest=1 the costliest-decision row; "See it" records the move number in window.__costliestOpened).
+ * &series=2-1 the running record against Fritz: wins-losses, &first=1 the first-regular-result variant, &costliest=1 the costliest-decision row; &invite=1 the guest-funnel practice invitation (savePrompt); "See it" records the move number in window.__costliestOpened).
  */
 import '../../src/styles/tokens.css';
 import '../../src/styles/rh-mobile-chrome.css';
@@ -39,6 +39,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { PlayVsFritzResultOverlay } from '../../src/bot/PlayVsFritzResultOverlay';
 import type { PostGameReviewView } from '../../src/bot/postGameReviewView';
+import { GUEST_FUNNEL_COPY } from '../../src/guestFunnel/guestFunnelCopy';
 
 const q = new URLSearchParams(location.search);
 const view = q.get('view') ?? 'ready';
@@ -112,6 +113,7 @@ createRoot(document.getElementById('root')!).render(
       review={REVIEWS[view] ?? null}
       series={series}
       firstResult={q.get('first') === '1'}
+      savePrompt={q.get('invite') === '1' ? { text: GUEST_FUNNEL_COPY.inviteText, actionLabel: GUEST_FUNNEL_COPY.inviteAction, onAction: noop } : undefined}
       onReviewGame={noop}
       onRetryReview={noop}
       onRematch={noop}

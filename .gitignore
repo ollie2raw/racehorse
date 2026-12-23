@@ -38,3 +38,6 @@ client/dist-perf-daily/
 # SwiftPM build output (created by `swift package` commands inside a package directory)
 .build/
 client/dist-ios/
+
+# 6.5-inch screenshots are regenerate-only (size budget); a test fails if one is committed
+docs/ops/app-store-screenshots/6.5in-*.png

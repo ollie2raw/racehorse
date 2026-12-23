@@ -134,6 +134,8 @@ export type GhostUnlockProgress = {
   threshold: number;
   dailyCounted: boolean;
   sources: { ranked: number; daily: number | null };
+  /** Present only while the server runs the Daily unlock: true also when a grandfathered marker is set. */
+  unlocked?: boolean;
 };
 
 export async function fetchGhostUnlockProgress(): Promise<GhostUnlockProgress> {

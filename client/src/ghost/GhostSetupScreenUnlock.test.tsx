@@ -70,6 +70,19 @@ describe('GhostSetupScreen unlock progress from the server', () => {
     expect(document.body.textContent).toMatch(/learns from your Play vs Fritz/i);
   });
 
+  it('a grandfathered marker unlocks even when the recount is low and the profile count is 0', async () => {
+    vi.mocked(fetchGhostUnlockProgress).mockResolvedValue({ ...progress(0, 0, 0), unlocked: true });
+    renderScreen(0);
+    await waitFor(() => expect((screen.getByRole('button', { name: /Play Ghost/ }) as HTMLButtonElement).disabled).toBe(false));
+  });
+
+  it('unlocked false (flag on, under the threshold) stays locked', async () => {
+    vi.mocked(fetchGhostUnlockProgress).mockResolvedValue({ ...progress(1, 1), unlocked: false });
+    const { container } = renderScreen(1);
+    await waitFor(() => expect(container.textContent).toContain('2 of 5 games'));
+    expect((screen.getByRole('button', { name: /Play Ghost/ }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it('while the server count is pending it says checking, never a lock or 0 of 5', async () => {
     vi.mocked(fetchGhostUnlockProgress).mockReturnValue(new Promise(() => {}));
     const { container } = renderScreen(0);

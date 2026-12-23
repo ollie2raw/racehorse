@@ -54,6 +54,8 @@ export type PuzzleRushHubViewModel = {
   pendingSave?: PendingSaveState | null;
   /** No signed-in session: the primary CTA becomes "Sign in to play" and opens the auth modal. */
   signedOut?: boolean;
+  /** Guest play funnel (flag on): says why a run needs an account. Shown only while signed out. */
+  guestFunnelNote?: string | null;
   showNav?: boolean;
 };
 
@@ -106,6 +108,7 @@ export function PuzzleRushHubView({
     staleRunNotice = false,
     pendingSave = null,
     signedOut = false,
+    guestFunnelNote = null,
     showNav = true,
   } = viewModel;
   const { onBack, onStart, onNavigate, onOpenAuth, onSignOut, onOpenLeaderboard } =
@@ -463,6 +466,11 @@ export function PuzzleRushHubView({
                   </span>
                 ) : null}
               </Button>
+              {signedOut && guestFunnelNote ? (
+                <p className="df-guest-funnel__note" data-ui="guest-funnel-rush">
+                  {guestFunnelNote}
+                </p>
+              ) : null}
               <div className="df-pvf-footer">
                 {/* Rendered only when a leaderboard screen exists to open —
                     no button that links to nothing. */}

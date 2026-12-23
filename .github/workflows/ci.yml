@@ -796,6 +796,14 @@ jobs:
           VITE_LEGAL_POSTHOG_LOCATION: discarded
         run: npm run build --prefix client
 
+      # The build's last step is scripts/prerender.mjs. This runs the head-tag assertions against the files it wrote in client/dist
+      # (one test file, about a second); without PRERENDER_DIST the built-output block in prerenderHead.test.ts is skipped.
+      - name: Prerendered head tags (built output)
+        env:
+          PRERENDER_DIST: '1'
+        run: npx vitest run scripts/prerenderHead.test.ts
+        working-directory: client
+
       - name: Bot match lazy-load boundaries
         run: npm run check:bot-match-lazy --prefix client
 

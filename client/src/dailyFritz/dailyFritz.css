@@ -5531,6 +5531,25 @@
   }
 }
 
+.df-guest-funnel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.df-guest-funnel .rh-btn {
+  min-height: 44px;
+}
+
+.df-guest-funnel__note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
 .df-pvf-footer {
   display: flex;
   width: 100%;

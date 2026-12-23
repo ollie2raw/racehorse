@@ -58,7 +58,7 @@ function stripComments(source: string): string {
 
 // Raw source text of every Daily module (tests excluded below) plus the two other Daily surfaces.
 const rawSources = import.meta.glob(
-  ['./*.{ts,tsx}', '../bot/BotDailyFritzSetOverlay.tsx', '../config/dailyFritzShareCard.ts'],
+  ['./*.{ts,tsx}', '../bot/BotDailyFritzSetOverlay.tsx', '../config/dailyFritzShareCard.ts', '../guestFunnel/guestFunnelCopy.ts'],
   { query: '?raw', import: 'default', eager: true },
 ) as Record<string, string>;
 const dailySources = Object.keys(rawSources).filter((f) => !/\.(test|behaviorTests)\./.test(f)).sort();
