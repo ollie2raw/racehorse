@@ -4,6 +4,7 @@ import {
   findGrowth,
   findInitialJsProblems,
   findSlack,
+  eagerCssStems,
   initialJsChunkFiles,
   summarise,
   TOLERANCE_BYTES,
@@ -97,8 +98,8 @@ describe('findInitialJsProblems', () => {
   });
 
   it('fails growth past the tolerance', () => {
-    expect(findInitialJsProblems({ gzip: 400_000 + TOLERANCE_BYTES, files: [] }, baseline)).toEqual([]);
-    const found = findInitialJsProblems({ gzip: 400_000 + TOLERANCE_BYTES + 1, files: [] }, baseline);
+    expect(findInitialJsProblems({ gzip: 400_000 + TOLERANCE_BYTES, files: ['index-aaaaaaaa.js'] }, baseline)).toEqual([]);
+    const found = findInitialJsProblems({ gzip: 400_000 + TOLERANCE_BYTES + 1, files: ['index-aaaaaaaa.js'] }, baseline);
     expect(found).toHaveLength(1);
     expect(found[0]).toMatchObject({ name: 'initial JS (gzip)', allowed: 400_000 });
   });
@@ -108,7 +109,26 @@ describe('findInitialJsProblems', () => {
     expect(found.map((p: { name: string }) => p.name)).toEqual(['analyzer loaded up front']);
   });
 
+  it('fails when the parse finds no files at all (a changed index.html must not read as a tiny cold load)', () => {
+    const found = findInitialJsProblems({ gzip: 0, files: [] }, baseline);
+    expect(found.map((p: { name: string }) => p.name)).toEqual(['initial JS parse found no files']);
+  });
+
   it('is silent for an old baseline that has no initial-JS section yet', () => {
     expect(findInitialJsProblems({ gzip: 9_999_999, files: ['analyzer-bbbbbbbb.js'] }, undefined)).toEqual([]);
+  });
+});
+
+describe('eager stylesheet order (the cascade)', () => {
+  it('reads the stylesheet stems in link order', () => {
+    const html = '<link rel="stylesheet" crossorigin href="/assets/pivotal-review-CrXaH4sF.css"><link rel="stylesheet" crossorigin href="/assets/index-DOx2pTjv.css">';
+    expect(eagerCssStems(html)).toEqual(['pivotal-review', 'index']);
+  });
+
+  it('fails when the eager stylesheets or their order change, and passes when they match', () => {
+    const base = { gzip: 1, forbidden: [], eagerCss: ['app-core'] };
+    expect(findInitialJsProblems({ gzip: 1, files: ['a.js'], css: ['app-core'] }, base)).toEqual([]);
+    expect(findInitialJsProblems({ gzip: 1, files: ['a.js'], css: ['app-core', 'index'] }, base)).toHaveLength(1);
+    expect(findInitialJsProblems({ gzip: 1, files: ['a.js'], css: ['index', 'app-core'] }, { ...base, eagerCss: ['app-core', 'index'] })).toHaveLength(1);
   });
 });

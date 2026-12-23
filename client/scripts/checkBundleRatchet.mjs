@@ -87,12 +87,23 @@ export function initialJsChunkFiles(html, readSource) {
   return seen;
 }
 
+/** Stylesheet stems in the order index.html links them (the cascade order). */
+export function eagerCssStems(html) {
+  return [...html.matchAll(/<link[^>]*rel="stylesheet"[^>]*href="\/assets\/([^"]+\.css)"/g)].map((m) => m[1].replace(/\.css$/, '').replace(/-[A-Za-z0-9_-]{8}$/, ''));
+}
+
 /** Growth of the initial load, and any forbidden chunk in it. `section` is the baseline's `initialJs`; an old baseline without one is skipped. */
 export function findInitialJsProblems(current, section) {
   if (!section) return [];
   const problems = [];
+  if (current.files.length === 0) problems.push({ name: 'initial JS parse found no files', allowed: 1, found: 0 });
   if (current.gzip > section.gzip + TOLERANCE_BYTES) {
     problems.push({ name: 'initial JS (gzip)', allowed: section.gzip, found: current.gzip });
+  }
+  // The eager stylesheets and their order are the cascade. Vite emits an imported chunk's CSS before the entry's own, so splitting the
+  // global CSS between chunks reorders equal-specificity rules; a change here must be a reviewed decision (run --update and say why).
+  if (section.eagerCss && current.css && JSON.stringify(current.css) !== JSON.stringify(section.eagerCss)) {
+    problems.push({ name: `eager stylesheets changed from [${section.eagerCss.join(', ')}] to [${current.css.join(', ')}]`, allowed: 0, found: 1 });
   }
   for (const stem of section.forbidden ?? []) {
     if (current.files.some((f) => chunkStem(f) === stem)) problems.push({ name: `${stem} loaded up front`, allowed: 0, found: 1 });
@@ -104,7 +115,7 @@ function measureInitialJs() {
   const html = readFileSync(join(CLIENT_ROOT, 'dist', 'index.html'), 'utf8');
   const files = [...initialJsChunkFiles(html, (f) => (existsSync(join(ASSETS, f)) ? readFileSync(join(ASSETS, f), 'utf8') : null))];
   const gzip = files.reduce((sum, f) => sum + gzipSync(readFileSync(join(ASSETS, f))).length, 0);
-  return { gzip, files };
+  return { gzip, files, css: eagerCssStems(html) };
 }
 
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} kB`;
@@ -124,7 +135,7 @@ function main() {
     const sorted = Object.fromEntries(Object.entries(current.chunks).sort(([a], [b]) => a.localeCompare(b)));
     const previous = existsSync(BASELINE_PATH) ? JSON.parse(readFileSync(BASELINE_PATH, 'utf8')) : {};
     const initial = measureInitialJs();
-    const initialJs = { gzip: initial.gzip, forbidden: previous.initialJs?.forbidden ?? [] };
+    const initialJs = { gzip: initial.gzip, forbidden: previous.initialJs?.forbidden ?? [], eagerCss: initial.css };
     writeFileSync(BASELINE_PATH, `${JSON.stringify({ total: current.total, initialJs, chunks: sorted }, null, 2)}\n`);
     console.log(`bundle-ratchet: baseline written (${kb(current.total)} total, ${Object.keys(sorted).length} tracked chunks)`);
     return;
@@ -136,7 +147,11 @@ function main() {
   if (growth.length > 0) {
     for (const g of growth) {
       console.error(
-        g.name.endsWith('loaded up front')
+        g.name === 'initial JS parse found no files'
+          ? 'bundle-ratchet: no entry script or modulepreload was found in dist/index.html; the initial-JS measure is broken, not small'
+          : g.name.startsWith('eager stylesheets changed')
+          ? `bundle-ratchet: ${g.name}; the cascade order depends on it (see vite.config.ts app-core)`
+          : g.name.endsWith('loaded up front')
           ? `bundle-ratchet: ${g.name}; it must stay behind a dynamic import (see initialJs.forbidden in the baseline)`
           : g.allowed === null
           ? `bundle-ratchet: new chunk "${g.name}" is ${kb(g.found)}; run --update if it is intended`

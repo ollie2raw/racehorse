@@ -1,0 +1,120 @@
+#!/usr/bin/env node
+/**
+ * Production-build smoke (a devtool; CI does NOT run it).
+ *
+ * CI's Playwright shards use the Vite dev server, which never exercises Rollup's chunk graph. A bad manualChunks change can ship a
+ * ReferenceError, a "Cannot access X before initialization" (circular chunk order) or a missing dynamic-import chunk that no CI job sees.
+ * This serves a built `dist` (gzip, SPA fallback, /api answered 503) and drives it in headless Chromium as a signed-out guest:
+ * Home (cold, then reload), the main hubs, the sign-in dialog, Play vs Fritz through setup, a started match and a few moves,
+ * and finally `import()`s every JS chunk of the build so the lazy review/analyzer/lesson chunks are evaluated too.
+ *
+ *   npm run build --prefix client && node client/tooling/prod-smoke/prodSmoke.mjs [distDir] [--moves 4]
+ *
+ * Exit 1 on: a page error, a console error matching ReferenceError / TypeError / "before initialization" / ChunkLoadError / "Failed to
+ * fetch dynamically imported module", a non-/api 404, or a chunk that fails to evaluate. /api answers are mocked 503, so an app-level
+ * "could not load" state is expected and is not a failure. Steps that cannot be driven (a selector moved) are reported as SKIP, not hidden.
+ */
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const require = createRequire(path.join(here, '../../package.json'));
+const { chromium } = require('@playwright/test');
+const args = process.argv.slice(2);
+const dist = path.resolve(args.find((a) => !a.startsWith('--')) ?? path.join(here, '../../dist'));
+const moves = Number(args[args.indexOf('--moves') + 1]) || 4;
+const FATAL = /ReferenceError|TypeError|before initialization|ChunkLoadError|Failed to fetch dynamically imported module|Importing a module script failed/;
+const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2', '.json': 'application/json', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
+
+const server = http.createServer((req, res) => {
+  const p = decodeURIComponent(req.url.split('?')[0]);
+  if (p.startsWith('/api') || p.startsWith('/league') || p.startsWith('/health')) { res.writeHead(503, { 'content-type': 'application/json' }); return res.end('{}'); }
+  let f = path.join(dist, p);
+  if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(dist, 'index.html');
+  const ext = path.extname(f);
+  let body = fs.readFileSync(f);
+  const h = { 'content-type': types[ext] ?? 'application/octet-stream', 'cache-control': 'no-store' };
+  if (/\.(js|css|html|json|svg)$/.test(ext)) { body = zlib.gzipSync(body); h['content-encoding'] = 'gzip'; }
+  res.writeHead(200, h); res.end(body);
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const base = `http://127.0.0.1:${server.address().port}`;
+
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true });
+await ctx.addInitScript(() => { try { localStorage.setItem('hasSeenWelcome', '1'); } catch { /* storage unavailable */ } });
+const page = await ctx.newPage();
+const fatal = [];
+const notes = [];
+let step = 'start';
+page.on('pageerror', (e) => fatal.push(`[${step}] pageerror: ${e.message}`));
+page.on('console', (m) => { if (m.type() === 'error' && FATAL.test(m.text())) fatal.push(`[${step}] console: ${m.text().slice(0, 300)}`); });
+page.on('response', (r) => { if (r.status() === 404 && !/\/api\//.test(r.url())) fatal.push(`[${step}] 404 ${r.url()}`); });
+page.on('requestfailed', (r) => { if (!/\/api\//.test(r.url()) && !/net::ERR_ABORTED/.test(r.failure()?.errorText ?? '')) fatal.push(`[${step}] request failed ${r.url()} ${r.failure()?.errorText}`); });
+
+const visited = [];
+async function run(name, fn) {
+  step = name;
+  try { await fn(); visited.push(`OK    ${name}`); } catch (e) { visited.push(`SKIP  ${name} (${String(e.message).split('\n')[0].slice(0, 120)})`); }
+}
+const settle = () => page.waitForTimeout(1200);
+
+await run('Home cold', async () => { await page.goto(base + '/'); await settle(); });
+await run('Home reload (warm)', async () => { await page.reload(); await settle(); });
+for (const [name, route] of [['Daily Fritz hub', '/daily-fritz'], ['Puzzle Rush hub', '/puzzle-rush'], ['Learn', '/learn'], ['Settings', '/settings'], ['Journey', '/journey'], ['Single Player hub', '/solo'], ['Saved games', '/games'], ['Stats', '/stats'], ['Legal (terms)', '/terms']]) {
+  await run(name, async () => { await page.goto(base + route); await settle(); });
+}
+await run('Sign-in dialog', async () => {
+  await page.goto(base + '/'); await settle();
+  await page.getByRole('button', { name: /sign in to play|sign in|create account|guest/i }).first().click({ timeout: 4000 });
+  await settle();
+});
+await run('Play vs Fritz setup', async () => {
+  await page.goto(base + '/'); await settle();
+  await page.getByText('Solo', { exact: true }).first().click({ timeout: 5000 });
+  await page.getByText('Play vs Fritz', { exact: false }).first().click({ timeout: 5000 });
+  await page.getByText('Start Match', { exact: false }).first().waitFor({ timeout: 10000 });
+});
+await run(`Play vs Fritz match, ${moves} moves`, async () => {
+  const start = page.getByText('Start Match', { exact: false }).first();
+  await start.click({ timeout: 5000 });
+  await page.locator('.bot-match-screen, .game-screen').first().waitFor({ timeout: 20000 });
+  const playable = page.locator('.hand-area .domino-tile.highlight:not(.disabled):not(.board-tile)').first();
+  const zone = page.locator('.placement-zone.active').first();
+  const pickable = page.locator('.pre-game-draw-board__tile-slot.is-pickable').first();
+  const boneyard = page.locator('[class*="boneyard"]').first();
+  let played = 0;
+  for (let i = 0; i < 120 && played < moves; i += 1) {
+    if (await pickable.isVisible().catch(() => false)) await pickable.click({ timeout: 3000 }).catch(() => {});
+    else if (await zone.isVisible().catch(() => false)) { await zone.click({ timeout: 3000 }).catch(() => {}); played += 1; }
+    else if (await playable.isVisible().catch(() => false)) await playable.click({ timeout: 3000 }).catch(() => {});
+    else if (await boneyard.isVisible().catch(() => false)) await boneyard.click({ timeout: 3000 }).catch(() => {});
+    await page.waitForTimeout(800);
+  }
+  notes.push(`match: placed ${played} of ${moves} requested moves`);
+  if (played === 0) throw new Error('no move could be placed');
+});
+await run('Evaluate every JS chunk (import())', async () => {
+  await page.goto(base + '/'); await settle();
+  const files = fs.readdirSync(path.join(dist, 'assets')).filter((f) => f.endsWith('.js'));
+  const failed = await page.evaluate(async (list) => {
+    const out = [];
+    for (const f of list) {
+      // The review worker is a classic worker script, not a module that can be imported on the page.
+      if (/^reviewWorker-/.test(f)) continue;
+      try { await import(/* @vite-ignore */ `/assets/${f}`); } catch (e) { out.push(`${f}: ${e?.message ?? e}`); }
+    }
+    return out;
+  }, files);
+  notes.push(`chunks imported: ${files.length}, failed: ${failed.length}`);
+  for (const f of failed) fatal.push(`[chunk import] ${f}`);
+});
+
+await browser.close(); server.close();
+console.log(visited.join('\n')); console.log(notes.join('\n'));
+if (fatal.length) { console.error(`\nFAIL: ${fatal.length} problem(s)\n${[...new Set(fatal)].join('\n')}`); process.exit(1); }
+console.log('\nPASS: zero page errors, fatal console errors, 404s or failed chunks');
