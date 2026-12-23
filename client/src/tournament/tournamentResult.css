@@ -127,7 +127,9 @@
 
 .tr-stat {
   display: grid;
-  grid-template-rows: auto minmax(38px, auto) 18px;
+  /* A fixed two-line value slot at every width: a longer value (a Fritz champion with its chip, "Tomorrow · 12:30 AM UTC")
+     wraps inside it instead of pushing its note line below the other records'. */
+  grid-template-rows: auto 66px 18px;
   align-content: start;
   gap: 6px;
   min-height: 118px;
@@ -207,14 +209,9 @@
     gap: 24px;
   }
 
-  /* Side by side the records are compared across, so the value line is a fixed two-line slot: a longer value (a Fritz
-     champion with its chip) wraps inside it instead of pushing its note line below the others'. */
+  /* Side by side the records are compared across. */
   .tr-stats {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .tr-stat {
-    grid-template-rows: auto 66px 18px;
   }
 }
 

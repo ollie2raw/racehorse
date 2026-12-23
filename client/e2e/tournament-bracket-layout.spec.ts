@@ -168,11 +168,21 @@ for (const viewport of PHONES) {
 
 const RESULT_VIEWPORTS = [...DESKTOPS, ...PHONES, { name: '820x700', width: 820, height: 700 }] as const;
 
+// The harness schedules the next event three hours after "now", so the Next Live Event value reads "Today · 3:00 PM UTC"
+// in the afternoon and "Tomorrow · 12:30 AM UTC" (a longer line that wraps) after 21:00 UTC. A wall-clock-dependent fixture
+// failed main every evening on the UTC runner; both readings are pinned here so the layout is proven for each.
+const RESULT_CLOCKS = [
+  { name: 'afternoon', iso: '2026-12-23T12:00:00Z' },
+  { name: 'late evening', iso: '2026-12-23T22:30:00Z' },
+] as const;
+
 for (const viewport of RESULT_VIEWPORTS) {
-  test.describe(`result screen at ${viewport.name}`, () => {
-    test.use({ viewport: { width: viewport.width, height: viewport.height } });
+  for (const clock of RESULT_CLOCKS) {
+  test.describe(`result screen at ${viewport.name}, ${clock.name}`, () => {
+    test.use({ viewport: { width: viewport.width, height: viewport.height }, timezoneId: 'UTC' });
 
     test('headline, records and actions are laid out, tappable and inside the window', async ({ page }) => {
+      await page.clock.setFixedTime(clock.iso);
       await open(page, 'view=result&next=1');
       await expect(page.getByRole('heading', { level: 1, name: 'Runner-Up' })).toBeVisible();
       await noHorizontalOverflow(page);
@@ -220,6 +230,7 @@ for (const viewport of RESULT_VIEWPORTS) {
     });
 
     test('the page does not scroll by accident', async ({ page }) => {
+      await page.clock.setFixedTime(clock.iso);
       await open(page, 'view=result');
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       const scroll = await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
@@ -232,4 +243,5 @@ for (const viewport of RESULT_VIEWPORTS) {
       if (viewport.height >= 700) expect(shell.overflow).toBeLessThanOrEqual(1);
     });
   });
+  }
 }
