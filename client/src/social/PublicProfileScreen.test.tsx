@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createEmptyPlayerIdentityModel } from '../identity/playerIdentityNormalization';
 import type { PlayerIdentityModel } from '../identity/playerIdentityTypes';
 import PublicProfileScreen from './PublicProfileScreen';
+import { takeReturnPath } from '../auth/returnPath';
 
 const { identityState, sendFriendRequest } = vi.hoisted(() => ({
   identityState: { current: null as { model: PlayerIdentityModel; loading: boolean; error: string | null } | null },
@@ -98,11 +99,31 @@ describe('PublicProfileScreen identity presentation', () => {
     };
     const onOpenAuth = vi.fn();
     render(<PublicProfileScreen {...props} user={null} onOpenAuth={onOpenAuth} />);
-    expect(screen.getByRole('alert')).toHaveTextContent('Sign in to view player profiles.');
+    expect(screen.getByRole('alert')).toHaveTextContent('Sign in to see Maya’s profile. You will come back here.');
     expect(screen.queryByText(/session expired/i)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
     expect(onOpenAuth).toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Back to home' })).toBeTruthy();
+  });
+
+  it('remembers the profile path while the sign-in gate shows, and only for a safe username', () => {
+    localStorage.clear();
+    identityState.current = {
+      model: model({ sourceStatus: { ...model().sourceStatus, public_profile: 'error' } }),
+      loading: false,
+      error: 'Sign in to view player profiles.',
+    };
+    const first = render(<PublicProfileScreen {...props} user={null} onOpenAuth={vi.fn()} />);
+    expect(takeReturnPath()).toBe('/players/Maya');
+    first.unmount();
+    render(<PublicProfileScreen {...props} user={null} username="a/../b" onOpenAuth={vi.fn()} />);
+    expect(takeReturnPath()).toBeNull();
+    expect(screen.getByRole('alert')).toHaveTextContent('Sign in to view player profiles.');
+  });
+
+  it('shows a signed-in visitor the Add Friend action once the profile has loaded', () => {
+    render(<PublicProfileScreen {...props} />);
+    expect(screen.getByRole('button', { name: /add friend/i })).toBeTruthy();
   });
 
   it('shows a signed-in visitor a distinct not-found state for an unknown username (P1-4)', () => {
