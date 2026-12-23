@@ -21,10 +21,12 @@ import { registerDailyFritzRecordGameRoute } from './dailyFritzRecordGameRoute';
 import { registerDailyFritzCompletionRoutes } from './dailyFritzCompletionRoutes';
 import { registerDailyFritzAdminRoutes } from './dailyFritzAdminRoutes';
 import { registerDailyFritzCheckpointRoute } from './dailyFritzCheckpointRoute';
+import { registerDailyFritzTodayTotalsRoute } from './dailyFritzTodayTotalsRoute';
 import { registerDailyFritzGameRecordRoutes } from './dailyFritzGameRecordRoute';
 
 export function registerDailyFritzRoutes(app: Application): void {
   registerDailyFritzTodayRoutes(app);
+  registerDailyFritzTodayTotalsRoute(app);
   registerDailyFritzStartRoute(app);
   registerDailyFritzCheckpointRoute(app);
   registerDailyFritzNextHandRoute(app);
