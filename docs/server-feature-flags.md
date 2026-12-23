@@ -187,9 +187,12 @@ lost.
 Off unless exactly `true`. Read per request by `GET /api/ghost/unlock-progress` (`server/src/ghost/unlockProgress.ts`). On, the own-ghost
 unlock count is `min(5, profiles.ranked_games_played + distinct days with a completed, verified Daily Fritz set)`; the response carries
 `sources.daily` as a number and the client shows the "Daily Fritz sets count" copy. Off (default), `sources.daily` is `null`, the Daily
-tables are not read and the count is the ranked count exactly as before. It only reads: it writes no rating, ranked game or counter, and a
-Daily set does not train the ghost. Rollback: unset it or set anything but `true`; there is no persisted "unlocked" marker, so a player
-unlocked only through Daily sets is locked again until the ranked count reaches 5 (see `docs/ops/ghost-unlock-daily-owner-steps.md`).
+tables are not read and the count is the ranked count exactly as before. It writes no rating, ranked game or counter, and a
+Daily set does not train the ghost. On, it also keeps the grandfather marker `profiles.ghost_unlocked_at` (migration
+`supabase/migrations/2026-12-23_profiles_ghost_unlocked_at.sql`, owner-applied): set once, only while null, when the count reaches 5; a set
+marker counts as unlocked whatever the recount says and is never cleared. If the column does not exist yet the marker steps do nothing and
+the count behaves as before. Rollback: unset the flag or set anything but `true`; the marker is then neither read nor written (stored values
+stay), and unlocks are back to the ranked count (see `docs/ops/ghost-unlock-grandfather-owner-steps.md`).
 Do not turn it on before the owner has read the PR.
 
 ## `GHOST_DEFERRED_DRAIN_ENABLED`

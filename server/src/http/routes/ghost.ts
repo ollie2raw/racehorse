@@ -24,7 +24,7 @@ import { isRatingCutoverQuiescedError, withRatingCompletion } from '../../rankin
 import { sendServerError } from '../errors';
 import { isProfileUserId } from './ranking';
 import { countVerifiedDailyFritzSetDaysForUser } from '../stores/dailyFritzStore';
-import { computeGhostUnlockProgress, ghostUnlockDailyFritzEnabled } from '../../ghost/unlockProgress';
+import { computeGhostUnlockProgress, createGhostUnlockMarkerStore, ghostUnlockDailyFritzEnabled } from '../../ghost/unlockProgress';
 
 export type GhostRouteDeps = {
   getAuthenticatedUserId: (req: Request) => Promise<string | null>;
@@ -137,6 +137,7 @@ export function registerGhostRoutes(app: Application, deps: GhostRouteDeps): voi
           return Number(rows?.[0]?.ranked_games_played ?? 0);
         },
         readDailySetDays: countVerifiedDailyFritzSetDays,
+        marker: createGhostUnlockMarkerStore(supabaseFetch),
       });
       res.setHeader('Cache-Control', 'private, no-store');
       res.json({ ok: true, ...progress });
