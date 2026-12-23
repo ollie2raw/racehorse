@@ -1,9 +1,9 @@
 # M1: the exact PostHog and Sentry settings to check
 
-For the open question in [app-privacy-answers.md](app-privacy-answers.md) M1: the manifest declares **Coarse Location**, the live privacy policy says "PostHog is
+For the open question in [app-privacy-answers.md](app-privacy-answers.md) M1: the manifest on `main` declares **Coarse Location** (held draft PR #764 drops it once you confirm), the live privacy policy says "PostHog is
 set to discard IP addresses, so analytics does not work out your location". Written 2026-12-20. **Nothing here has been checked**: it needs your
-PostHog and Sentry logins, which this repository and I do not have. **The Coarse Location entry in the manifest, the App Store answers and the pinned test
-(`client/scripts/privacyManifest.test.ts`) are unchanged until you answer.** Dashboard screens change, so where a label may have moved it says so; the
+PostHog and Sentry logins, which this repository and I do not have. **On `main` the Coarse Location entry, the App Store answers and the pinned test
+(`client/scripts/privacyManifest.test.ts`) change only when held draft PR #764 merges, after you confirm.** Dashboard screens change, so where a label may have moved it says so; the
 verification steps (section 4) do not depend on the labels.
 
 ## 1. What the code already does (verified in the repo)
@@ -67,7 +67,7 @@ Why it matters even though the SDKs do not set the user: the browser SDK's event
 | PostHog event after change shows no `$ip` / `$geoip_*` | Live events | | |
 | Sentry event after change shows no IP | Issue event | | |
 
-## 6. What each answer means (I make the change in one PR when you answer)
+## 6. What each answer means (the change is prepared as held draft PR #764; merge it only after you confirm)
 
 - **All six confirmed:** drop Coarse Location in one change: remove its entry from `PrivacyInfo.xcprivacy`, from this test's list in
   `privacyManifest.test.ts`, from [app-privacy-answers.md](app-privacy-answers.md) and the owner checklist, and re-archive. The policy already says "discarded", and

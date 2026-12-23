@@ -63,9 +63,23 @@ describe('iOS privacy manifest', () => {
   });
 });
 
+// Limits of this tripwire: it is a text scan, not proof. It reads client/src (non-test .ts/.tsx/.js/.mjs), package.json deps, Info.plist and every .swift
+// under client/ios and packages/capacitor-keychain-storage. It does not scan server/ (the server sends `Permissions-Policy: geolocation=()`, which is not
+// location use and is not matched), node_modules plugins' native code, or the PostHog/Sentry project settings, which are owner dashboard steps.
 describe('location tripwire', () => {
   const clientRoot = join(here, '..');
   const declaresLocation = declaredTypes().some((d) => /Location/.test(d.type));
+
+  function filesUnder(dir: string, re: RegExp, out: string[] = []): string[] {
+    if (!existsSync(dir)) return out;
+    for (const name of readdirSync(dir)) {
+      if (name === 'node_modules' || name === '.build' || name === 'Pods') continue;
+      const full = join(dir, name);
+      if (statSync(full).isDirectory()) filesUnder(full, re, out);
+      else if (re.test(name)) out.push(full);
+    }
+    return out;
+  }
 
   function sourceFiles(dir: string, out: string[] = []): string[] {
     for (const name of readdirSync(dir)) {
@@ -91,9 +105,9 @@ describe('location tripwire', () => {
     const plist = readFileSync(join(clientRoot, 'ios', 'App', 'App', 'Info.plist'), 'utf8');
     expect(plist).not.toMatch(/NSLocation[A-Za-z]*UsageDescription/);
 
-    const swiftDir = join(clientRoot, 'ios', 'App', 'App');
-    const swift = existsSync(swiftDir) ? readdirSync(swiftDir).filter((f) => f.endsWith('.swift')) : [];
-    for (const f of swift) expect(readFileSync(join(swiftDir, f), 'utf8'), f).not.toMatch(/CoreLocation|CLLocationManager/);
+    const swiftFiles = [join(clientRoot, 'ios'), join(clientRoot, '..', 'packages', 'capacitor-keychain-storage')].flatMap((d) => filesUnder(d, /\.swift$/));
+    expect(swiftFiles.length).toBeGreaterThan(0);
+    for (const f of swiftFiles) expect(readFileSync(f, 'utf8'), f).not.toMatch(/CoreLocation|CLLocationManager/);
 
     const offenders = sourceFiles(join(clientRoot, 'src')).filter((f) =>
       /navigator\.geolocation|getCurrentPosition|watchPosition|@capacitor\/geolocation/.test(readFileSync(f, 'utf8')),
