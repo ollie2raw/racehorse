@@ -25,6 +25,7 @@ describe('resolveGuestTrialInvite', () => {
     const onOpenAuth = vi.fn();
     const invite = resolveGuestTrialInvite({ enabled: true, signedIn: false, onOpenAuth });
     expect(invite).not.toBeNull();
+    expect(invite!.text).toMatch(/isn't linked to an account/);
     invite!.onAction();
     expect(onOpenAuth).toHaveBeenCalledTimes(1);
     expect(track).toHaveBeenCalledWith('guest_funnel_invite_tapped', { surface: 'daily_fritz' });

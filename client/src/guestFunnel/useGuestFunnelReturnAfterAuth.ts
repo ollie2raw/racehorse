@@ -31,3 +31,12 @@ export function useGuestFunnelReturnAfterAuth(params: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, loading, signedIn]);
 }
+
+/**
+ * Renders nothing; mounted only when the funnel flag is on (`{GUEST_PLAY_FUNNEL_ON ? <GuestFunnelReturnBridge .../> : null}`), so a
+ * build without the flag carries none of this code.
+ */
+export function GuestFunnelReturnBridge(props: Omit<Parameters<typeof useGuestFunnelReturnAfterAuth>[0], 'enabled'>): null {
+  useGuestFunnelReturnAfterAuth({ ...props, enabled: true });
+  return null;
+}

@@ -95,6 +95,7 @@ Proposed, not built: `guest_funnel_hub_viewed`, `guest_funnel_practice_completed
 * **Hub geometry (phone, short landscape).** One extra 44px button plus a two-line note on the Daily hub. Checked with the hub containment and home-fit specs flag off (unchanged, they ship with the flag off) and a flag-on screenshot. If it crowds a size, drop the note (the button text is self-explanatory).
 * **Misleading invitation** if a signed-out visitor plays unrelated practice games within 30 minutes: they see the same honest card; it is dismissible by playing on. Acceptable.
 * **Return surprise:** a visitor who signs up from the setup screen lands on the Daily hub. Intended; it only fires from the funnel marker.
+* **Bundle.** The flag is read once as a build-time constant (`GUEST_PLAY_FUNNEL_ON`), so a build without it drops the guarded code and all funnel copy (checked: no funnel string in `dist/assets`). Measured with the CI-equivalent build: total JS +1,079 B (3,589,146 to 3,590,225), mostly the optional props and branches in the hubs and result card; recorded in one labelled BASELINE commit.
 * **Rollback:** unset `VITE_GUEST_PLAY_FUNNEL` and redeploy (every code path checks the flag at call time), or revert the PR. No data to clean up; two stale local markers expire by themselves.
 
 ## 7. Owner decisions

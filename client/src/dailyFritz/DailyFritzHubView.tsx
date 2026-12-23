@@ -14,7 +14,6 @@ import {
   DfPvfIconRobotNav,
 } from './DailyFritzIcons';
 import type { DailyFritzHubViewModel } from './dailyFritzHubViewModel';
-import { GUEST_FUNNEL_COPY } from '../guestFunnel/guestFunnelCopy';
 
 export type DailyFritzHubViewProps = {
   hub: DailyFritzHubViewModel;
@@ -32,7 +31,7 @@ export type DailyFritzHubViewProps = {
   onSetAction: () => void;
   onOpenLeaderboard: () => void;
   /** Guest play funnel (flag on, signed out): a practice-game entry under the main button. Omitted otherwise, and the hub is unchanged. */
-  guestFunnel?: { onTryPractice: () => void } | null;
+  guestFunnel?: { onTryPractice: () => void; buttonLabel: string; note: string } | null;
 };
 
 export function DailyFritzHubView({
@@ -336,9 +335,9 @@ export function DailyFritzHubView({
               {!isAuthenticated && guestFunnel ? (
                 <div className="df-guest-funnel" data-ui="guest-funnel-daily">
                   <Button type="button" variant="outline" size="sm" onClick={guestFunnel.onTryPractice} data-ui="guest-funnel-try">
-                    {GUEST_FUNNEL_COPY.dailyTryButton}
+                    {guestFunnel.buttonLabel}
                   </Button>
-                  <p className="df-guest-funnel__note">{GUEST_FUNNEL_COPY.dailyTryNote}</p>
+                  <p className="df-guest-funnel__note">{guestFunnel.note}</p>
                 </div>
               ) : null}
               <div className="df-pvf-footer">

@@ -1,4 +1,5 @@
 import { track } from '../lib/analytics';
+import { GUEST_FUNNEL_COPY } from './guestFunnelCopy';
 import { hasGuestTrial, rememberFunnelReturn } from './guestFunnelStorage';
 
 /**
@@ -9,9 +10,11 @@ export function resolveGuestTrialInvite(args: {
   enabled: boolean;
   signedIn: boolean;
   onOpenAuth: () => void;
-}): { onAction: () => void } | null {
+}): { text: string; actionLabel: string; onAction: () => void } | null {
   if (!args.enabled || args.signedIn || !hasGuestTrial()) return null;
   return {
+    text: GUEST_FUNNEL_COPY.inviteText,
+    actionLabel: GUEST_FUNNEL_COPY.inviteAction,
     onAction: () => {
       track('guest_funnel_invite_tapped', { surface: 'daily_fritz' });
       rememberFunnelReturn('dailyFritz');

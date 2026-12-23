@@ -3,7 +3,6 @@ import { PlayVsFritzResultOverlay } from './PlayVsFritzResultOverlay';
 import { buildPostGameReviewView } from './postGameReviewView';
 import { isFirstRegularGamePending, markFirstRegularGameDone } from '../home/firstRegularGamePolicy';
 import { useIsUnratedPractice } from './unratedPracticeContext';
-import { GUEST_FUNNEL_COPY } from '../guestFunnel/guestFunnelCopy';
 import { formatRatingDelta } from '../modules/ghost/ghostMatchHelpers.ts';
 
 import type { SeriesTally } from '../match/seriesTally';
@@ -48,7 +47,7 @@ export interface BotPostGameCardProps {
   /** Present for a guest: offers to keep this game by creating an account. */
   onSaveGuestGame?: () => void;
   /** Guest play funnel: a signed-out visitor's practice game from the Daily Fritz hub. Ignored when `onSaveGuestGame` is present. */
-  signUpInvite?: { onAction: () => void } | null;
+  signUpInvite?: { text: string; actionLabel: string; onAction: () => void } | null;
   /** Running record against this opponent across rematches. Not shown for a Journey trial. */
   series?: SeriesTally;
 }
@@ -168,8 +167,8 @@ const BotPostGameCardBody: React.FC<BotPostGameCardProps> = ({
             }
           : signUpInvite && !isJourneyTrial
             ? {
-                text: GUEST_FUNNEL_COPY.inviteText,
-                actionLabel: GUEST_FUNNEL_COPY.inviteAction,
+                text: signUpInvite.text,
+                actionLabel: signUpInvite.actionLabel,
                 onAction: () => {
                   onChangeSetup();
                   signUpInvite.onAction();

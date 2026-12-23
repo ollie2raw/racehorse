@@ -9,6 +9,12 @@ export function parseGuestPlayFunnelFlag(value: unknown): boolean {
   return value === 'true';
 }
 
+/**
+ * Build-time constant, so a build without the flag drops every guarded branch (and the copy and code behind it) at bundle time.
+ * Call sites that gate work use this; `isGuestPlayFunnelEnabled` takes a value, for tests.
+ */
+export const GUEST_PLAY_FUNNEL_ON: boolean = import.meta.env.VITE_GUEST_PLAY_FUNNEL === 'true';
+
 export function isGuestPlayFunnelEnabled(value: unknown = import.meta.env.VITE_GUEST_PLAY_FUNNEL): boolean {
   return parseGuestPlayFunnelFlag(value);
 }

@@ -36,7 +36,7 @@ describe('Daily Fritz hub: guest funnel', () => {
 
   it('flag on, signed out: adds the practice entry, keeps Sign in to play as the primary button', () => {
     const onTryPractice = vi.fn();
-    render(<DailyFritzHubView {...dailyProps({ guestFunnel: { onTryPractice } })} />);
+    render(<DailyFritzHubView {...dailyProps({ guestFunnel: { onTryPractice, buttonLabel: GUEST_FUNNEL_COPY.dailyTryButton, note: GUEST_FUNNEL_COPY.dailyTryNote } })} />);
     expect(screen.getByRole('button', { name: /Sign in to play/ })).toBeTruthy();
     expect(screen.getByText(GUEST_FUNNEL_COPY.dailyTryNote)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: GUEST_FUNNEL_COPY.dailyTryButton }));
@@ -44,7 +44,7 @@ describe('Daily Fritz hub: guest funnel', () => {
   });
 
   it('never shows the practice entry to a signed-in player', () => {
-    render(<DailyFritzHubView {...dailyProps({ guestFunnel: { onTryPractice: vi.fn() } }, true)} />);
+    render(<DailyFritzHubView {...dailyProps({ guestFunnel: { onTryPractice: vi.fn(), buttonLabel: GUEST_FUNNEL_COPY.dailyTryButton, note: GUEST_FUNNEL_COPY.dailyTryNote } }, true)} />);
     expect(screen.queryByText(GUEST_FUNNEL_COPY.dailyTryButton)).toBeNull();
   });
 });
@@ -63,10 +63,10 @@ describe('Puzzle Rush hub: guest funnel note', () => {
   });
 
   it('shown to a signed-out visitor when asked, and never to a signed-in one', () => {
-    render(<PuzzleRushHubView viewModel={rushModel({ signedOut: true, guestFunnelNote: true })} actions={rushActions} />);
+    render(<PuzzleRushHubView viewModel={rushModel({ signedOut: true, guestFunnelNote: GUEST_FUNNEL_COPY.rushNote })} actions={rushActions} />);
     expect(screen.getByText(GUEST_FUNNEL_COPY.rushNote)).toBeTruthy();
     cleanup();
-    render(<PuzzleRushHubView viewModel={rushModel({ signedOut: false, guestFunnelNote: true })} actions={rushActions} />);
+    render(<PuzzleRushHubView viewModel={rushModel({ signedOut: false, guestFunnelNote: GUEST_FUNNEL_COPY.rushNote })} actions={rushActions} />);
     expect(screen.queryByText(GUEST_FUNNEL_COPY.rushNote)).toBeNull();
   });
 });
@@ -91,7 +91,7 @@ describe('Play vs Fritz result card: practice invitation', () => {
 
   it('shows the honest invitation, and Create account leaves the card for setup before opening sign-up', () => {
     const order: string[] = [];
-    card({ onChangeSetup: () => order.push('setup'), signUpInvite: { onAction: () => order.push('auth') } });
+    card({ onChangeSetup: () => order.push('setup'), signUpInvite: { text: GUEST_FUNNEL_COPY.inviteText, actionLabel: GUEST_FUNNEL_COPY.inviteAction, onAction: () => order.push('auth') } });
     expect(screen.getByText(GUEST_FUNNEL_COPY.inviteText)).toBeTruthy();
     expect(screen.queryByText(/Keep this game and your history/)).toBeNull();
     screen.getByRole('button', { name: new RegExp(GUEST_FUNNEL_COPY.inviteAction) }).click();
@@ -99,7 +99,7 @@ describe('Play vs Fritz result card: practice invitation', () => {
   });
 
   it('a real guest session keeps its own save prompt, not the practice invitation', () => {
-    card({ onSaveGuestGame: vi.fn(), signUpInvite: { onAction: vi.fn() } });
+    card({ onSaveGuestGame: vi.fn(), signUpInvite: { text: GUEST_FUNNEL_COPY.inviteText, actionLabel: GUEST_FUNNEL_COPY.inviteAction, onAction: vi.fn() } });
     expect(screen.getByText(/Keep this game and your history/)).toBeTruthy();
     expect(screen.queryByText(GUEST_FUNNEL_COPY.inviteText)).toBeNull();
   });

@@ -17,8 +17,8 @@ import { useClearJourneyChallengeOutsideMatch } from './journey/useJourneyChalle
 import { useAppSessionUi } from './auth/useAppSessionUi';
 import { isGuestUser } from './auth/guestSession';
 import { useReturnPathAfterAuth } from './auth/useReturnPathAfterAuth';
-import { useGuestFunnelReturnAfterAuth } from './guestFunnel/useGuestFunnelReturnAfterAuth';
-import { isGuestPlayFunnelEnabled } from './config/guestPlayFunnelFeature';
+import { GuestFunnelReturnBridge } from './guestFunnel/useGuestFunnelReturnAfterAuth';
+import { GUEST_PLAY_FUNNEL_ON } from './config/guestPlayFunnelFeature';
 import type { GameState } from './types';
 import { useBotGamePreferences } from './bot/useBotGamePreferences';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -509,13 +509,6 @@ export default function App() {
     },
   });
 
-  useGuestFunnelReturnAfterAuth({
-    enabled: isGuestPlayFunnelEnabled(),
-    user: authUser,
-    loading: authLoading,
-    appMode,
-    onReturn: (mode) => navigateAppMode(mode),
-  });
 
   useRegisterTournamentSocketHandlers({
     enabled: Boolean(socket),
@@ -1101,6 +1094,9 @@ export default function App() {
     <MultiplayerRuntimeProvider runtime={multiplayerRuntime}>
     <TournamentPostgameContext.Provider value={tournamentPostgame}>
       <OfflineBanner online={isOnline} />
+      {GUEST_PLAY_FUNNEL_ON ? (
+        <GuestFunnelReturnBridge user={authUser} loading={authLoading} appMode={appMode} onReturn={(mode) => navigateAppMode(mode)} />
+      ) : null}
       <SlowNavigationLoader />
       <TournamentReadyBannerHost
         enabled={isTournamentsEnabled() && Boolean(authUser)}

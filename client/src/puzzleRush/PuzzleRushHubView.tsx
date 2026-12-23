@@ -18,7 +18,6 @@ import type { PuzzleRushStage } from './types';
 import type { PendingSaveState } from './usePendingRushCompletion';
 import '../dailyFritz/dailyFritz.css';
 import { LegalFooter } from '../legal/LegalFooter';
-import { GUEST_FUNNEL_COPY } from '../guestFunnel/guestFunnelCopy';
 import './puzzleRush.css';
 
 /**
@@ -56,7 +55,7 @@ export type PuzzleRushHubViewModel = {
   /** No signed-in session: the primary CTA becomes "Sign in to play" and opens the auth modal. */
   signedOut?: boolean;
   /** Guest play funnel (flag on): says why a run needs an account. Shown only while signed out. */
-  guestFunnelNote?: boolean;
+  guestFunnelNote?: string | null;
   showNav?: boolean;
 };
 
@@ -109,7 +108,7 @@ export function PuzzleRushHubView({
     staleRunNotice = false,
     pendingSave = null,
     signedOut = false,
-    guestFunnelNote = false,
+    guestFunnelNote = null,
     showNav = true,
   } = viewModel;
   const { onBack, onStart, onNavigate, onOpenAuth, onSignOut, onOpenLeaderboard } =
@@ -469,7 +468,7 @@ export function PuzzleRushHubView({
               </Button>
               {signedOut && guestFunnelNote ? (
                 <p className="df-guest-funnel__note" data-ui="guest-funnel-rush">
-                  {GUEST_FUNNEL_COPY.rushNote}
+                  {guestFunnelNote}
                 </p>
               ) : null}
               <div className="df-pvf-footer">
