@@ -38,7 +38,11 @@ async function openNativeHome(page: Page, firstGameCard: CardState) {
     }));
   await page.addInitScript((state) => {
     try {
-      if (state === 'dismissed') window.localStorage.setItem('rh_first_game_card_done_v1', '1');
+      // The signed-in fixture is offered the account welcome card (own per-account flag); a guest gets the device-level card.
+      if (state === 'dismissed') {
+        window.localStorage.setItem('rh_first_game_card_done_v1', '1');
+        window.localStorage.setItem('rh_welcome_step_done_v1:e2e-mobile-user', '1');
+      }
       // The follow-up card after Guided Match shares the strip layout.
       if (state === 'regular') window.localStorage.setItem('rh_first_regular_game_v1', 'offered');
     } catch { /* storage blocked */ }
@@ -73,7 +77,7 @@ for (const size of SIZES) {
 
       test('the daily cards keep their size, nothing overlaps, and every Play button is reachable', async ({ page }) => {
         await openNativeHome(page, state);
-        const card = page.getByRole('region', { name: state === 'regular' ? 'Ready for a real game' : 'New to Racehorse' });
+        const card = page.getByRole('region', { name: state === 'regular' ? 'Ready for a real game' : 'Welcome to Racehorse' });
         if (state !== 'dismissed') await expect(card).toBeVisible();
         else await expect(card).toHaveCount(0);
 
@@ -117,7 +121,7 @@ for (const size of SIZES) {
           const c = await box(card);
           expect(c.y + c.height, 'first-game card ends above the daily cards').toBeLessThanOrEqual(gridTop + 1);
           expect(c.height, 'first-game card is compact in landscape').toBeLessThanOrEqual(110);
-          const cta = await box(card.getByRole('button', { name: state === 'regular' ? 'Play Fritz' : 'Play a guided game' }));
+          const cta = await box(card.getByRole('button', { name: state === 'regular' ? 'Play Fritz' : 'Play your guided first match' }));
           expect(cta.height, 'CTA height').toBeGreaterThanOrEqual(44);
           expect(cta.y + cta.height, 'CTA on screen').toBeLessThanOrEqual(size.height);
           const notNow = await box(card.getByRole('button', { name: 'Not now' }));
