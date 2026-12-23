@@ -117,7 +117,7 @@ Play the only legal move.`,
 
   28: `Only one move is available here, and it lets us go out.
 
-Going out is valuable because you score from your opponent’s remaining tiles. The total pips in their hand are divided by 5, just like normal scoring.
+Going out is valuable because you score from your opponent’s remaining tiles. Add up the pips in their hand, divide by 5, then round to the nearest whole number.
 
 For example, if Fritz had 5-5 and 5-0 left, that would be 15 total pips, so we would score 3 points.
 
