@@ -155,7 +155,7 @@ source maps, bundle guard, then `cap sync ios`. It must end with the sync succee
 | Symptom | Likely cause and fix |
 |---|---|
 | Build number rejected or "already used" | Reused `CFBundleVersion` for this version. Raise **Build** (section 2), archive again |
-| Icon error (alpha or wrong size; ITMS-90717 style) | The icon must be 1024x1024, opaque, no alpha. The committed file is 1024x1024 RGB 8-bit (checked), but it is the **stock placeholder** (`LAUNCH_STATUS.md` O2; run `generateBrandAssets.mjs` per `brand-assets.md` once the artwork exists). Apple does not reject a placeholder at upload, but do not submit it |
+| Icon error (alpha or wrong size; ITMS-90717 style) | The icon must be 1024x1024, opaque, no alpha. The committed file is 1024x1024 RGB 8-bit (checked), and it is now the Racehorse R mark (brass-and-ivory R on `--bg-obsidian` #04070c, made with `generateBrandAssets.mjs` from the existing `icon-512.png` art; previews in `docs/polish-audit/fixes/app-icon/`). Xcode Validate App on the icon is not yet run (needs the archive) |
 | Privacy manifest / required-reason API warning (ITMS-91053 style) | The App target declares `UserDefaults` with `CA92.1` in `PrivacyInfo.xcprivacy` (Capacitor Preferences). Compare the Privacy Report; do not remove declarations to silence a warning |
 | "Invalid Bundle" / bundle ID not found | The App ID is not registered, or the record's Bundle ID differs. Both must be `com.racehorse.dominoes` |
 | No signing identity / "No account for team" | Not signed in to Xcode, or team not selected (sections 1 and 4) |
@@ -198,7 +198,7 @@ Status: **ready** = nothing more to do; **needs-owner** = only the owner can; **
 | `PrivacyInfo.xcprivacy` (UserDefaults `CA92.1`, collected data types) in the App target | ready | Decide Coarse Location with PostHog IP setting (`posthog-location-decision.md`); App Privacy answers later | needs-owner |
 | No entitlements file, no usage-description keys, no background modes | ready (nothing to add) | Do not add capabilities | ready |
 | `DEVELOPMENT_TEAM` in `project.pbxproj` | needs-owner (Xcode writes it); agent commits it only if the owner agrees | Pick the team | needs-owner |
-| App icon: 1024x1024 opaque RGB PNG in the catalog | **needs-code**: it is the stock placeholder; needs the owner's artwork, then `generateBrandAssets.mjs` (`brand-assets.md`) | Supply the 1024x1024 master artwork (`LAUNCH_STATUS.md` O2) | needs-owner |
+| App icon: 1024x1024 opaque RGB PNG in the catalog | **done in code**: the R mark replaced the stock placeholder; `iosProjectSettings.test.ts` pins 1024x1024, no alpha, flat obsidian corners, mark inside the central 80%, and not-the-Capacitor-hash | Look at it on a device and run Validate App in Organizer (not verifiable without Xcode) | needs-owner (device check only) |
 | Launch screen: plain navy `LaunchScreen.storyboard` | ready (a mark on it is optional) | Decide whether to add a splash mark | needs-owner |
 | Version `1.0` and build `1` | ready for the first upload | Raise Build before every later upload; record in the upload log | needs-owner |
 | Build-number bump helper | **needs-code**: no script exists; the bump is manual in Xcode (nice to have, P2) | none | ready |
