@@ -35,7 +35,7 @@ runbook). `VITE_SERVER_URL` and `VITE_SUPABASE_URL` are fixed by the guard.
 2. **Xcode refused to build: `The package product 'RacehorseCapacitorKeychainStorage-product' requires minimum platform version 16.4 for
    the iOS platform, but this target supports 16.0`.** `cap sync ios` regenerates `CapApp-SPM/Package.swift` on every run and writes only the
    major version (`.iOS(.v16)`) from the Xcode deployment target (16.4). This would have hit the owner on the very first build, and again
-   after every sync. Fixed with `client/scripts/pinIosSpmPlatform.mjs`, run by `build:ios` right after `cap sync ios`, which pins the platform
+   after every sync. Fixed with `client/scripts/pinIosSpmPlatform.mjs`, the last step of `build:ios` (after `cap sync ios`; the script resolves symlinks so it cannot silently skip), which pins the platform
    to the exact `IPHONEOS_DEPLOYMENT_TARGET` and fails loudly if the template changes. Pinned by `client/scripts/pinIosSpmPlatform.test.ts`
    (two of its tests fail on the old committed file, all pass after).
 3. **Dry-run only, not a repo defect:** the shared `node_modules` of an older checkout had no `@capacitor/share`, and symlinked plugin

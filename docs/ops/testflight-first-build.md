@@ -114,7 +114,7 @@ npm --prefix /path/to/repo/client run build:ios
 ```
 
 This is the repo script (`client/package.json` `build:ios`): legal guard, env guard, `tsc -b`, `vite build --mode ios`, prerender, delete
-source maps, bundle guard, then `cap sync ios`. It must end with the sync succeeding. A guard refusal names the bad value: fix
+source maps, bundle guard, `cap sync ios`, then `pinIosSpmPlatform.mjs` (re-pins the Swift package platform to iOS 16.4, which `cap sync` resets). It must end with the sync succeeding. A guard refusal names the bad value: fix
 `client/.env.ios`, never the guard. **It has been run end to end only with dummy keys** ([dry-run log](ios-build-dry-run-2026-12-23.md)), so expect to fix a value or two. [repo]
 
 ### 5c. Archive and upload

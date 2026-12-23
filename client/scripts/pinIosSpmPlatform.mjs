@@ -4,7 +4,7 @@
  * the major iOS version (`.iOS(.v16)`), but the Keychain plugin package requires 16.4, so Xcode refuses to build. This pins the platform to the
  * exact IPHONEOS_DEPLOYMENT_TARGET of the Xcode project. Fails loudly if the template ever changes shape.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 export function deploymentTargetFromPbxproj(pbxproj) {
@@ -19,10 +19,25 @@ export function pinSpmPlatform(packageSwift, target) {
   return packageSwift.replace(re, `platforms: [.iOS("${target}")]`);
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const ios = fileURLToPath(new URL('../ios/App/', import.meta.url));
-  const target = deploymentTargetFromPbxproj(readFileSync(`${ios}App.xcodeproj/project.pbxproj`, 'utf8'));
-  const file = `${ios}CapApp-SPM/Package.swift`;
+/** Pins `<iosDir>/CapApp-SPM/Package.swift` to the deployment target in `<iosDir>/App.xcodeproj/project.pbxproj`. Returns the target. */
+export function main(iosDir) {
+  const target = deploymentTargetFromPbxproj(readFileSync(`${iosDir}App.xcodeproj/project.pbxproj`, 'utf8'));
+  const file = `${iosDir}CapApp-SPM/Package.swift`;
   writeFileSync(file, pinSpmPlatform(readFileSync(file, 'utf8'), target));
+  return target;
+}
+
+/** Compares real paths so a symlinked invocation path can never make the CLI silently skip. */
+export function isEntryPoint(metaUrl, argv1) {
+  if (!argv1) return false;
+  try {
+    return realpathSync(fileURLToPath(metaUrl)) === realpathSync(argv1);
+  } catch {
+    return false;
+  }
+}
+
+if (isEntryPoint(import.meta.url, process.argv[1])) {
+  const target = main(fileURLToPath(new URL('../ios/App/', import.meta.url)));
   console.log(`[ios-spm] CapApp-SPM platform pinned to iOS ${target}`);
 }
