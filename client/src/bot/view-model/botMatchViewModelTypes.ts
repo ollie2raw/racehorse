@@ -339,6 +339,11 @@ export type InGameOverlayViewModel = {
   setShowLeaveConfirm: Dispatch<SetStateAction<boolean>>;
   isJourneyTrial: boolean;
   isStandaloneFritzMatch: boolean;
+  isDailyFritzMode: boolean;
+  isGuidedMode: boolean;
+  isGuidedV2Mode: boolean;
+  isAuthoringMode: boolean;
+  isAuthoringV2Mode: boolean;
   matchGameOver: boolean;
   navigation: Pick<
     BotMatchNavigationViewModel,

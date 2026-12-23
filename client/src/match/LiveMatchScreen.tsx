@@ -497,7 +497,7 @@ export function LiveMatchScreen({
             copy={
               leaveModalIsTournament
                 ? 'Leaving will forfeit this tournament match. You will be eliminated from the bracket.'
-                : 'Leaving will forfeit this match. Your opponent will be notified.'
+                : 'Leaving forfeits this match and counts as a loss. If both players have accounts, your rating changes. Your opponent will be told.'
             }
             confirmLabel={leaveModalIsTournament ? 'Forfeit Match' : 'Leave Match'}
             onLeave={onConfirmLeaveMatch}
@@ -974,7 +974,7 @@ export function LiveMatchScreen({
           copy={
             leaveModalIsTournament
               ? 'Leaving will forfeit this tournament match. You will be eliminated from the bracket.'
-              : 'Leaving will forfeit this match. Your opponent will be notified.'
+              : 'Leaving forfeits this match and counts as a loss. If both players have accounts, your rating changes. Your opponent will be told.'
           }
           confirmLabel={leaveModalIsTournament ? 'Forfeit Match' : 'Leave Match'}
           onLeave={onConfirmLeaveMatch}

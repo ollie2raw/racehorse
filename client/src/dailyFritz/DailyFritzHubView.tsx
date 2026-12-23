@@ -13,7 +13,6 @@ import {
   DfPvfIconCrown,
   DfPvfIconRobotNav,
 } from './DailyFritzIcons';
-import { DailyFritzTodayTotals } from './DailyFritzTodayTotals';
 import type { DailyFritzHubViewModel } from './dailyFritzHubViewModel';
 
 export type DailyFritzHubViewProps = {
@@ -331,7 +330,6 @@ export function DailyFritzHubView({
                 {primaryCtaLabel}
                 {!isComplete || !isAuthenticated ? <span className="df-start-match-chevron" aria-hidden> ›</span> : null}
               </Button>
-              <DailyFritzTodayTotals />
               <div className="df-pvf-footer">
                 <Button type="button" variant="ghost" className="df-pvf-leaderboard-link" onClick={() => void onOpenLeaderboard()}>
                   View Leaderboard →
