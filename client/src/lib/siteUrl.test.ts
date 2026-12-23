@@ -24,7 +24,6 @@ describe('share domain', () => {
     const text = buildShareText({
       shareDate: 'August 26, 2026',
       resultValue: 'Won',
-      shareTier: 'Elite',
       marginValue: '+80',
       games: [],
     } as unknown as DailyFritzSetOverlayViewModel);

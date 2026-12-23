@@ -39,7 +39,6 @@ export interface DailyFritzSetOverlayViewModel {
   rankShort?: string | null;
   shareDate?: string;
   shareRunDate?: string;
-  shareTier?: string;
   shareRating?: number;
   shareStreak?: number;
   tracker: Array<{
