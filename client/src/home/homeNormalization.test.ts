@@ -29,7 +29,7 @@ describe('Home command-center normalization', () => {
       leaderboard_preview: [],
     })).toEqual({
       state: 'completed', outcome: 'win', rank: 12, currentGame: 3, streak: 8, runDate: '2026-07-10', completedAt: null,
-      verificationStatus: null, nextAction: 'view_results', competitiveVerificationAvailable: null,
+      verificationStatus: null, nextAction: 'view_results', competitiveVerificationAvailable: null, newcomerRamp: false,
     });
   });
 
@@ -48,6 +48,7 @@ describe('Home command-center normalization', () => {
   it('is tolerant of an older server that omits the new fields and infers the hub next action', () => {
     const none = normalizeDailyFritz({ ...fritzBase, attempt_status: 'none' });
     expect(none).toMatchObject({ state: 'unstarted', verificationStatus: null, nextAction: 'play_hand', competitiveVerificationAvailable: null });
+    expect(none.newcomerRamp).toBe(false);
     expect(normalizeDailyFritz({ ...fritzBase, attempt_status: 'abandoned' })).toMatchObject({ state: 'unstarted', nextAction: 'locked' });
     expect(normalizeDailyFritz({ ...fritzBase, attempt_status: 'started' })).toMatchObject({ state: 'started', nextAction: 'play_hand' });
   });
