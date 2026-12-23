@@ -1,5 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
-import { NOINDEX, crawlTargets, isIndexable, navLabel } from './prerenderNav.mjs';
+import { crawlTargets, navLabel } from './prerenderNav.mjs';
+import { SITE_ORIGIN, applyHead, buildRobotsTxt, buildSitemap, escapeHtml } from './prerenderHead.mjs';
 import { PRERENDER_ROUTES as routes } from './prerenderRoutes.mjs';
 import { HOW_TO_PLAY_ARTICLE } from '../src/learn/howToPlay/howToPlayArticleContent.mjs';
 import { loadEnv } from 'vite';
@@ -13,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 const clientDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const distDir = path.join(clientDir, 'dist');
 const indexPath = path.join(distDir, 'index.html');
-const siteOrigin = 'https://playracehorse.com';
+const siteOrigin = SITE_ORIGIN;
 
 
 /** Routes whose prerendered shell carries a full article rather than a lede. */
@@ -50,24 +51,7 @@ function renderLegalBody(doc) {
   );
 }
 
-function escapeHtml(value) {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
-}
-
-function replaceMeta(html, selector, value) {
-  const escaped = escapeHtml(value);
-  const pattern = new RegExp(`(<meta ${selector} content=")[^"]*("\\s*/?>)`);
-  if (!pattern.test(html)) throw new Error(`Missing metadata template: ${selector}`);
-  return html.replace(pattern, `$1${escaped}$2`);
-}
-
 function renderRoute(template, route) {
-  const url = `${siteOrigin}${route.path}`;
-  const image = `${siteOrigin}${route.image}`;
   // Every indexable route links to every other, so a crawler reaching any page
   // can walk the whole site. Not aria-hidden: React replaces this on hydrate,
   // but until it does this nav is the only way through the site without JS.
@@ -102,20 +86,7 @@ function renderRoute(template, route) {
     `<nav aria-label="Racehorse Dominoes pages"><ul>${links}</ul></nav>` +
     `</main>`;
 
-  let html = template
-    .replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(route.title)}</title>`)
-    .replace(/<link rel="canonical" href="[^"]*"\s*\/>/, `<link rel="canonical" href="${url}" />`)
-    .replace(/<div id="root">[\s\S]*?<\/div>/, `<div id="root">${content}</div>`);
-
-  html = replaceMeta(html, 'name="description"', route.description);
-  html = replaceMeta(html, 'property="og:title"', route.title);
-  html = replaceMeta(html, 'property="og:description"', route.description);
-  html = replaceMeta(html, 'property="og:image"', image);
-  html = replaceMeta(html, 'property="og:url"', url);
-  html = replaceMeta(html, 'name="twitter:title"', route.title);
-  html = replaceMeta(html, 'name="twitter:description"', route.description);
-  html = replaceMeta(html, 'name="twitter:image"', image);
-  return html;
+  return applyHead(template, route).replace(/<div id="root">[\s\S]*?<\/div>/, () => `<div id="root">${content}</div>`);
 }
 
 const template = await readFile(indexPath, 'utf8');
@@ -136,36 +107,8 @@ for (const route of routes) {
  * all.
  */
 
-const indexable = routes.filter(isIndexable);
-
-const sitemap = [
-  '<?xml version="1.0" encoding="UTF-8"?>',
-  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-  ...indexable.map((route) => {
-    const loc = `${siteOrigin}${route.path === '/' ? '/' : route.path}`;
-    // Leaderboards turn over daily; the rest are stable content pages.
-    const changefreq = route.path.includes('leaderboard') || route.path.startsWith('/daily') ? 'daily' : 'weekly';
-    const priority = route.path === '/' ? '1.0' : '0.7';
-    return `  <url><loc>${loc}</loc><changefreq>${changefreq}</changefreq><priority>${priority}</priority></url>`;
-  }),
-  '</urlset>',
-  '',
-].join('\n');
-
-await writeFile(path.join(distDir, 'sitemap.xml'), sitemap);
-
-const robots = [
-  'User-agent: *',
-  'Allow: /',
-  '',
-  '# Per-user and per-match pages carry no indexable content.',
-  ...[...NOINDEX].map((route) => `Disallow: ${route}`),
-  '',
-  `Sitemap: ${siteOrigin}/sitemap.xml`,
-  '',
-].join('\n');
-
-await writeFile(path.join(distDir, 'robots.txt'), robots);
+await writeFile(path.join(distDir, 'sitemap.xml'), buildSitemap(routes));
+await writeFile(path.join(distDir, 'robots.txt'), buildRobotsTxt());
 
 console.log(`Prerendered ${routes.length} routes for ${siteOrigin}.`);
-console.log(`Wrote sitemap.xml (${indexable.length} urls) and robots.txt.`);
+console.log('Wrote sitemap.xml and robots.txt.');
