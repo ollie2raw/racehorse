@@ -96,7 +96,6 @@ export default function GhostSetupScreen({
   useEffect(() => {
     if (!userId) return;
     let active = true;
-    setUnlockProgress('pending');
     // Wrapped so a thrown (not rejected) failure also falls back.
     void Promise.resolve()
       .then(() => fetchGhostUnlockProgress())
