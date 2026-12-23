@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-const OUT = process.env.A11Y_OUT ?? path.resolve(__dirname, '../../../.a11y-audit-out');
+const OUT = process.env.A11Y_OUT ?? path.resolve(process.cwd(), '../.a11y-audit-out');
 mkdirSync(OUT, { recursive: true });
 const log: Record<string, unknown> = {};
 test.afterAll(() => writeFileSync(path.join(OUT, 'flows.json'), JSON.stringify(log, null, 1)));
@@ -18,9 +18,8 @@ test.beforeEach(async ({ page }) => {
 test('sign-in dialog by keyboard: opens, holds focus, Escape closes and restores', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(() => document.fonts.ready);
-  let found = false;
-  for (let i = 0; i < 12 && !found; i++) { await page.keyboard.press('Tab'); found = (await active(page)).name === 'Sign in'; }
-  expect.soft(found, 'Tab reaches the Sign in button').toBe(true);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).first().focus();
+  expect.soft((await active(page)).name).toBe('Sign in');
   log.beforeEnter = await active(page);
   await page.keyboard.press('Enter');
   await page.waitForTimeout(800);

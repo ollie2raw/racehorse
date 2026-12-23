@@ -9,7 +9,7 @@ import path from 'node:path';
 import { installMobileFixture } from '../../e2e/fixtures/mobile/loader';
 import { domAudit, motionAudit, type Finding } from './domAudit';
 
-const OUT = process.env.A11Y_OUT ?? path.resolve(__dirname, '../../../.a11y-audit-out');
+const OUT = process.env.A11Y_OUT ?? path.resolve(process.cwd(), '../.a11y-audit-out');
 mkdirSync(OUT, { recursive: true });
 
 const SIZES = [{ w: 844, h: 390 }, { w: 667, h: 375 }, { w: 390, h: 844 }, { w: 1280, h: 800 }];

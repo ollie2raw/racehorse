@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 import { Button } from './primitives';
 import { GameOverlayPortal } from './GameOverlayPortal';
@@ -20,11 +19,6 @@ export default function LeaveGameModal({
   confirmLabel = 'Leave Game',
 }: Props) {
   const ref = useDialogFocus();
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => { if (e.key === 'Escape') onCancel(); };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [onCancel]);
   return (
     <GameOverlayPortal>
       <div
@@ -34,6 +28,7 @@ export default function LeaveGameModal({
         aria-label="Leave game confirmation"
         className="rh-leave-overlay"
         onClick={onCancel}
+        onKeyDown={(e) => e.key === 'Escape' && onCancel()}
       >
         <div className="rh-leave-card" onClick={(e) => e.stopPropagation()}>
           <h2 className="rh-leave-modal__title">{title}</h2>

@@ -4,7 +4,7 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { installMobileFixture } from '../../e2e/fixtures/mobile/loader';
 
-const DIR = process.env.A11Y_SHOT_DIR ?? path.resolve(__dirname, '../../../docs/polish-audit/fixes/a11y-primary-button');
+const DIR = process.env.A11Y_SHOT_DIR ?? path.resolve(process.cwd(), '../docs/polish-audit/fixes/a11y-primary-button');
 mkdirSync(DIR, { recursive: true });
 
 const OLD = ':root { --button-primary-fill: #3C83F7; }';

@@ -50,7 +50,7 @@ describe('dialog focus management', () => {
     render(<LeaveGameModal onCancel={onCancel} onLeave={vi.fn()} />);
     const dialog = screen.getByRole('dialog', { name: 'Leave game confirmation' });
     expect(dialog.contains(document.activeElement)).toBe(true);
-    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 });
