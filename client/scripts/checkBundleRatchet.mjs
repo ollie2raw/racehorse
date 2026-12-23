@@ -23,6 +23,8 @@ const BASELINE_PATH = join(CLIENT_ROOT, 'bundle-ratchet-baseline.json');
 
 /** Chunks at or above this size get their own line in the baseline. */
 export const TRACKED_MIN_BYTES = 10_000;
+/** The gzip figure also moves with the zlib build (a newer Node compresses the same bytes a little differently: 1.1 kB seen between a laptop and CI). */
+export const GZIP_TOLERANCE_BYTES = 3_000;
 /** Build-to-build wobble that is not growth (a different minifier pass, a hash length). */
 export const TOLERANCE_BYTES = 1_000;
 
@@ -97,8 +99,12 @@ export function findInitialJsProblems(current, section) {
   if (!section) return [];
   const problems = [];
   if (current.files.length === 0) problems.push({ name: 'initial JS parse found no files', allowed: 1, found: 0 });
-  if (current.gzip > section.gzip + TOLERANCE_BYTES) {
+  if (current.gzip > section.gzip + GZIP_TOLERANCE_BYTES) {
     problems.push({ name: 'initial JS (gzip)', allowed: section.gzip, found: current.gzip });
+  }
+  // Raw bytes do not depend on the compressor, so this is the tight, machine-independent bound.
+  if (section.raw !== undefined && current.raw !== undefined && current.raw > section.raw + TOLERANCE_BYTES) {
+    problems.push({ name: 'initial JS (raw)', allowed: section.raw, found: current.raw });
   }
   // The eager stylesheets and their order are the cascade. Vite emits an imported chunk's CSS before the entry's own, so splitting the
   // global CSS between chunks reorders equal-specificity rules; a change here must be a reviewed decision (run --update and say why).
@@ -115,7 +121,8 @@ function measureInitialJs() {
   const html = readFileSync(join(CLIENT_ROOT, 'dist', 'index.html'), 'utf8');
   const files = [...initialJsChunkFiles(html, (f) => (existsSync(join(ASSETS, f)) ? readFileSync(join(ASSETS, f), 'utf8') : null))];
   const gzip = files.reduce((sum, f) => sum + gzipSync(readFileSync(join(ASSETS, f))).length, 0);
-  return { gzip, files, css: eagerCssStems(html) };
+  const raw = files.reduce((sum, f) => sum + statSync(join(ASSETS, f)).size, 0);
+  return { gzip, raw, files, css: eagerCssStems(html) };
 }
 
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} kB`;
@@ -135,7 +142,7 @@ function main() {
     const sorted = Object.fromEntries(Object.entries(current.chunks).sort(([a], [b]) => a.localeCompare(b)));
     const previous = existsSync(BASELINE_PATH) ? JSON.parse(readFileSync(BASELINE_PATH, 'utf8')) : {};
     const initial = measureInitialJs();
-    const initialJs = { gzip: initial.gzip, forbidden: previous.initialJs?.forbidden ?? [], eagerCss: initial.css };
+    const initialJs = { raw: initial.raw, gzip: initial.gzip, forbidden: previous.initialJs?.forbidden ?? [], eagerCss: initial.css };
     writeFileSync(BASELINE_PATH, `${JSON.stringify({ total: current.total, initialJs, chunks: sorted }, null, 2)}\n`);
     console.log(`bundle-ratchet: baseline written (${kb(current.total)} total, ${Object.keys(sorted).length} tracked chunks)`);
     return;
@@ -164,8 +171,8 @@ function main() {
   for (const s of findSlack(current, baseline)) {
     console.log(`bundle-ratchet: ${s.name} is down to ${kb(s.found)} (baseline ${kb(s.allowed)}); run --update to lock it in`);
   }
-  if (baseline.initialJs && initial.gzip < baseline.initialJs.gzip - TOLERANCE_BYTES) {
-    console.log(`bundle-ratchet: initial JS is down to ${kb(initial.gzip)} gzip (baseline ${kb(baseline.initialJs.gzip)}); run --update to lock it in`);
+  if (baseline.initialJs && initial.raw < (baseline.initialJs.raw ?? Infinity) - TOLERANCE_BYTES) {
+    console.log(`bundle-ratchet: initial JS is down to ${kb(initial.gzip)} gzip (baseline ${kb(baseline.initialJs.gzip)}; raw ${kb(initial.raw)}); run --update to lock it in`);
   }
   console.log(`bundle-ratchet: OK (${kb(current.total)} total JS, ${kb(initial.gzip)} gzip initial JS across ${initial.files.length} chunks)`);
 }

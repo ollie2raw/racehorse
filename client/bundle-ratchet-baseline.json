@@ -1,7 +1,8 @@
 {
-  "total": 3575024,
+  "total": 3575440,
   "initialJs": {
-    "gzip": 379477,
+    "raw": 1246558,
+    "gzip": 379511,
     "forbidden": [
       "analyzer",
       "bot-engine",
@@ -21,7 +22,7 @@
   "chunks": {
     "ActivityFeedLobbyBridge": 33432,
     "analyzer": 106437,
-    "app-core": 574437,
+    "app-core": 574534,
     "AppRoutes": 62793,
     "bot-engine": 10390,
     "bot-guided": 112309,
@@ -39,15 +40,15 @@
     "HistoricalGameReviewPortal": 25057,
     "HomeScreen": 32570,
     "LearnHome": 14572,
-    "LearnHowToPlayRacehorse": 35933,
+    "LearnHowToPlayRacehorse": 35984,
     "LegalScreen": 24879,
-    "lesson-v2": 35525,
+    "lesson-v2": 35536,
     "LiveMatchScreen": 38976,
     "MatchFoundOverlay": 12455,
     "MatchmakingScreen": 28935,
     "MultiplayerModeController": 12248,
     "NoBrainerLabScreen": 18374,
-    "pivotal-review": 25052,
+    "pivotal-review": 25108,
     "PlayVsFritz": 13709,
     "privateMatchLobby": 10096,
     "PrivateMatchLobbyScreen": 32522,

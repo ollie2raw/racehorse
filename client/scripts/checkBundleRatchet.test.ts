@@ -3,6 +3,7 @@ import {
   chunkStem,
   findGrowth,
   findInitialJsProblems,
+  GZIP_TOLERANCE_BYTES,
   findSlack,
   eagerCssStems,
   initialJsChunkFiles,
@@ -98,10 +99,17 @@ describe('findInitialJsProblems', () => {
   });
 
   it('fails growth past the tolerance', () => {
-    expect(findInitialJsProblems({ gzip: 400_000 + TOLERANCE_BYTES, files: ['index-aaaaaaaa.js'] }, baseline)).toEqual([]);
-    const found = findInitialJsProblems({ gzip: 400_000 + TOLERANCE_BYTES + 1, files: ['index-aaaaaaaa.js'] }, baseline);
+    expect(findInitialJsProblems({ gzip: 400_000 + GZIP_TOLERANCE_BYTES, files: ['index-aaaaaaaa.js'] }, baseline)).toEqual([]);
+    const found = findInitialJsProblems({ gzip: 400_000 + GZIP_TOLERANCE_BYTES + 1, files: ['index-aaaaaaaa.js'] }, baseline);
     expect(found).toHaveLength(1);
     expect(found[0]).toMatchObject({ name: 'initial JS (gzip)', allowed: 400_000 });
+  });
+
+  it('holds raw bytes to the tight tolerance, which does not depend on the compressor', () => {
+    const section = { gzip: 400_000, raw: 1_200_000, forbidden: [] };
+    expect(findInitialJsProblems({ gzip: 400_000, raw: 1_200_000 + TOLERANCE_BYTES, files: ['a.js'] }, section)).toEqual([]);
+    const found = findInitialJsProblems({ gzip: 400_000, raw: 1_200_000 + TOLERANCE_BYTES + 1, files: ['a.js'] }, section);
+    expect(found.map((p: { name: string }) => p.name)).toEqual(['initial JS (raw)']);
   });
 
   it('fails when a chunk that must stay lazy is loaded up front', () => {
