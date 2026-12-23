@@ -35,7 +35,7 @@ export const WELCOME_COPY: Record<WelcomeStep, CardCopy> = {
   daily: [
     W,
     W,
-    'Your first Daily sets are warm-ups on Standard Fritz: same deals as everyone, they count toward your streak, not the leaderboard.',
+    'Your first Daily sets are warm-ups: same deals as everyone. They count toward your streak, not the leaderboard.',
     "Play today's warm-up set",
   ],
   fritz: [W, W, 'A regular game against Fritz.', 'Play Fritz'],

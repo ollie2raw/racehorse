@@ -36,7 +36,7 @@ Why this and not the alternatives:
 - **A transcript that does not replay.** Handled by DF-1 returning `unavailable`, and DF-1's measured rate decides whether to continue.
 - **Verification impact.** DF-2 runs after the response is decided, inside try/catch, behind a flag; a test asserts that a throwing store does not change the response.
 - **Storage.** A hand is tens of actions; a full set is a few hundred small objects. Measured in DF-1.
-- **Honesty.** Daily Fritz is played against Elite Fritz with a fixed deal; the review grades the player's moves against the same engine as every other review, with the second-opinion rule from #472.
+- **Honesty.** Daily Fritz is played against Fritz on a fixed deal (it plays one fixed policy for every tier: see docs/fritz-fairness-tiers-audit-2026-12.md); the review grades the player's moves against the same engine as every other review, with the second-opinion rule from #472.
 
 ## What I need from the owner
 
