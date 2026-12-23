@@ -23,7 +23,7 @@ function homeModel(over: Record<string, unknown> = {}) {
     identity: { kind: 'authenticated', userId: 'u1', displayName: 'tester' },
     daily: {
       summary: src({ dateKey: null, week: [], weeklyCompletedCount: 0, currentStreakCount: 0, todayComplete: false }),
-      fritz: src({ state: 'unstarted', nextAction: 'play' }),
+      fritz: src({ state: 'unstarted', nextAction: 'play', newcomerRamp: true }),
       puzzle: src({ state: 'unstarted' }),
     },
     journey: src({ hasAnyProgress: false }),
@@ -92,6 +92,13 @@ describe('Home new-account welcome card', () => {
     cleanup();
     mount({ guided, regular: vi.fn() });
     expect(welcome()).toBeNull();
+  });
+
+  it('does not promise a warm-up when the server did not put the account on the newcomer ramp (flag off, migration missing): offers Play Fritz', () => {
+    model = homeModel({ daily: { ...homeModel().daily, fritz: src({ state: 'unstarted', nextAction: 'play', newcomerRamp: false }) } });
+    mount({ regular: vi.fn() });
+    expect(screen.queryByRole('button', { name: "Play today's warm-up set" })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Play Fritz' })).toBeTruthy();
   });
 
   it('with no guided entry, offers today\'s warm-up set and navigates to Daily Fritz', () => {

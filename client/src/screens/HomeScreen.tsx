@@ -254,7 +254,8 @@ export default function RacehorseHomeScreen({
   const welcomeStep = pickWelcomeStep({
     guided: !!onStartGuidedGame,
     guidedDone: regularState === 'offered' || regularState === 'done',
-    daily: fritzCard.kind === 'notStarted',
+    // The warm-up copy is only true when the server really put this account on the newcomer ramp.
+    daily: fritzCard.kind === 'notStarted' && fritz?.newcomerRamp === true,
     dailyDone: fritz?.state === 'completed',
     fritz: !!onStartRegularGame,
   });

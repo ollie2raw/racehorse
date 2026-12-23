@@ -66,6 +66,8 @@ export type DailyFritzModel = {
   /** The hub's own resolveTodayNextAction() result for the same payload. */
   nextAction?: DailyFritzClientNextAction | null;
   competitiveVerificationAvailable?: boolean | null;
+  /** True when the server put this account on the newcomer warm-up (Standard Fritz) for today's set. Absent on older servers. */
+  newcomerRamp?: boolean | null;
 };
 
 export type DailyPuzzleModel = {
