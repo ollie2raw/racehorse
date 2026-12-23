@@ -277,8 +277,11 @@ async function untilTurnOf(roomCode: string, seatId: string, other: string): Pro
     const s = state(roomCode);
     if (s.gameOver) throw new Error('game ended during the test');
     if (s.handOver) {
-      await readyForNextHand(roomCode, seatId, io);
-      await readyForNextHand(roomCode, other, io);
+      // The next hand starts after a short delay (a fake timer): advance it, or the second ready waits forever when a
+      // hand ends mid-test (which depends on the random deal).
+      const readies = [seatId, other].map((id) => readyForNextHand(roomCode, id, io));
+      await vi.advanceTimersByTimeAsync(10_000);
+      await Promise.all(readies);
       broadcastStateUpdate(roomCode);
       continue;
     }
@@ -458,11 +461,17 @@ describe('tournament turn clock', () => {
 
   it('non-tournament rooms are not timed at all', async () => {
     const { roomCode } = await seedGame({ tournament: false });
-    const before = state(roomCode).sequence;
+    const boardBefore = JSON.stringify(state(roomCode).board);
+    const seats = state(roomCode).playerIds;
 
     expect(getArmedTournamentTurn(roomCode)).toBeNull();
     await vi.advanceTimersByTimeAsync(TIMEOUT * 3);
-    expect(state(roomCode).sequence).toBe(before);
+    // Not `sequence`: the disconnect grace (30 s, these seats have no socket) may draw a tile for an absent seat on some deals,
+    // which moves the sequence without any turn clock. What a turn clock would leave behind is what is asserted here.
+    expect(getArmedTournamentTurn(roomCode)).toBeNull();
+    for (const seat of seats) expect(getTournamentMissedTurns(roomCode, seat)).toBe(0);
+    expect(JSON.stringify(state(roomCode).board)).toBe(boardBefore);
+    expect(state(roomCode).gameOver).toBe(false);
   });
 
   it('a missed-turn forfeit in the final completes the tournament with placements', async () => {

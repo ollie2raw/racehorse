@@ -276,8 +276,11 @@ async function untilTurnOf(roomCode: string, seatId: string, other: string): Pro
     const s = state(roomCode);
     if (s.gameOver) throw new Error('game ended during the test');
     if (s.handOver) {
-      await readyForNextHand(roomCode, seatId, io);
-      await readyForNextHand(roomCode, other, io);
+      // The next hand starts after a short delay (a fake timer): advance it, or the second ready waits forever when a
+      // hand ends mid-test (which depends on the random deal).
+      const readies = [seatId, other].map((id) => readyForNextHand(roomCode, id, io));
+      await vi.advanceTimersByTimeAsync(10_000);
+      await Promise.all(readies);
       broadcastStateUpdate(roomCode);
       continue;
     }
@@ -285,6 +288,17 @@ async function untilTurnOf(roomCode: string, seatId: string, other: string): Pro
     await playerActs(roomCode, other);
   }
   throw new Error('turn never came back');
+}
+
+/** A deterministic shuffle: the deal decides whether a hand ends inside a scenario, so tests that must not depend on it pin it. */
+function seedDeals(seed: number): void {
+  let a = seed;
+  vi.spyOn(Math, 'random').mockImplementation(() => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  });
 }
 
 /** Advance to just past the current turn's timeout. */
@@ -397,6 +411,21 @@ describe('tournament turn clock: races at the deadline (§1)', () => {
     expect(getRoom(roomCode).abandonedAt).toBeFalsy();
     expect(getRoom(roomCode).tournamentForfeitApplyStatus).not.toBe('pending');
     expect(getTournamentMissedTurns(roomCode, seat)).toBe(0);
+  });
+
+  // The deal 0x9e3779b9 + 107 ends the hand during the second timed-out turn. The helper that waits for the seat's next
+  // turn used to wait forever for the next hand's start timer, which only a fake-clock advance fires (a 5 s test timeout in CI).
+  it('a hand that ends during the timed-out turns does not stall the scenario', async () => {
+    seedDeals(0x9e3779b9 + 107);
+    const { roomCode, matchId } = await seedGame();
+    const seat = currentSeat(roomCode);
+    for (let missed = 1; missed <= 2; missed += 1) {
+      await timeOut();
+      await untilTurnOf(roomCode, seat, otherSeat(seat));
+    }
+    expect(getTournamentMissedTurns(roomCode, seat)).toBe(2);
+    expect(state(roomCode).handNumber).toBeGreaterThan(1);
+    expect(db.matches.get(matchId)!.status).toBe('in_progress');
   });
 });
 
