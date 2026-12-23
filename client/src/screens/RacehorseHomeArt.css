@@ -1099,13 +1099,33 @@
     min-height: 118px;
   }
 
-  /* Signed out the page also carries the guided-match entry and the footer line, so the blurb yields to the Play button. */
-  .today-home .home-main:has(.rh-guided-entry) .home-card-description {
+  /* The page also carries the guided-match entry (signed out) or the first-game / welcome card (.rh-first-game, signed in) and,
+     signed out, the footer line, so the blurb yields to the Play button. */
+  .today-home .home-main:has(.rh-guided-entry, .rh-first-game) .home-card-description {
     display: none;
   }
 
   .today-home .streak-strip--note {
     display: none;
+  }
+
+  /* With the one-row welcome / first-game card (54px + 4px gap) above them, the daily cards trim their padding and status gap
+     (12+11 -> 8+7 and 10 -> 6, 12px in all) and their floor drops 118 -> 104 (the 14px that is left): the title, status line and
+     a 44px Play button still fit. */
+  .today-home .home-main:has(.rh-first-game) .home-daily-grid {
+    min-height: 104px;
+  }
+
+  .today-home .home-main:has(.rh-first-game) {
+    padding-block: 2px 0;
+  }
+
+  .today-home .home-main:has(.rh-first-game) .home-daily-grid > section {
+    padding: 8px 13px 7px;
+  }
+
+  .today-home .home-main:has(.rh-first-game) .home-card-status-wrap {
+    margin-top: 6px;
   }
 
   .today-home .home-main .rh-site-footer {

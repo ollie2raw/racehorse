@@ -374,6 +374,8 @@ export type HomeCommandCenterModel = {
   /** Re-requests every daily source (Daily Fritz and the summary that carries Puzzle Rush and the streak). Absent on hand-built models. */
   refreshDaily?: () => Promise<boolean>;
   identity: HomeIdentity;
+  /** True while the auth session is still being read (no user yet does not mean signed out). Absent on hand-built models. */
+  authLoading?: boolean;
   daily: {
     summary: HomeSourceState<DailySummaryBaseModel>;
     fritz: HomeSourceState<DailyFritzModel>;

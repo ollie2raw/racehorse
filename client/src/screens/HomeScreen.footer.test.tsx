@@ -47,4 +47,16 @@ describe('Home legal footer', () => {
     expect(container.querySelector('footer.rh-site-footer')).toBeNull();
     expect(container.querySelector('.rh-legal-links')).toBeNull();
   });
+
+  it('auth still bootstrapping (loading, no user yet): no footer, so a signed-in player never sees it flash in', () => {
+    model = homeModel({ authLoading: true });
+    const { container } = mount();
+    expect(container.querySelector('footer.rh-site-footer')).toBeNull();
+  });
+
+  it('auth settled with no user: the footer is back for the signed-out visitor', () => {
+    model = homeModel({ authLoading: false });
+    const { container } = mount();
+    expect(container.querySelector('footer.rh-site-footer')).not.toBeNull();
+  });
 });

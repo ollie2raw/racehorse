@@ -492,7 +492,8 @@ export default function RacehorseHomeScreen({
               ))}
             </div>
           </section>
-          {signedOut && <LegalFooter onNavigate={navigate} />}
+          {/* Not while auth is still resolving: user is null until getSession returns, which would flash the footer for a signed-in player. */}
+          {signedOut && !homeModel.authLoading && <LegalFooter onNavigate={navigate} />}
         </main>
       </div>
     </div>

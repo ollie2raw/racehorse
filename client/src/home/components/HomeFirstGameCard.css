@@ -65,3 +65,51 @@
     margin-top: 0;
   }
 }
+
+/* Held sideways (no room for a stacked card): copy and buttons share one row, the kicker runs inline above the sentence in a
+   smaller size, and the card gives back its margin. Same card and copy as portrait, only tighter. Without this the welcome
+   card pushed Home 98px past the screen at 844x390 and 667x375. */
+@media (--short-landscape) {
+  .rh-first-game {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 4px 16px 0;
+    padding: 4px 12px;
+  }
+
+  /* The kicker repeats the card's region label and the sentence says the rest: kept for screen readers, not drawn, to save a line. */
+  .rh-first-game__kicker {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .rh-first-game__text {
+    font-size: 13px;
+    line-height: 1.25;
+  }
+
+  .rh-first-game__actions {
+    flex-shrink: 0;
+    gap: 6px;
+  }
+}
+
+/* The two buttons ("Play your guided first match" + "Not now") were wider than a 320px screen: let them wrap inside the card. */
+@media (max-width: 359px) {
+  .rh-first-game__actions {
+    flex-wrap: wrap;
+  }
+
+  .rh-first-game__actions > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+}

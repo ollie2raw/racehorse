@@ -1,7 +1,8 @@
 /**
  * Home fits the viewport. At desktop (1280x800, 1440x900) and landscape (844x390, 667x375) Home is one screen: the page
  * does not scroll vertically, the Home content region does not scroll internally, every card sits inside the viewport,
- * nothing overflows sideways and no card overlaps the nav. Checked signed out and signed in (route-mocked fixture).
+ * nothing overflows sideways and no card overlaps the nav. Checked signed out, signed in, and signed in as a brand-new account
+ * with the welcome card shown (route-mocked fixture; the welcome card is dismissed in the plain signed-in case).
  * Portrait phones are measured and reported, not asserted: they may scroll when the content truly exceeds the screen.
  * Screenshots (after-*.png, or before-*.png with HOME_FIT_SHOT_PREFIX=before) land in docs/polish-audit/fixes/home-fit-viewport/.
  */
@@ -34,15 +35,46 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-async function openHome(page: Page, mode: 'signed-out' | 'signed-in', size: { w: number; h: number }) {
-  if (mode === 'signed-in') await installMobileFixture(page, 'home/not-played');
+type Mode = 'signed-out' | 'signed-in' | 'signed-in-welcome';
+const FIXTURE_USER = 'e2e-mobile-user';
+
+// A brand-new account: nothing played, empty week, no streak, so Home's isNewPlayer is true and the welcome card is offered.
+const EMPTY_WEEK = {
+  ok: true, today: '2026-09-25', weeklyCompletedCount: 0, currentStreakCount: 0, todayComplete: false,
+  week: ['21', '22', '23', '24', '25', '26', '27'].map((d, i) => ({
+    dateKey: `2026-09-${d}`, label: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i],
+    fritzCompleted: false, puzzleCompleted: false, complete: false, isToday: d === '25', isFuture: i > 4,
+  })),
+};
+
+async function openHome(page: Page, mode: Mode, size: { w: number; h: number }) {
+  if (mode !== 'signed-out') await installMobileFixture(page, 'home/not-played');
+  if (mode === 'signed-in-welcome') {
+    await page.route((url) => url.pathname === '/api/home/daily-summary', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(EMPTY_WEEK) }));
+  } else if (mode === 'signed-in') {
+    // The welcome card, dismissed for this account.
+    await page.addInitScript((id) => window.localStorage.setItem(`rh_welcome_step_done_v1:${id}`, '1'), FIXTURE_USER);
+  }
   await page.setViewportSize({ width: size.w, height: size.h });
   await page.goto('/');
   await expect(page.getByRole('region', { name: /^Puzzle Rush/ })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole('region', { name: /^Daily Fritz/ })).toBeVisible();
   // Measure the settled layout: the webfonts re-flow the text (and the first paint on a cold dev server uses fallback fonts).
   await page.evaluate(() => document.fonts.ready);
-  if (mode === 'signed-in') await waitForMobileVisualStability(page);
+  if (mode !== 'signed-out') await waitForMobileVisualStability(page);
+  if (mode === 'signed-in-welcome') await expect(page.getByRole('region', { name: 'Welcome to Racehorse' })).toBeVisible();
+  else await expect(page.locator('.rh-first-game')).toHaveCount(0);
+  // Signed out has no stability harness: wait until two consecutive measurements agree (webfonts and the auth bootstrap re-flow it).
+  if (mode === 'signed-out') {
+    let last = '';
+    await expect.poll(async () => {
+      const now = JSON.stringify(await page.evaluate(() => ({ s: document.documentElement.scrollHeight, m: document.querySelector('.today-home .home-main')?.scrollHeight, f: document.querySelectorAll('footer.rh-site-footer').length })));
+      const same = now === last;
+      last = now;
+      return same;
+    }, { timeout: 10_000, intervals: [150, 250, 400] }).toBe(true);
+  }
 }
 
 async function measure(page: Page) {
@@ -88,12 +120,12 @@ async function measure(page: Page) {
   });
 }
 
-for (const mode of ['signed-out', 'signed-in'] as const) {
+for (const mode of ['signed-out', 'signed-in', 'signed-in-welcome'] as const) {
   for (const size of FIT_SIZES) {
     test(`${mode} Home fits ${size.w}x${size.h} with no scroll, clipping or overlap`, async ({ page }) => {
       await openHome(page, mode, size);
       const m = await measure(page);
-      // Signed in, Home is one screen with no footer strip; signed out it keeps the one-line legal footer.
+      // Signed in (welcome card shown or not), Home is one screen with no footer strip; signed out it keeps the one-line legal footer.
       await expect(page.locator('footer.rh-site-footer')).toHaveCount(mode === 'signed-out' ? 1 : 0);
       if (SHOOT) await page.screenshot({ path: `${SHOTS}/${PREFIX}-${mode}-${size.w}x${size.h}.png` });
       expect(m.docScroll, 'page scroll').toBeLessThanOrEqual(1);
@@ -132,14 +164,15 @@ for (const size of [{ w: 1280, h: 800 }, { w: 667, h: 375 }] as const) {
     await openHome(page, 'signed-in', size);
     await page.getByRole('button', { name: 'Account menu' }).click();
     await page.getByRole('menuitem', { name: 'Settings' }).click();
-    const legal = page.getByRole('navigation', { name: 'Legal and support' }).or(page.locator('.rh-settings-legal-list'));
+    // Settings' own section is headed "Legal and support" (the footer's navigation of that name is not rendered on Settings).
+    const legal = page.locator('section', { has: page.getByRole('heading', { name: 'Legal and support' }) });
+    await expect(legal).toBeVisible();
     for (const name of [/Privacy Policy/, /Terms of Use/, /Support/]) {
-      const link = page.getByRole('link', { name }).first();
+      const link = legal.getByRole('link', { name });
       await link.scrollIntoViewIfNeeded();
       await expect(link).toBeVisible();
     }
-    await expect(legal.first()).toBeAttached();
-    await page.getByRole('link', { name: /Privacy Policy/ }).first().click();
+    await legal.getByRole('link', { name: /Privacy Policy/ }).click();
     await expect(page).toHaveURL(/\/privacy$/);
   });
 }
