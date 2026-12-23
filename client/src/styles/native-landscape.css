@@ -3967,6 +3967,12 @@
     overflow: hidden;
   }
 
+  /* The guided / first-game line trims the page's top padding for the web short-landscape page (RacehorseHomeArt.css, same
+     specificity); here the fixed nav is over the page, so the strip must keep its clearance below it. */
+  .rh-native .today-home .home-main:has(.rh-first-game, .rh-guided-entry) {
+    padding-top: var(--rh-native-nav-h);
+  }
+
   /* Fixed screen, no scroll: the footer would only squeeze the card row. Privacy, Terms and Support stay in Settings. */
   .rh-native .today-home .home-main .rh-site-footer {
     display: none;
