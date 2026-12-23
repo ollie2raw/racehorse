@@ -50,13 +50,13 @@ describe('who can write a ranked game', () => {
     expect(unlock).not.toMatch(/ranked_games_played/);
   });
 
-  it('only ghost/unlockMarkerStore.ts may PATCH profiles from the ghost unlock path, and only the ghost_unlocked_at column', () => {
+  it('unlockMarkerStore.ts (the file scanned) has exactly one PATCH, on profiles filtered ghost_unlocked_at=is.null, with exactly the body { ghost_unlocked_at }', () => {
     const store = code(join(src, 'ghost', 'unlockMarkerStore.ts'));
     const patches = store.match(/method:\s*['"]PATCH['"]/g) ?? [];
     expect(patches).toHaveLength(1);
     const patchCall = store.slice(store.indexOf("method: 'PATCH'") - 200, store.indexOf("method: 'PATCH'") + 200);
     expect(patchCall).toMatch(/rest\/v1\/profiles\?id=eq\.[^`]*&ghost_unlocked_at=is\.null/);
-    expect(patchCall).toMatch(/JSON\.stringify\(\{ ghost_unlocked_at:/);
+    expect(patchCall).toContain('body: JSON.stringify({ ghost_unlocked_at: now().toISOString() })');
     expect(store).not.toMatch(/ranked_games|rating|glicko/i);
   });
 });

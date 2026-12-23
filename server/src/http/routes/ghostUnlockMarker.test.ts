@@ -6,6 +6,7 @@ vi.hoisted(() => {
 });
 
 import { registerGhostRoutes } from './ghost';
+import { createGhostUnlockMarkerStore } from '../../ghost/unlockMarkerStore';
 
 type Handler = (req: any, res: any) => unknown | Promise<unknown>;
 const ME = '11111111-1111-4111-8111-111111111111';
@@ -144,5 +145,27 @@ describe('ghost unlock grandfather marker (profiles.ghost_unlocked_at)', () => {
     const { body } = await h.call();
     expect(JSON.stringify(body)).not.toMatch(new RegExp(`${ME}|${OTHER}|2026-12-01`));
     expect(h.calls.every((c) => !c.includes(OTHER))).toBe(true);
+  });
+
+  it('a non-missing-column write failure warns once, at most once per 10 minutes, with no error body or user id', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2026-12-24T00:00:00Z'));
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const store = createGhostUnlockMarkerStore(async () => { throw new Error(`Supabase request failed: 503 secret-body ${ME}`); });
+      await store.setOnce(ME);
+      await store.setOnce(ME);
+      expect(warn).toHaveBeenCalledTimes(1);
+      vi.setSystemTime(new Date('2026-12-24T00:09:00Z'));
+      await store.setOnce(ME);
+      expect(warn).toHaveBeenCalledTimes(1);
+      vi.setSystemTime(new Date('2026-12-24T00:10:01Z'));
+      await store.setOnce(ME);
+      expect(warn).toHaveBeenCalledTimes(2);
+      const logged = JSON.stringify(warn.mock.calls);
+      expect(logged).not.toMatch(new RegExp(`secret-body|${ME}|503`));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
