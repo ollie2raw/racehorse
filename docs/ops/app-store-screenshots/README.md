@@ -6,12 +6,20 @@ times device scale factor 3. Regenerate with:
 
 ```
 cd client
-npx playwright test -c tooling/store-screenshots/playwright.config.ts store          # both sets, writes to docs/ops/app-store-screenshots
+STORE_SETS=6.9in npx playwright test -c tooling/store-screenshots/playwright.config.ts store   # the committed 6.9in set, writes to docs/ops/app-store-screenshots
+STORE_SETS=6.5in STORE_OUT=/some/scratch/dir npx playwright test -c tooling/store-screenshots/playwright.config.ts store   # 6.5in: never into the committed folder
 STORE_SETS=6.9in STORE_ONLY=01-home npx playwright test -c tooling/store-screenshots/playwright.config.ts store   # one shot
 ```
 
 Not run by CI (it lives in `client/tooling`, like `polish-tour`). `client/scripts/appStoreScreenshots.test.ts` pins the committed files:
-exact pixel size, PNG colour type without alpha, no `tRNS` chunk, naming.
+exact pixel size, PNG colour type without alpha, no `tRNS` chunk, no tEXt/iTXt/zTXt/eXIf metadata chunks, naming, and no `6.5in-*` file in the folder.
+
+## Size caveat (owner must confirm at upload)
+
+Apple's size list is **unverified**: it is taken from `docs/ops/app-store-readiness.md` section 6 (lines about 122-129), which itself came from a
+partial fetch of Apple's page. That table says at least one screenshot of the medium Dynamic Island class (2622 x 1206 or 2556 x 1179) is
+required. This set is 2868 x 1320 (large class); it satisfies the medium requirement **only if App Store Connect accepts scaling it down**.
+The owner confirms that when uploading; if it does not, the medium sizes need their own capture.
 
 ## Sizes
 
@@ -21,7 +29,7 @@ section 6; that table itself says to re-confirm in App Store Connect at upload.
 | Set | Logical size (CSS px) x3 | Pixels | Committed |
 |---|---|---|---|
 | 6.9-inch class (Dynamic Island, large) | 956 x 440, safe L/R 62, bottom 21 | 2868 x 1320 | yes (6 files, about 3.5 MB) |
-| 6.5-inch class (Face ID, large) | 926 x 428, safe L/R 47, bottom 21 | 2778 x 1284 | no: the full set was 9.8 MB, over the size budget; regenerate with the command above |
+| 6.5-inch class (Face ID, large) | 926 x 428, safe L/R 47, bottom 21 | 2778 x 1284 | no: the full pair was 9.8 MB, over the size budget; regenerate into a scratch folder with the 6.5in command above (a test fails if a `6.5in-*` file is committed) |
 
 The portrait pixel sizes in the task text (1320 x 2868, 1284 x 2778) are the same sizes rotated; the 1242 x 2688 size was not produced.
 

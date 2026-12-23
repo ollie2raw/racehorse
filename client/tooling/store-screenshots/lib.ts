@@ -66,7 +66,7 @@ export async function open(page: Page, set: StoreSet, route: string, stateId: Mo
   await settle(page, 2500);
 }
 
-/** Capture the viewport as <OUT>/raw/<set>/<name>.png and refuse a page that shows dev-only chrome. */
+/** Capture the viewport as <OUT>/<set>-<name>.png and refuse a page that shows dev-only chrome. */
 export async function shot(page: Page, set: StoreSet, name: string) {
   for (let i = 0; i < 20 && !(await page.evaluate(() => navigator.onLine).catch(() => true)); i += 1) await page.waitForTimeout(500);
   const bad = await page.evaluate(() => {
