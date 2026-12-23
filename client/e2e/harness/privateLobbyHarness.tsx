@@ -15,7 +15,6 @@ import '../../src/index.css';
 import '../../src/premium-theme.css';
 import '../../src/styles/walnut-live.css';
 import '../../src/styles/rh-glow-underline.css';
-import '../../src/styles/rh-soon-pill.css';
 import '../../src/styles/home-hub.css';
 import '../../src/styles/racehorse-background.css';
 import '../../src/styles/rh-image-surface.css';

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
  * needs a data source or a flag path, not a revived prop.
  */
 const sources: Record<string, string> = {
-  ...import.meta.glob(['../**/*.{ts,tsx,css}', '!../**/*.{test,spec}.*'], {
+  ...import.meta.glob(['../**/*.{ts,tsx,css}', '../../e2e/harness/**/*.{ts,tsx}', '../../tooling/**/*.{ts,tsx}', '!../**/*.{test,spec}.*'], {
     query: '?raw',
     import: 'default',
     eager: true,
