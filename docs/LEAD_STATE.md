@@ -2,7 +2,7 @@
 
 Owner actions: see `docs/OWNER_ACTIONS.md` (one page, exact clicks).
 
-Last updated: 2026-12-22 evening (run V: #750 totals in CI, turning-point review stopped at a design doc). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
+Last updated: 2026-12-22 evening (run W: #750 totals live, #753 welcome in CI). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
 
 ## Product in three lines
 Racehorse is a premium, competitive dominoes game: race the Fritz bot to 60, ranked multiplayer, a Daily Fritz challenge and Puzzle Rush, free to play (solo needs no account).
@@ -12,8 +12,8 @@ Launch gate is `docs/LAUNCH_V1.md`; device pass starts 2027-01-11, code freeze 2
 ## Production now
 | What | Value | Checked |
 |---|---|---|
-| Server release | `6fd1826d` (#745: ghost unlock-progress read, flag off; includes #731, #727, #710), `liveRooms` 0, `/healthz` `/ready` `/health` 200, daily endpoint 401 and `/api/ghost/unlock-progress` 401 signed out | 2026-12-22 18:01 PST |
-| Live web client | `c3e93ba9` (#742; includes #741 and everything before) at 17:00 PST. Vercel's free plan rate-limited one deploy that evening ("retry in 24 hours"), then a later commit deployed normally: after a heavy merge day, check the commit status `Vercel` before assuming a deploy landed | 2026-12-22 17:00 PST |
+| Server release | `cd020f24` (#750 Today totals; includes #745, #731, #727, #710). `liveRooms` 0, `/healthz` `/ready` `/health` 200, daily endpoint 401; `GET /api/daily-fritz/today-totals` answers 200 with integers only (4 sets finished at 18:21 PST, percent and skunks null under 10 scored sets) | 2026-12-22 18:21 PST |
+| Live web client | `cd020f24` (#750) at 18:21 PST; the hub line renders signed out ("Today: 4 sets finished" at 375x667, checked on production). Commit `a3ba4249` (docs #751) hit a Vercel deploy rate limit ("retry in 24 hours"), harmless: docs only | 2026-12-22 18:21 PST |
 | `/health` liveRooms | 0 | 2026-12-22 10:24 PST |
 | Daily Fritz flag `DAILY_FRITZ_TRANSACTIONAL_COMMANDS` | ON, stays on (rollback does not freeze players: `docs/ops/daily-fritz-transactional-rollback.md`) | owner ruling |
 
@@ -24,8 +24,7 @@ Update this table from `gh pr list --state open`.
 | PR | What | Tier | State |
 |---|---|---|---|
 | #676 | synthetic production health check | A | HELD until the owner adds the four secrets |
-| #750 | Today in Daily Fritz: public totals line (sets finished, percent beat Fritz, skunks; both hidden under 10 scored sets; warm-ups out of percent and skunks; guests count; 60 s cache; kill switch `DAILY_FRITZ_TODAY_TOTALS_ENABLED`; hidden in short landscape) | B (server touched: merge only at liveRooms 0) | independent review done, fixes pushed, +1,031 B labelled BASELINE; CI running; owner accepted the rulings; after merge verify `GET /api/daily-fritz/today-totals` live and the hub line |
-| #751 | turning-point review: design doc only (no feature: the analysis has a per-decision loss, not a swing; Daily Fritz has no analysis hook on its result card) | A | CI running; merges under the docs rule |
+| #753 | new-account welcome card on Home: one next step (guided match, else today's warm-up set only when the server put the account on the newcomer ramp, else Play Fritz), dismissible, once per account (`rh_welcome_step_done_v1:<userId>`) | B | independent review: no blockers, mediums fixed (warm-up step now conditional on `newcomer_ramp`; +695 B over the merged baseline); CI running; known lows: device-local flag (a second device can show it once more), casual-only veterans look new, "Not now" is the 34 px button |
 
 - **#745 merged (2026-12-22 17:10 PST, lead-approved Tier C, at liveRooms 0):** Daily Fritz sets count toward the ghost unlock via `GET /api/ghost/unlock-progress`; flag `GHOST_UNLOCK_DAILY_FRITZ` OFF everywhere and stays off until the marker (#747) is applied and a Daily-only ghost device check passes. Rollback: the flag was never on, so merging changed nothing for players; revert #745 if needed.
 
@@ -96,3 +95,5 @@ Pull requests run the **fast gate** (`docs/ci-fast-gate.md`: lint and typecheck,
 | 2026-12-22, run U (this) | 0 / 1 | #745 (ghost count, flag off), #746 | nothing visible: the flag is off. #747 migration draft open |
 
 | 2026-12-22, run V (this) | 0 / 1 | #747 (marker migration file, not applied), #749 (Apple retry note) | nothing visible. #750 and #751 in CI |
+
+| 2026-12-22, run W (this) | 0 / 0 to 1 | #750 (Today in Daily Fritz), #751 (turning-point design doc), #752 | live: the Today totals line (rulings: 10-set threshold hides percent and skunks, guests count, hidden in short landscape). #753 in CI |
