@@ -17,6 +17,8 @@ import { useClearJourneyChallengeOutsideMatch } from './journey/useJourneyChalle
 import { useAppSessionUi } from './auth/useAppSessionUi';
 import { isGuestUser } from './auth/guestSession';
 import { useReturnPathAfterAuth } from './auth/useReturnPathAfterAuth';
+import { useGuestFunnelReturnAfterAuth } from './guestFunnel/useGuestFunnelReturnAfterAuth';
+import { isGuestPlayFunnelEnabled } from './config/guestPlayFunnelFeature';
 import type { GameState } from './types';
 import { useBotGamePreferences } from './bot/useBotGamePreferences';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -505,6 +507,14 @@ export default function App() {
       setProfileOriginMode('home');
       navigateAppMode('profile');
     },
+  });
+
+  useGuestFunnelReturnAfterAuth({
+    enabled: isGuestPlayFunnelEnabled(),
+    user: authUser,
+    loading: authLoading,
+    appMode,
+    onReturn: (mode) => navigateAppMode(mode),
   });
 
   useRegisterTournamentSocketHandlers({

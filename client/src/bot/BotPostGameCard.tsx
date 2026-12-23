@@ -3,6 +3,7 @@ import { PlayVsFritzResultOverlay } from './PlayVsFritzResultOverlay';
 import { buildPostGameReviewView } from './postGameReviewView';
 import { isFirstRegularGamePending, markFirstRegularGameDone } from '../home/firstRegularGamePolicy';
 import { useIsUnratedPractice } from './unratedPracticeContext';
+import { GUEST_FUNNEL_COPY } from '../guestFunnel/guestFunnelCopy';
 import { formatRatingDelta } from '../modules/ghost/ghostMatchHelpers.ts';
 
 import type { SeriesTally } from '../match/seriesTally';
@@ -46,6 +47,8 @@ export interface BotPostGameCardProps {
   onOpenReviewAtMove?: (moveNumber: number) => void;
   /** Present for a guest: offers to keep this game by creating an account. */
   onSaveGuestGame?: () => void;
+  /** Guest play funnel: a signed-out visitor's practice game from the Daily Fritz hub. Ignored when `onSaveGuestGame` is present. */
+  signUpInvite?: { onAction: () => void } | null;
   /** Running record against this opponent across rematches. Not shown for a Journey trial. */
   series?: SeriesTally;
 }
@@ -78,6 +81,7 @@ const BotPostGameCardBody: React.FC<BotPostGameCardProps> = ({
   costliestDecision = null,
   onOpenReviewAtMove,
   onSaveGuestGame,
+  signUpInvite,
   series,
 }) => {
   // Read when THIS result overlay mounts (the outer card unmounts this body between games, so a Rematch gives the next result
@@ -162,7 +166,16 @@ const BotPostGameCardBody: React.FC<BotPostGameCardProps> = ({
                 onSaveGuestGame();
               },
             }
-          : undefined
+          : signUpInvite && !isJourneyTrial
+            ? {
+                text: GUEST_FUNNEL_COPY.inviteText,
+                actionLabel: GUEST_FUNNEL_COPY.inviteAction,
+                onAction: () => {
+                  onChangeSetup();
+                  signUpInvite.onAction();
+                },
+              }
+            : undefined
       }
     />
   );

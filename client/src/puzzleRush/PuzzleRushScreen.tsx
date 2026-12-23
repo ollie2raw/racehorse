@@ -17,6 +17,7 @@ import type { PuzzleRushStage, PuzzleRushStartResponse } from './types';
 import './puzzleRush.css';
 import { useGameplayPresentation } from '../presentation/gameplayPresentation';
 import { usePageTitle } from '../utils/usePageTitle';
+import { isGuestPlayFunnelEnabled } from '../config/guestPlayFunnelFeature';
 
 // The play loop and the leaderboard are only needed once a run starts or the
 // board opens, so they stay off the hub's first load. The hub warms the run
@@ -261,6 +262,7 @@ export function PuzzleRushScreen({ onBack, onNavigate, onOpenAuth, onSignOut }: 
         staleRunNotice: staleRunHeld,
         pendingSave,
         signedOut,
+        guestFunnelNote: isGuestPlayFunnelEnabled(),
       }}
       actions={{
         onBack,

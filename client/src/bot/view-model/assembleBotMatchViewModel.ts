@@ -30,6 +30,7 @@ export function assembleBotMatchViewModel(args: CreateBotMatchViewModelArgs): Bo
     onDailyFritzGameComplete = null,
     onProfileRefresh = null,
     onSaveGuestGame = null,
+    signUpInvite = null,
   } = props;
 
   const {
@@ -86,6 +87,7 @@ export function assembleBotMatchViewModel(args: CreateBotMatchViewModelArgs): Bo
     startFirstRegularGame: navigation.startFirstRegularGame,
     onProfileRefresh,
     onSaveGuestGame,
+    signUpInvite,
     onDailyFritzGameComplete,
   };
 

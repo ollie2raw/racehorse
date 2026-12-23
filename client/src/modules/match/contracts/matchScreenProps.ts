@@ -29,6 +29,8 @@ export interface BotMatchScreenProps {
   onProfileRefresh?: (() => Promise<void> | void) | null;
   /** Set only for a guest in a standalone Play vs Fritz match: opens account creation from the result card. */
   onSaveGuestGame?: (() => void) | null;
+  /** Guest play funnel (flag on): the practice-game invitation for a signed-out visitor. Owned by the route; null otherwise. */
+  signUpInvite?: { onAction: () => void } | null;
   /** Guided Match victory only: start a fresh regular Play vs Fritz game (no setup screen). Owned by the route. */
   onStartFirstRegularGame?: (() => void) | null;
   onProfilePatch?: ((patch: { glicko_rating?: number | null }) => void) | null;
