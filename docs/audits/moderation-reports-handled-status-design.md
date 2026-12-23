@@ -351,7 +351,7 @@ A rollback to cascade also needs the exception removed. **Not verified** (the jo
 
 | Area | Today | Change |
 |---|---|---|
-| `server/src/moderation/routes.ts` insert | POST to `/rest/v1/user_reports?on_conflict=...&select=id` with four fields | M1: none (defaults). M2: add `reported_username_snapshot` to the body; the route already looks up the target before inserting (lines 17-30; confirm it can return the username with one more `select` column, no extra round trip). Behind the flag in section 8 |
+| `server/src/moderation/routes.ts` insert | POST to `/rest/v1/user_reports?on_conflict=...&select=id` with four fields | M1: none (defaults). M2: add `reported_username_snapshot` to the body; the route already checks the target exists (`profileExists`, lines 16-21, `select=id` on `profiles`); widen that select to `id,username` (no extra round trip). Behind the flag in section 8 |
 | `server/src/moderation/moderationPolicy.ts` | constants for categories, sources, rate limit | none |
 | `server/src/moderation/reportAlert.ts` | message with id and category | none (do not add the username to the Sentry message) |
 | `server/src/moderation/routes.test.ts`, `routes.alert.test.ts` | mock `/rest/v1/user_reports` GET and POST; assert path and stored body | M2: extend the stored-body assertion (new field present when the flag is on, absent when off) |
