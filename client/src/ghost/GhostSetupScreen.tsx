@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useAsyncData } from '../hooks/useAsyncData';
 import type { GhostProfileSummary } from './api';
-import { fetchGhostProfileSummary, fetchGhostProfileSummaryByUsername } from './api';
+import { fetchGhostProfileSummary, fetchGhostProfileSummaryByUsername, fetchGhostUnlockProgress, type GhostUnlockProgress } from './api';
 import { fetchFriends, type FriendRecord } from '../friends/friendsApi';
 import type { AppMode } from '../types';
 import { GlobalNav } from '../components';
@@ -91,11 +91,34 @@ export default function GhostSetupScreen({
   const summary = selectedUserId ? summaryData ?? null : null;
   const error = selectedUserId ? summaryError : null;
 
+  // The server's own-progress count (it may include Daily Fritz). 'pending' until it answers; 'failed' falls back to the profile count.
+  const [unlockProgress, setUnlockProgress] = useState<GhostUnlockProgress | 'pending' | 'failed'>('pending');
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    setUnlockProgress('pending');
+    // Wrapped so a thrown (not rejected) failure also falls back.
+    void Promise.resolve()
+      .then(() => fetchGhostUnlockProgress())
+      .then((p) => { if (active) setUnlockProgress(p); })
+      .catch(() => { if (active) setUnlockProgress('failed'); });
+    return () => { active = false; };
+  }, [userId]);
+  const serverProgress = typeof unlockProgress === 'object' ? unlockProgress : null;
+  // Copy follows the server's answer, never a build flag: Daily is described as counting only when the server counts it.
+  const dailyCounts = serverProgress?.sources.daily != null;
+  const noun = dailyCounts ? 'games' : 'rated games';
+  const effectiveGamesPlayed =
+    fritzGamesPlayed === null
+      ? null
+      : Math.max(fritzGamesPlayed, serverProgress ? Math.min(UNLOCK_THRESHOLD, serverProgress.counted) : 0);
+
   const isViewingOwnGhost = selectedUserId === userId;
   const isCountUnknown = fritzGamesPlayed === null;
-  const isCheckingUnlock = Boolean(userId) && isViewingOwnGhost && isCountUnknown;
+  const isCheckingUnlock =
+    Boolean(userId) && isViewingOwnGhost && (isCountUnknown || unlockProgress === 'pending');
   const isLocked =
-    Boolean(userId) && isViewingOwnGhost && fritzGamesPlayed !== null && fritzGamesPlayed < UNLOCK_THRESHOLD;
+    Boolean(userId) && isViewingOwnGhost && !isCheckingUnlock && effectiveGamesPlayed !== null && effectiveGamesPlayed < UNLOCK_THRESHOLD;
   const canPlay = Boolean(summary) && !loading && !isLocked && !isCheckingUnlock;
 
   useEffect(() => {
@@ -137,7 +160,7 @@ export default function GhostSetupScreen({
 
   const confidence = summary?.styleProfile?.confidence ?? 0;
   const confidencePct = Math.round(confidence * 100);
-  const gamesPlayedKnown = fritzGamesPlayed ?? 0;
+  const gamesPlayedKnown = effectiveGamesPlayed ?? 0;
   const gamesToUnlock = Math.max(0, UNLOCK_THRESHOLD - gamesPlayedKnown);
   const recentScores = summary?.recentScores.slice(0, 5) ?? [];
 
@@ -263,7 +286,7 @@ export default function GhostSetupScreen({
                 <h2 className="pvf-card-name">Ghost</h2>
                 <p className="pvf-card-description">
                   <span className="rh-web-only">
-                    Your ghost learns how you play from Fritz matches. Unlock it after five rated games, then sharpen it as
+                    Your ghost learns how you play from Fritz matches. Unlock it after five {noun}, then sharpen it as
                     you keep playing.
                   </span>
                   <span className="rh-app-only" aria-hidden="true">Learns from your Fritz matches.</span>
@@ -284,7 +307,7 @@ export default function GhostSetupScreen({
                       <IconShield />
                     </span>
                     <span className="pvf-card-badge-title" style={{ color: 'var(--pvf-dynamic-color)' }}>
-                      Unlock at 5 rated games
+                      Unlock at 5 {noun}
                     </span>
                   </div>
                   <div className="pvf-card-badge-desc">Then you can play your own ghost.</div>
@@ -443,12 +466,17 @@ export default function GhostSetupScreen({
                     <p className="ghost-locked-title">Checking your ghost…</p>
                   </div>
                 )}
+                {dailyCounts && isOwnGhostSelected && !isLocked && !isCheckingUnlock && (serverProgress?.sources.ranked ?? 0) < UNLOCK_THRESHOLD && (
+                  <p className="ghost-pvf-plain">Your ghost learns from your Play vs Fritz matches.</p>
+                )}
                 {isLocked && (
                   <div className="ghost-pvf-locked-block">
-                    <p className="ghost-locked-title">Your ghost unlocks after {UNLOCK_THRESHOLD} rated games.</p>
+                    <p className="ghost-locked-title">Your ghost unlocks after {UNLOCK_THRESHOLD} {noun}.</p>
                     <p className="ghost-flat-body">
-                      Finish <strong>{gamesToUnlock}</strong> more rated {gamesToUnlock === 1 ? 'game' : 'games'} to start playing. Play vs
-                      Fritz and ranked online games count. Daily Fritz, Ghost and unrated practice games do not count.
+                      Finish <strong>{gamesToUnlock}</strong> more {gamesToUnlock === 1 ? noun.replace(/s$/, '') : noun} to start playing.{' '}
+                      {dailyCounts
+                        ? 'Play vs Fritz, ranked online games and Daily Fritz sets count. Your ghost learns from your Play vs Fritz matches.'
+                        : 'Play vs Fritz and ranked online games count. Daily Fritz, Ghost and unrated practice games do not count.'}
                     </p>
                     <div className="ghost-progress-row">
                       <div className="ghost-progress-bar">
@@ -458,7 +486,7 @@ export default function GhostSetupScreen({
                         />
                       </div>
                       <span className="ghost-progress-label">
-                        {gamesPlayedKnown} of {UNLOCK_THRESHOLD}
+                        {gamesPlayedKnown} of {UNLOCK_THRESHOLD}{dailyCounts ? ' games' : ''}
                       </span>
                     </div>
                   </div>
@@ -471,7 +499,7 @@ export default function GhostSetupScreen({
                   {isCheckingUnlock
                     ? 'Checking your ghost…'
                     : isLocked
-                    ? `Unlocks after ${UNLOCK_THRESHOLD} rated games`
+                    ? `Unlocks after ${UNLOCK_THRESHOLD} ${noun}`
                     : loading
                       ? 'Loading ghost profile…'
                       : summary

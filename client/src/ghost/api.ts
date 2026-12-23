@@ -128,6 +128,18 @@ export async function fetchGhostProfileSummary(userId: string): Promise<GhostPro
   return response.summary;
 }
 
+/** The caller's own progress toward unlocking their ghost. `sources.daily` is null while the server does not count Daily Fritz. */
+export type GhostUnlockProgress = {
+  counted: number;
+  threshold: number;
+  dailyCounted: boolean;
+  sources: { ranked: number; daily: number | null };
+};
+
+export async function fetchGhostUnlockProgress(): Promise<GhostUnlockProgress> {
+  return throwingGet<GhostUnlockProgress>('/api/ghost/unlock-progress');
+}
+
 export async function fetchGhostProfileSummaryByUsername(
   username: string,
 ): Promise<GhostProfileSummaryByUsername> {
