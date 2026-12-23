@@ -1324,3 +1324,38 @@
     grid-template-rows: repeat(4, auto);
   }
 }
+
+/* ── Web, stacked or short screens: the coach copy is never squeezed ──
+   Stacked (narrow) or short (landscape phone) the coach column sat in an `auto` grid row but was `height: 100%; overflow: auto`
+   with flex-basis 0 all the way down, so the row collapsed to 35 to 46px and the title, bullets and note were cut under the
+   stage. Here the lesson body is a column that scrolls as one: the coach column takes the height its text needs and the stage
+   visual keeps the rest (never under 200px). The installed-app shell (`.rh-native`) has its own landscape layout in
+   native-landscape.css and is not touched. */
+@media (--below-wide), (max-height: 520px) {
+  html:not(.rh-native) .learn-academy__module-inner {
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  html:not(.rh-native) .learn-academy__coach-col {
+    flex: 0 0 auto;
+    height: auto;
+    overflow: visible;
+    border-right: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  }
+
+  html:not(.rh-native) .learn-academy__coach,
+  html:not(.rh-native) .learn-academy__coach-main,
+  html:not(.rh-native) .learn-academy__beats {
+    flex: 0 0 auto;
+    height: auto;
+  }
+
+  html:not(.rh-native) .learn-academy__stage-col {
+    flex: 1 0 200px;
+  }
+}
