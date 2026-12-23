@@ -16,7 +16,6 @@ import '../../src/index.css';
 import '../../src/premium-theme.css';
 import '../../src/styles/walnut-live.css';
 import '../../src/styles/rh-glow-underline.css';
-import '../../src/styles/rh-soon-pill.css';
 import '../../src/styles/game-interactions.css';
 import '../../src/styles/match-hud-polish.css';
 import '../../src/styles/match-board-architecture.css';

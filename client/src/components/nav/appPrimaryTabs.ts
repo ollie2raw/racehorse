@@ -8,8 +8,6 @@ export type AppPrimaryTab = {
   mode: AppMode;
   area: PrimaryArea;
   activeModes: AppMode[];
-  /** Shown with a "Soon" pill; the tab still opens its (coming-soon) screen. */
-  comingSoon?: boolean;
 };
 
 const ALL_PRIMARY_TABS: AppPrimaryTab[] = [

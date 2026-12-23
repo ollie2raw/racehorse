@@ -11,7 +11,6 @@ describe('Home Spectator Mode visibility', () => {
   it('drops Tournament while live tournaments are switched off (the default), no Soon tab', () => {
     const tabs = getHomeTabs(false, false);
     expect(tabs.map((tab) => tab.label)).toEqual(['Multiplayer', 'Single Player', 'Social', 'Learn']);
-    expect(tabs.some((tab) => tab.comingSoon)).toBe(false);
     expect(getHomeTabs(false, true).map((tab) => tab.label)).toContain('Tournament');
   });
 
