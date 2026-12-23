@@ -39,7 +39,8 @@ select table_name, grantee, privilege_type
    and grantee in ('anon', 'authenticated', 'public');
 
 -- V6. Constraints and indexes. Expect 11 constraints (checks, unique,
--- primary keys, foreign keys) and 6 indexes, as listed in the rollout README.
+-- primary keys, foreign keys) and 6 indexes, as listed in the rollout README; once 2026-12-23_user_reports_handled_status.sql is applied
+-- expect 13 constraints (adds user_reports_status_check and user_reports_handled_consistency) and 7 indexes (adds user_reports_open_idx).
 select conrelid::regclass as table_name, conname, contype
   from pg_constraint
  where conrelid in ('public.user_reports'::regclass, 'public.user_blocks'::regclass)
