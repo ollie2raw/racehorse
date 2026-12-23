@@ -115,6 +115,68 @@ export function runBotHonestyBehaviorTests(): void {
     assert(moveKey(forward?.move) === moveKey(reversed?.move), 'boneyard order invariant');
   }
 
+  // With public draw evidence set (opponent missing pips), no tier may let the hidden opponent tiles change its move:
+  // the evidence is public, the tiles are not. Mid-game (14 tiles in play, outside the Master endgame search) and a
+  // 10-tile endgame, with several random hidden-hand swaps per tier, using a hidden hand drawn from the real unseen tiles.
+  {
+    let seed = 12345;
+    const rnd = () => {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return seed / 4294967296;
+    };
+    const all: Tile[] = [];
+    for (let h = 0; h <= 6; h++) for (let l = 0; l <= h; l++) all.push(t(l, h));
+    const board: BoardState = {
+      mainLine: [
+        { tile: t(3, 4), orientation: 'horizontal-normal' },
+        { tile: t(4, 6), orientation: 'horizontal-normal' },
+        { tile: t(1, 3), orientation: 'horizontal-flipped' },
+      ],
+      leftEnd: 1,
+      rightEnd: 6,
+      leftEndIsDouble: false,
+      rightEndIsDouble: false,
+      hubDoubles: [],
+    };
+    const onBoard = new Set(['3|4', '4|6', '1|3']);
+    const scenarios = [
+      { botHand: [t(0, 1), t(1, 5), t(2, 6), t(0, 6), t(2, 2), t(4, 5), t(0, 3)], oppCount: 7 },
+      { botHand: [t(0, 1), t(1, 5), t(2, 6), t(5, 6), t(2, 2)], oppCount: 5 },
+    ];
+    for (const sc of scenarios) {
+      const mine = new Set(sc.botHand.map((x) => `${x.low}|${x.high}`));
+      const unseen = all.filter((x) => !onBoard.has(`${x.low}|${x.high}`) && !mine.has(`${x.low}|${x.high}`));
+      const mk = (hidden: Tile[]): BotMatchState => {
+        const rest = unseen.filter((x) => !hidden.some((h) => h.low === x.low && h.high === x.high));
+        return {
+          ...mkEndgameState(hidden),
+          players: { bot: { hand: sc.botHand, score: 20 }, you: { hand: hidden, score: 15 } },
+          board,
+          boneyard: rest.slice(0, 8),
+          deadTiles: rest.slice(-2),
+          opponentKnownMissing: [2, 5],
+          opponentMissingEvidence: [
+            { pip: 2, handNumber: 4, turnIndex: 11 },
+            { pip: 5, handNumber: 4, turnIndex: 11 },
+          ],
+        };
+      };
+      const deal = (): Tile[] => {
+        const pool = [...unseen];
+        const hand: Tile[] = [];
+        while (hand.length < sc.oppCount) hand.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]);
+        return hand;
+      };
+      for (const tier of ['casual', 'standard', 'hard', 'master'] as const) {
+        const first = moveKey(chooseBotMove(toBotVisibleState(mk(deal())), tier)?.move);
+        for (let k = 0; k < 5; k++) {
+          const again = moveKey(chooseBotMove(toBotVisibleState(mk(deal())), tier)?.move);
+          assert(again === first, `${tier}: hidden hand invariant with draw evidence (${sc.oppCount} opp tiles, swap ${k})`);
+        }
+      }
+    }
+  }
+
   // Fritz never chooses illegal moves across representative endgame positions.
   {
     const scenarios: BotMatchState[] = [

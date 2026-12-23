@@ -43,6 +43,8 @@ export function createMatchStore(initial: BotMatchState) {
 export type HarnessOptions = {
   store: ReturnType<typeof createMatchStore>;
   isDailyFritzMode?: boolean;
+  /** Search-bot tier for non-Daily runs; defaults to Master (see below). Daily runs ignore it (official policy). */
+  fritzDifficulty?: 'casual' | 'standard' | 'hard' | 'master';
   drawStepMs: number;
   onRender: (model: VisibleModel) => void;
   onAppend?: (kind: string) => void;
@@ -126,7 +128,11 @@ export function useForcedDrawHarness(options: HarnessOptions): VisibleModel {
     ports,
     localRun,
     runDrawSequence,
-    fritzDifficulty: 'casual',
+    // Play vs Fritz (non-Daily) uses the search bot, whose Rookie tier plays a lower-ranked move about a third of the time
+    // (seeded per position). These tests pin the draw SEQUENCING after Fritz plays its scoring tile, so the non-Daily
+    // runs default to Master, which never lapses; a separate test runs every tier and asserts only what must hold
+    // whichever tile is played. Daily Fritz uses the official policy, unaffected by tier dice.
+    fritzDifficulty: (options.isDailyFritzMode ?? true) ? 'casual' : (options.fritzDifficulty ?? 'master'),
     isDailyFritzMode: options.isDailyFritzMode ?? true,
     dailyFritzPackage: null,
     isGuidedTranscriptMode: false,

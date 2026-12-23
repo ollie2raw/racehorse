@@ -12,6 +12,8 @@
  *       worst-case wrapper enabled, endgame IS-MCTS threshold raised 8 → 12 tiles
  * v3.8: master-only endgame/defense/sacrifice weights — sharper near opponent win,
  *       stronger pip/threat denial, without changing elite or fairness paths
+ * v3.9: tier personality (2026-12-23): tiers differ by STYLE (TIER_STYLE) and only then by blunder rate (TIER_SELECT).
+ *       Rookie never tracks the opponent's missing pips and never defends; Master is never random.
  */
 
 import { logger } from '../../utils/logger';
@@ -59,15 +61,15 @@ let fairOpponentAccessWarned = false;
 
 // ─── Tier selection config ────────────────────────────────────────────────────
 
-interface TierSelectCfg {
+export interface TierSelectCfg {
   /** Sorted candidates to consider (pool). */
   poolSize: number;
   /** Probability of picking the top-ranked candidate (after the random-legal check). */
   pBest: number;
   /**
    * Probability of skipping the scored pool entirely and picking a truly random legal
-   * move. Non-zero only for Rookie — keeps the random branch rare (3–5%) so mistakes
-   * feel like lapses, not bugs.
+   * move. 0 for every tier since the tier-personality change (style, not dice, separates the tiers); the
+   * mechanism is kept so a future tier could use it, and tests pin it at 0.
    */
   pRandom: number;
   /**
@@ -78,17 +80,49 @@ interface TierSelectCfg {
   rankDecay: number;
 }
 
-//  Effective non-best selection rate = pRandom + (1 − pRandom) × (1 − pBest)
-//  casual:   0.04 + 0.96 × 0.31 ≈ 34%   (30–35% target ✓, ~4% truly random ✓)
-//  standard: 0.00 + 1.00 × 0.14 ≈ 14%   (12–15% target ✓)
-//  hard:     0.00 + 1.00 × 0.03 ≈  3%   (3% target ✓)
-//  master:   0%                           (deterministic ✓)
+//  Effective non-best selection rate = pRandom + (1 − pRandom) × (1 − pBest). Style (TIER_STYLE) carries most of the
+//  gap between tiers, so the dice only add the lapses a human would see:
+//  casual:   0.00 + 1.00 × 0.33 ≈ 33%   (no fully random move any more)
+//  standard: 0.00 + 1.00 × 0.12 ≈ 12%
+//  hard:     0.00 + 1.00 × 0.01 ≈  1%
+//  master:   0%                           (deterministic: always its best move)
 const TIER_SELECT: Record<BotDifficulty, TierSelectCfg> = {
-  casual:   { poolSize: 5, pBest: 0.69, pRandom: 0.04, rankDecay: 0.60 },
-  standard: { poolSize: 4, pBest: 0.86, pRandom: 0.00, rankDecay: 0.55 },
-  hard:     { poolSize: 3, pBest: 0.97, pRandom: 0.00, rankDecay: 0.50 },
+  casual:   { poolSize: 5, pBest: 0.67, pRandom: 0.00, rankDecay: 0.60 },
+  standard: { poolSize: 4, pBest: 0.88, pRandom: 0.00, rankDecay: 0.55 },
+  hard:     { poolSize: 3, pBest: 0.99, pRandom: 0.00, rankDecay: 0.50 },
   master:   { poolSize: 1, pBest: 1.00, pRandom: 0.00, rankDecay: 1.00 },
 };
+
+/**
+ * What each tier's play is made of. This is the personality: the dice in TIER_SELECT only add occasional lapses on top.
+ * Every flag gates real code below, so a tier cannot quietly borrow a stronger tier's skill.
+ *
+ *   Rookie   greedy: highest immediate score then most pips. No defence, no missing-number tracking, no look-ahead.
+ *   Standard blocks obvious scores (threat of the opponent's reply) and keeps its own hand mobile; reads the opponent's
+ *            missing numbers; no chain planning.
+ *   Elite    plans its scoring chain (exact turn-chain search and Monte Carlo look-ahead) and defends against the
+ *            opponent's replies.
+ *   Master   everything Elite does, plus a sampled endgame search; the draw evidence (opponent missing pips) weights every sampled hand.
+ *
+ * Nothing here reads the opponent's hand: the sampled hands come from the unseen pool, weighted by public evidence.
+ */
+export interface TierStyle {
+  readonly blocksScores: boolean;
+  readonly tracksMissingNumbers: boolean;
+  readonly plansChains: boolean;
+  readonly searchesEndgame: boolean;
+}
+const TIER_STYLE: Record<BotDifficulty, TierStyle> = {
+  casual:   { blocksScores: false, tracksMissingNumbers: false, plansChains: false, searchesEndgame: false },
+  standard: { blocksScores: true,  tracksMissingNumbers: true,  plansChains: false, searchesEndgame: false },
+  hard:     { blocksScores: true,  tracksMissingNumbers: true,  plansChains: true,  searchesEndgame: false },
+  master:   { blocksScores: true,  tracksMissingNumbers: true,  plansChains: true,  searchesEndgame: true },
+};
+
+/** Read-only view of a tier's personality and dice, for tests and the tier-sim harness. */
+export function getTierProfile(difficulty: BotDifficulty): { style: TierStyle; select: Readonly<TierSelectCfg> } {
+  return { style: TIER_STYLE[difficulty], select: TIER_SELECT[difficulty] };
+}
 
 function makeDevOpponentHandTrap(): Tile[] {
   return new Proxy([] as Tile[], {
@@ -1511,7 +1545,7 @@ function weightedSelectFromPool<T>(pool: T[], rand: () => number, rankDecay: num
 /**
  * Applies tier-specific selection to a sorted (best-first) candidate list.
  * Returns the selected item, or null if the caller should substitute a truly
- * random legal move (only possible when cfg.pRandom > 0, i.e. Rookie).
+ * random legal move (only possible when cfg.pRandom > 0, which no tier uses today).
  *
  * Selection flow:
  *   1. pRandom roll  → null  (caller picks any legal move uniformly)
@@ -1584,7 +1618,10 @@ export function evaluateMove(
 export function chooseBotMove(
   inputState: BotVisibleState | BotMatchState,
   difficulty: BotDifficulty = 'hard',
+  options: { /** Tests and tools only: take the tier's top-ranked move, i.e. its style without the seeded lapse roll. */ noLapses?: boolean } = {},
 ): BotChoice | null {
+  const selectCfg = (d: BotDifficulty): TierSelectCfg =>
+    options.noLapses ? { ...TIER_SELECT[d], pBest: 1, pRandom: 0 } : TIER_SELECT[d];
   const state = asVisibleState(inputState);
   const t0 = performance.now();
   const isDevRuntime = Boolean(import.meta.env?.DEV);
@@ -1630,9 +1667,10 @@ export function chooseBotMove(
 
   if (difficulty === 'casual') {
     // Rookie scores on immediate points + pip unload only (overvalues simple playability,
-    // undervalues control and chaining — intentional style bias).
+    // undervalues control and chaining — intentional style bias). It reads no opponent evidence at all: no unseen
+    // pool, no missing numbers, no threat term (TIER_STYLE.casual).
     const tierRand = createStatePrng(state, 'tier-select');
-    const cfg = TIER_SELECT.casual;
+    const cfg = selectCfg('casual');
 
     const scored = candidates
       .map((m) => {
@@ -1653,8 +1691,8 @@ export function chooseBotMove(
 
     if (scored.length === 0) return null;
 
-    // applyTierSelect returns null when the pRandom branch fires; in that case
-    // pick uniformly from all legal play moves (any legal move is plausible).
+    // applyTierSelect returns null only when pRandom > 0, which no tier uses today (pinned at 0 by tests). The
+    // uniform fallback is kept so a non-zero pRandom stays well defined; it is unreachable at the shipped config.
     const tierResult = applyTierSelect(scored, tierRand, cfg);
     const chosen = tierResult ?? scored[Math.floor(tierRand() * scored.length)];
 
@@ -1677,16 +1715,16 @@ export function chooseBotMove(
     // immediateScore weight (60) dominates, but threat/mobility/self-opportunity are
     // considered. Intentional style bias vs Elite's full multi-factor eval.
     const tierRand = createStatePrng(state, 'tier-select');
-    const cfg = TIER_SELECT.standard;
+    const cfg = selectCfg('standard');
     const pool = buildUnseenPool(state);
-    const missing = inferMissingPips(state);
+    const missing = TIER_STYLE.standard.tracksMissingNumbers ? inferMissingPips(state) : new Set<number>();
     const weights = opponentHoldWeights(pool, new Set(missing));
 
     const scored = candidates
       .map((m) => {
         const p = previewPlayMove(state, 'bot', m);
         if (!p) return null;
-        const threat = opponentThreat(p.openEnds, p.openSum, weights);
+        const threat = TIER_STYLE.standard.blocksScores ? opponentThreat(p.openEnds, p.openSum, weights) : 0;
         return {
           move: m,
           score:
@@ -1722,7 +1760,7 @@ export function chooseBotMove(
 
   // ── Hard / Master ─────────────────────────────────────────────────────────
   const pool = buildUnseenPool(state);
-  const missing = inferMissingPips(state);
+  const missing = TIER_STYLE[difficulty].tracksMissingNumbers ? inferMissingPips(state) : new Set<number>();
   const weights = opponentHoldWeights(pool, missing);
   const totalTiles = totalTilesForLog;
   const strength = tierStrengthFromDifficulty(difficulty);
@@ -1734,7 +1772,7 @@ export function chooseBotMove(
 
   const masterEndgameThreshold = 12;
   const youNearWin = state.players.you.score / (state.winningScore ?? WIN_TARGET) >= 0.85;
-  if (difficulty === 'master' && totalTiles <= masterEndgameThreshold) {
+  if (TIER_STYLE[difficulty].searchesEndgame && totalTiles <= masterEndgameThreshold) {
     const SAMPLE_COUNT = 16;
     const depth = endgameDepth(totalTiles);
     const budget = createSearchBudget(MASTER_ENDGAME_BUDGET_MS);
@@ -1866,7 +1904,7 @@ export function chooseBotMove(
       return compareMoveStable(a.move, b.move);
     });
 
-  if (totalTiles <= 16 && prelim.length > 1) {
+  if (TIER_STYLE[difficulty].plansChains && totalTiles <= 16 && prelim.length > 1) {
     const exactBudget = createSearchBudget(EXACT_CHAIN_BUDGET_MS);
     const topN = Math.min(4, prelim.length);
     for (let i = 0; i < topN; i++) {
@@ -1901,8 +1939,8 @@ export function chooseBotMove(
       return compareMoveStable(a.move, b.move);
     });
     // Master: TIER_SELECT.master has poolSize 1 and pBest 1.0 → always top[0].
-    // Elite:  poolSize 3, pBest 0.97 → ~3% non-best. pRandom = 0 so null never returned.
-    const chosen = applyTierSelect(top, tierRand, TIER_SELECT[difficulty]) ?? top[0];
+    // Elite:  poolSize 3, pBest 0.99 → ~1% non-best. pRandom = 0 so null never returned.
+    const chosen = applyTierSelect(top, tierRand, selectCfg(difficulty)) ?? top[0];
     return done(
       {
         move: chosen.move,
@@ -1919,7 +1957,7 @@ export function chooseBotMove(
     if (scoreDiff !== 0) return scoreDiff;
     return compareMoveStable(a.move, b.move);
   });
-  const chosen = applyTierSelect(prelim, tierRand, TIER_SELECT[difficulty]) ?? prelim[0];
+  const chosen = applyTierSelect(prelim, tierRand, selectCfg(difficulty)) ?? prelim[0];
   return done(
     {
       move: chosen.move,
