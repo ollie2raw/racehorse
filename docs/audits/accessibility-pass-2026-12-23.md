@@ -33,8 +33,8 @@ Status: **fixed**, **P2** (deferred, one line), **owner** (needs an owner decisi
 | 11 | Sign-in dialog | Input focus border at 42 percent gold, weak against the field | P1 | `auth/authModal.css` (`--tier-elite`) | fixed |
 | 12 | Sign-in dialog | Close 32x32, "Forgot password" 22px, mode toggle 26px | P1 | `auth/authModal.css` (44px hit area by pseudo-element, dialog layout unchanged) | fixed |
 | 13 | Settings | Sound, Fast Fritz, Save, Update, Change email, Delete account 28 to 34px tall | P1 | `screens/settingsScreen.css` (`min-height: var(--touch-min)`) | fixed |
-| 14 | Home (native look) | "Play" and "Sign in to play" card buttons 160x40 | P1 | `styles/native-landscape.css` 4078 (40 to 44) | **pending geometry check, see below** |
-| 15 | Primary `Button` | White text on `--tier-standard` is 3.63:1 (Settings Save, Update, Change email, Sign in; also leave-game Cancel and share) | P1 | `components/primitives/Button.css` 44 | **owner**: dark text or a different fill changes the brand look of every blue button |
+| 14 | Home (native look) | "Play" and "Sign in to play" card buttons 160x40 | P1 | `styles/native-landscape.css` (`.rh-native .today-home .home-daily-grid .home-card-action`) | follow-up: left OUT of this PR because #786 edited the same native Home area; change is 40 to 44px height and min-height |
+| 15 | Primary `Button` | White text on `--tier-standard` #3C83F7 was 3.63:1 (Settings Save, Update, Change email, Sign in; share preview). Owner ruling: darken minimally, keep white text | P1 | `styles/tokens.css` (`--button-primary-fill: #1D6FF6`), `components/primitives/Button.css` `.rh-btn--primary` | fixed: 3.63:1 to 4.51:1 (see below); screenshots in `docs/polish-audit/fixes/a11y-primary-button/` |
 | 16 | Daily Fritz hub | Progress eyebrow, hint and status text 2.1 to 3.4:1 (over art, verify) | P2 | `dailyFritz/dailyFritz.css` 5313 to 5370 | P2: shared with the Puzzle Rush hub; not touched |
 | 17 | Daily Fritz and Puzzle Rush hubs | "Play Today's Set" and "Start Puzzle Rush" 40px, "View Leaderboard" 32px | P2 | hub CSS | P2: hub layout is another lane's |
 | 18 | Puzzle Rush hub | Nav tab labels 4.04:1 over the art (verify) | P2 | hub CSS | P2 |
@@ -80,3 +80,25 @@ Settings, Accessibility, VoiceOver on. Swipe right and left to move, double-tap 
 ## Rollback
 
 Revert the PR. No flags, no data, no server change.
+
+## Primary Button fill (owner ruling)
+
+`--tier-standard` is also used as accent text, border and ring across the app, so it is unchanged. A dedicated token `--button-primary-fill` is used only by the filled `.rh-btn--primary` (background and border). Hue and saturation are held and lightness lowered to the least that reaches AA with white text.
+
+| | fill | white text ratio |
+|---|---|---|
+| before | #3C83F7 | 3.63:1 |
+| after | #1D6FF6 | 4.51:1 |
+
+The hover and active states change only the glow and lift (no fill change), so they inherit the same fill and ratio. `buttonPrimaryContrast.test.ts` pins the ratio at 4.5 or more and that the Button uses the token (it failed on the old CSS). The leave-game Cancel button is the gold elite style, not this variant, so it was never affected. `rh-btn--tier-standard` is a translucent outline style, not a fill.
+
+Filled blue surfaces outside the Button primitive, not changed (report only):
+- `.identity-btn--primary` in `social/publicProfile.css` (public profile sheet): raw `--tier-standard` fill with white text, same 3.63:1.
+- `.dfd--blue .dfd__btn--primary` in `styles/dossierRecord.css` (multiplayer result card primary): `--tier-standard` fill with `--df-paper` text.
+- `.df-progress-deck--blue .df-progress-card__play.rh-btn` in `dailyFritz/dailyFritz.css` (Daily Fritz progress card, hub CSS).
+- Non-text blue fills (progress bars and dots in Puzzle Rush, review accuracy trend, set-step marker) need only 3:1 and are untouched.
+
+## Verification run on the final tree
+
+- Keyboard walk (`tools/a11y-audit/flows.spec.ts`): Tab and Shift+Tab stayed inside the sign-in dialog across 14 presses (stops: email, password, Forgot password, mode toggle, Close), focus opened on the email field, Escape closed it and focus returned to the Sign in button. The Play vs Fritz walk reached setup and a match by keyboard (Start Match by Enter); the match announced "Tap a tile to draw" through the status region. The match menu and leave-game button could not be found by name in the script, so the leave-game dialog is covered by unit tests only (focus in, Escape, mouse and keyboard buttons).
+- Geometry: on the pre-merge tree, tight-screens-geometry x10 failed 90 of 740 runs with home-fit and hub-containment fully passing. The same three screens (Puzzle Rush hub, Daily Fritz hub, Guided game first card at 667x375, 844x390, 932x430) fail identically on a clean origin/main (measured in a separate worktree), so they were the main-red defect fixed by #786, not this change. The final run on the tree merged with #786 is in the PR body.
