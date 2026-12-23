@@ -5531,6 +5531,35 @@
   }
 }
 
+/* Public totals line: space is reserved so the line fading in never moves the button. */
+.df-pvf-today-totals {
+  margin: 0;
+  min-height: 16px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-muted);
+  animation: df-today-totals-in 240ms ease-out both;
+}
+
+.df-pvf-today-totals:empty {
+  visibility: hidden;
+}
+
+@keyframes df-today-totals-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .df-pvf-today-totals { animation: none; }
+}
+
+/* Short landscape / handset-landscape: the viewport-locked layout has no spare row, so the line is not shown there. */
+@media (orientation: landscape) and (max-height: 599px) {
+  .df-pvf-today-totals { display: none; }
+}
+
 .df-pvf-footer {
   display: flex;
   width: 100%;
