@@ -3,10 +3,11 @@
  * (docs/ops/app-store-candidate/app-privacy-answers.md). This pins the declared data types, so changing one is a visible decision that has to move the
  * three together, and pins that the manifest never claims tracking.
  *
- * Coarse Location is declared today and is pinned as declared: whether it is dropped is the owner's decision, to be made only after the PostHog and Sentry
- * settings in docs/ops/app-store-candidate/m1-posthog-sentry-settings.md are checked. Dropping it means editing this test in the same change.
+ * No location data type is declared, and the tripwire below fails if location-capable code or a permission key appears while that is so. Declaring
+ * location again (or adding such code) means editing this test, the manifest, the App Store answers and the policy together. The dashboard settings that
+ * stop PostHog and Sentry deriving location from the IP address are in docs/ops/app-store-candidate/m1-posthog-sentry-settings.md.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -46,7 +47,6 @@ describe('iOS privacy manifest', () => {
       ['GameplayContent', 'AppFunctionality'],
       ['OtherUserContent', 'AppFunctionality'],
       ['ProductInteraction', 'Analytics'],
-      ['CoarseLocation', 'Analytics'],
       ['CrashData', 'AppFunctionality'],
       ['PerformanceData', 'AppFunctionality'],
       ['OtherDiagnosticData', 'AppFunctionality'],
@@ -60,5 +60,44 @@ describe('iOS privacy manifest', () => {
   it('declares the UserDefaults required-reason API with CA92.1', () => {
     expect(xml).toContain('NSPrivacyAccessedAPICategoryUserDefaults');
     expect(xml).toContain('<string>CA92.1</string>');
+  });
+});
+
+describe('location tripwire', () => {
+  const clientRoot = join(here, '..');
+  const declaresLocation = declaredTypes().some((d) => /Location/.test(d.type));
+
+  function sourceFiles(dir: string, out: string[] = []): string[] {
+    for (const name of readdirSync(dir)) {
+      const full = join(dir, name);
+      if (statSync(full).isDirectory()) sourceFiles(full, out);
+      else if (/\.(ts|tsx|js|mjs)$/.test(name) && !/\.(test|spec|behaviorTests)\./.test(name)) out.push(full);
+    }
+    return out;
+  }
+
+  it('declares no location type', () => {
+    expect(declaresLocation).toBe(false);
+  });
+
+  it('has no location plugin, usage-description key or geolocation call while none is declared', () => {
+    const pkg = JSON.parse(readFileSync(join(clientRoot, 'package.json'), 'utf8')) as {
+      dependencies?: Record<string, string>;
+      devDependencies?: Record<string, string>;
+    };
+    const deps = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies });
+    expect(deps.filter((d) => /geolocation|background-geolocation|location/i.test(d))).toEqual([]);
+
+    const plist = readFileSync(join(clientRoot, 'ios', 'App', 'App', 'Info.plist'), 'utf8');
+    expect(plist).not.toMatch(/NSLocation[A-Za-z]*UsageDescription/);
+
+    const swiftDir = join(clientRoot, 'ios', 'App', 'App');
+    const swift = existsSync(swiftDir) ? readdirSync(swiftDir).filter((f) => f.endsWith('.swift')) : [];
+    for (const f of swift) expect(readFileSync(join(swiftDir, f), 'utf8'), f).not.toMatch(/CoreLocation|CLLocationManager/);
+
+    const offenders = sourceFiles(join(clientRoot, 'src')).filter((f) =>
+      /navigator\.geolocation|getCurrentPosition|watchPosition|@capacitor\/geolocation/.test(readFileSync(f, 'utf8')),
+    );
+    expect(offenders).toEqual([]);
   });
 });
