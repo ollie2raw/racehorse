@@ -83,4 +83,20 @@ describe('GhostSetupScreen unlock progress from the server', () => {
     renderScreen(6);
     await waitFor(() => expect((screen.getByRole('button', { name: /Play Ghost/ }) as HTMLButtonElement).disabled).toBe(false));
   });
+
+  it('a request that never answers falls back after 5 s (no stuck "Checking")', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.mocked(fetchGhostUnlockProgress).mockReturnValue(new Promise(() => {}));
+      const { container } = renderScreen(2);
+      await vi.advanceTimersByTimeAsync(100);
+      expect(container.textContent).toMatch(/checking your ghost/i);
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(container.textContent).not.toMatch(/checking your ghost/i);
+      expect(container.textContent).toContain('2 of 5');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
+

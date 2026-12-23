@@ -97,11 +97,13 @@ export default function GhostSetupScreen({
     if (!userId) return;
     let active = true;
     // Wrapped so a thrown (not rejected) failure also falls back.
+    // A hung request must not leave the screen on "Checking": after 5 s it falls back to the profile count and the old copy.
+    const giveUp = setTimeout(() => { if (active) setUnlockProgress((prev) => (prev === 'pending' ? 'failed' : prev)); }, 5000);
     void Promise.resolve()
       .then(() => fetchGhostUnlockProgress())
       .then((p) => { if (active) setUnlockProgress(p); })
       .catch(() => { if (active) setUnlockProgress('failed'); });
-    return () => { active = false; };
+    return () => { active = false; clearTimeout(giveUp); };
   }, [userId]);
   const serverProgress = typeof unlockProgress === 'object' ? unlockProgress : null;
   // Copy follows the server's answer, never a build flag: Daily is described as counting only when the server counts it.
