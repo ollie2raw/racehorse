@@ -4,7 +4,7 @@
  *   Rookie   greedy immediate score; no defence; never reads the opponent's missing numbers; no look-ahead.
  *   Standard blocks obvious scores, keeps its hand mobile, reads missing numbers.
  *   Elite    plans chains and defends.
- *   Master   endgame search plus the pass/draw inference; never random.
+ *   Master   endgame search plus the draw evidence (missing pips); never random.
  *
  * The positions below are plain data (public board, own hand, public counts and public evidence). The opponent's hand
  * is blanked by toBotVisibleState before any tier looks at it, so no fixture claims or needs hidden information.
@@ -149,20 +149,31 @@ describe('opponent missing numbers', () => {
 });
 
 describe('tiers choose different moves on the same position', () => {
+  const styleOf = (s: BotMatchState, tier: BotDifficulty): string =>
+    key(chooseBotMove(toBotVisibleState(s), tier, { noLapses: true })?.move);
+
   it('has three example positions, each with at least three distinct tier choices', () => {
     expect(TIER_EXAMPLE_POSITIONS).toHaveLength(3);
     for (const e of TIER_EXAMPLE_POSITIONS) {
-      const picks = (['casual', 'standard', 'hard', 'master'] as const).map((d) => pickOf(buildExample(e), d));
+      const picks = (['casual', 'standard', 'hard', 'master'] as const).map((d) => styleOf(buildExample(e), d));
       expect(new Set(picks).size, e.name).toBeGreaterThanOrEqual(3);
     }
   });
 
   for (const e of TIER_EXAMPLE_POSITIONS) {
-    it(`pins every tier's choice: ${e.name}`, { timeout: 60_000 }, () => {
+    it(`pins every tier's top-ranked (style) choice, and the live pick equals it: ${e.name}`, { timeout: 60_000 }, () => {
       const s = buildExample(e);
       for (const d of ['casual', 'standard', 'hard', 'master'] as const) {
-        expect(pickOf(s, d), `${e.name} / ${d}`).toBe(e.picks[d]);
+        expect(styleOf(s, d), `${e.name} / ${d} style`).toBe(e.picks[d]);
+        expect(pickOf(s, d), `${e.name} / ${d} live`).toBe(e.picks[d]);
       }
     });
   }
+
+  it('switching the lapse roll off never changes Master (it never lapses)', () => {
+    for (const e of TIER_EXAMPLE_POSITIONS) {
+      const s = buildExample(e);
+      expect(pickOf(s, 'master')).toBe(styleOf(s, 'master'));
+    }
+  });
 });

@@ -1,8 +1,11 @@
 /**
- * Example positions where the four Solo Fritz tiers choose differently (data only; generated from seeded self-play,
- * picks recorded from chooseBotMove in node-budget mode). Each position holds only what a player sees: the public
- * board, the bot's own hand, public counts and scores. The opponent's tiles are never part of a fixture.
- * 'immediate' is the points the chosen move scores at once.
+ * Example positions where the four Solo Fritz tiers choose differently (data only; found by seeded self-play).
+ * Each position holds only what a player sees: the public board, the bot's own hand, public counts and scores. The
+ * opponent's tiles are never part of a fixture.
+ *
+ * 'picks' are each tier's TOP-RANKED move, i.e. its style with the seeded lapse roll switched off
+ * (chooseBotMove(..., { noLapses: true })). In these three positions the live pick (lapse roll on) is the same move
+ * for every tier, which the test also pins, so no listed pick is a lapse.
  */
 import type { BoardState, Tile } from '../../types.ts';
 
@@ -20,26 +23,22 @@ export interface TierExample {
     knownMissing?: number[];
   };
   readonly picks: Record<'casual' | 'standard' | 'hard' | 'master', string>;
-  readonly immediate: Record<'casual' | 'standard' | 'hard' | 'master', number>;
 }
 
 export const TIER_EXAMPLE_POSITIONS: readonly TierExample[] = [
   {
-    name: "A: 12 tiles in play, bot ahead 53-29 (four tiers, four different moves)",
-    position: {"board":{"mainLine":[{"tile":{"low":4,"high":6},"orientation":"horizontal-normal"},{"tile":{"low":1,"high":6},"orientation":"horizontal-flipped"}],"leftEnd":4,"rightEnd":1,"leftEndIsDouble":false,"rightEndIsDouble":false,"hubDoubles":[]},"botHand":[{"low":1,"high":1},{"low":3,"high":5},{"low":0,"high":4},{"low":3,"high":4},{"low":0,"high":1}],"youCount":7,"boneyardCount":14,"botScore":53,"youScore":29,"handNumber":6,"turnIndex":2},
-    picks: {"casual":"0-4@left","standard":"1-1@right","hard":"3-4@left","master":"0-1@right"},
-    immediate: {"casual":0,"standard":0,"hard":0,"master":0},
+    name: "A: nine tiles in play, bot trails 0-2 (four tiers, four moves)",
+    position: {"board":{"mainLine":[{"tile":{"low":0,"high":1},"orientation":"horizontal-normal"},{"tile":{"low":1,"high":4},"orientation":"horizontal-normal"},{"tile":{"low":0,"high":4},"orientation":"horizontal-flipped"},{"tile":{"low":0,"high":5},"orientation":"horizontal-normal"},{"tile":{"low":5,"high":6},"orientation":"horizontal-normal"}],"leftEnd":0,"rightEnd":6,"leftEndIsDouble":false,"rightEndIsDouble":false,"hubDoubles":[]},"botHand":[{"low":2,"high":2},{"low":4,"high":6},{"low":1,"high":2},{"low":3,"high":6},{"low":0,"high":2},{"low":0,"high":0}],"youCount":3,"boneyardCount":14,"botScore":0,"youScore":2,"handNumber":1,"turnIndex":8},
+    picks: {"casual":"4-6@right","standard":"3-6@right","hard":"0-2@left","master":"0-0@left"},
   },
   {
-    name: "B: two tiles on the board, bot ahead 45-14 (three different moves)",
+    name: "B: eleven tiles in play, bot trails 0-3 (four tiers, four moves)",
+    position: {"board":{"mainLine":[{"tile":{"low":2,"high":4},"orientation":"horizontal-normal"},{"tile":{"low":4,"high":6},"orientation":"horizontal-normal"},{"tile":{"low":1,"high":6},"orientation":"horizontal-flipped"}],"leftEnd":2,"rightEnd":1,"leftEndIsDouble":false,"rightEndIsDouble":false,"hubDoubles":[]},"botHand":[{"low":1,"high":4},{"low":5,"high":6},{"low":1,"high":2},{"low":0,"high":2},{"low":1,"high":1},{"low":4,"high":5},{"low":0,"high":4}],"youCount":4,"boneyardCount":14,"botScore":0,"youScore":3,"handNumber":1,"turnIndex":4},
+    picks: {"casual":"1-4@right","standard":"1-2@left","hard":"0-2@left","master":"1-1@right"},
+  },
+  {
+    name: "C: twelve tiles in play, bot ahead 45-14 (three different moves)",
     position: {"board":{"mainLine":[{"tile":{"low":1,"high":4},"orientation":"horizontal-normal"},{"tile":{"low":4,"high":5},"orientation":"horizontal-normal"}],"leftEnd":1,"rightEnd":5,"leftEndIsDouble":false,"rightEndIsDouble":false,"hubDoubles":[]},"botHand":[{"low":1,"high":3},{"low":5,"high":5},{"low":0,"high":5},{"low":2,"high":5},{"low":0,"high":4},{"low":2,"high":4},{"low":4,"high":4}],"youCount":5,"boneyardCount":14,"botScore":45,"youScore":14,"handNumber":3,"turnIndex":3},
     picks: {"casual":"5-5@right","standard":"2-5@right","hard":"1-3@left","master":"1-3@left"},
-    immediate: {"casual":0,"standard":0,"hard":0,"master":0},
-  },
-  {
-    name: "C: fresh hand, 0-1 score (three different moves)",
-    position: {"board":{"mainLine":[{"tile":{"low":0,"high":5},"orientation":"horizontal-normal"},{"tile":{"low":3,"high":5},"orientation":"horizontal-flipped"}],"leftEnd":0,"rightEnd":3,"leftEndIsDouble":false,"rightEndIsDouble":false,"hubDoubles":[]},"botHand":[{"low":4,"high":6},{"low":3,"high":3},{"low":1,"high":3},{"low":2,"high":5},{"low":4,"high":5},{"low":0,"high":3},{"low":0,"high":0}],"youCount":5,"boneyardCount":14,"botScore":0,"youScore":1,"handNumber":1,"turnIndex":3},
-    picks: {"casual":"1-3@right","standard":"0-0@left","hard":"0-3@left","master":"0-0@left"},
-    immediate: {"casual":0,"standard":0,"hard":0,"master":0},
   },
 ];

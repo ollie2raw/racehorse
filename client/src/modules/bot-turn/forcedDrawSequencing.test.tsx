@@ -60,11 +60,12 @@ function setup(
   initial: ReturnType<typeof buildFiveFiveForcedDrawFixture>,
   drawStepMs = 800,
   isDailyFritzMode = true,
+  fritzDifficulty?: 'casual' | 'standard' | 'hard' | 'master',
 ) {
   const store = createMatchStore(initial);
   const frames: Frame[] = [];
   const view = render(
-    <Probe store={store} drawStepMs={drawStepMs} frames={frames} isDailyFritzMode={isDailyFritzMode} onRender={() => {}} />,
+    <Probe store={store} drawStepMs={drawStepMs} frames={frames} isDailyFritzMode={isDailyFritzMode} fritzDifficulty={fritzDifficulty} onRender={() => {}} />,
   );
   return { store, frames, view };
 }
@@ -226,5 +227,23 @@ describe('Play vs Fritz (non-Daily) shares the same bot-turn spine', () => {
     const firstHuman = frames.findIndex((f) => f.humanCanAct);
     expect(frames[firstHuman].fritzRackCount).toBe(14);
     expectRackAdvancesOneAtATime(frames, 7);
+  });
+});
+
+describe('Play vs Fritz sequencing holds for every tier, whichever tile it plays', () => {
+  // Rookie lapses on a seeded roll, so it may not take the scoring tile. The sequencing contract does not depend on that:
+  // the human is enabled exactly once, the turn ends with the human, the rack on screen always equals the count, and no tile identity is exposed.
+  it.each(['casual', 'standard', 'hard', 'master'] as const)('tier %s: one release into the human turn, rack DOM matches the count, no tile identities', async (tier) => {
+    const { store, frames } = setup(
+      buildFiveFiveForcedDrawFixture({ boneyardSize: 10, fritzHoldsScoringFive: true }),
+      800,
+      false,
+      tier,
+    );
+    await advance(30_000);
+    expect(store.get().currentPlayer).toBe('you');
+    expect(humanEnabledTransitions(frames)).toBe(1);
+    for (const f of frames) expect(f.domRackTiles).toBe(f.fritzRackCount);
+    expectNoTileIdentitiesInDom(frames);
   });
 });
