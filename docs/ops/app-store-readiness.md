@@ -57,7 +57,7 @@ location plugin.
 | Crash Data | Yes | Yes | No | App Functionality | Sentry client `client/src/main.tsx:9-18` (10% traces, URL auth fragments redacted); server `server/src/index.ts:17-22` (20% traces) | ready |
 | Performance Data | Yes | Yes | No | App Functionality | Sentry traces; speed beacon (`docs/ops/rum-beacon.md`, no identifier) | ready |
 | Other Diagnostic Data | Yes | Yes | No | App Functionality | device and OS context on Sentry events | ready |
-| Coarse Location | Declared today | Yes | No | Analytics | manifest declares it; the live policy says PostHog discards IPs | **needs-code** after owner step: see decision 1 |
+| Coarse Location | No (dropped by the held draft PR) | | | | no location code, plugin or permission key (tripwire in `client/scripts/privacyManifest.test.ts`); merge only after the owner steps in decision 1 | **owner step** then merge |
 | Precise location, contacts, photos, health, financial, purchases, search or browsing history, advertising data, free-text messages | No | | | | no such API or permission key; `Info.plist` has no `NS*UsageDescription`; chat is preset emotes only | ready |
 
 Other SDK and recipient facts: Sentry `setUser` and `sendDefaultPii` appear nowhere in `client/src` or `server/src` (grep today), so the
@@ -177,14 +177,13 @@ is not a website wrapper (own engine, daily content, ranked play). Each row is a
 | 6 Screenshots | sizes, shot-list | all seven captures, size confirm at upload | none |
 | 7 Guideline 4.2 | 9 evidence rows | device-pass proof | none |
 
-Needs-code items: (1) drop `CoarseLocation` from `client/ios/App/App/PrivacyInfo.xcprivacy` and the answers, or change the policy
-sentence, once decision 1 is made (Tier C-adjacent privacy copy, owner reads it); (2) optional: a way for a lone reviewer to reach a
+Needs-code items: (1) the drop of `CoarseLocation` from `client/ios/App/App/PrivacyInfo.xcprivacy` is a held draft PR, merged once decision 1 is done (fallback: keep it and set `VITE_LEGAL_POSTHOG_LOCATION=derived`) (Tier C-adjacent privacy copy, owner reads it); (2) optional: a way for a lone reviewer to reach a
 Quick Match game. Not verified in this change: any signed-in iOS screen, the live moderation check, PostHog and Sentry project settings,
 Apple's questionnaire wording today, App Store Connect itself.
 
 ## Owner decisions (at most three)
 
-1. **Location:** turn on PostHog "Discard client IP data" and Sentry "Prevent Storing of IP Addresses" and then drop Coarse Location
+1. **Location:** turn on PostHog "Discard client IP data" (Project settings > General > IP data capture configuration; confirm in dashboard) and Sentry "Prevent Storing of IP Addresses" (each project: Settings > Security & Privacy; confirm in dashboard), check a real event has no `$ip` or `$geoip_*` and Sentry shows no IP, then merge the held PR that drops Coarse Location
    (recommended), or keep it and reword the policy. Never submit with manifest and policy disagreeing.
 2. **User-generated content answer:** recommend No (usernames only, with report and block); say Yes if you prefer to match Apple's widest reading.
 3. **Reviewer path for multiplayer:** keep account B online on a second device during review (no code), or ask for a Quick Match

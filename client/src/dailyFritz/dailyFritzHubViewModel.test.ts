@@ -117,7 +117,7 @@ describe('buildDailyFritzHubViewModel for a signed-out visitor', () => {
     expect(vm.isAuthenticated).toBe(false);
   });
 
-  it('previews the set with real values instead of dashes: today in Pacific time, best of 3, the Elite tier', () => {
+  it('previews the set with real values instead of dashes: today in Pacific time, best of 3, the same-deal line', () => {
     vi.useFakeTimers();
     // 01:30 PDT on 2026-11-01, the hour before clocks fall back; Pacific is still on the 1st.
     vi.setSystemTime(new Date('2026-11-01T08:30:00.000Z'));
@@ -125,15 +125,15 @@ describe('buildDailyFritzHubViewModel for a signed-out visitor', () => {
     expect(vm.dateLabel).toBe(formatDateLabel('2026-11-01'));
     expect(vm.dateShortLabel).toBe(formatDateShortLabel('2026-11-01'));
     expect(vm.formatLabel).toBe('Best of 3');
-    expect(vm.tierLabel).toBe('Elite · Competitive');
-    expect(vm.tierShortLabel).toBe('Elite');
-    expect([vm.dateLabel, vm.tierLabel, vm.formatLabel]).not.toContain('—');
+    expect(vm.dealLabel).toBe('Same for all');
+    expect(vm.dealShortLabel).toBe('Same for all');
+    expect([vm.dateLabel, vm.dealLabel, vm.formatLabel]).not.toContain('—');
   });
 
   it('keeps the dashes for a signed-in player whose set has not loaded yet, but never for the fixed format', () => {
     const vm = buildDailyFritzHubViewModel(null, null, 0, false, true);
     expect(vm.dateLabel).toBe('—');
-    expect(vm.tierLabel).toBe('—');
+    expect(vm.dealLabel).toBe('—');
     expect(vm.formatLabel).toBe('Best of 3');
     expect(vm.primaryCtaLabel).toBe("Play Today's Set");
   });
@@ -141,7 +141,7 @@ describe('buildDailyFritzHubViewModel for a signed-out visitor', () => {
   it('uses the loaded set for a signed-in player, as before', () => {
     const vm = buildDailyFritzHubViewModel(makeToday('none'), null, 0, false, true);
     expect(vm.dateLabel).toBe(formatDateLabel('2026-07-05'));
-    expect(vm.tierLabel).toBe('Elite · Competitive');
+    expect(vm.dealLabel).toBe('Same for all');
   });
 });
 
@@ -179,12 +179,12 @@ describe('buildDailyFritzHubViewModel leaderboard line vs streak credit', () => 
   });
 });
 
-describe('hub before the set starts: the tier the account will actually get (newcomer warm-up)', () => {
+describe('hub before the set starts: the warm-up stakes (newcomer ramp)', () => {
   const warmUpToday = { ...makeToday('none', 'play_hand'), fritz_tier: 'standard' as const, newcomer_ramp: true };
 
-  it('shows Standard and the warm-up line, never the day\'s Elite, and does not promise a leaderboard place', () => {
+  it('shows the warm-up line, no strength label, and does not promise a leaderboard place', () => {
     const vm = buildDailyFritzHubViewModel(warmUpToday, null, 0, false, true);
-    expect(vm.tierLabel).toBe('Standard · Balanced');
+    expect(vm.dealLabel).toBe('Same for all');
     expect(vm.leaderboardSupportLine).toBe('Warm-up set: counts toward your streak, not the board');
     expect(vm.leaderboardSupportLine).not.toMatch(/appear on the leaderboard/i);
     expect(vm.setStakesLabel).toBe('Warm-up set');
@@ -195,9 +195,8 @@ describe('hub before the set starts: the tier the account will actually get (new
     expect(vm.leaderboardSupportLine).toBe('Warm-up set: counts toward your streak, not the board');
   });
 
-  it('a veteran still sees the day\'s tier and the normal leaderboard line', () => {
+  it('a veteran sees the normal leaderboard line', () => {
     const vm = buildDailyFritzHubViewModel(makeToday('none', 'play_hand'), null, 0, false, true);
-    expect(vm.tierLabel).toBe('Elite · Competitive');
     expect(vm.leaderboardSupportLine).toBe('Play today to appear on the leaderboard');
   });
 });

@@ -89,7 +89,7 @@ Lead times are LAUNCH_V1's estimates (Unverified) unless a source is named. "Sta
 | # | Task | Lead time | Starts after | Why it matters |
 |---|---|---|---|---|
 | O1 | Apple Developer Program enrolment, Team ID | individual 1 to 3 days; **organisation 1 to 4 weeks** (needs a D-U-N-S number) | nothing | **Long pole.** O3, TestFlight and submission all wait on it. Start it first |
-| O2 | App icon (1024x1024) and splash; the icon is still the stock Capacitor art | 3 to 10 days design plus a day to generate | nothing | A stock icon is a visible reason for rejection and a poor first impression |
+| O2 | App icon (1024x1024) and splash; the icon is now the R mark (code done; Xcode Validate and a device look pending), the splash is unchanged (launch screen is a plain navy view) | 3 to 10 days design plus a day to generate | nothing | A stock icon is a visible reason for rejection and a poor first impression |
 | O3 | Signing in Xcode, bundle ID `com.racehorse.dominoes`, App Store Connect record, category, age rating, copyright | 1 day | O1 | |
 | O4 | Render plan: choose an always-on paid plan | a decision plus 30 minutes | nothing | The free instance sleeps after about 15 minutes; a reviewer opening a sleeping server sees a broken app. `docs/ops/hosting-cost-plan.md` assumes the free plan plus a `/ping` keep-awake monitor; if that monitor is kept and proven to hold the instance awake, O4 may be unnecessary (LAUNCH_V1 does not say so), but the 5 GB bandwidth cap and the lag at about 4 live matches remain |
 | O5 | Supabase backups: verify automated backups exist or schedule `pg_dump` | 1 day | nothing | never verified |
@@ -152,7 +152,7 @@ Tick an item only when the evidence exists. Order is the order to do them.
 **Accounts and identity**
 - [ ] O1: Apple Developer Program active, Team ID known
 - [ ] O3: bundle ID `com.racehorse.dominoes` registered, App Store Connect app record created
-- [ ] O2: final 1024x1024 icon in the asset catalog (not the stock Capacitor art) and a splash
+- [ ] O2: final 1024x1024 icon in the asset catalog: R mark committed and test-pinned; owner still to eyeball it on a device and run Validate App. The splash needs no art for 1.0 (plain navy launch screen)
 - [ ] O9: real `VITE_LEGAL_*` values and a real `client/.env.ios` (the release guard passes)
 
 **Backend the build will talk to**

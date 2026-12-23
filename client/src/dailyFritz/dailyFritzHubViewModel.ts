@@ -14,8 +14,6 @@ import {
   pacificDateText,
   resolveTodayNextAction,
   secondsUntilNextPacificMidnight,
-  tierDisplayLabel,
-  titleCaseTier,
 } from './dailyFritzScreenHelpers';
 import type { DailyFritzGameCardState } from './dailyFritzScreenTypes';
 
@@ -36,9 +34,10 @@ export type DailyFritzHubViewModel = {
   dateLabel: string;
   /** "Sep 28" — the native app's compact stat tile. */
   dateShortLabel: string;
-  tierLabel: string;
-  /** "Elite" — the native app's compact stat tile. */
-  tierShortLabel: string;
+  /** What every player shares today ("Same for all"); the hub states no Fritz strength. */
+  dealLabel: string;
+  /** The same fact for the native app's compact stat tile. */
+  dealShortLabel: string;
   formatLabel: string;
   streakLabel: string;
   winTarget: number;
@@ -46,7 +45,6 @@ export type DailyFritzHubViewModel = {
   isStarted: boolean;
   primaryCtaLabel: string;
   games: DailyFritzHubGameCard[];
-  fritzTierShort: string;
   leaderboardRankLabel: string | null;
   leaderboardSupportLine: string;
   /** Null until a set is finished. Separate from streak credit: pending/legacy runs are unranked but still count. */
@@ -144,15 +142,15 @@ export function buildDailyFritzHubViewModel(
   void countdownTick;
 
   // A signed-out visitor has no set loaded, but most of it is knowable: the date is today's Pacific date, the format is
-  // always best of 3, and the tier uses the same "Elite" fallback the set summary below already shows. Dashes read as a
-  // broken screen, so only a signed-in player whose set has not loaded yet still sees them.
+  // always best of 3, and the deal is the same for everyone. Dashes read as a broken screen, so only a signed-in player
+  // whose set has not loaded yet still sees them.
   const guestPreview = !today && !isAuthenticated;
   const previewDate = guestPreview ? pacificDateText(new Date()) : null;
   const dateText = today?.run_date ?? previewDate;
   const dateLabel = dateText ? formatDateLabel(dateText) : '—';
   const dateShortLabel = dateText ? formatDateShortLabel(dateText) : '—';
-  const tierLabel = today ? tierDisplayLabel(today.fritz_tier) : guestPreview ? tierDisplayLabel('elite') : '—';
-  const tierShortLabel = today ? titleCaseTier(today.fritz_tier) : guestPreview ? titleCaseTier('elite') : '—';
+  const dealLabel = today || guestPreview ? 'Same for all' : '—';
+  const dealShortLabel = dealLabel;
   const formatLabel = 'Best of 3';
   const streakLabel = today ? `${today.streak} day${today.streak === 1 ? '' : 's'}` : '0 days';
   const winTarget = today?.winning_score ?? 60;
@@ -181,7 +179,6 @@ export function buildDailyFritzHubViewModel(
     winTarget,
   });
 
-  const fritzTierShort = today ? titleCaseTier(today.fritz_tier) : 'Elite';
   const leaderboardRankLabel =
     isComplete && today?.rank != null ? formatOrdinalPlace(today.rank) : null;
   const standing = isComplete
@@ -220,8 +217,8 @@ export function buildDailyFritzHubViewModel(
   return {
     dateLabel,
     dateShortLabel,
-    tierLabel,
-    tierShortLabel,
+    dealLabel,
+    dealShortLabel,
     formatLabel,
     streakLabel,
     winTarget,
@@ -229,7 +226,6 @@ export function buildDailyFritzHubViewModel(
     isStarted,
     primaryCtaLabel,
     games,
-    fritzTierShort,
     leaderboardRankLabel,
     leaderboardSupportLine,
     leaderboardStanding: standing?.leaderboard ?? null,

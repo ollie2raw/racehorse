@@ -4,9 +4,11 @@
  * arm64-only and the deployment target is iOS 16.4) and against accidental
  * changes to the App Store candidate configuration.
  */
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { decodePng, readPngInfo } from './generateBrandAssets.mjs';
 
 const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8');
 const readBytes = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url))); // variable, not a literal: Vite rewrites literal new URL(...) as an asset
@@ -53,6 +55,47 @@ describe('App Store submission assets and native security wiring', () => {
     const colorType = icon[25];
     expect([4, 6], 'colour type has an alpha channel').not.toContain(colorType);
     expect(icon.includes(Buffer.from('tRNS')), 'tRNS chunk makes pixels transparent').toBe(false);
+  });
+
+  // Catalog entry -> expected pixel size: "<pt>x<pt>" times "@<n>x" scale (default 1x).
+  const catalogDir = '../ios/App/App/Assets.xcassets/AppIcon.appiconset';
+  const catalog = JSON.parse(read(`${catalogDir}/Contents.json`)) as { images: { filename?: string; size: string; scale?: string }[] };
+
+  it('every AppIcon catalog entry has its file, at exactly the pixel size the entry declares, opaque', () => {
+    expect(catalog.images.length).toBeGreaterThan(0);
+    for (const entry of catalog.images) {
+      expect(entry.filename, `catalog entry ${entry.size} names a file`).toBeTruthy();
+      const info = readPngInfo(readBytes(`${catalogDir}/${entry.filename}`));
+      const points = Number(entry.size.split('x')[0]);
+      const scale = Number((entry.scale ?? '1x').replace('x', ''));
+      expect([info.width, info.height], `${entry.filename} pixel size`).toEqual([points * scale, points * scale]);
+      expect(info.hasAlpha, `${entry.filename} has alpha`).toBe(false);
+    }
+  });
+
+  it('the app icon is the Racehorse R mark, not the stock Capacitor placeholder', () => {
+    // sha256 of the stock Capacitor AppIcon-512@2x.png this repo shipped until the R icon replaced it.
+    const STOCK_CAPACITOR_PLACEHOLDER_SHA256 = '29e4777e319de3ee5a52c3a8004ec19d0568414004257e36d7c94a077d71c93b';
+    expect(createHash('sha256').update(icon).digest('hex')).not.toBe(STOCK_CAPACITOR_PLACEHOLDER_SHA256);
+    const { width, height, rgba } = decodePng(icon);
+    const px = (x: number, y: number) => [...rgba.subarray((y * width + x) * 4, (y * width + x) * 4 + 3)];
+    // Flat full-bleed brand background (--bg-obsidian #04070c from tokens.css) at all four corners and the edge midpoints: no baked-in rounding, no gradient.
+    for (const [x, y] of [[0, 0], [width - 1, 0], [0, height - 1], [width - 1, height - 1], [width / 2, 2], [2, height / 2]]) {
+      expect(px(x, y), `background at ${x},${y}`).toEqual([0x04, 0x07, 0x0c]);
+    }
+    // The mark: ivory pixels exist, and the centre band is not all background.
+    let ivory = 0;
+    for (let i = 0; i < rgba.length; i += 4) if (rgba[i] > 200 && rgba[i + 1] > 190 && rgba[i + 2] > 170) ivory++;
+    expect(ivory, 'ivory mark pixels').toBeGreaterThan(width * height * 0.08);
+    // Mark stays inside the central ~80% (maskable-safe): the outer 10% border is pure background.
+    const m = Math.floor(width * 0.1);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        if (x >= m && x < width - m && y >= m && y < height - m) continue;
+        const i = (y * width + x) * 4;
+        if (rgba[i] !== 0x04 || rgba[i + 1] !== 0x07 || rgba[i + 2] !== 0x0c) throw new Error(`mark pixel in the outer 10% at ${x},${y}`);
+      }
+    }
   });
 
   it('the AppIcon catalog is the single universal 1024 slot the owner icon drops into', () => {

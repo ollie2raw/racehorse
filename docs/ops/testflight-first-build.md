@@ -1,0 +1,218 @@
+# TestFlight: the first build (owner runbook)
+
+Written 2026-12-23, the day Apple Developer enrolment was verified. This is the one page to follow for the first upload. It
+stitches together facts that already live in [ios-release-build.md](ios-release-build.md), [ios-values-guide.md](ios-values-guide.md),
+[app-store-candidate/testflight-candidate.md](app-store-candidate/testflight-candidate.md) and
+[app-store-candidate/apple-owner-checklist.md](app-store-candidate/apple-owner-checklist.md); where they disagree, the project files win.
+
+Public repo rules: never put a password, Apple ID, email address, team ID, certificate or any `VITE_*` value into a commit, PR, issue
+or doc. This page lists variable **names** only.
+
+**Evidence labels.** Each fact is tagged **[repo]** (read from the files named, on 2026-12-23) or **[Apple, unverified]** (Apple behaviour
+from memory or older repo docs; nothing here was run in Xcode or App Store Connect, and Apple's pages were not re-fetched). Check every
+**[Apple, unverified]** line against what the screen actually shows.
+
+## 1. Prerequisites checklist
+
+- [ ] **Apple Developer Program membership active** (verified 2026-12-23). Check developer.apple.com/account, Membership details.
+      [Apple, unverified]
+- [ ] **Accept any banner agreements** at developer.apple.com/account and in App Store Connect > Business. A free app needs no tax or
+      bank details. The **Paid Apps Agreement** is only for paid apps and in-app purchases; Racehorse has none (`docs/LAUNCH_V1.md` R8),
+      so leave it. [Apple, unverified]
+- [ ] **A Mac with the repo**, clean tree on the commit to ship: `git status` clean, then `npm ci` at the repo root. Node as in the
+      repo. [repo: `testflight-candidate.md` step 1]
+- [ ] **Xcode**: a release (not beta) Xcode new enough for Apple's current upload rule. The last Xcode recorded in the repo is 27.x
+      (`apple-handoff.md`, `LAUNCH_V1.md` section 5). Confirm in Xcode > About Xcode that it is not a beta: App Store Connect rejects
+      beta-SDK uploads. [Apple, unverified: the exact minimum Xcode/SDK for 2027 uploads; check developer.apple.com/news/upcoming-requirements]
+- [ ] **Signed in to Xcode** with the owner Apple ID: Xcode > Settings > Accounts > **+** > Apple ID. The team then appears in the list.
+      (Apple ID signed in to Xcode was "none" as of 2026-10-18, `apple-handoff.md`.)
+- [ ] **`client/.env.ios` filled in** (section 5). The build refuses to run without it. This needs nothing from Apple.
+- [ ] **Production server awake** for the TestFlight session: `https://racehorse.onrender.com/healthz` answers 200 quickly. A sleeping
+      free instance takes 30 to 60 seconds and looks like a hang (`OWNER_ACTIONS.md` row 3).
+- [ ] **Two iPhones** for the device pass, iOS 16.4 or later (`project.pbxproj` `IPHONEOS_DEPLOYMENT_TARGET = 16.4`).
+
+## 2. Identifiers and version numbers (as in the project)
+
+| Item | Value | Source |
+|---|---|---|
+| Bundle identifier | `com.racehorse.dominoes` (one target, App, both Debug and Release) | `project.pbxproj` lines 316 and 337; `capacitor.config.ts` `appId` |
+| Home-screen label | `Racehorse` | `Info.plist` `CFBundleDisplayName` |
+| Capacitor app name | `Racehorse Dominoes` | `capacitor.config.ts` `appName` |
+| Store name to enter | `Racehorse Dominoes` (30 characters or fewer; pick another if taken) | `apple-owner-checklist.md` C |
+| Version (`CFBundleShortVersionString`) | `1.0` = `MARKETING_VERSION` | `project.pbxproj` lines 314 and 336 |
+| Build (`CFBundleVersion`) | `1` = `CURRENT_PROJECT_VERSION` | `project.pbxproj` lines 307 and 329 |
+| Devices / orientation / minimum iOS | iPhone only (`TARGETED_DEVICE_FAMILY = 1`), landscape only, iOS 16.4 | `project.pbxproj`, `Info.plist` |
+| Signing style | `CODE_SIGN_STYLE = Automatic`; `DEVELOPMENT_TEAM` is **not set** (0 matches) | `project.pbxproj` |
+
+**Rules [Apple, unverified but standard]:** the version must stay the same or rise; every upload of the same version needs a **higher
+build number than any earlier upload**, even one that failed processing or was deleted. A reused build number is rejected.
+
+**How to bump** (there is no script; see needs-code in section 8): Xcode > project navigator > **App** project > target **App** >
+General > Identity: **Version** and **Build**. Xcode edits both build configurations at once. Or edit both `CURRENT_PROJECT_VERSION`
+lines in `client/ios/App/App.xcodeproj/project.pbxproj`. First upload: leave `1.0 (1)`. Next upload: `1.0 (2)`, and so on. Record each
+in the upload log in `testflight-candidate.md`. Commit the bump on a branch; do not leave it only on your Mac.
+
+## 3. App Store Connect: create the app record
+
+appstoreconnect.apple.com > Apps > **+** > New App. [Apple, unverified: field names move between releases]
+
+| Field | Enter |
+|---|---|
+| Platforms | iOS |
+| Name | `Racehorse Dominoes` |
+| Primary language | English (U.S.) |
+| Bundle ID | `com.racehorse.dominoes` (it appears in the dropdown once registered; with automatic signing Xcode registers it on first signing, or register an explicit App ID under Certificates, Identifiers & Profiles. No capabilities.) |
+| SKU | `racehorse-dominoes-ios` (internal, never shown, cannot change later) |
+| User access | Full access |
+
+**Leave blank for now** (not needed for TestFlight internal testing): Pricing (free; set before submission), App Privacy answers,
+age rating, screenshots, description, keywords, support and marketing URLs, review information, version release choice. These are
+submission work: [app-store-candidate/apple-owner-checklist.md](app-store-candidate/apple-owner-checklist.md) sections C and D and
+[app-store-readiness.md](app-store-readiness.md). Note the TestFlight "Test Information" page may ask for a feedback email and
+contact details (section 6). [Apple, unverified]
+
+## 4. Signing in Xcode
+
+1. `open /path/to/repo/client/ios/App/App.xcodeproj` (the repo path is yours). Wait for Swift packages to resolve: Capacitor 8.x
+   (`@capacitor/ios ^8.5.2`), CapacitorPreferences, CapacitorHaptics, CapacitorShare, and the in-repo
+   `packages/capacitor-keychain-storage` (`client/ios/App/CapApp-SPM/Package.swift`). [repo]
+2. Target **App** > Signing & Capabilities > tick **Automatically manage signing** (already the project default) > **Team**: pick the
+   owner's team. Xcode registers the App ID and creates the certificate and profile. [Apple, unverified]
+3. **Capabilities actually used: none.** There is no `.entitlements` file in `client/ios` (checked: none found), no push, no Sign in
+   with Apple (sign-in is email and password only, no OAuth in the code, `LAUNCH_V1.md` R7), no associated domains, no
+   `UIBackgroundModes`, no `NS*UsageDescription` keys in `Info.plist`. **Do not add any capability** in the Capabilities tab. [repo]
+4. The sign-in session is stored by the in-repo Keychain plugin. It only works in a **team-signed** build; an unsigned or ad-hoc build
+   fails closed to signed out (`testflight-qa-checklist.md`). So test only from TestFlight. [repo]
+5. Xcode writes `DEVELOPMENT_TEAM = <team>` into `project.pbxproj`. Tell the agent before committing it; whether the team ID goes in the
+   public repo is the owner's call (it is not a credential, but this page does not decide for you).
+
+## 5. Build the web bundle, sync, archive, upload
+
+### 5a. Supply the values (names only; the values stay on your Mac)
+
+`cp client/.env.ios.example client/.env.ios` (git-ignored; never commit). Fill in, in the order the guard checks
+([ios-values-guide.md](ios-values-guide.md) explains where to find each):
+
+| Names | Kind |
+|---|---|
+| `VITE_LEGAL_LEGAL_ENTITY_NAME`, `VITE_LEGAL_SUPPORT_EMAIL`, `VITE_LEGAL_MINIMUM_AGE`, `VITE_LEGAL_POLICY_EFFECTIVE_DATE`, `VITE_LEGAL_POSTHOG_LOCATION` | Owner decisions. The support address must really receive mail |
+| `VITE_SERVER_URL` | Fixed by the guard (production server) |
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Production project, anon key only, never service-role |
+| `VITE_POSTHOG_KEY`, `VITE_SENTRY_DSN` | Production keys; both required by the guard |
+| `VITE_ENABLE_TOURNAMENTS` | Must be written `true` or `false`; recommended `false` |
+| `VITE_ENABLE_REVIEW`, `VITE_ENABLE_GUEST_PLAY`, `VITE_ENABLE_QUICKMATCH_FRITZ_OFFER` | Leave `false` for 1.0 |
+
+Optional: `VITE_NATIVE_SHARE_SHEET=true` only if you want the native share sheet in this build
+([native-share-sheet-owner-steps.md](native-share-sheet-owner-steps.md); the native compile is unproven, so the first Xcode build is also
+that test). Leave `VITE_RUM_SAMPLE_RATE` unset. The guard refuses debug switches and any secret-looking name. [repo: `.env.ios.example`,
+`ios-values-guide.md`]
+
+### 5b. Build and sync
+
+```sh
+npm --prefix /path/to/repo/client run build:ios
+```
+
+This is the repo script (`client/package.json` `build:ios`): legal guard, env guard, `tsc -b`, `vite build --mode ios`, prerender, delete
+source maps, bundle guard, then `cap sync ios`. It must end with the sync succeeding. A guard refusal names the bad value: fix
+`client/.env.ios`, never the guard. **It has never been run with real values**, so expect to fix a value or two. [repo]
+
+### 5c. Archive and upload
+
+1. In Xcode, set the **Build** number (section 2). Scheme **App**, destination **Any iOS Device (arm64)**. Edit Scheme > Archive >
+   Build Configuration is **Release**. [repo: no shared scheme is committed; the default App scheme archives Release]
+2. **Product > Archive.** The Organizer opens with the archive.
+3. Organizer > the archive > right-click **Generate Privacy Report**; compare with `client/ios/App/App/PrivacyInfo.xcprivacy` (it still
+   declares Coarse Location; the owner decision is in `ios-release-build.md` and `posthog-location-decision.md`).
+4. **Validate App** first (App Store Connect, automatic signing). Fix every error; copy every `ITMS-` warning into the upload log.
+5. **Distribute App > App Store Connect > Upload** (the TestFlight and App Store option) > automatic signing > Upload.
+   [Apple, unverified: menu wording]
+6. **Export compliance:** the project sets `ITSAppUsesNonExemptEncryption = NO` in `Info.plist` [repo], which means the app uses only the
+   encryption built into iOS (HTTPS/TLS) and no custom cryptography (a SHA-256 hash is used; `ios-release-build.md`). With the key present,
+   App Store Connect should not ask the encryption question per build. If it does ask: "Does your app use encryption?" is answered per the
+   standard rule that HTTPS-only counts as exempt. [Apple, unverified; confirm on screen. Not a legal opinion.]
+
+## 6. TestFlight
+
+1. **Processing wait.** The build shows "Processing" in App Store Connect > the app > TestFlight, often 10 to 30 minutes
+   (`testflight-candidate.md`). Apple may email `ITMS-` notices to the account email after upload; log them. [Apple, unverified for timing]
+2. **Missing compliance prompt:** if the build shows "Missing Compliance", open it and answer; with the plist key this should not appear.
+3. **Test Information** (TestFlight tab): beta app description (one sentence: a strategy dominoes game, internal test), feedback email and
+   contact details (owner-supplied; type them only there). [Apple, unverified]
+4. **Internal testers:** App Store Connect > Users and Access > add each tester's Apple ID email (owner action; the email is typed only in
+   App Store Connect, never in the repo). Then TestFlight > Internal Testing > **+** group (e.g. "Owner") > add testers > add the build.
+   Internal testing needs no Beta App Review. [repo: `testflight-candidate.md`, `DEVICE_PASS.md` §1; Apple, unverified]
+5. **On each phone:** install the TestFlight app, sign in with the invited Apple ID, accept, Install. Test only from TestFlight.
+6. **What to test:** the 12 flows in [../DEVICE_PASS.md](../DEVICE_PASS.md) with [app-store-candidate/device-matrix.md](app-store-candidate/device-matrix.md)
+   for results. Short version for the first install: (1) install, launch, sign up, force-quit, relaunch, still signed in; (2) Play vs
+   Fritz to a result; (3) Daily Fritz; (4) Puzzle Rush; (5) Quick Match and a private room between the two phones; (6) airplane mode
+   10 seconds mid-match; (7) background and lock mid-match; (8) sign out and switch account; (9) report, block, Delete account on a
+   throwaway; (10) both landscape directions, safe areas, keyboard. The icon, label `Racehorse` and navy launch with no white flash.
+   Quick checklist: [app-store-candidate/testflight-qa-checklist.md](app-store-candidate/testflight-qa-checklist.md).
+
+### Common upload errors
+
+| Symptom | Likely cause and fix |
+|---|---|
+| Build number rejected or "already used" | Reused `CFBundleVersion` for this version. Raise **Build** (section 2), archive again |
+| Icon error (alpha or wrong size; ITMS-90717 style) | The icon must be 1024x1024, opaque, no alpha. The committed file is 1024x1024 RGB 8-bit (checked), and it is now the Racehorse R mark (brass-and-ivory R on `--bg-obsidian` #04070c, made with `generateBrandAssets.mjs` from the existing `icon-512.png` art; previews in `docs/polish-audit/fixes/app-icon/`). Xcode Validate App on the icon is not yet run (needs the archive) |
+| Privacy manifest / required-reason API warning (ITMS-91053 style) | The App target declares `UserDefaults` with `CA92.1` in `PrivacyInfo.xcprivacy` (Capacitor Preferences). Compare the Privacy Report; do not remove declarations to silence a warning |
+| "Invalid Bundle" / bundle ID not found | The App ID is not registered, or the record's Bundle ID differs. Both must be `com.racehorse.dominoes` |
+| No signing identity / "No account for team" | Not signed in to Xcode, or team not selected (sections 1 and 4) |
+| Beta SDK / unsupported Xcode | Use a release Xcode current enough for Apple's rule (section 1) |
+| Missing `Info.plist` key complaints (e.g. an `NS...UsageDescription`) | None should be needed: the app requests no permission. If Apple names one, find which API is linked before adding text |
+| Upload succeeds but nothing appears | Wait; check the owner's email for `ITMS-` notices; check the App Store Connect > Activity tab. [Apple, unverified] |
+
+**Never bypass validation.** Any error or `ITMS-` warning: stop, log it, fix it in the project (`testflight-candidate.md`).
+
+## 7. Demo accounts for App Review (no credentials in the repo)
+
+Plan and rules: [app-store-candidate/app-review-notes.md](app-store-candidate/app-review-notes.md) §2 and
+[app-store-readiness.md](app-store-readiness.md) §4. This is the owner's step list; do it after the device pass, before submission.
+
+1. In the **production** app (TestFlight build on a phone, or the production website), use the app's own **Sign up** screen (email and
+   password; email sign-in is the only method). The server and Supabase are the production ones, so there is nothing to do in the
+   Supabase dashboard; do not create users there or touch the database.
+2. Create three accounts with inboxes you control (alias addresses on your own domain are fine; never a personal or reviewer address).
+   Suggested handles (check they are free): A `racehorse_review` (given to App Review), B `racehorse_review_b` (never given out),
+   C a throwaway (for testing Delete account). Confirm each email if the sign-up asks.
+3. Use a password manager for every password. Never type one into the repo, a chat, an issue or a PR.
+4. Play a few games on A first (a Fritz game, Daily Fritz game 1, one Puzzle Rush run) so Home, Social and ratings are not empty.
+5. Keep A and B **separate from the moderation test accounts** (`production-test-accounts.md`); a blocked demo account breaks review.
+6. **Where to type A's login:** App Store Connect > the app > the version page > **App Review Information** > tick Sign-in required, type
+   the user name and password there only. Paste the notes block from `app-review-notes.md` §4 into Notes. [Apple, unverified: field names]
+7. **Multiplayer needs two people** (no bot back-fill in Quick Match, `app-review-notes.md` §2). During the review window keep account
+   **B signed in on a second device** (an iPhone, or the website in a private window), and the server awake. Say so in the notes.
+8. Test A's sign-in on a **fresh install** the day before submitting and on submission day. Do not change A while "In Review".
+
+## 8. Who does what, and what is ready
+
+Status: **ready** = nothing more to do; **needs-owner** = only the owner can; **needs-code** = a repo change is still required.
+
+| What the agent prepares | Status | Owner clicks | Status |
+|---|---|---|---|
+| This runbook, `ios-release-build.md`, `ios-values-guide.md`, `device-matrix.md`, `DEVICE_PASS.md` | ready | Open Xcode, sign in with the Apple ID, select the team (sections 1, 4) | needs-owner |
+| `build:ios` script with env, legal and bundle guards, then `cap sync ios` | ready (never run with real values) | Create `client/.env.ios` and type the `VITE_*` values (5a) | needs-owner |
+| Bundle ID `com.racehorse.dominoes`, automatic signing style, iOS 16.4, iPhone landscape only | ready | Register the App ID (or let Xcode) and create the App Store Connect record (3) | needs-owner |
+| `ITSAppUsesNonExemptEncryption = NO` in `Info.plist` | ready | Answer the encryption question only if asked (5c) | needs-owner |
+| `PrivacyInfo.xcprivacy` (UserDefaults `CA92.1`, collected data types) in the App target | ready | Decide Coarse Location with PostHog IP setting (`posthog-location-decision.md`); App Privacy answers later | needs-owner |
+| No entitlements file, no usage-description keys, no background modes | ready (nothing to add) | Do not add capabilities | ready |
+| `DEVELOPMENT_TEAM` in `project.pbxproj` | needs-owner (Xcode writes it); agent commits it only if the owner agrees | Pick the team | needs-owner |
+| App icon: 1024x1024 opaque RGB PNG in the catalog | **done in code**: the R mark replaced the stock placeholder; `iosProjectSettings.test.ts` pins 1024x1024, no alpha, flat obsidian corners, mark inside the central 80%, and not-the-Capacitor-hash | Look at it on a device and run Validate App in Organizer (not verifiable without Xcode) | needs-owner (device check only) |
+| Launch screen: plain navy `LaunchScreen.storyboard` | ready (a mark on it is optional) | Decide whether to add a splash mark | needs-owner |
+| Version `1.0` and build `1` | ready for the first upload | Raise Build before every later upload; record in the upload log | needs-owner |
+| Build-number bump helper | **needs-code**: no script exists; the bump is manual in Xcode (nice to have, P2) | none | ready |
+| A shared Xcode scheme | **needs-code** (optional): none committed; Xcode's default App scheme archives Release, so not blocking | none | ready |
+| Native share sheet (`@capacitor/share`) compile | **needs-code** only if Xcode fails to compile it; unproven (`native-share-sheet-owner-steps.md`) | Report whether the first build compiled (`OWNER_ACTIONS.md` row 12) | needs-owner |
+| Archive, Validate, Upload (5c) | needs-owner | Product > Archive, Organizer > Validate App, Distribute App > Upload | needs-owner |
+| Upload log in `testflight-candidate.md` | ready (blank) | Paste each date, build, validate result, `ITMS-` text | needs-owner |
+| Internal tester group and Test Information | needs-owner | Add testers by Apple ID email in App Store Connect; create the group; add the build (6) | needs-owner |
+| Device pass flows, report template | ready | Run it on two iPhones from 2027-01-11 (`DEVICE_PASS.md`) | needs-owner |
+| Demo account plan and review notes block | ready | Create accounts A, B, C in the app; type A's login into App Review Information only (7) | needs-owner |
+
+## Not verified
+
+No Xcode or App Store Connect access was available when this was written. Everything marked **[repo]** was read from the files named on
+2026-12-23. Everything marked **[Apple, unverified]**, including Apple menu wording, the current minimum Xcode, processing times and the
+encryption prompt, is from memory or older repo docs and was not checked against Apple's pages. `npm run build:ios` has never completed
+with real production values. Nothing was built, archived or uploaded.

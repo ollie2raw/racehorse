@@ -3,7 +3,6 @@ import { describe, it, expect } from 'vitest';
 import {
   formatDateLabel,
   titleCaseTier,
-  tierDisplayLabel,
   getDailyFritzGameSeed,
   normalizeGameNumber,
   formatMargin,
@@ -61,13 +60,6 @@ describe('titleCaseTier', () => {
   });
   it('handles empty string', () => {
     expect(() => titleCaseTier('')).not.toThrow();
-  });
-});
-
-describe('tierDisplayLabel', () => {
-  it('returns a non-empty string for known tiers', () => {
-    expect(tierDisplayLabel('pro').length).toBeGreaterThan(0);
-    expect(tierDisplayLabel('amateur').length).toBeGreaterThan(0);
   });
 });
 

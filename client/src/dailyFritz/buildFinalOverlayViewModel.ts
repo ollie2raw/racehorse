@@ -27,10 +27,6 @@ function formatDateLabel(dateText: string): string {
   });
 }
 
-function titleCaseTier(tier: string): string {
-  return tier.charAt(0).toUpperCase() + tier.slice(1);
-}
-
 export type BuildFinalOverlayInput = {
   setResult: DailyFritzSetResult;
   completedGame?: DailyFritzSetGameResult | null;
@@ -56,7 +52,6 @@ export function buildDailyFritzFinalOverlayViewModel({
   completedGame,
   rank,
   runDate,
-  fritzTier,
   shareRating,
   shareStreak,
   canViewLeaderboard,
@@ -138,7 +133,6 @@ export function buildDailyFritzFinalOverlayViewModel({
     rankShort: ranked && !newcomerRamp ? formatOrdinal(rank) : null,
     shareDate: formatDateLabel(runDate),
     shareRunDate: runDate,
-    shareTier: titleCaseTier(fritzTier),
     shareRating,
     shareStreak,
     games,
