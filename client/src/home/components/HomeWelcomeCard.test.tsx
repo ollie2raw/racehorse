@@ -46,5 +46,12 @@ describe('HomeWelcomeCard', () => {
     const notNow = Array.from(container.querySelectorAll('button')).find((b) => /not now/i.test(b.textContent ?? ''))!;
     expect(notNow.className).not.toMatch(/rh-btn--sm/);
   });
-});
 
+  it('is a slim line, not a glass card, and keeps its kicker heading for screen readers', () => {
+    const { container } = render(<HomeWelcomeCard step="guided" onStart={() => {}} onDismiss={() => {}} />);
+    const region = screen.getByRole('region', { name: 'Welcome to Racehorse' });
+    expect(region.classList.contains('rh-glass-card')).toBe(false);
+    expect(container.querySelector('.rh-glass-card')).toBeNull();
+    expect(screen.getByRole('heading', { level: 2, name: 'Welcome to Racehorse' })).toBeTruthy();
+  });
+});

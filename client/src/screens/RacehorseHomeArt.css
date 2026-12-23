@@ -1112,19 +1112,19 @@
   /* With the one-row welcome / first-game card (54px + 4px gap) above them, the daily cards trim their padding and status gap
      (12+11 -> 8+7 and 10 -> 6, 12px in all) and their floor drops 118 -> 104 (the 14px that is left): the title, status line and
      a 44px Play button still fit. */
-  .today-home .home-main:has(.rh-first-game) .home-daily-grid {
+  .today-home .home-main:has(.rh-first-game, .rh-guided-entry) .home-daily-grid {
     min-height: 104px;
   }
 
-  .today-home .home-main:has(.rh-first-game) {
+  .today-home .home-main:has(.rh-first-game, .rh-guided-entry) {
     padding-block: 2px 0;
   }
 
-  .today-home .home-main:has(.rh-first-game) .home-daily-grid > section {
+  .today-home .home-main:has(.rh-first-game, .rh-guided-entry) .home-daily-grid > section {
     padding: 8px 13px 7px;
   }
 
-  .today-home .home-main:has(.rh-first-game) .home-card-status-wrap {
+  .today-home .home-main:has(.rh-first-game, .rh-guided-entry) .home-card-status-wrap {
     margin-top: 6px;
   }
 

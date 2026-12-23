@@ -10,7 +10,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { installMobileFixture } from './fixtures/mobile/loader';
 import { waitForMobileVisualStability } from './fixtures/mobile/visualHarness';
 
-const SHOTS = '../docs/polish-audit/fixes/home-fit-viewport';
+const SHOTS = process.env.HOME_FIT_SHOT_DIR ?? '../docs/polish-audit/fixes/home-fit-viewport';
 const PREFIX = process.env.HOME_FIT_SHOT_PREFIX ?? 'after';
 const SHOOT = process.env.HOME_FIT_SHOTS === '1';
 
@@ -35,7 +35,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-type Mode = 'signed-out' | 'signed-in' | 'signed-in-welcome';
+type Mode = 'signed-out' | 'signed-out-first-game' | 'signed-in' | 'signed-in-welcome';
 const FIXTURE_USER = 'e2e-mobile-user';
 
 // A brand-new account: nothing played, empty week, no streak, so Home's isNewPlayer is true and the welcome card is offered.
@@ -48,7 +48,7 @@ const EMPTY_WEEK = {
 };
 
 async function openHome(page: Page, mode: Mode, size: { w: number; h: number }) {
-  if (mode !== 'signed-out') await installMobileFixture(page, 'home/not-played');
+  if (!mode.startsWith('signed-out')) await installMobileFixture(page, 'home/not-played');
   if (mode === 'signed-in-welcome') {
     await page.route((url) => url.pathname === '/api/home/daily-summary', (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(EMPTY_WEEK) }));
@@ -56,17 +56,21 @@ async function openHome(page: Page, mode: Mode, size: { w: number; h: number }) 
     // The welcome card, dismissed for this account.
     await page.addInitScript((id) => window.localStorage.setItem(`rh_welcome_step_done_v1:${id}`, '1'), FIXTURE_USER);
   }
+  // A new device: the first-game card is still on offer (the other modes have it dismissed, so signed out shows the quiet entry).
+  if (mode === 'signed-out-first-game') await page.addInitScript(() => window.localStorage.removeItem('rh_first_game_card_done_v1'));
   await page.setViewportSize({ width: size.w, height: size.h });
   await page.goto('/');
   await expect(page.getByRole('region', { name: /^Puzzle Rush/ })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole('region', { name: /^Daily Fritz/ })).toBeVisible();
   // Measure the settled layout: the webfonts re-flow the text (and the first paint on a cold dev server uses fallback fonts).
   await page.evaluate(() => document.fonts.ready);
-  if (mode !== 'signed-out') await waitForMobileVisualStability(page);
+  if (!mode.startsWith('signed-out')) await waitForMobileVisualStability(page);
   if (mode === 'signed-in-welcome') await expect(page.getByRole('region', { name: 'Welcome to Racehorse' })).toBeVisible();
+  else if (mode === 'signed-out-first-game') await expect(page.getByRole('region', { name: 'New to Racehorse' })).toBeVisible();
   else await expect(page.locator('.rh-first-game')).toHaveCount(0);
+  if (mode === 'signed-out') await expect(page.locator('.rh-guided-entry')).toBeVisible();
   // Signed out has no stability harness: wait until two consecutive measurements agree (webfonts and the auth bootstrap re-flow it).
-  if (mode === 'signed-out') {
+  if (mode === 'signed-out' || mode === 'signed-out-first-game') {
     let last = '';
     await expect.poll(async () => {
       const now = JSON.stringify(await page.evaluate(() => ({ s: document.documentElement.scrollHeight, m: document.querySelector('.today-home .home-main')?.scrollHeight, f: document.querySelectorAll('footer.rh-site-footer').length })));
@@ -85,7 +89,7 @@ async function measure(page: Page) {
     const main = document.querySelector('.today-home .home-main') as HTMLElement;
     const nav = document.querySelector('.rh-global-nav') as HTMLElement;
     const navBox = rect(nav);
-    const cards = Array.from(document.querySelectorAll('.today-home .home-daily-grid > section, .today-home .home-mode-tabs, .today-home .streak-strip, .today-home .rh-first-game'))
+    const cards = Array.from(document.querySelectorAll('.today-home .home-daily-grid > section, .today-home .home-mode-tabs, .today-home .streak-strip, .today-home .rh-first-game, .today-home .rh-guided-entry'))
       .filter((el) => (el as HTMLElement).offsetParent !== null)
       .map((el) => ({ name: el.className.toString().split(' ')[0], ...rect(el) }));
     const buttons = Array.from(document.querySelectorAll('.today-home .home-card-action, .today-home .home-mode-tabs button'))
@@ -103,9 +107,23 @@ async function measure(page: Page) {
       range.selectNodeContents(label);
       stripOverlap = range.getBoundingClientRect().right > days.getBoundingClientRect().left + 0.5;
     }
+    // The guided entry / first-game line is one slim line directly under the hero subtitle, with 44px targets.
+    const line = document.querySelector('.today-home .rh-first-game, .today-home .rh-guided-entry') as HTMLElement | null;
+    const sub = document.querySelector('.today-home .home-subtitle') as HTMLElement | null;
+    const subVisible = !!sub && sub.offsetParent !== null;
+    const lineBox = line ? rect(line) : null;
+    const slim = line && lineBox ? {
+      height: lineBox.bottom - lineBox.top,
+      gapBelowSubtitle: subVisible ? lineBox.top - sub!.getBoundingClientRect().bottom : null,
+      gapBelowHeading: lineBox.top - (document.querySelector('.today-home .home-heading') as HTMLElement).getBoundingClientRect().bottom,
+      glass: line.classList.contains('rh-glass-card'),
+      targets: Array.from(line.querySelectorAll('button')).map((b) => ({ name: (b.textContent ?? '').trim().slice(0, 24), h: b.getBoundingClientRect().height, left: b.getBoundingClientRect().left, right: b.getBoundingClientRect().right, top: b.getBoundingClientRect().top, bottom: b.getBoundingClientRect().bottom })),
+      textLines: Array.from(line.querySelectorAll('p')).map((p) => Math.round(p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight))),
+    } : null;
     const doc = document.documentElement;
     return {
       vw, vh,
+      slim,
       docScroll: doc.scrollHeight - vh,
       mainScroll: main.scrollHeight - main.clientHeight,
       hOverflow: Math.max(doc.scrollWidth, document.body.scrollWidth) - vw,
@@ -120,13 +138,13 @@ async function measure(page: Page) {
   });
 }
 
-for (const mode of ['signed-out', 'signed-in', 'signed-in-welcome'] as const) {
+for (const mode of ['signed-out', 'signed-out-first-game', 'signed-in', 'signed-in-welcome'] as const) {
   for (const size of FIT_SIZES) {
     test(`${mode} Home fits ${size.w}x${size.h} with no scroll, clipping or overlap`, async ({ page }) => {
       await openHome(page, mode, size);
       const m = await measure(page);
       // Signed in (welcome card shown or not), Home is one screen with no footer strip; signed out it keeps the one-line legal footer.
-      await expect(page.locator('footer.rh-site-footer')).toHaveCount(mode === 'signed-out' ? 1 : 0);
+      await expect(page.locator('footer.rh-site-footer')).toHaveCount(mode.startsWith('signed-out') ? 1 : 0);
       if (SHOOT) await page.screenshot({ path: `${SHOTS}/${PREFIX}-${mode}-${size.w}x${size.h}.png` });
       expect(m.docScroll, 'page scroll').toBeLessThanOrEqual(1);
       expect(m.mainScroll, 'Home content region scroll').toBeLessThanOrEqual(1);
@@ -138,6 +156,22 @@ for (const mode of ['signed-out', 'signed-in', 'signed-in-welcome'] as const) {
       expect(m.clipped, 'Play buttons cut off by their card').toEqual([]);
       expect(m.overlapNav, 'blocks overlapping the nav').toEqual([]);
       expect(m.cardGapOverlap, 'blocks overlapping each other').toBe(false);
+      // The guided / first-game entry is a slim neon line, not a card: one row tall, hugging the hero, 44px targets, all on screen.
+      if (m.slim) {
+        expect(m.slim.glass, 'the entry is not a glass card').toBe(false);
+        expect(m.slim.height, 'entry line height').toBeLessThanOrEqual(64);
+        expect(m.slim.gapBelowHeading, 'entry sits directly under the hero').toBeLessThanOrEqual(24);
+        if (m.slim.gapBelowSubtitle != null) expect(m.slim.gapBelowSubtitle, 'entry sits directly under the subtitle').toBeLessThanOrEqual(24);
+        expect(m.slim.targets.length).toBeGreaterThan(0);
+        for (const t of m.slim.targets) {
+          expect(t.h, `${t.name} target height`).toBeGreaterThanOrEqual(44);
+          expect(t.left, `${t.name} on screen`).toBeGreaterThanOrEqual(0);
+          expect(t.right, `${t.name} on screen`).toBeLessThanOrEqual(m.vw + 0.5);
+          expect(t.bottom, `${t.name} on screen`).toBeLessThanOrEqual(m.vh + 0.5);
+        }
+      } else {
+        expect(mode === 'signed-out' || mode === 'signed-out-first-game' || mode === 'signed-in-welcome', 'the entry is rendered').toBe(false);
+      }
     });
   }
 

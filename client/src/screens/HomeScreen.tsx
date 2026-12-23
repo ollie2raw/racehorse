@@ -342,7 +342,7 @@ export default function RacehorseHomeScreen({
 
           {signedOut && firstGameCard !== 'guided' && onStartGuidedGame && (
             <div className="rh-guided-entry">
-              <Button variant="ghost" size="sm" onClick={onStartGuidedGame}>
+              <Button variant="tier-rookie" onClick={onStartGuidedGame}>
                 {HOME_GUIDED_ENTRY_LABEL}
               </Button>
             </div>
@@ -432,7 +432,7 @@ export default function RacehorseHomeScreen({
                       {currentStreakCount > 0 && <span>Daily streak <strong>{currentStreakCount}</strong></span>}
                     </div>
                   )}
-                  {!puzzleCompleted && <div className="home-card-status-wrap mt-2">
+                  {!puzzleCompleted && !signedOut && <div className="home-card-status-wrap mt-2">
                     <StatusRow
                       status={puzzleStatus === 'completed' ? 'none' : puzzleStatus}
                       color="var(--accent-blue)"
