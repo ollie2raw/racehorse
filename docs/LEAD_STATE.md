@@ -36,19 +36,7 @@ Closed 2026-12-22, branches kept: #688 (`test/quickmatch-play-moves`), #694 (`ci
 - Backups (never delete): `backup/owner-wip-from-main-checkout`, `~/Documents/racehorse-backups/`.
 
 ## Owner blockers (date first asked)
-| Ask | First asked |
-|---|---|
-| Apple Developer enrolment started (long pole for the iOS build) | 2026-12-21 |
-| GitHub branch protection requiring CI Gate + allow auto-merge (owner ruled to merge by hand instead; still off) | 2026-12-21 |
-| Render plan and memory (the 800-player test peaked at 625 MiB resident; read the plan's limit) | 2026-12-21 / 2026-12-22 |
-| S1 (`LIVE_SESSION_LOG_ENTRIES`) enable decision | 2026-12-21 |
-| Moderation live check with two test accounts; iOS legal values (`client/.env.ios`) | 2026-12-21 |
-| ~~Apply the #681 migration~~ DONE 2026-12-22 (owner) | 2026-12-22 |
-| Synthetic check: create the test account, add four secrets (`docs/ops/synthetic-health-check-owner-steps.md`) | 2026-12-22 |
-| Share-card wording A/B/C and when to turn the flag on | 2026-12-22 |
-| Staging measurement: do it or not (`docs/ops/staging-measurement-plan.md`) | 2026-12-22 |
-| #695 (Dec 11 Journey work): keep, finish or drop | 2026-12-22 |
-| The 14 px rule gap on the lobby "You" marker (11 px, zoomed scene) | 2026-12-22 |
+Full list with exact steps and what each unblocks: `docs/OWNER_ACTIONS.md` (in dependency order). Open now: Apple enrolment (long pole); iOS legal values; Render plan and memory, then the S1 decision; Supabase backups (Pro or `pg_dump`, needs the DB password, owner only); #676 secrets; moderation live check; share-card wording flag; ghost unlock question (do warm-up sets count) and whether to build it before the freeze; backup-table drops (ramp tables now, the #681 table after one deletion check); staging measurement yes/no; native share sheet on the first Xcode build; branch protection (optional); OG art regenerate if Puzzle Rush figures change (the art says 15 puzzles, 2:00).
 
 ## Standing rulings (do not re-ask)
 - **Ramp takes the migration route before launch** (lead reviews, owner applies, never auto-applied). **Guided-tile backstop merges;** its real cause is checked on the device pass. **Smoke list tuned by the lead from timings** (`client/e2e/pr-smoke.txt`).
