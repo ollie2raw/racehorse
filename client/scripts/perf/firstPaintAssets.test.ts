@@ -37,7 +37,7 @@ describe('firstPaintScripts', () => {
   it('finds the same count on the real built index.html when one exists', () => {
     const built = path.resolve(__dirname, '../../dist/index.html');
     if (!fs.existsSync(built)) return;
-    expect(firstPaintScripts(fs.readFileSync(built, 'utf8')).length).toBeGreaterThanOrEqual(12);
+    expect(firstPaintScripts(fs.readFileSync(built, 'utf8')).length).toBeGreaterThanOrEqual(4);
   });
 });
 

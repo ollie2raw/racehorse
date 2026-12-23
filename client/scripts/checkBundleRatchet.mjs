@@ -13,6 +13,7 @@
  * same PR so the room it freed cannot be spent again later.
  */
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -68,6 +69,44 @@ export function findSlack(current, baseline) {
   return slack;
 }
 
+/** Chunk files the page's HTML, and then their own static imports, pull in. Dynamic `import()` is deliberately not followed. */
+export function initialJsChunkFiles(html, readSource) {
+  const seen = new Set();
+  const queue = [];
+  for (const m of html.matchAll(/<script[^>]*\ssrc="\/assets\/([^"]+\.js)"/g)) queue.push(m[1]);
+  for (const m of html.matchAll(/<link[^>]*rel="modulepreload"[^>]*href="\/assets\/([^"]+\.js)"/g)) queue.push(m[1]);
+  while (queue.length > 0) {
+    const file = queue.pop();
+    if (seen.has(file)) continue;
+    const source = readSource(file);
+    if (source === null) continue;
+    seen.add(file);
+    // `import{a}from"./x.js"`, `import"./x.js"` and `export{a}from"./x.js"`; a call such as `import("./x.js")` has a paren and is skipped.
+    for (const m of source.matchAll(/(?:^|[;}\s])(?:import|export)\s*(?:[^'"()]*?\s*from\s*)?["']\.\/([^"']+\.js)["']/g)) queue.push(m[1]);
+  }
+  return seen;
+}
+
+/** Growth of the initial load, and any forbidden chunk in it. `section` is the baseline's `initialJs`; an old baseline without one is skipped. */
+export function findInitialJsProblems(current, section) {
+  if (!section) return [];
+  const problems = [];
+  if (current.gzip > section.gzip + TOLERANCE_BYTES) {
+    problems.push({ name: 'initial JS (gzip)', allowed: section.gzip, found: current.gzip });
+  }
+  for (const stem of section.forbidden ?? []) {
+    if (current.files.some((f) => chunkStem(f) === stem)) problems.push({ name: `${stem} loaded up front`, allowed: 0, found: 1 });
+  }
+  return problems;
+}
+
+function measureInitialJs() {
+  const html = readFileSync(join(CLIENT_ROOT, 'dist', 'index.html'), 'utf8');
+  const files = [...initialJsChunkFiles(html, (f) => (existsSync(join(ASSETS, f)) ? readFileSync(join(ASSETS, f), 'utf8') : null))];
+  const gzip = files.reduce((sum, f) => sum + gzipSync(readFileSync(join(ASSETS, f))).length, 0);
+  return { gzip, files };
+}
+
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} kB`;
 
 function main() {
@@ -83,17 +122,23 @@ function main() {
 
   if (update) {
     const sorted = Object.fromEntries(Object.entries(current.chunks).sort(([a], [b]) => a.localeCompare(b)));
-    writeFileSync(BASELINE_PATH, `${JSON.stringify({ total: current.total, chunks: sorted }, null, 2)}\n`);
+    const previous = existsSync(BASELINE_PATH) ? JSON.parse(readFileSync(BASELINE_PATH, 'utf8')) : {};
+    const initial = measureInitialJs();
+    const initialJs = { gzip: initial.gzip, forbidden: previous.initialJs?.forbidden ?? [] };
+    writeFileSync(BASELINE_PATH, `${JSON.stringify({ total: current.total, initialJs, chunks: sorted }, null, 2)}\n`);
     console.log(`bundle-ratchet: baseline written (${kb(current.total)} total, ${Object.keys(sorted).length} tracked chunks)`);
     return;
   }
 
   const baseline = JSON.parse(readFileSync(BASELINE_PATH, 'utf8'));
-  const growth = findGrowth(current, baseline);
+  const initial = measureInitialJs();
+  const growth = [...findGrowth(current, baseline), ...findInitialJsProblems(initial, baseline.initialJs)];
   if (growth.length > 0) {
     for (const g of growth) {
       console.error(
-        g.allowed === null
+        g.name.endsWith('loaded up front')
+          ? `bundle-ratchet: ${g.name}; it must stay behind a dynamic import (see initialJs.forbidden in the baseline)`
+          : g.allowed === null
           ? `bundle-ratchet: new chunk "${g.name}" is ${kb(g.found)}; run --update if it is intended`
           : `bundle-ratchet: ${g.name} grew from ${kb(g.allowed)} to ${kb(g.found)} (tolerance ${kb(TOLERANCE_BYTES)})`,
       );
@@ -104,7 +149,10 @@ function main() {
   for (const s of findSlack(current, baseline)) {
     console.log(`bundle-ratchet: ${s.name} is down to ${kb(s.found)} (baseline ${kb(s.allowed)}); run --update to lock it in`);
   }
-  console.log(`bundle-ratchet: OK (${kb(current.total)} total JS)`);
+  if (baseline.initialJs && initial.gzip < baseline.initialJs.gzip - TOLERANCE_BYTES) {
+    console.log(`bundle-ratchet: initial JS is down to ${kb(initial.gzip)} gzip (baseline ${kb(baseline.initialJs.gzip)}); run --update to lock it in`);
+  }
+  console.log(`bundle-ratchet: OK (${kb(current.total)} total JS, ${kb(initial.gzip)} gzip initial JS across ${initial.files.length} chunks)`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main();
