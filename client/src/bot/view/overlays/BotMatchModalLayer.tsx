@@ -123,6 +123,7 @@ export function BotMatchModalLayer({ modals, match }: BotMatchModalLayerProps) {
         onOpenReviewAtMove={modals.openReviewAtMove}
         onRetryReview={modals.retryReview}
         onSaveGuestGame={navigation.onSaveGuestGame ?? undefined}
+        signUpInvite={navigation.signUpInvite ?? undefined}
         series={series}
       />
       <BotGameOverModal

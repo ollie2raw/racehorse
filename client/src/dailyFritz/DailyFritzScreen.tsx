@@ -2,6 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { hidesReviewSurfaces } from '../config/reviewSurface';
 import { isGuestPlayEnabled } from '../config/guestPlayFeature';
 import { isGuestUser } from '../auth/guestSession';
+import { GUEST_PLAY_FUNNEL_ON } from '../config/guestPlayFunnelFeature';
+import { GUEST_FUNNEL_COPY } from '../guestFunnel/guestFunnelCopy';
+import { rememberGuestTrial } from '../guestFunnel/guestFunnelStorage';
+import { track } from '../lib/analytics';
 import { useDeferredAsset } from '../ui/useDeferredAsset';
 import '../screens/RacehorseHomeArt.css';
 
@@ -175,6 +179,22 @@ export default function DailyFritzScreen({
   );
 
   const guestPlayEnabled = isGuestPlayEnabled() && Boolean(ensureGuestSession);
+  // Guest play funnel: a signed-out visitor may try a practice game. Not offered when real guest sessions are on (they play the real set).
+  const guestFunnel = useMemo(
+    () =>
+      GUEST_PLAY_FUNNEL_ON && !user && !guestPlayEnabled && onNavigate
+        ? {
+            buttonLabel: GUEST_FUNNEL_COPY.dailyTryButton,
+            note: GUEST_FUNNEL_COPY.dailyTryNote,
+            onTryPractice: () => {
+              track('guest_funnel_try_tapped', { surface: 'daily_fritz' });
+              rememberGuestTrial();
+              onNavigate('botSetup');
+            },
+          }
+        : null,
+    [user, guestPlayEnabled, onNavigate],
+  );
   const hubViewModel = useMemo(
     () => buildDailyFritzHubViewModel(today, todaySetResult, countdownTick, startActionPending, Boolean(user), guestPlayEnabled),
     [today, todaySetResult, countdownTick, startActionPending, user, guestPlayEnabled],
@@ -262,6 +282,7 @@ export default function DailyFritzScreen({
       onSignOut={onSignOut}
       onSetAction={handleSetAction}
       onOpenLeaderboard={openLeaderboard}
+      guestFunnel={guestFunnel}
     />
   );
 }

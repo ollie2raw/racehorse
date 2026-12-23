@@ -77,6 +77,7 @@ export type BotMatchNavigationViewModel = {
   startFirstRegularGame?: (() => void) | null;
   onProfileRefresh?: (() => Promise<void> | void) | null;
   onSaveGuestGame?: (() => void) | null;
+  signUpInvite?: { text: string; actionLabel: string; onAction: () => void } | null;
   onDailyFritzGameComplete?: ((result: {
     winner: 'you' | 'bot' | null;
     yourScore: number;

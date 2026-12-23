@@ -42,7 +42,11 @@ export type AnalyticsEvent =
   | 'tournament_match_ready'
   | 'tournament_match_joined'
   | 'tournament_eliminated'
-  | 'tournament_champion';
+  | 'tournament_champion'
+  // Guest play funnel (VITE_GUEST_PLAY_FUNNEL, off by default). Property: surface ('daily_fritz' | 'puzzle_rush'). No ids.
+  | 'guest_funnel_try_tapped'
+  | 'guest_funnel_invite_tapped'
+  | 'guest_funnel_return_applied';
 
 export type AnalyticsProps = Record<string, string | number | boolean | null | undefined>;
 
