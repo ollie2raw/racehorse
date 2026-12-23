@@ -40,9 +40,15 @@ describe('buildCostliestMoveModel', () => {
     expect(model.better).toEqual({ kind: 'play', tile: { low: 5, high: 6 }, position: 'right' });
   });
 
-  it('breaks an exact tie by the earlier move', () => {
+  it('breaks an exact tie of the raw loss by the earlier move', () => {
     const f = withHands(matchFixture([9, 9, 9]), [[1, 2, 3]]);
     expect(build(f)?.moveNumber).toBe(1);
+  });
+
+  it('breaks a tie of the rounded cost on the raw loss first, then the lower move number', () => {
+    // 9.4 and 9.45 both round to 9, so the raw loss decides: move 2 is the costlier.
+    expect(build(withHands(matchFixture([9.4, 9.45]), [[1, 2]]))).toMatchObject({ moveNumber: 2, costPoints: 9 });
+    expect(build(withHands(matchFixture([9.45, 9.4]), [[1, 2]]))).toMatchObject({ moveNumber: 1, costPoints: 9 });
   });
 
   it('is deterministic: the same input twice gives the same card', () => {

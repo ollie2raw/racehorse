@@ -5,6 +5,9 @@
   border-radius: var(--radius-record, 10px);
   background: rgba(255, 255, 255, 0.03);
   text-align: left;
+  /* Same height as the placeholder shown while this chunk loads (CARD_SLOT_MIN_HEIGHT in SavedGameReview), so the Review Game button does not move. */
+  min-height: 292px;
+  box-sizing: border-box;
 }
 
 .cm-card__title {
@@ -42,7 +45,7 @@
   color: var(--dfd-ink, #fff);
 }
 
-.cm-card__label { color: var(--dfd-dim, rgba(255, 255, 255, 0.5)); }
+.cm-card__label { color: var(--dfd-muted, rgba(255, 255, 255, 0.5)); }
 
 .cm-card__better { color: var(--dfd-win, #6fcf97); }
 
@@ -52,5 +55,5 @@
   margin: 6px 0 0;
   font-size: 11px;
   line-height: 1.4;
-  color: var(--dfd-dim, rgba(255, 255, 255, 0.36));
+  color: var(--dfd-muted, rgba(255, 255, 255, 0.5));
 }

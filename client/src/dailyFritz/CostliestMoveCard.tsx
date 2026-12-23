@@ -9,7 +9,7 @@ export const COSTLIEST_MOVE_CAVEAT = 'An estimate from the game review, judged f
 export function CostliestMoveCard({ model }: { model: CostliestMoveModel }) {
   'use no memo';
   return (
-    <section className="cm-card" aria-label="Your costliest move">
+    <section className="cm-card">
       <h3 className="cm-card__title">Your costliest move: hand {model.handNumber}, move {model.moveInHand}</h3>
       <div className="cm-card__board" aria-hidden="true">
         <Board board={model.board ?? null} legalMoves={[]} selectedTile={null} onPositionClick={() => {}} staticView staticFitMainline tileSize={22} />

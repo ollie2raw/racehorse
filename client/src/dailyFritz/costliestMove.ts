@@ -9,8 +9,8 @@ import { COSTLIEST_DECISION_MIN_POINTS, type CostliestDecision } from '../module
  *
  * DEFINITION. The cost of a decision is `evaluation.loss.expectedPointDifferential` of the review engine: the expected point
  * difference the review's best move would have kept compared with the move played, as estimated by the review's own node-budget search,
- * rounded to whole points. The costliest move of a game is the player's decision with the largest cost among the decisions the review
- * could really score (forced moves, forced draws and passes, heuristic estimates and unavailable decisions are never candidates). Ties go to the earlier move. A cost
+ * rounded to whole points (loss = best minus played, so positive means the played move was worse). The costliest move of a game is the player's decision with the largest cost among the decisions the review
+ * could really score (forced moves, forced draws and passes, heuristic estimates and unavailable decisions are never candidates). Ties break on the raw (unrounded) loss, then the lower move number. A cost
  * under COSTLIEST_MOVE_MIN_POINTS (the floor that Play vs Fritz already uses) is not named, so a game with no meaningful mistake shows nothing.
  * (A played move equal to the best move has a loss of 0 and so can never reach the floor.)
  *
@@ -22,7 +22,7 @@ export const COSTLIEST_MOVE_MIN_POINTS = COSTLIEST_DECISION_MIN_POINTS;
 export type CostliestMoveModel = {
   moveNumber: number;
   handNumber: number;
-  /** 1-based, as the reviewer counts it. */
+  /** 1-based among the player's own logged actions in the hand (draws and passes included, the opponent's moves not), as the reviewer counts it. */
   moveInHand: number;
   /** Whole points, never below COSTLIEST_MOVE_MIN_POINTS. */
   costPoints: number;

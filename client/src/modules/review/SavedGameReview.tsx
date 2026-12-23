@@ -99,6 +99,9 @@ function SavedGameStatus(props: { title: string; message?: string; onClose: () =
  * The Daily Fritz costliest-move card (flag off by default). Only for a fully resolved review, the same test that unlocks the accuracy and grade:
  * with decisions pending, estimated or unavailable, a costlier one could be hiding among them.
  */
+/** The card (292px, plus its 4px and 16px margins) while its chunk loads, so the summary does not jump. If the review then has no costliest move to name, the space closes. */
+const CARD_SLOT_MIN_HEIGHT = 312;
+
 export function CostliestMoveExtra({ record, review }: { record: SavedGameRecord | SavedMultiplayerRecord; review: ReturnType<typeof usePostGamePivotalReview> }) {
   'use no memo';
   if (!CostliestMoveSlot || record.mode !== 'dfz' || !review.postGameAnalysis) return null;
@@ -109,7 +112,7 @@ export function CostliestMoveExtra({ record, review }: { record: SavedGameRecord
     decisionLedger: review.decisionLedger,
     reviewWait: review.reviewWait,
   });
-  return complete ? <Suspense fallback={null}><CostliestMoveSlot review={review} /></Suspense> : null;
+  return complete ? <Suspense fallback={<div aria-hidden="true" style={{ minHeight: CARD_SLOT_MIN_HEIGHT }} />}><CostliestMoveSlot review={review} /></Suspense> : null;
 }
 
 /**

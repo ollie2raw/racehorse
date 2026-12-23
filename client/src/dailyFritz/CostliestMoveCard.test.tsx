@@ -29,13 +29,18 @@ function slotProps(losses: number[], over: ReviewOverrides = {}) {
 describe('the costliest move card', () => {
   it('shows the position, the move played, the better move and the cost', () => {
     render(<CostliestMoveSlot {...slotProps([6, 12, 7])} />);
-    expect(screen.getByRole('region', { name: 'Your costliest move' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Your costliest move: hand 2, move 2' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Your costliest move: hand 2, move 2' })).toBeInTheDocument();
     expect(screen.getByTestId('board')).toBeInTheDocument();
     expect(screen.getByText('0-1, left end')).toBeInTheDocument();
     expect(screen.getByText('5-6, right end')).toBeInTheDocument();
     expect(screen.getByText('About 12 points')).toBeInTheDocument();
     expect(screen.getByText(COSTLIEST_MOVE_CAVEAT)).toBeInTheDocument();
+  });
+
+  it('rounds half a point up: a 4.5 loss reads "About 5 points"', () => {
+    render(<CostliestMoveSlot {...slotProps([4.5])} />);
+    expect(screen.getByText('About 5 points')).toBeInTheDocument();
   });
 
   it('shows nothing when no decision clears the floor, never a placeholder', () => {

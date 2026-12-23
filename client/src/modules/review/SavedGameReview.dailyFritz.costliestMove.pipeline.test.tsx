@@ -80,10 +80,13 @@ describe('a saved Daily Fritz game, costliest move flag on', () => {
       const accuracy = screen.getByText('Accuracy').closest('.dfd__stat');
       expect(accuracy?.textContent).toMatch(/\d+(\.\d)?%/);
     }, { timeout: 120_000 });
-    const card = await screen.findByRole('region', { name: 'Your costliest move' }, { timeout: 30_000 });
-    expect(card.textContent).toMatch(/Your costliest move: hand \d+, move \d+/);
-    expect(card.textContent).toMatch(/About \d+ points?/);
-    expect(card.textContent).toMatch(/You played/);
-    expect(card.textContent).toMatch(/A better move/);
+    const heading = await screen.findByRole('heading', { name: /Your costliest move/ }, { timeout: 30_000 });
+    // Pinned from this fixture's real review run (deterministic: seeded search). A flipped loss sign would name a different move or none, and a
+    // numbering change (what "move M" counts: the player's own logged actions in the hand, draws and passes included, never Fritz's) would change M.
+    expect(heading.textContent).toBe('Your costliest move: hand 2, move 2');
+    const card = heading.closest('section')!;
+    expect(card.textContent).toContain('3-6, right end');
+    expect(card.textContent).toContain('3-4, left end');
+    expect(card.textContent).toContain('About 5 points');
   }, 240_000);
 });
