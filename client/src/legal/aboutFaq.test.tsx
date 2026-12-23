@@ -30,6 +30,8 @@ it('the Support page answers each About and FAQ question in plain words', () => 
   const dailyFritz = screen.getByRole('heading', { level: 2, name: 'How does Daily Fritz work?' }).closest('section')!;
   expect(dailyFritz.textContent).toMatch(/midnight Pacific/);
   expect(dailyFritz.textContent).toMatch(/first three sets are warm-ups/i);
+  expect(dailyFritz.textContent).toMatch(/not the board/i);
+  expect(dailyFritz.textContent).toMatch(/skunk in game 1 does not end the set/i);
 });
 
 it('the free and no-gambling answer says what the Terms and the footer tagline say, and nothing more', () => {

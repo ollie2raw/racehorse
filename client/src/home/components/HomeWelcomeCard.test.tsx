@@ -28,7 +28,7 @@ describe('HomeWelcomeCard', () => {
   });
   it('daily copy states what a warm-up is', () => {
     render(<HomeWelcomeCard step="daily" onStart={() => {}} onDismiss={() => {}} />);
-    expect(screen.getByText(/Standard Fritz/)).toBeTruthy();
+    expect(screen.getByText(/warm-ups: same deals as everyone/)).toBeTruthy();
     expect(screen.getByText(/streak, not the leaderboard/)).toBeTruthy();
   });
   it('fires the right callbacks', () => {

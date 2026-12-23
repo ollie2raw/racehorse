@@ -48,7 +48,7 @@ export function DailyFritzHubView({
 }: DailyFritzHubViewProps) {
   const {
     dateLabel,
-    tierLabel,
+    dealLabel,
     formatLabel,
     streakLabel,
     streakCredit,
@@ -57,7 +57,6 @@ export function DailyFritzHubView({
     isStarted,
     primaryCtaLabel,
     games,
-    fritzTierShort,
     leaderboardSupportLine,
     isAuthenticated,
     guestPlayAvailable,
@@ -181,10 +180,10 @@ export function DailyFritzHubView({
                   </div>
                   <div className="df-pvf-overview-body">
                     <div className="df-pvf-overview-value">
-                      <span className="rh-web-only">{tierLabel}</span>
-                      <span className="rh-app-only" aria-hidden="true">{hub.tierShortLabel}</span>
+                      <span className="rh-web-only">{dealLabel}</span>
+                      <span className="rh-app-only" aria-hidden="true">{hub.dealShortLabel}</span>
                     </div>
-                    <div className="df-pvf-overview-key">Tier</div>
+                    <div className="df-pvf-overview-key">Deal</div>
                   </div>
                 </div>
                 <div className="df-pvf-overview-card" role="listitem">
@@ -264,7 +263,7 @@ export function DailyFritzHubView({
                     <DfPvfIconRobotNav color="var(--tier-elite)" />
                   </div>
                   <div>
-                    <div className="df-pvf-summary-value">Fritz {fritzTierShort}</div>
+                    <div className="df-pvf-summary-value">Fritz</div>
                     <div className="df-pvf-summary-key">Opponent</div>
                   </div>
                 </div>

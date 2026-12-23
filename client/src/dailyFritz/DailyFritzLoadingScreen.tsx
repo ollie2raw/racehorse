@@ -47,7 +47,7 @@ export function DailyFritzLoadingScreen({
     ? loadError ?? 'Please try again.'
     : isSlow || isRetrying
       ? 'The game server may be waking up.'
-      : 'Best of 3 vs Elite Fritz — competitive daily challenge. Strong play; losing sometimes is expected.';
+      : 'Best of 3 against Fritz, with the same deals for everyone.';
   const showRetry = isFailed || isSlow;
   const busy = !isFailed && phase !== 'still-preparing';
 

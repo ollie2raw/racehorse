@@ -38,7 +38,7 @@ export const FRITZ_TIERS = {
     id: FRITZ_ELITE_ID,
     label: 'Elite',
     ratingLabel: '~1700',
-    description: 'Strong competitive opponent — Daily Fritz strength.',
+    description: 'Strong competitive opponent.',
     subdescription: 'The original Fritz.' as string | undefined,
     difficulty: 'hard' as const,
     color: 'var(--tier-elite)',

@@ -124,14 +124,6 @@ export function titleCaseTier(tier: string): string {
   return tier.charAt(0).toUpperCase() + tier.slice(1);
 }
 
-export function tierDisplayLabel(tier: string): string {
-  if (tier === 'elite') return 'Elite · Competitive';
-  if (tier === 'standard') return 'Standard · Balanced';
-  if (tier === 'rookie') return 'Rookie · Beginner';
-  if (tier === 'master') return 'Master · Expert';
-  return titleCaseTier(tier);
-}
-
 export function getDailyFritzGameSeed(runDate: string, gameNumber: DailyFritzSetGameNumber): string {
   return `daily-fritz-${runDate}:game:${gameNumber}`;
 }
