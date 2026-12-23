@@ -64,3 +64,7 @@ Add to client/src/styles/match-hud-polish.css:
 
 Run npm run build --prefix client. Fix any TypeScript errors.
 Report: actual field names found in vm.games items, any missing fields, confirmation share text renders for normal and skunk finish.
+
+## Wording presets (spoiler-free card)
+
+The presets live in one table, `DAILY_FRITZ_SHARE_WORDINGS` in `client/src/dailyFritz/shareCard.ts` (ids `a`, `b`, `c`). They are selected by the existing build-time flag `VITE_DAILY_FRITZ_SHARE_CARD` (`a`, `b`, `c`; `true` means `a`). With the flag unset, today's text is used unchanged. Each preset is at most 3 lines and 150 characters and holds only what the result card already shows (day, set result and score, margin, rank when ranked): no tiles, per-game scores or skunks, streak, or strength language. Exact text per fixture is pinned in `shareCard.wordings.test.ts`; phone screenshots of each preview are in `docs/polish-audit/fixes/share-wording/`.
