@@ -83,4 +83,14 @@ describe('Home Puzzle Rush card', () => {
     expect(screen.queryByRole('region', { name: 'Puzzle Rush completed results' })).toBeNull();
     expect(within(puzzleCard()).getByRole('button', { name: /Sign in to play|Play|Continue/ })).toBeTruthy();
   });
+
+  it('for a signed-out visitor shows no personal status line at all (parity with Daily Fritz)', () => {
+    authUser = null;
+    model = homeModel(src({ state: 'unstarted', score: null, runDate: '2026-07-10', nextAvailableSlotIndex: null }), { identity: { kind: 'guest', userId: null, displayName: null } });
+    mount();
+    const card = within(puzzleCard());
+    expect(card.queryByText('Not played yet today')).toBeNull();
+    expect(card.queryByText('Status unavailable')).toBeNull();
+    expect(card.getByRole('button', { name: /Sign in to play/ })).toBeTruthy();
+  });
 });

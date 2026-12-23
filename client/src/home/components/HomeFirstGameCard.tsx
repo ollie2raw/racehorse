@@ -1,4 +1,4 @@
-import { Button, GlassCard } from '../../components/primitives';
+import { Button } from '../../components/primitives';
 import type { WelcomeStep } from '../welcomeStepPolicy';
 import './HomeFirstGameCard.css';
 
@@ -7,16 +7,14 @@ export type HomeFirstGameCardProps = {
   onDismiss: () => void;
 };
 
-/** [region label, kicker, sentence, button]. One shape for every first-game card, so the welcome step takes the same slot and styling. */
+/** The slim neon line under the Home hero. [region label, kicker, sentence, button]. One shape for every first-game card, so the welcome step takes the same slot and styling. */
 type CardCopy = readonly [string, string, string, string];
 
 export function FirstGameCard({ copy: [region, kicker, text, cta], onStart, onDismiss }: { copy: CardCopy; onStart: () => void; onDismiss: () => void }) {
   return (
-    <GlassCard accent="green" className="rh-first-game" role="region" aria-label={region}>
-      <div className="rh-first-game__copy">
-        <h2 className="rh-first-game__kicker">{kicker}</h2>
-        <p className="rh-first-game__text">{text}</p>
-      </div>
+    <div className="rh-first-game" role="region" aria-label={region}>
+      <h2 className="rh-first-game__kicker">{kicker}</h2>
+      <p className="rh-first-game__text">{text}</p>
       <div className="rh-first-game__actions">
         <Button variant="tier-rookie" onClick={onStart}>
           {cta}
@@ -25,7 +23,7 @@ export function FirstGameCard({ copy: [region, kicker, text, cta], onStart, onDi
           Not now
         </Button>
       </div>
-    </GlassCard>
+    </div>
   );
 }
 
