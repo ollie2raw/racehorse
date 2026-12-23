@@ -27,7 +27,7 @@ Reviewed: branch head `d092d81a` against `origin/main` `e828f22a` (a later main,
 
 | Area | Files | Lines | Wired into the app | Tests | Notes |
 |---|---|---|---|---|---|
-| `client/src/journey/canonical/**` | 24 (incl. 1 JSON fixture) | about +6,900 | no (zero importers on main) | 11 test files, 800 tests passing here | trusted-history design, unreviewed, Tier C |
+| `client/src/journey/canonical/**` | 24 (incl. 1 JSON fixture) | about +6,900 | no (zero importers on main) | 10 test files; 800 tests passed in the run below, across the 3 folders | trusted-history design, unreviewed, Tier C |
 | `journey/lessons/greedyHands/greedyHandsFacts.ts` | 1 | +19/-2 | lesson not shipped | `greedyHandsFactsAccounting.test.ts` (new) | counting fix plus duplicate-tile throw |
 | `learn/howToPlay/howToPlayModules.ts` | 1 | +1/-1 | yes (How to Play, step 3 "Scoring") | covered by `goOutBonusRounding.test.ts` indirectly only | copy now matches the engine |
 | `packages/game-core/src/__tests__/goOutBonusRounding.test.ts` | 1 | +62 | n/a | 3 pass | pins rounding for totals 0 to 168 |
@@ -43,7 +43,7 @@ n07) are the separate parked draft #595, not #695. This branch has no lesson con
 - Multiplayer, ratings, persistence: no server or rating code touched. The canonical design is about persistence of Journey history, so
   it needs a Tier C read before any wiring. No env kill switch exists for it (not needed while unwired; required once wired).
 - Copy conflicts with current rulings: none found. No tier-strength claim. The only copy change makes a rules statement truthful.
-- Public-repo hygiene: no secrets found in the diff scan of file names and the copy changes; the 2,674-line fixture was not read in full.
+- Public-repo hygiene: I read only the file names and the two small diffs, not the canonical sources or the 2,674-line fixture, so no secret scan was done.
 
 ## Evidence run
 
