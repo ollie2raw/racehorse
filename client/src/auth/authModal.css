@@ -219,7 +219,7 @@
 
 .auth-modal-input:focus {
   outline: none;
-  border-color: rgba(231, 182, 74, 0.42);
+  border-color: var(--tier-elite);
   background: rgba(255, 255, 255, 0.06);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.06),
@@ -451,4 +451,19 @@
 .auth-modal-legal a:focus-visible {
   color: #fff;
   text-decoration-color: currentColor;
+}
+
+/* Hit areas of 44px for the small controls without moving the dialog layout. */
+.auth-modal-close,
+.auth-modal-forgot,
+.auth-modal-toggle {
+  position: relative;
+}
+
+.auth-modal-close::after,
+.auth-modal-forgot::after,
+.auth-modal-toggle::after {
+  content: '';
+  position: absolute;
+  inset: -8px -6px;
 }

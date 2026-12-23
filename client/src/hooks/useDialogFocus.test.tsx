@@ -54,3 +54,29 @@ describe('dialog focus management', () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('result overlays', () => {
+  it('Play vs Fritz result is a modal dialog that takes focus, keeps Tab inside, and still works with a mouse', async () => {
+    const { PlayVsFritzResultOverlay } = await import('../bot/PlayVsFritzResultOverlay');
+    const onRematch = vi.fn();
+    render(<PlayVsFritzResultOverlay won opponentLabel="Fritz" youScore={67} botScore={23} onRematch={onRematch} onChangeSetup={vi.fn()} />);
+    const dialog = screen.getByRole('dialog', { name: 'Play vs Fritz result' });
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    const buttons = Array.from(dialog.querySelectorAll<HTMLElement>('button'));
+    buttons[buttons.length - 1].focus();
+    fireEvent.keyDown(document, { key: 'Tab' });
+    expect(document.activeElement).toBe(buttons[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Rematch' }));
+    expect(onRematch).toHaveBeenCalledTimes(1);
+  });
+
+  it('Game over takes focus and Escape closes it', async () => {
+    const { default: GameOverModal } = await import('../components/GameOverModal');
+    const onClose = vi.fn();
+    render(<GameOverModal open ariaLabel="Match over" title="Victory" scores={[]} primaryLabel="Go" onPrimary={vi.fn()} onClose={onClose} />);
+    expect(screen.getByRole('dialog', { name: 'Match over' }).contains(document.activeElement)).toBe(true);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});

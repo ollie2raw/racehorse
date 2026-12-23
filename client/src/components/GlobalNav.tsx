@@ -262,7 +262,8 @@ function GlobalNavChrome({
   const showStats = Boolean(authUser || (!authSettled && globalNavHudCache.userId));
 
   return (
-    <nav 
+    <nav
+      aria-label="Top navigation"
       className={`rh-global-nav${contextual ? ' rh-global-nav--contextual' : ''}${accountPresentation === 'avatar' ? ' rh-global-nav--avatar' : ''} relative shrink-0 w-full z-50 h-[56px] ${compactChrome ? 'rh-nav--compact desk:h-[66px]' : 'desk:h-[78px]'}`}
       style={{
         boxSizing: 'border-box',
