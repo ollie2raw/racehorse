@@ -2,7 +2,7 @@
   "total": 3575440,
   "initialJs": {
     "raw": 1246558,
-    "gzip": 379511,
+    "gzip": 379516,
     "forbidden": [
       "analyzer",
       "bot-engine",
