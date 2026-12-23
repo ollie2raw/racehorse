@@ -34,7 +34,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  /* Wide fallback fonts make "Play your guided first match" wider than the card: the buttons wrap and shrink, never push Home sideways. */
+  flex-wrap: wrap;
   gap: 8px;
+}
+
+.rh-first-game__actions > * {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
 }
 
 @media (min-width: 769px) and (min-height: 600px) {
@@ -60,8 +68,56 @@
   margin: 4px 16px 0;
 }
 
+/* A wide fallback font must not push Home sideways: the label wraps inside the entry. */
+.rh-guided-entry > * {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+}
+
 @media (--short-landscape) {
   .rh-guided-entry {
     margin-top: 0;
+  }
+}
+
+/* Held sideways (no room for a stacked card): copy and buttons share one row, the kicker runs inline above the sentence in a
+   smaller size, and the card gives back its margin. Same card and copy as portrait, only tighter. Without this the welcome
+   card pushed Home 98px past the screen at 844x390 and 667x375. */
+@media (--short-landscape) {
+  .rh-first-game {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 4px 16px 0;
+    padding: 4px 12px;
+  }
+
+  /* The kicker repeats the card's region label and the sentence says the rest: kept for screen readers, not drawn, to save a line. */
+  .rh-first-game__kicker {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .rh-first-game__text {
+    font-size: 13px;
+    line-height: 1.25;
+  }
+
+  .rh-first-game__actions {
+    flex-shrink: 0;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .rh-first-game__actions > * {
+    white-space: nowrap;
   }
 }

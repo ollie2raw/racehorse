@@ -380,7 +380,7 @@ export default function RacehorseHomeScreen({
             <section className={`daily-fritz-card-container relative overflow-hidden rounded-[20px] rounded-tl-[5px] px-5 py-5 desk:px-7 desk:py-8${fritzCompleted ? ' daily-card--completed' : ''}`} aria-label={fritzCompleted ? 'Daily Fritz completed results' : 'Daily Fritz'}>
               <div className="home-card-art home-card-art--fritz" aria-hidden="true" />
               <div className="home-card-scrim" aria-hidden="true" />
-              <div className="home-card-content relative flex items-center desk:h-[268px]">
+              <div className="home-card-content relative flex items-center desk:h-full desk:min-h-0">
                 <div className="home-card-text flex flex-1 flex-col justify-center">
                   <h2 className="text-[27px] font-bold tracking-[-0.05em] text-[#F3C464] desk:text-[44px] desk:tracking-[-0.055em]">Daily Fritz</h2>
                   <p className="home-card-description mt-1.5 text-[14px] text-[#C4C1CC] leading-snug desk:mt-3 desk:text-[18px] desk:leading-relaxed">{fritzCompleted ? "Today's result" : 'Best of 3 series. Same deal for everyone.'}</p>
@@ -421,7 +421,7 @@ export default function RacehorseHomeScreen({
             <section className={`daily-puzzle-card-container relative overflow-hidden rounded-[20px] rounded-tr-[5px] px-5 py-5 desk:px-7 desk:py-8${puzzleCompleted ? ' daily-card--completed' : ''}`} aria-label={puzzleCompleted ? 'Puzzle Rush completed results' : 'Puzzle Rush'}>
               <div className="home-card-art home-card-art--puzzle" aria-hidden="true" />
               <div className="home-card-scrim" aria-hidden="true" />
-              <div className="home-card-content relative flex items-center desk:h-[268px]">
+              <div className="home-card-content relative flex items-center desk:h-full desk:min-h-0">
                 <div className="home-card-text flex flex-1 flex-col justify-center">
                   <h2 className="text-[44px] font-bold tracking-[-0.055em] text-[var(--tier-standard)]">Puzzle Rush</h2>
                   <p className="home-card-description mt-3 text-[18px] text-[#C4C1CC] leading-relaxed">{puzzleCompleted ? "Today's result" : 'Beat the clock. Solve as many as you can.'}</p>
@@ -492,7 +492,8 @@ export default function RacehorseHomeScreen({
               ))}
             </div>
           </section>
-          <LegalFooter onNavigate={navigate} />
+          {/* Not while auth is still resolving: user is null until getSession returns, which would flash the footer for a signed-in player. */}
+          {signedOut && !homeModel.authLoading && <LegalFooter onNavigate={navigate} />}
         </main>
       </div>
     </div>

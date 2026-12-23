@@ -828,6 +828,30 @@
   }
 }
 
+/* Desktop Home is one screen: the daily card row is the flexible region. It keeps its full height when the window allows and
+   shrinks (down to a floor that still holds the title, blurb, status and Play button) when it does not, so nothing scrolls
+   at 1280x800 or 1440x900. Everything else on the page keeps its natural height. */
+@media (--desk) {
+  .today-home .home-main {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .today-home .home-main > * {
+    flex: 0 0 auto;
+  }
+
+  .today-home .home-main > .home-daily-grid {
+    flex: 0 1 332px;
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 232px;
+  }
+
+  .today-home .home-daily-grid > section {
+    padding-block: clamp(14px, 3vh, 32px);
+  }
+}
+
 /* The compact Home is composed inside AppPresentation's bounded Hub content.
    The shell owns header, tabs, and safe areas; these rules own only Home. */
 @media (--compact-shell) {
@@ -1059,10 +1083,53 @@
   .today-home .home-heading {
     min-height: 32px;
   }
+}
+
+/* Held sideways Home is one screen, not a scroll: the card row is the flexible region (it may shrink to the floor that still
+   holds the title, status and a 44px Play button) and the sign-in note under it yields, because the nav's Sign In and the
+   card's own "Sign in to play" already say it. The footer line trims its padding but keeps its 44px link targets. */
+@media (--short-landscape) {
+  .today-home .home-main {
+    gap: 4px;
+    padding-block: 4px 2px;
+  }
 
   .today-home .home-daily-grid {
-    flex-basis: 143px;
-    min-height: 143px;
+    flex: 1 1 0;
+    min-height: 118px;
+  }
+
+  /* The page also carries the guided-match entry (signed out) or the first-game / welcome card (.rh-first-game, signed in) and,
+     signed out, the footer line, so the blurb yields to the Play button. */
+  .today-home .home-main:has(.rh-guided-entry, .rh-first-game) .home-card-description {
+    display: none;
+  }
+
+  .today-home .streak-strip--note {
+    display: none;
+  }
+
+  /* With the one-row welcome / first-game card (54px + 4px gap) above them, the daily cards trim their padding and status gap
+     (12+11 -> 8+7 and 10 -> 6, 12px in all) and their floor drops 118 -> 104 (the 14px that is left): the title, status line and
+     a 44px Play button still fit. */
+  .today-home .home-main:has(.rh-first-game) .home-daily-grid {
+    min-height: 104px;
+  }
+
+  .today-home .home-main:has(.rh-first-game) {
+    padding-block: 2px 0;
+  }
+
+  .today-home .home-main:has(.rh-first-game) .home-daily-grid > section {
+    padding: 8px 13px 7px;
+  }
+
+  .today-home .home-main:has(.rh-first-game) .home-card-status-wrap {
+    margin-top: 6px;
+  }
+
+  .today-home .home-main .rh-site-footer {
+    padding-block: 0;
   }
 }
 
@@ -1087,8 +1154,10 @@
     gap: 12px;
   }
 
+  /* The stacked cards give a little height back on a tall phone so the whole page can fit (390x844); they keep 210px,
+     which holds the title, blurb, status and a 44px Play button. */
   .today-home .home-daily-grid > section {
-    min-height: 225px;
+    min-height: clamp(210px, 25vh, 225px);
     padding: 19px;
   }
 
