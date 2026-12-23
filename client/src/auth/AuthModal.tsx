@@ -7,6 +7,7 @@ import {
   type MouseEvent,
   type PointerEvent,
 } from 'react';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import { LegalLink } from '../legal/LegalLinks';
 import type { LegalMode } from '../legal/legalModes';
 import { PASSWORD_RESET_SENT_MESSAGE } from './authErrors';
@@ -115,6 +116,7 @@ export default function AuthModal({
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [open, submitting, handleClose]);
 
+  const dialogRef = useDialogFocus(open);
   const canSubmit = useMemo(() => {
     if (!supabaseEnabled) return false;
     if (submitting) return false;
@@ -164,6 +166,7 @@ export default function AuthModal({
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-label={mode === 'verify' ? 'Verify email' : mode === 'signup' ? 'Create account' : 'Sign in'}

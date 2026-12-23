@@ -1,3 +1,4 @@
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import { useSharePreview } from '../lib/useSharePreview';
 import { getDailyFritzShareCardVariant } from '../config/dailyFritzShareCard';
 import { buildShareText } from './shareCard';
@@ -32,6 +33,7 @@ export function DailyFritzFinalResultOverlay({
   shareShared = false,
   onShare,
 }: DailyFritzFinalResultOverlayProps) {
+  const dialogRef = useDialogFocus();
   // With the spoiler-free card flag on, Share first shows the exact text (the same buildShareText call the parent shares). Flag off: unchanged.
   const { request, element: sharePreview } = useSharePreview({ enabled: getDailyFritzShareCardVariant() !== null, share: onShare });
   const rows = buildDossierGameRows(overlay.games);
@@ -44,7 +46,7 @@ export function DailyFritzFinalResultOverlay({
   );
 
   return (
-    <div className="game-over-overlay df-result-overlay" role="dialog" aria-label="Daily Fritz result">
+    <div ref={dialogRef} className="game-over-overlay df-result-overlay" role="dialog" aria-modal="true" aria-label="Daily Fritz result">
       {sharePreview}
       <div
         className={`dfd${ranked ? '' : ' dfd--unranked'}`}

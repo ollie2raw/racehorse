@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import { Button } from './primitives';
 import { GameOverlayPortal } from './GameOverlayPortal';
 import './leaveGameModal.css';
@@ -17,9 +19,16 @@ export default function LeaveGameModal({
   copy = "Your progress in this hand will be lost. The match will be marked as abandoned and won't count toward your streak.",
   confirmLabel = 'Leave Game',
 }: Props) {
+  const ref = useDialogFocus();
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => { if (e.key === 'Escape') onCancel(); };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [onCancel]);
   return (
     <GameOverlayPortal>
       <div
+        ref={ref}
         role="dialog"
         aria-modal="true"
         aria-label="Leave game confirmation"

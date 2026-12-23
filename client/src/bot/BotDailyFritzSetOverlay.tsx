@@ -1,4 +1,5 @@
 import React from 'react';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import { GameOverlayPortal } from '../components/GameOverlayPortal';
 import { DailyFritzFinalResultOverlay } from '../dailyFritz/DailyFritzFinalResultOverlay';
 import type { DailyFritzSetOverlayViewModel } from '../dailyFritz/setOverlayViewModel';
@@ -26,6 +27,7 @@ export const BotDailyFritzSetOverlay: React.FC<BotDailyFritzSetOverlayProps> = (
   onShare,
   showPostGameOverlays,
 }) => {
+  const dialogRef = useDialogFocus(Boolean(showPostGameOverlays && overlay));
   if (!showPostGameOverlays || !overlay) return null;
 
   if (overlay.kind === 'final') {
@@ -48,8 +50,10 @@ export const BotDailyFritzSetOverlay: React.FC<BotDailyFritzSetOverlayProps> = (
   return (
     <GameOverlayPortal>
       <div
+        ref={dialogRef}
         className="game-over-overlay daily-fritz-set-overlay"
         role="dialog"
+        aria-modal="true"
         aria-label="Daily Fritz set interstitial"
       >
         <div className="dfd dfd--wide" onClick={(event) => event.stopPropagation()}>
