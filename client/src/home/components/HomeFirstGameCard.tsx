@@ -21,7 +21,7 @@ export function FirstGameCard({ copy: [region, kicker, text, cta], onStart, onDi
         <Button variant="tier-rookie" onClick={onStart}>
           {cta}
         </Button>
-        <Button variant="ghost" size="sm" onClick={onDismiss}>
+        <Button variant="ghost" onClick={onDismiss}>
           Not now
         </Button>
       </div>

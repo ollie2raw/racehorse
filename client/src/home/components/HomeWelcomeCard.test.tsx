@@ -40,4 +40,11 @@ describe('HomeWelcomeCard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Play Fritz' }));
     expect(onStart).toHaveBeenCalledTimes(1);
   });
+
+  it('Not now is a full-size (44px) button, not the small one', () => {
+    const { container } = render(<HomeWelcomeCard step="fritz" onStart={() => {}} onDismiss={() => {}} />);
+    const notNow = Array.from(container.querySelectorAll('button')).find((b) => /not now/i.test(b.textContent ?? ''))!;
+    expect(notNow.className).not.toMatch(/rh-btn--sm/);
+  });
 });
+
