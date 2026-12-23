@@ -115,7 +115,7 @@ npm --prefix /path/to/repo/client run build:ios
 
 This is the repo script (`client/package.json` `build:ios`): legal guard, env guard, `tsc -b`, `vite build --mode ios`, prerender, delete
 source maps, bundle guard, then `cap sync ios`. It must end with the sync succeeding. A guard refusal names the bad value: fix
-`client/.env.ios`, never the guard. **It has never been run with real values**, so expect to fix a value or two. [repo]
+`client/.env.ios`, never the guard. **It has been run end to end only with dummy keys** ([dry-run log](ios-build-dry-run-2026-12-23.md)), so expect to fix a value or two. [repo]
 
 ### 5c. Archive and upload
 
@@ -192,7 +192,7 @@ Status: **ready** = nothing more to do; **needs-owner** = only the owner can; **
 | What the agent prepares | Status | Owner clicks | Status |
 |---|---|---|---|
 | This runbook, `ios-release-build.md`, `ios-values-guide.md`, `device-matrix.md`, `DEVICE_PASS.md` | ready | Open Xcode, sign in with the Apple ID, select the team (sections 1, 4) | needs-owner |
-| `build:ios` script with env, legal and bundle guards, then `cap sync ios` | ready (never run with real values) | Create `client/.env.ios` and type the `VITE_*` values (5a) | needs-owner |
+| `build:ios` script with env, legal and bundle guards, then `cap sync ios` and the SPM platform pin | ready (dry-run complete with dummy keys, [ios-build-dry-run-2026-12-23.md](ios-build-dry-run-2026-12-23.md); never run with the real keys) | Create `client/.env.ios` and type the `VITE_*` values (5a) | needs-owner |
 | Bundle ID `com.racehorse.dominoes`, automatic signing style, iOS 16.4, iPhone landscape only | ready | Register the App ID (or let Xcode) and create the App Store Connect record (3) | needs-owner |
 | `ITSAppUsesNonExemptEncryption = NO` in `Info.plist` | ready | Answer the encryption question only if asked (5c) | needs-owner |
 | `PrivacyInfo.xcprivacy` (UserDefaults `CA92.1`, collected data types) in the App target | ready | Decide Coarse Location with PostHog IP setting (`posthog-location-decision.md`); App Privacy answers later | needs-owner |
@@ -203,7 +203,7 @@ Status: **ready** = nothing more to do; **needs-owner** = only the owner can; **
 | Version `1.0` and build `1` | ready for the first upload | Raise Build before every later upload; record in the upload log | needs-owner |
 | Build-number bump helper | **needs-code**: no script exists; the bump is manual in Xcode (nice to have, P2) | none | ready |
 | A shared Xcode scheme | **needs-code** (optional): none committed; Xcode's default App scheme archives Release, so not blocking | none | ready |
-| Native share sheet (`@capacitor/share`) compile | **needs-code** only if Xcode fails to compile it; unproven (`native-share-sheet-owner-steps.md`) | Report whether the first build compiled (`OWNER_ACTIONS.md` row 12) | needs-owner |
+| Native share sheet (`@capacitor/share`) compile | **done in code**: compiles in an unsigned Debug simulator build on Xcode 27.2 (dry run); `Package.swift` now links it; device and Release builds unproven | Report whether the first build compiled (`OWNER_ACTIONS.md` row 12) | needs-owner |
 | Archive, Validate, Upload (5c) | needs-owner | Product > Archive, Organizer > Validate App, Distribute App > Upload | needs-owner |
 | Upload log in `testflight-candidate.md` | ready (blank) | Paste each date, build, validate result, `ITMS-` text | needs-owner |
 | Internal tester group and Test Information | needs-owner | Add testers by Apple ID email in App Store Connect; create the group; add the build (6) | needs-owner |
@@ -214,5 +214,5 @@ Status: **ready** = nothing more to do; **needs-owner** = only the owner can; **
 
 No Xcode or App Store Connect access was available when this was written. Everything marked **[repo]** was read from the files named on
 2026-12-23. Everything marked **[Apple, unverified]**, including Apple menu wording, the current minimum Xcode, processing times and the
-encryption prompt, is from memory or older repo docs and was not checked against Apple's pages. `npm run build:ios` has never completed
-with real production values. Nothing was built, archived or uploaded.
+encryption prompt, is from memory or older repo docs and was not checked against Apple's pages. `npm run build:ios` has completed only with
+dummy keys (see the dry-run log); never with real production values. Nothing was archived or uploaded.
