@@ -1,13 +1,16 @@
 /**
  * Progress toward unlocking a player's own ghost (docs/audits/ghost-unlock-daily-fritz-design-2026-12-22.md, option C).
  *
- * A pure read. The count is derived on every call from existing facts: `profiles.ranked_games_played` (read only, never written here)
+ * The count is derived on every call from existing facts: `profiles.ranked_games_played` (read only, never written here)
  * plus, only while GHOST_UNLOCK_DAILY_FRITZ is exactly "true", the number of distinct days with a completed, verified Daily Fritz set.
- * Nothing in this file writes a ranked game, a rating or a counter.
+ * Nothing in this file writes anything: no ranked game, rating, counter or marker. The marker write lives in ghost/unlockMarkerStore.ts, the
+ * only file allowed to PATCH profiles (pinned in ranking/rankedWriteCallers.test.ts); this file only calls the store it is given.
  *
- * Grandfather marker (only while the flag is on): `profiles.ghost_unlocked_at` records the first moment a player reached the threshold.
- * It is written once (only while null), never overwritten, never cleared; a set marker counts as unlocked whatever the recount says.
- * If the column does not exist yet (migration not applied) every marker step silently does nothing, so today's behaviour stands.
+ * Grandfather marker (read and written ONLY while the flag is on): `profiles.ghost_unlocked_at` records the first moment a player reached
+ * the threshold. It is written lazily, by a GET of unlock-progress that sees counted >= threshold, once (only while null), never overwritten,
+ * never cleared; a set marker counts as unlocked whatever the recount says. A player who never opens Ghost setup while the flag is on gets no
+ * marker. A marker read that fails (not a missing column) is treated as unset: the recount decides, never a false unlock.
+ * If the column does not exist yet (migration not applied) every marker step does nothing, so today's behaviour stands.
  */
 export const GHOST_UNLOCK_THRESHOLD = 5;
 
@@ -29,43 +32,6 @@ export type GhostUnlockMarkerStore = {
   /** Sets the marker only while it is null. Best effort: never throws. */
   setOnce: (userId: string) => Promise<void>;
 };
-
-/** PostgREST/Postgres "this column is not there yet" for the marker column (42703 undefined_column, PGRST204 schema cache). */
-export function isMissingMarkerColumn(error: unknown): boolean {
-  const message = error instanceof Error ? error.message : '';
-  return /\b(42703|PGRST204)\b/.test(message) && message.includes('ghost_unlocked_at');
-}
-
-export function createGhostUnlockMarkerStore(
-  supabaseFetch: <T>(path: string, init?: RequestInit) => Promise<T>,
-  now: () => Date = () => new Date(),
-): GhostUnlockMarkerStore {
-  return {
-    async isSet(userId) {
-      try {
-        const rows = await supabaseFetch<Array<{ ghost_unlocked_at: string | null }>>(
-          `/rest/v1/profiles?select=ghost_unlocked_at&id=eq.${encodeURIComponent(userId)}&limit=1`,
-          { method: 'GET' },
-        );
-        return rows?.[0]?.ghost_unlocked_at != null;
-      } catch (error) {
-        if (isMissingMarkerColumn(error)) return false;
-        throw error;
-      }
-    },
-    async setOnce(userId) {
-      try {
-        // The filter makes the write atomic and write-once: a second writer matches no row and changes nothing.
-        await supabaseFetch(
-          `/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&ghost_unlocked_at=is.null`,
-          { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ ghost_unlocked_at: now().toISOString() }) },
-        );
-      } catch {
-        // Best effort: the next read retries. A missing column is the expected pre-migration case, so nothing is logged.
-      }
-    },
-  };
-}
 
 /** Off unless exactly "true" (registered in envSchema.ts). */
 export function ghostUnlockDailyFritzEnabled(setting: string | undefined = process.env.GHOST_UNLOCK_DAILY_FRITZ): boolean {
