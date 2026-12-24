@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { readFileSync } from 'node:fs';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ScoreChip, ScoreChipMessage } from './ScoreChip';
+import scoreChipCss from './scoreChip.css?raw';
 
 afterEach(cleanup);
 
@@ -36,7 +36,7 @@ describe('ScoreChip', () => {
 });
 
 describe('scoreChip.css', () => {
-  const css = readFileSync(new URL('./scoreChip.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const css = scoreChipCss.replace(/\/\*[\s\S]*?\*\//g, '');
 
   it('uses the 120 ms standard motion with no overshoot easing and no scale', () => {
     expect(css).not.toMatch(/cubic-bezier\(/);
