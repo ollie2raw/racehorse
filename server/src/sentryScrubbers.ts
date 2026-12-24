@@ -61,6 +61,7 @@ export function scrubSentryEventSensitiveData<T extends ErrorEvent>(event: T): T
     if (typeof headers.Authorization === 'string') headers.Authorization = REDACTED;
     if (typeof headers.authorization === 'string') headers.authorization = REDACTED;
     if (typeof headers['x-admin-secret'] === 'string') headers['x-admin-secret'] = REDACTED;
+    if (typeof headers['x-admin-confirm'] === 'string') headers['x-admin-confirm'] = REDACTED;
     request.headers = headers;
   }
   if (typeof request?.query_string === 'string' && request.query_string.includes('admin_key=')) {
