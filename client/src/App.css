@@ -222,6 +222,7 @@ body {
   background: var(--bg-primary);
   color: var(--text-primary);
   font-family:
+    var(--font-body),
     system-ui,
     -apple-system,
     BlinkMacSystemFont,
