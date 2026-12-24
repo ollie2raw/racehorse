@@ -13,11 +13,11 @@ pass 2027-01-11 and freeze 2027-01-15; the device pass was pulled earlier by the
 
 | # | Gate item | Status | Earliest close |
 |---|---|---|---|
-| G1 | Main green x3 | in progress (CI queue behind; no three consecutive completed greens yet) | 2026-12-26 |
-| G2 | Prod smoke, full loop | in progress (#830 open) | 2026-12-28 |
+| G1 | Main green x3 | in progress (CI for `63c3b896` reported green by the coordinator; three consecutive greens not yet counted) | 2026-12-26 |
+| G2 | Prod smoke, full loop | in progress (#830 merged; synthetic probe #676 held) | 2026-12-28 |
 | G3 | LCP locked | in progress (lab budget enforced; field LCP not built) | 2027-01-08 |
 | G4 | Accessibility device pass | in progress (#787 code merged; device part not started) | 2027-01-14 |
-| G5 | Moderation live check | blocked on owner (runbook #829 open; migration applied) | 2027-01-05 |
+| G5 | Moderation live check | blocked on owner (owner-run; migration applied; runbook #829 open) | 2027-01-05 |
 | G6 | Legal / App Privacy match | in progress (blocked on owner for two settings and the final answers) | 2027-01-12 |
 | G7 | TestFlight real-device loop | blocked on owner (no build yet) | 2027-01-08 for a first build |
 | G8 | REAL-PHONE GATE (12 flows, two iPhones, recordings) | not started | 2027-01-15 |
@@ -28,16 +28,17 @@ pass 2027-01-11 and freeze 2027-01-15; the device pass was pulled earlier by the
 
 ### G1 Main green x3
 - **Status:** in progress.
-- **Evidence:** the last completed full `CI` runs on `main` were success on `827b7d8f` (run ids 51524284829 at 06:11 UTC and 51577914666 at
-  11:43 UTC, 2026-12-24). The ten runs for the ten merges after it (the newest 51604732881 on `63c3b896`) were still **queued** when read, so
-  the post-merge state of main is not yet known. `Perf Budgets`, `Smoke Test - Production`, `Post-deploy check` and the nightly
-  `Production smoke` were success on recent commits (conclusions only). The red-main alert workflow ran and was skipped each time (no red
-  main). On 2026-12-22/23 main was red for over a day and went unread (`LEAD_STATE.md`); #786, #762, #799 fixed the causes.
-- **Remains:** define "x3" (suggested: three consecutive completed `CI` runs on `main`, no re-run, with the full Playwright shards, on three
-  different commits). Wait for the queued runs; read each. Branch protection requiring `CI Gate` is owner row 13 and is not set (not verified
-  beyond OWNER_ACTIONS saying so), so a red merge is still possible by hand.
-- **Who:** Claude reads runs; owner does branch protection (5 minutes).
-- **Effort:** reading, 15 minutes per batch; owner 5 minutes.
+- **Evidence:** the last completed full `CI` runs on `main` that this audit read were success on `827b7d8f` (run ids 51524284829 and
+  51577914666, 2026-12-24). The coordinator reports the main CI run for `63c3b896` has since completed green (this audit's last `gh` read
+  still showed it queued; not re-verified). `Perf Budgets`, `Smoke Test - Production`, `Post-deploy check` and the nightly
+  `Production smoke` were success on recent commits. The red-main alert workflow ran and was skipped each time. On 2026-12-22/23 main was
+  red for over a day and went unread (`LEAD_STATE.md`); #786, #762, #799 fixed the causes. **Branch protection is in place and verified**
+  (ruleset `main protection`, active, no bypass, force-push and deletion blocked, pull request required, required check `CI Gate`); the
+  repo's "Allow auto-merge" setting is still off (optional, owner).
+- **Remains:** proposed definition (owner to confirm): "main green x3" = three consecutive completed full `CI` runs on `main`, on different
+  commits, no re-run. Count from the latest completed run and read each; every code merge restarts the count.
+- **Who:** Claude reads runs.
+- **Effort:** reading, 15 minutes per batch.
 - **Earliest close:** 2026-12-26 if the queue drains and no spec flakes. The quarantine rule allows no retry-masking.
 - **Risks:** intermittent suspects named in `LEAD_STATE.md` (touch-target menus, reconnect specs, web rack breakpoint, a server persist rollback
   integration test); a long Actions queue (about 20 jobs per run) delays the signal; every code merge restarts the count, so the count
@@ -48,7 +49,7 @@ pass 2027-01-11 and freeze 2027-01-15; the device pass was pulled earlier by the
 - **Evidence:** `Smoke Test - Production` and the nightly `Production smoke` exist and were success on recent main commits; #810 (post-deploy
   check script and doc, merged); #830 "production smoke full loop" is open and its checks were pending when read; #676 (synthetic health
   check every 15 minutes) is held for four owner secrets (OWNER_ACTIONS row 6).
-- **Remains:** review and merge #830; confirm what "full loop" covers (sign-in, a match, a daily set, sign-out) against the merged script;
+- **Remains:** #830 merged today; read its first scheduled run; confirm what "full loop" covers (sign-in, a match, a daily set, sign-out) against the merged script;
   owner adds the four secrets then #676 can merge.
 - **Who:** Claude (review, merge by tier A rule when green); owner (secrets).
 - **Effort:** half a day Claude; 10 minutes owner.
@@ -105,12 +106,14 @@ pass 2027-01-11 and freeze 2027-01-15; the device pass was pulled earlier by the
 - **Status:** in progress.
 - **Evidence:** Coarse Location removed from the privacy manifest (#764) after the owner confirmed the PostHog IP discard, GeoIP off and Sentry
   IP prevention settings; `NSPrivacyTracking` is declared in `client/ios/App/App/PrivacyInfo.xcprivacy`; legal values pack and age-rating
-  answers `docs/ops/ios-legal-values-pack.md` (#767); seller name and support mailbox confirmed by the owner 2026-12-24 (#817). Open:
-  OWNER_ACTIONS row 19 (set the production legal entity variable and redeploy so the live Privacy and Terms pages name the same seller);
+  answers `docs/ops/ios-legal-values-pack.md` (#767); seller name and support mailbox confirmed by the owner (#817); PostHog IP discard, GeoIP paused and Sentry IP prevention confirmed by
+  the owner. Open: OWNER_ACTIONS row 19, the only owner action left on this row, in Vercel only (set the legal entity variable and
+  redeploy). The owner last saw the live privacy page still showing the old name; the coordinator's theory is a Vercel Build Command
+  override (not verified);
   App Privacy answers entered in App Store Connect (nothing recorded); `client/.env.ios` `VITE_LEGAL_*` values set locally by the
   coordinator (not verified here). The privacy policy statement that Google receives the IP address when fonts load is a property to
   keep matching the answers (fonts self-hosting is `docs/ops/fonts-self-hosted.md`; not verified whether it shipped).
-- **Remains:** owner row 19 and redeploy; Claude verifies the live pages by GET afterwards; owner enters App Privacy answers from a
+- **Remains:** owner row 19 in Vercel (check for a Build Command override if the page does not change); Claude verifies the live pages by GET afterwards; owner enters App Privacy answers from a
   reconciliation table (manifest vs policy vs answers) that Claude writes; the speed-measurement beacon decision (does it change the
   Performance Data purpose).
 - **Who:** both.
@@ -123,7 +126,7 @@ pass 2027-01-11 and freeze 2027-01-15; the device pass was pulled earlier by the
 - **Status:** blocked on owner (enrolment verified 2026-12-23; no build uploaded).
 - **Evidence:** runbook `docs/ops/testflight-first-build.md` (#765), dry run `docs/ops/ios-build-dry-run-2026-12-23.md` (#775: SPM platform
   pin, share plugin linked; real keys, signing and archive not proven), real app icon (#769), simulator screenshot pass doc and script
-  (#822, #828), offline pre-upload check and recording checklist in #831 (open), Journey screen out of the iOS bundle (#820).
+  (#822, #828), offline pre-upload check and recording checklist in #831 (merged), Journey screen out of the iOS bundle (#820).
   `OWNER_ACTIONS` rows 1 and 2 are the sequence. The simulator pass is not run (no signed-in iOS screen captured).
 - **Remains:** owner row 2 (legal values) then row 1 (Xcode signing, App Store Connect record, archive, upload, add two internal testers);
   paste back any `ITMS-` text; confirm the native share sheet compiled (row 12).
@@ -168,7 +171,7 @@ pass 2027-01-11 and freeze 2027-01-15; the device pass was pulled earlier by the
 
 ### G10 Owner list zero or deferred-dated
 - **Status:** in progress; see section 4 for each row with a deadline.
-- **Evidence:** `docs/OWNER_ACTIONS.md` (rows 1, 2, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 17, 18, 19; rows 3, 4, 11, 16 and the paid part of 5 moved to the
+- **Evidence:** `docs/OWNER_ACTIONS.md` (rows 1, 2, 5, 6, 7, 8, 9, 10, 12, 14, 15, 17, 18, 19 (row 13 branch protection is done); rows 3, 4, 11, 16 and the paid part of 5 moved to the
   spend gate by ruling 2026-12-24).
 - **Remains:** every row needs "done" or a dated deferral; the spend gate rows count as deferred but should carry a date or a trigger.
 - **Who:** owner; Claude keeps the list current.
@@ -176,10 +179,10 @@ pass 2027-01-11 and freeze 2027-01-15; the device pass was pulled earlier by the
 
 ## 3. Critical path to submission
 
-1. **Now to 2026-12-28 (owner, about 2 hours):** row 19 (live seller name) and redeploy; row 13 (branch protection on `CI Gate` only);
+1. **Now to 2026-12-28 (owner, about 2 hours):** row 19 (Vercel variable and redeploy);
    row 17 (watch Issues for red-main); row 2 legal values confirmation; row 5 free path (`pg_dump` scheduled and one local restore).
 2. **By 2026-12-30 (owner, one sitting):** first TestFlight upload (row 1). This is the single longest dependency; everything in G4, G7,
-   G8 and parts of G3, G5, G6 hangs from it. Claude meanwhile: merge #829, #830, #831, drain the CI queue, read main CI (G1 count starts).
+   G8 and parts of G3, G5, G6 hangs from it. Claude meanwhile: merge #829, read main CI (G1 count starts).
 3. **2026-12-29 to 2027-01-05:** moderation live check (G5, row 7); rollback rehearsal (G9); Simulator screenshot pass replacing the
    Chromium placeholders (owner ruling; `docs/ops/simulator-screenshot-pass.md`); demo accounts and review notes drafted.
 4. **2027-01-06 to 2027-01-08:** a second build if the first revealed issues; add the two phones as testers; LCP definition and re-measure
@@ -197,7 +200,6 @@ pass 2027-01-11 and freeze 2027-01-15; the device pass was pulled earlier by the
 | Row | Owner action | Deadline | If missed |
 |---|---|---|---|
 | 19 | Legal entity variable in Vercel and redeploy | 2026-12-28 | privacy/terms name differs from seller name (2.3, 5.1.1) |
-| 13 | Branch protection: require `CI Gate` only | 2026-12-28 | G1 stays unenforced |
 | 17 | GitHub Watch Issues; paste Render health check path and uptime alert status | 2026-12-28 | outages unseen |
 | 2 | Confirm iOS legal values are the production ones | 2026-12-29 | build guard refuses |
 | 1 | First TestFlight upload, internal testers | 2026-12-30 (hard stop 2027-01-08) | device pass and a11y slip |
@@ -225,7 +227,7 @@ Guideline text was not re-fetched; read the current App Store Review Guidelines 
 | 5.1.1 privacy and account deletion (5.1.1(v)) | code done; not run on production | `client/src/auth/deleteAccount.ts`, Settings Delete account; typed-username confirmation; step-up for deletion added in #819 (Tier C, merged); old match logs anonymise on deletion (#678, #681 applied) | run Delete account once on production with the throwaway account C (G8 flow); confirm cascade of `review_completion_jobs` (applied 2026-12-21) |
 | 1.2 user-generated content | partly verified | Report and Block on profiles and in match (`client/src/moderation/PlayerSafetyActions.tsx`, used in `PublicProfileScreen.tsx`); fixed report categories; Terms state no tolerance and a 24-hour aim; reports status migration live | live check (G5), daily reading commitment, on-device check |
 | 3.1 payments absent | verified | no purchase, subscription or ad code paths; no StoreKit dependency in `client/package.json`; Terms say there are no purchases or prizes | review notes should state it; Paid Apps agreement not needed |
-| 2.1 completeness | open | demo accounts not created; server awake: free Render instance sleeps (deferred to the spend gate); screenshots are placeholders until the simulator pass | G7, G8; wake the server before submission and on review days; consider the owner paying one month of Standard for the review window (decision) |
+| 2.1 completeness | open | demo accounts not created; server awake: free Render instance sleeps (deferred to the spend gate); screenshots are placeholders until the simulator pass | G7, G8; wake the server before submission and on review days; free mitigations only: tell the reviewer in the notes to wait up to a minute on first open, an owner pre-review warm-up routine, the existing warm-up env flag, and a free scheduled keep-alive only if the runbook allows it; paid options are deferred by the spend-gate ruling |
 | 5.1.2 data use | open | manifest has no tracking and no Coarse Location (#764); PostHog and Sentry IP settings confirmed by the owner; fonts: third-party request wording in the policy | reconcile manifest, policy and answers (G6); confirm the speed beacon purposes |
 | 2.3 metadata and 5.1.1 age rating | open | listing must show only what the build offers (no tournaments, guest play, review) | screenshot pass; age-rating answers from the values pack |
 
@@ -249,11 +251,11 @@ Under `docs/LAUNCH_V1.md` section 6, none of these is a P0 on current evidence; 
 2. The free server instance sleeps and has bounded bandwidth, so a reviewer opening the app first may see a slow or failing first load
    (spend-gate decision interacts with guideline 2.1).
 3. A single person must act on reports inside the stated 24 hours during launch week.
-4. The main CI signal was unread for a day recently; the red-main alert and branch protection are not yet confirmed active (owner rows 13, 17).
+4. The main CI signal was unread for a day recently; the red-main alert wiring is not confirmed (owner row 17); branch protection is in place.
 5. Every merge after the device pass changes the tested artefact; the freeze must be honoured and each P0 fix re-verified on both phones.
 
 ## 8. Not verified in this audit
 
-Live production state, the owner's dashboards and settings, App Store Connect state, Apple's current guideline text, the content of the
-open PRs #829, #830, #831 beyond their titles and check counts, full CI on the last ten merges (queued when read), the iOS bundle's
+Live production state, the owner's dashboards and settings, App Store Connect state, Apple's current guideline text, the content of
+PR #829 beyond its title and check count, the CI conclusions of the merges after `827b7d8f` (coordinator reports green), the iOS bundle's
 behaviour on any device, whether `client/.env.ios` values are correct.
