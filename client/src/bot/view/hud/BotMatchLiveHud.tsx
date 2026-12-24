@@ -49,7 +49,9 @@ export function BotMatchLiveHudLeft({
             {ghostSubLabel ? (
               <span className="wl-player-subtitle">{formatGhostName(ghostSubLabel)}</span>
             ) : null}
-            <span className="wl-player-label rh-hud-label rh-opp-name">{opponentLabel}</span>
+            <span className="rh-opp-name-wrap">
+              <span className="wl-player-label rh-hud-label">{opponentLabel}</span>
+            </span>
           </div>
           <AnimatedScore value={match.players.bot.score} className="wl-player-score rh-hud-score" />
         </div>

@@ -673,7 +673,9 @@ export function LiveMatchScreen({
                   >
                     <div className="wl-pill-top">
                       <OpponentChip name={opponentName || 'Opponent'} />
-                      <span className="wl-player-label rh-hud-label rh-opp-name">{opponentName}</span>
+                      <span className="rh-opp-name-wrap">
+                        <span className="wl-player-label rh-hud-label">{opponentName}</span>
+                      </span>
                       {tournamentOpponent?.badgeLabel ? (
                         <span className="tmh-fritz-chip">{tournamentOpponent.badgeLabel}</span>
                       ) : null}

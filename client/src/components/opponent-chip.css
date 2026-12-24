@@ -49,19 +49,18 @@
   }
 }
 
-/* The opponent's name beside the chip: one line, cut with an ellipsis so a long username cannot widen the pill. */
-.rh-opp-name {
+/* The opponent's name beside the chip: the wrapper caps the width, and the label inside already ellipsises at 100%, so a long
+   username is cut instead of widening the pill. */
+.rh-opp-name-wrap {
   display: block;
   min-width: 0;
   max-width: 14ch;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* Narrowest screens: the chip stays, the name text goes first (the pill's accessible name is unchanged). */
 @media (max-width: 599px) {
-  .rh-opp-name {
+  .rh-opp-name-wrap {
     display: none;
   }
 }

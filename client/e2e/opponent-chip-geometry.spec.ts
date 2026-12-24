@@ -53,7 +53,7 @@ async function read(page: Page): Promise<Reading> {
       you: rect(vis('.wl-player-pill.is-you')),
       chip: rect(opp?.querySelector('.rh-opp-chip') ?? null),
       label: rect(label),
-      labelDisplay: label ? getComputedStyle(label).display : 'none',
+      labelDisplay: label && label.getClientRects().length > 0 ? 'shown' : 'none',
       overflowX: document.documentElement.scrollWidth - window.innerWidth,
       labelClipped: label ? label.scrollWidth > label.clientWidth + 1 : false,
     };
@@ -88,7 +88,8 @@ async function assertChipIsQuiet(page: Page, withChip: Reading) {
   const without = await read(page);
   near(withChip.hud, without.hud, 'HUD');
   near(withChip.board, without.board, 'board');
-  near(withChip.tray, without.tray, 'hand tray');
+  // the bot screen is still in its opening draw here, so it has no hand tray yet
+  if (withChip.tray) near(withChip.tray, without.tray, 'hand tray');
   near(withChip.you, without.you, 'your pill');
   expect(Math.abs((withChip.opp as Rect).h - (without.opp as Rect).h), 'opponent pill height').toBeLessThanOrEqual(1);
 }
