@@ -237,7 +237,7 @@ d('account identity RLS matrix (real schema, real roles)', () => {
   });
 
   describe('daily_puzzles: authority is never derived from an email claim', () => {
-    for (const email of ['admin@example.com', 'olivermorid@gmail.com']) {
+    for (const email of ['admin@example.com', 'owner@example.com']) {
       it(`a session whose JWT email claim is ${email} still cannot write daily_puzzles`, () => {
         const mallory: Principal = { ...A, email };
         expect(denied(attempt(mallory, `insert into public.daily_puzzles(puzzle_date, starting_board, starting_hand, target_score) values (current_date + 400, '{}', '[]', 1)`))).toBe(true);
