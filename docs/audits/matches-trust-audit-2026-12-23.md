@@ -19,9 +19,11 @@ Repo state: `origin/main` d49e00a2. Nothing was applied to any database. Design 
 | # | Writer | file:line | Caller | Fields the caller supplies | Trust it carries | Required change |
 |---|---|---|---|---|---|---|
 | W1 | `recordPublicOnlineMatch` (service role, game over) | `server/src/stats/recordPublicMatch.ts:22`, `server/src/realtime/gameOverPersistence.ts:308` | server | none | server-authoritative; idempotent via the unique `roomMatchId` index | Name it as the `server_authoritative` tier |
-| W2 | `recordUserMatch` behind `POST /api/stats/record-match` (service role) | `server/src/stats/recordUserMatch.ts:294`, `server/src/http/routes/stats.ts:137`, `server/src/http/requestSchemas.ts:46`, `server/src/index.ts:464` | signed-in user | mode, opponent type, ids, scores, room code, free-form metadata | self-reported | Allowlist metadata; stamp `self_reported`; tier never an input |
-| W3 | direct insert under RLS `matches_insert_participant` | `supabase/schema.sql:77`, `supabase/migrations/2026-09-05_matches_insert_guest_only.sql` | authenticated role | all columns | self-reported, no server code in the path | Remove the policy so writes happen only through W1 and W2 (slice 3 draft) |
+| W2 | `recordUserMatch` behind `POST /api/stats/record-match` (service role) | `server/src/stats/recordUserMatch.ts:294`, `server/src/http/routes/stats.ts:137`, `server/src/http/requestSchemas.ts:46`, `server/src/index.ts:464` | signed-in user | mode, opponent type, ids, scores, room code, metadata (was not restricted to known keys) | self-reported | Allowlist metadata; stamp `self_reported`; tier never an input |
+| W3 | direct insert under RLS `matches_insert_participant` | `supabase/schema.sql:77`, `supabase/migrations/2026-09-05_matches_insert_guest_only.sql` | authenticated role | all columns | self-reported; writes do not go through server validation | Remove the policy so writes happen only through W1 and W2 (slice 3 draft) |
 | W4 | test fixtures | `server/src/multiplayer/terminalCompletionTestKit.ts:40`, `mpSideEffectStore.testkit.ts:60` | tests | n/a | n/a | none |
+
+Registered-vs-guest games: guest seat ids are not account ids (`gameOverPersistence.ts:243`), so the game-over path writes no row for them; they exist only as one-sided W2 rows and are excluded from competitive surfaces under `enforce` (design section 5).
 
 Client caller: `client/src/multiplayer/MultiplayerGameShell.tsx:807` via `client/src/stats/statsApi.ts:47`. No update or
 delete writers exist. No app code inserts directly (the only browser access, `statsApi.ts:235`, is a select).
@@ -37,7 +39,7 @@ delete writers exist. No app code inserts directly (the only browser access, `st
 | R5 | public recent games | `server/src/social/socialProfile.ts:65` | profile history | server-authoritative | shared filter |
 | R6 | auto rivals | `server/src/social/rivalService.ts:26` | rivals list | server-authoritative | shared filter |
 | R7 | ranking profile streak | `server/src/http/routes/ranking.ts:99`, `server/src/stats/onlineWinStreak.ts:13` | streak beside rating | server-authoritative | shared filter |
-| R8 | idempotency and cross-check probes | `server/src/stats/recordUserMatch.ts:183,223`, `recordPublicMatch.ts:18` | internal | marker must be server-only | metadata allowlist keeps the marker server-only; probes unchanged |
+| R8 | idempotency and cross-check probes | `server/src/stats/recordUserMatch.ts:183,223`, `recordPublicMatch.ts:18` | internal | the marker is a server-set field | metadata allowlist and the closed insert policy keep it server-set; probes unchanged |
 | R9 | own stats and private history (browser, RLS select) | `client/src/stats/statsApi.ts:235`; used by `MatchFoundOverlay.tsx:110,134`, `usePrivateLobbyWinStreak.ts:35` | the player's own view | own rows, any tier | none; an optional label is a later client change |
 
 Not readers of `matches`: rating computation (reads `ranked_games`), review sweep, share cards, tournaments (own

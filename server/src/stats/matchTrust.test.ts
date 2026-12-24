@@ -3,12 +3,20 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 const supabaseFetchMock = vi.hoisted(() => vi.fn());
+const warnMock = vi.hoisted(() => vi.fn());
 vi.mock('../supabaseUtils', () => ({ supabaseFetch: supabaseFetchMock }));
+vi.mock('../logger', () => ({ childLogger: () => ({ warn: warnMock, info: vi.fn(), error: vi.fn(), debug: vi.fn() }) }));
+vi.mock('../social/socialAuth', () => ({ requireAuth: vi.fn(async () => 'viewer'), getFriendIds: vi.fn(async () => []) }));
+vi.mock('../http/stores/puzzleStatsStore', () => ({ listPuzzleRushDayResultsForUser: vi.fn(async () => []), listLegacyDailyPuzzleDayResultsForUser: vi.fn(async () => []) }));
 
 import { recordUserMatch } from './recordUserMatch';
 import { getAutoRivals } from '../social/rivalService';
 import { invalidateWeeklyLeaderboard, respondLeaderboardWeekly } from '../social/socialLeaderboard';
-import { competitiveMatchFilter, matchesTrustMode, sanitizeSelfReportedMetadata } from './matchTrust';
+import { competitiveMatchFilter, matchesTrustMode, noteStrippedMetadata, resetMatchTrustLogForTests, sanitizeSelfReportedMetadata } from './matchTrust';
+import { recordPublicOnlineMatch } from './recordPublicMatch';
+import { registerSocialProfileRoutes } from '../social/socialProfile';
+import { socialRouter } from '../social/routes';
+import { registerRankingRoutes, type RankingRouteDeps } from '../http/routes/ranking';
 
 const AUTH_USER = '11111111-1111-4111-8111-111111111111';
 
@@ -20,6 +28,8 @@ function withMode(mode: string | undefined) {
 afterEach(() => withMode(undefined));
 beforeEach(() => {
   supabaseFetchMock.mockReset();
+  warnMock.mockReset();
+  resetMatchTrustLogForTests();
   invalidateWeeklyLeaderboard();
 });
 
@@ -56,12 +66,12 @@ describe('metadata allowlist', () => {
       roomCode: 'ABC123',
       winnerSocketId: 'p1',
       loserSocketId: 'p2',
-      roomMatchId: 'x',
+      tierField: 'x',
       trust_tier: 'server_authoritative',
       extra: { deep: true },
     });
     expect(clean).toEqual({ opponentType: 'guest', roomCode: 'ABC123', winnerSocketId: 'p1', loserSocketId: 'p2' });
-    expect(stripped.sort()).toEqual(['extra', 'roomMatchId', 'trust_tier']);
+    expect(stripped.sort()).toEqual(['extra', 'tierField', 'trust_tier']);
   });
 
   it('drops known keys of the wrong type or size', () => {
@@ -75,7 +85,7 @@ describe('metadata allowlist', () => {
   });
 });
 
-describe('recordUserMatch: a self-report cannot carry server-reserved metadata', () => {
+describe('recordUserMatch: self-reported metadata is restricted to the allowlist', () => {
   function forgedInput() {
     return {
       authenticatedUserId: AUTH_USER,
@@ -87,7 +97,7 @@ describe('recordUserMatch: a self-report cannot carry server-reserved metadata',
       loserScore: 19,
       moveCount: null,
       roomCode: 'ABC123',
-      metadata: { winnerSocketId: 'p1', loserSocketId: 'p2', roomMatchId: 'forged', trust_tier: 'server_authoritative', note: 'x' },
+      metadata: { winnerSocketId: 'p1', loserSocketId: 'p2', unlistedKey: 'v', trust_tier: 'server_authoritative', note: 'x' },
     };
   }
 
@@ -103,7 +113,7 @@ describe('recordUserMatch: a self-report cannot carry server-reserved metadata',
     const result = await recordUserMatch(forgedInput());
     expect(result.ok).toBe(true);
     const metadata = insertedMetadata();
-    expect(metadata).not.toHaveProperty('roomMatchId');
+    expect(metadata).not.toHaveProperty('unlistedKey');
     expect(metadata).not.toHaveProperty('trust_tier');
     expect(metadata).not.toHaveProperty('note');
     expect(metadata).toMatchObject({ opponentType: 'guest', winnerSocketId: 'p1', loserSocketId: 'p2' });
@@ -113,7 +123,7 @@ describe('recordUserMatch: a self-report cannot carry server-reserved metadata',
     withMode('observe');
     supabaseFetchMock.mockResolvedValueOnce([]).mockResolvedValueOnce(undefined);
     await recordUserMatch(forgedInput());
-    expect(insertedMetadata()).toHaveProperty('roomMatchId', 'forged');
+    expect(insertedMetadata()).toHaveProperty('unlistedKey', 'v');
   });
 });
 
@@ -141,32 +151,130 @@ describe('competitive surfaces exclude self-reported rows when enforcing', () =>
   });
 });
 
-describe('structural guard: every matches reader is trust-aware', () => {
-  // Writers and idempotency probes in these files are deliberately unfiltered.
-  const EXEMPT = new Set([
-    'stats/recordUserMatch.ts',
-    'stats/recordPublicMatch.ts',
-    'stats/matchTrust.ts',
-    'multiplayer/terminalCompletionTestKit.ts',
-    'multiplayer/mpSideEffectStore.testkit.ts',
-  ]);
+describe('observe log is aggregated, never one line per request', () => {
+  it('emits at most one summary per window however many self-reports are counted', () => {
+    const t0 = 1_000_000;
+    for (let i = 0; i < 500; i++) noteStrippedMetadata(['k1', 'k2'], t0 + i);
+    expect(warnMock).not.toHaveBeenCalled();
+    noteStrippedMetadata(['k3'], t0 + 5 * 60_000 + 1);
+    expect(warnMock).toHaveBeenCalledTimes(1);
+    const [fields] = warnMock.mock.calls[0] as [{ events: number; keys: number; keyNames: string[] }];
+    expect(fields.events).toBe(501);
+    expect(fields.keys).toBe(1001);
+    expect(fields.keyNames.sort()).toEqual(['k1', 'k2', 'k3']);
+  });
+
+  it('a self-report with nothing outside the allowlist counts nothing', () => {
+    noteStrippedMetadata([], 5);
+    noteStrippedMetadata([], 5 + 10 * 60_000);
+    expect(warnMock).not.toHaveBeenCalled();
+  });
+
+  it('validating the same input twice does not count twice (the log is the caller\'s, not the validator\'s)', async () => {
+    withMode('observe');
+    const { validateRecordUserMatchInput } = await import('./recordUserMatch');
+    const input = {
+      authenticatedUserId: AUTH_USER, mode: 'online' as const, opponentType: 'guest' as const,
+      winnerUserId: AUTH_USER, loserUserId: null, winnerScore: 1, loserScore: 0, moveCount: null, roomCode: 'ABC123',
+      metadata: { unlistedKey: 'v' },
+    };
+    validateRecordUserMatchInput(input);
+    validateRecordUserMatchInput(input);
+    noteStrippedMetadata([], 0);
+    expect(warnMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('contract with other server writers (for example rated Fritz/Ghost authority)', () => {
+  it('rows written by the game-over path carry the field the competitive filter requires', async () => {
+    supabaseFetchMock.mockResolvedValueOnce([]).mockResolvedValueOnce(undefined);
+    await recordPublicOnlineMatch({ roomCode: 'ROOM1', roomMatchId: 'm-1', winnerUserId: 'w', loserUserId: 'l', winnerScore: 61, loserScore: 30 });
+    const insert = supabaseFetchMock.mock.calls.find(([path]) => String(path) === '/rest/v1/matches');
+    const metadata = (JSON.parse(String((insert![1] as { body: string }).body)) as { metadata: Record<string, unknown> }).metadata;
+    withMode('enforce');
+    const field = /metadata->>(\w+)=not\.is\.null/.exec(competitiveMatchFilter())?.[1];
+    expect(field).toBeTruthy();
+    expect(metadata[field!]).toBeTruthy();
+  });
+});
+
+describe('every competitive surface applies the filter when enforcing', () => {
+  const MARKER = 'metadata->>roomMatchId=not.is.null';
+
+  it('per-mode leaderboard', async () => {
+    withMode('enforce');
+    supabaseFetchMock.mockResolvedValueOnce([]);
+    const layer = (socialRouter as unknown as { stack: Array<{ route?: { path: string; stack: Array<{ handle: (req: unknown, res: unknown) => Promise<void> }> } }> }).stack
+      .find((l) => l.route?.path === '/leaderboard/mode/:mode')!;
+    const json = vi.fn();
+    await layer.route!.stack[0]!.handle({ params: { mode: 'bot' }, headers: {}, query: {} }, { status: () => ({ json }), json });
+    expect(matchesPaths()[0]).toContain(MARKER);
+  });
+
+  it('public profile: record and recent games', async () => {
+    withMode('enforce');
+    supabaseFetchMock.mockImplementation(async (path: string) => {
+      if (path.startsWith('/rest/v1/profiles?username=')) return [{ id: 'target', username: 'target', ranked_games_played: 0 }];
+      return [];
+    });
+    let handler!: (req: unknown, res: unknown) => Promise<void>;
+    registerSocialProfileRoutes({ get: (_p: string, cb: typeof handler) => { handler = cb; } } as never);
+    await handler({ params: { username: 'target' } }, { status: () => ({ json: vi.fn() }), json: vi.fn() });
+    const paths = matchesPaths();
+    expect(paths.length).toBe(2);
+    for (const path of paths) expect(path).toContain(MARKER);
+  });
+
+  it('streak beside the rating', async () => {
+    withMode('enforce');
+    const routes = new Map<string, (req: unknown, res: unknown) => Promise<void>>();
+    const fetchMock = vi.fn(async (path: string) => (path.startsWith('/rest/v1/profiles?id=') ? [{ id: AUTH_USER }] : []));
+    registerRankingRoutes(
+      { get: (p: string, h: never) => routes.set(p, h), post: () => undefined } as never,
+      {
+        supabaseFetch: fetchMock as unknown as RankingRouteDeps['supabaseFetch'],
+        getAuthenticatedUserId: vi.fn(), isAdminSecret: () => false, getLeaderboard: async () => [], processRatingPeriod: async () => null,
+        computeOnlineCurrentWinStreak: () => 0, isFritzId: () => false, DEFAULT_RATING: 1500, DEFAULT_RD: 350,
+      } as RankingRouteDeps,
+    );
+    const res = { status: () => res, json: vi.fn(), setHeader: () => res, set: () => res };
+    await routes.get('/api/ranking/profile/:userId')!({ headers: {}, params: { userId: AUTH_USER }, query: {} }, res);
+    const matchesCalls = fetchMock.mock.calls.map((c) => String(c[0])).filter((p) => p.startsWith('/rest/v1/matches'));
+    expect(matchesCalls.length).toBe(1);
+    expect(matchesCalls[0]).toContain(MARKER);
+  });
+});
+
+describe('structural guard: every reader of matches is trust-aware', () => {
+  const serverRoot = join(__dirname, '..');
+  const repoRoot = join(serverRoot, '..', '..');
 
   function walk(dir: string, out: string[] = []): string[] {
     for (const name of readdirSync(dir)) {
+      if (name === 'node_modules' || name === 'dist' || name === '.build') continue;
       const full = join(dir, name);
       if (statSync(full).isDirectory()) walk(full, out);
-      else if (name.endsWith('.ts') && !/\.test\.ts$/.test(name)) out.push(full);
+      else if (/\.(ts|tsx|mjs|js|sh)$/.test(name) && !/\.test\.(ts|tsx)$/.test(name)) out.push(full);
     }
     return out;
   }
+  const count = (src: string, needle: string) => src.split(needle).length - 1;
 
-  it('each server file that queries /rest/v1/matches applies competitiveMatchFilter', () => {
-    const root = join(__dirname, '..');
-    const offenders = walk(root)
-      .map((f) => ({ rel: relative(root, f).replace(/\\/g, '/'), src: readFileSync(f, 'utf8') }))
-      .filter(({ rel, src }) => !EXEMPT.has(rel) && src.includes('/rest/v1/matches'))
-      .filter(({ src }) => !src.includes('competitiveMatchFilter('))
+  it('per server file: matches queries <= filter applications + marked exemptions', () => {
+    const offenders = walk(serverRoot)
+      .map((f) => ({ rel: relative(serverRoot, f).replace(/\\/g, '/'), src: readFileSync(f, 'utf8') }))
+      .filter(({ src }) => src.includes('/rest/v1/matches'))
+      .filter(({ src }) => count(src, '/rest/v1/matches') > count(src, 'competitiveMatchFilter()') + count(src, 'matches-trust-exempt'))
       .map(({ rel }) => rel);
     expect(offenders).toEqual([]);
+  });
+
+  it('browser and script access to matches is limited to the known own-history read', () => {
+    const roots = [join(repoRoot, 'client', 'src'), join(repoRoot, 'scripts')];
+    const hits = roots
+      .flatMap((r) => walk(r))
+      .filter((f) => /from\(\s*['"]matches['"]\s*\)|rest\/v1\/matches/.test(readFileSync(f, 'utf8')))
+      .map((f) => relative(repoRoot, f).replace(/\\/g, '/'));
+    expect(hits).toEqual(['client/src/stats/statsApi.ts']);
   });
 });

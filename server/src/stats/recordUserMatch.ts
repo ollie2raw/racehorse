@@ -1,6 +1,6 @@
 import { supabaseFetch } from '../supabaseUtils';
 import { childLogger } from '../logger';
-import { applyMetadataAllowlist } from './matchTrust';
+import { allowlistMetadata, noteStrippedMetadata } from './matchTrust';
 
 const log = childLogger('stats');
 
@@ -32,6 +32,7 @@ export type ValidatedRecordUserMatchPayload = {
   loser_score: number | null;
   move_count: number | null;
   metadata: Record<string, unknown>;
+  strippedMetadataKeys?: string[];
   idempotency?: {
     roomCode: string;
     winnerSocketId: string;
@@ -147,8 +148,8 @@ export function validateRecordUserMatchInput(
     return { ok: false, error: 'Invalid metadata.', status: 400 };
   }
 
-  // Client metadata is an allowlisted bag (matchTrust.ts): server-reserved keys such as the idempotency marker never come from a caller.
-  const metadata: Record<string, unknown> = applyMetadataAllowlist({
+  // Client metadata is restricted to an allowlist (matchTrust.ts). Pure here; the caller records the count.
+  const { metadata, stripped: strippedMetadataKeys } = allowlistMetadata({
     opponentType: input.opponentType,
     ...(extraMetadata ?? {}),
   });
@@ -171,6 +172,7 @@ export function validateRecordUserMatchInput(
     loser_score: loserScore,
     move_count: moveCount,
     metadata,
+    ...(strippedMetadataKeys.length ? { strippedMetadataKeys } : {}),
     ...(idempotency ? { idempotency } : {}),
   };
 
@@ -181,6 +183,7 @@ async function hasExistingGuestMatch(idempotency: NonNullable<ValidatedRecordUse
   const roomEnc = encodeURIComponent(idempotency.roomCode);
   const winnerEnc = encodeURIComponent(idempotency.winnerSocketId);
   const loserEnc = encodeURIComponent(idempotency.loserSocketId);
+  // matches-trust-exempt: idempotency probe
   const rows = await supabaseFetch<Array<{ id: string }>>(
     `/rest/v1/matches?room_code=eq.${roomEnc}` +
       `&metadata->>winnerSocketId=eq.${winnerEnc}` +
@@ -221,6 +224,7 @@ async function hasAuthoritativeOnlineMatch(params: {
   const roomEnc = encodeURIComponent(params.roomCode);
   const winnerEnc = encodeURIComponent(params.winnerUserId);
   const loserEnc = encodeURIComponent(params.loserUserId);
+  // matches-trust-exempt: cross-check of the server-written row
   const rows = await supabaseFetch<Array<{ id: string }>>(
     `/rest/v1/matches?mode=eq.online&room_code=eq.${roomEnc}` +
       `&winner_user_id=eq.${winnerEnc}&loser_user_id=eq.${loserEnc}` +
@@ -237,6 +241,7 @@ export async function recordUserMatch(
   if (!validated.ok) return validated;
 
   const { payload } = validated;
+  noteStrippedMetadata(payload.strippedMetadataKeys ?? []);
 
   if (
     payload.mode === 'online' &&
@@ -293,6 +298,7 @@ export async function recordUserMatch(
     metadata: payload.metadata,
   };
   try {
+    // matches-trust-exempt: writer
     await supabaseFetch('/rest/v1/matches', {
       method: 'POST',
       body: JSON.stringify(insertBody),
