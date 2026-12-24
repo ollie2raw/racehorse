@@ -204,9 +204,6 @@ test.describe('browser routing', () => {
     }
   });
 
-  // Quarantined 2026-12-24 (owner: coordinator lane, expires 2026-12-31): these five routes flaked on CI in 8 of the last 20 main
-  // runs. See docs/ops/e2e-quarantine-register.md. The other routes keep blocking.
-  const quarantinedLogoRoutes = new Set(['/journey', '/learn', '/multiplayer', '/multiplayer/private', '/solo/fritz']);
   for (const path of [
     '/social',
     '/daily-fritz',
@@ -221,10 +218,15 @@ test.describe('browser routing', () => {
     '/learn/how-to-play',
     '/tournament',
   ]) {
-    test(`the shared logo returns ${path} to the current homepage without a reload`, { tag: quarantinedLogoRoutes.has(path) ? '@quarantine' : [] }, async ({ page }) => {
+    test(`the shared logo returns ${path} to the current homepage without a reload`, async ({ page }) => {
       await page.goto(path, { waitUntil: 'domcontentloaded' });
       const logo = page.getByRole('button', { name: 'Racehorse home' });
       await expect(logo).toBeVisible({ timeout: 15_000 });
+
+      // Home is a lazy chunk, and these tests start elsewhere, so the logo click is the first time the browser asks the dev server for
+      // it. On CI that cold fetch sometimes outlasts the 15 s assertion below (the page sat on the Home skeleton, URL already "/", in the
+      // flaky runs). Load it first, with its own long budget; the click then only has to route. Same module URL the app imports.
+      await page.evaluate(() => import(/* @vite-ignore */ '/src/screens/HomeScreen.tsx').then(() => undefined));
 
       const marker = `logo-navigation:${path}`;
       await page.evaluate((value) => {
