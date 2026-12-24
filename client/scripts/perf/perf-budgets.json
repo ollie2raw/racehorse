@@ -1,5 +1,5 @@
 {
-  "_comment": "Thresholds for perfBudgetsTier1.mjs (blocking) and the report-only limits for perfTimingTier2.mjs. See docs/perf-budget.md. Tier 1 are counts and bytes (they do not depend on runner speed). Tier 2 limits are provisional: calibrate to about 2.5x the CI p95 after ten PRs of data, and only then make a timing check blocking.",
+  "_comment": "Thresholds for perfBudgetsTier1.mjs (blocking) and the report-only limits for perfTimingTier2.mjs. See docs/perf-budget.md. Tier 1 are counts and bytes (they do not depend on runner speed). Tier 2 limits are report-only (set from 30 CI runs, 2026-12-24); the decision and the kill rule are in docs/perf-budget.md. Every number here is quoted in that document and checked by perfBudgetDoc.test.ts.",
   "tier1": {
     "jsBeforeFirstPaintBrotliBytes": {
       "min": 250000,
@@ -42,16 +42,16 @@
       "note": "flag on; 307-338 ms measured; two writes would be ~620."
     },
     "pvfStartMatchToMatchMsPhoneCold": {
-      "max": 1500,
-      "note": "PLACEHOLDER, same caveat: 380 ms after #507, 624 before."
+      "max": 1400,
+      "note": "Report only. 2.5x the p95 (531 ms) of the last 30 runs on main (244-548 ms; two regimes, the step is #784 moving the engine out of the entry). 380 ms on the laptop after #507."
     },
     "pvfHomeToHubMsPhoneCold": {
-      "max": 1000,
-      "note": "PLACEHOLDER until CI data exists: 144 ms on the laptop after #507 (475 before). CPU-bound, so the CI value is unknown; set to about 2.5x the CI p95 after ten PRs, and check it still sits below the regressed value x the CI/laptop factor."
+      "max": 400,
+      "note": "Report only. About 2.5x the p95 (129 ms) of the last 30 runs on main (79-144 ms, noisy). 144 ms on the laptop after #507 (475 before)."
     },
     "coldLoadFcpMsPhone": {
-      "max": 4000,
-      "note": "PLACEHOLDER, same caveat: 1148-1228 ms on the laptop."
+      "max": 3500,
+      "note": "Report only. About 2.5x the p95 (1,360 ms) of the last 30 runs on main (1,088-1,372 ms; 1,276-1,372 before #784, 1,088-1,192 after)."
     }
   }
 }
