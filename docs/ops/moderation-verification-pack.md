@@ -293,8 +293,8 @@ Code gaps found (none is a P0 by itself; if you want any fixed, say so and it is
 ## 9. Owner decisions (resolved)
 
 1. **Who reads reports and when:** the owner reads `user_reports` daily (owner-reported). The Sentry email rule remains an owner step.
-2. **Handled columns and admin view:** the handled-status migration is applied (owner-verified 2026-12-23, owner-reported). No admin view is
-   built for v1; handling is a manual routine in the SQL editor (G1).
+2. **Handled columns and admin view:** the handled-status migration is applied (owner-verified 2026-12-23, owner-reported). Handling is
+   currently a manual routine in the SQL editor (owner-reported); an admin view is not part of this runbook (G1).
 3. **Leaderboards:** rows on the Daily Fritz and Puzzle Rush leaderboards do not link to profiles, so Report and Block are not one tap away
    there. Adding profile links is a post-launch decision made by the owner on 2026-12-24. Hiding blocked players from leaderboards stays as
    the Terms describe (G4).
