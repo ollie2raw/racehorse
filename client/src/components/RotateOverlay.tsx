@@ -1,4 +1,5 @@
 import React from 'react';
+import { Button } from './primitives';
 
 export function RotatePhoneIcon({ style }: { style?: React.CSSProperties }) {
   return (
@@ -36,6 +37,10 @@ export function RotateOverlay() {
         <p className="rotate-text">
           Racehorse is best played in landscape so the board and hand fit properly.
         </p>
+        {/* A phone with rotation locked can never leave this screen otherwise. */}
+        <Button variant="ghost" onClick={() => window.history.back()}>
+          Go back
+        </Button>
       </div>
     </div>
   );
