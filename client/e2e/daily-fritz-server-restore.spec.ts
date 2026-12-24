@@ -73,27 +73,16 @@ function scorePairKey(you: number, fritz: number) {
   return [you, fritz].sort((a, b) => a - b).join(':');
 }
 
-function scoreFromHud(raw: string | null): number {
-  const match = (raw ?? '').match(/(\d+)\s*$/);
-  return match ? Number(match[1]) : Number.NaN;
-}
-
 async function readDailyFritzHudScores(page: Page): Promise<{ you: number; fritz: number }> {
-  const status = page.getByRole('status').first();
-  const statusText = await status.textContent().catch(() => '');
-  const fromStatus = statusText?.match(/Your score:\s*(\d+).*Fritz score:\s*(\d+)/i);
-  if (fromStatus) {
-    return { you: Number(fromStatus[1]), fritz: Number(fromStatus[2]) };
-  }
-  const pills = page.locator('.wl-player-pill, .rh-player-pill');
-  await expect(pills.first()).toBeVisible({ timeout: 15_000 });
-  const youText = await pills.nth(0).locator('.wl-player-score, .rh-player-score').first().innerText().catch(
-    async () => pills.nth(0).innerText(),
-  );
-  const fritzText = await pills.nth(1).locator('.wl-player-score, .rh-player-score').first().innerText().catch(
-    async () => pills.nth(1).innerText(),
-  );
-  return { you: scoreFromHud(youText), fritz: scoreFromHud(fritzText) };
+  // The HUD pills carry the score as the accessible name of the animated number (its final value).
+  const you = page.locator('.score-card.is-you .rh-score-value').first();
+  const fritz = page.locator('.score-card:not(.is-you) .rh-score-value').first();
+  await expect(you).toBeVisible({ timeout: 15_000 });
+  await expect(fritz).toBeVisible({ timeout: 15_000 });
+  return {
+    you: Number(await you.getAttribute('aria-label')),
+    fritz: Number(await fritz.getAttribute('aria-label')),
+  };
 }
 
 async function waitForVerifiedNextHand(page: Page, expectedStatuses: number[]) {

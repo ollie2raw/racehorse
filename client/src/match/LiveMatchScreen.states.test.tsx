@@ -272,3 +272,27 @@ describe('the Leave confirmation names the real consequence', () => {
     expect(text).toMatch(/eliminated from the bracket/i);
   });
 });
+
+describe('the score toast', () => {
+  it('renders on the shared score chip with no inline animation style, and is not a second live region', () => {
+    const props = propsFor();
+    props.shell = { ...props.shell, scoreToast: { message: 'You scored +2 · 17 pts', tone: 'you', visible: true } };
+    const { container } = render(<AuthProvider><div className="app"><LiveMatchScreen {...props} /></div></AuthProvider>);
+    const chip = container.querySelector('.rh-score-chip') as HTMLElement;
+    expect(chip).toBeTruthy();
+    expect(chip.className).toContain('rh-score-chip--you');
+    expect(chip.className).toContain('is-visible');
+    expect(chip.getAttribute('style') ?? '').not.toMatch(/transition|transform|cubic-bezier/);
+    expect(chip.getAttribute('aria-hidden')).toBe('true');
+    expect(chip.textContent).toBe('You scored +2 · 17 pts');
+  });
+
+  it('uses the opponent chip variant for the opponent', () => {
+    const props = propsFor();
+    props.shell = { ...props.shell, scoreToast: { message: 'Opponent scored +3 · 23 pts', tone: 'opp', visible: false } };
+    const { container } = render(<AuthProvider><div className="app"><LiveMatchScreen {...props} /></div></AuthProvider>);
+    const chip = container.querySelector('.rh-score-chip') as HTMLElement;
+    expect(chip.className).toContain('rh-score-chip--bot');
+    expect(chip.className).not.toContain('is-visible');
+  });
+});
