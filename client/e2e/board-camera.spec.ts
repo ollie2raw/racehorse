@@ -116,12 +116,7 @@ async function placeTiles(page: Page, target: number): Promise<number> {
 
 test.describe.configure({ retries: process.env.CI ? 2 : 1 });
 
-<<<<<<< HEAD
 test('board auto-fits after placement and its pan/zoom controls behave', async ({ page }) => {
-=======
-// Quarantined 2026-12-24 (owner: fix lane, expires 2026-12-31): the zoom race is fixed; the frame-jump assertion still fails about 1 in 10. See docs/ops/e2e-quarantine-register.md.
-test('board auto-fits after placement and its pan/zoom controls behave', { tag: '@quarantine' }, async ({ page }) => {
->>>>>>> origin/main
   test.setTimeout(240_000);
   const pageErrors: string[] = [];
   page.on('pageerror', (e) => pageErrors.push(e.message));
