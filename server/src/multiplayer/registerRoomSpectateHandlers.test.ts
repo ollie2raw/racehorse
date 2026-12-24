@@ -3,6 +3,8 @@ import { createReservedRoom, getRoom, joinRoom, resetRoomRuntimeForTests } from 
 import { initRoomSession, setRoomRoster } from './roomSession';
 import { registerRoomSpectateHandlers } from './registerRoomSpectateHandlers';
 import { failedRoomLookupLimiter } from '../rateLimit';
+import { createInitialState } from '../game/engine';
+import { recordSpectatorFrame, resetSpectatorFramesForTests } from '../spectator/spectatorDelay';
 
 function makeSocket(userId: string | null) {
   const handlers = new Map<string, (...args: unknown[]) => void>();
@@ -132,6 +134,25 @@ describe('registerRoomSpectateHandlers', () => {
 
     expect(ack).toHaveBeenCalledWith({ ok: false, error: 'auth_required' });
     expect(socket.rooms.has(roomCode)).toBe(false);
+  });
+
+  it('shows a joining rated-room spectator a recorded frame at once, not an empty board', async () => {
+    resetSpectatorFramesForTests();
+    const roomCode = 'SPECJOIN';
+    createReservedRoom(roomCode);
+    const room = getRoom(roomCode);
+    room.matchmakingMatchId = 'mm-join';
+    joinRoom(roomCode, 'p1');
+    room.state = createInitialState(['p1', 'p2'], { skipPregameDraw: true });
+    recordSpectatorFrame(roomCode, { state: { marker: 'older-frame' }, eventMeta: null }, room);
+
+    const { socket, handlers } = wire('3f2b9c1e-8a44-4d52-9b0e-6a1f2c3d4e5f');
+    const ack = vi.fn();
+    await handlers.get('room:spectate')?.(roomCode, {}, ack);
+
+    const update = socket.emit.mock.calls.find((c: unknown[]) => c[0] === 'state:update');
+    expect(update?.[1]).toMatchObject({ state: { marker: 'older-frame' }, matchStarted: true, legalMoves: [] });
+    resetSpectatorFramesForTests();
   });
 
   it('rejects a rated-room spectator whose id is only client-claimed (not a verified account id)', async () => {

@@ -1,4 +1,4 @@
-import { emitToSpectatorSocket } from '../spectator/spectatorDelay';
+import { emitToSpectatorSocket, endSpectating, recordSpectatorFrame } from '../spectator/spectatorDelay';
 import { processTimeout, cancelProcessTimeout } from '../platform/processLifecycle';
 import { childLogger } from '../logger';
 const log = childLogger('room-session');
@@ -226,7 +226,7 @@ export function getSocketForSeat(roomCode: string, seatId: string): string | nul
 
 export function ensureSocketDataSeat(socket: Socket, playerSeatId: string): void {
   socket.data.playerId = playerSeatId;
-  socket.data.isSpectator = false;
+  endSpectating(socket);
 }
 
 export function resolveActorSeatId(roomCode: string, socket: Socket): string {
@@ -989,6 +989,7 @@ export function broadcastStateUpdate(roomCode: string): void {
         : {}),
       ...(pendingAutoPasses ? { recentAutoPasses: pendingAutoPasses } : {}),
     };
+    recordSpectatorFrame(room.code, spectatorPayload, room);
     const currentRoomSockets = io.sockets.adapter.rooms.get(room.code);
     if (currentRoomSockets) {
       for (const connectionId of currentRoomSockets) {

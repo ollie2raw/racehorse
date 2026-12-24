@@ -28,17 +28,17 @@ const summary = (session: ActiveSession): SpectatorSessionSummary => { const s =
 export function listSpectatorSessions(kind: 'all' | 'multiplayer_match' | 'daily_fritz' = 'all', limit = SPECTATOR_DISCOVERY_LIMIT): SpectatorSessionSummary[] { cleanupSpectatorSessions(); return [...sessions.values()].filter((s) => kind === 'all' || s.latestSnapshot.kind === kind).sort((a,b) => Number(b.latestSnapshot.status === 'active') - Number(a.latestSnapshot.status === 'active') || b.spectatorSocketIds.size - a.spectatorSocketIds.size || b.updatedAt - a.updatedAt).slice(0, Math.min(limit, SPECTATOR_DISCOVERY_LIMIT)).map(summary); }
 export function getSpectatorSnapshot(sessionId: string): SpectatorPublicSnapshot | null { const session = sessions.get(sessionId); return session ? { ...session.latestSnapshot, spectatorCount: session.spectatorSocketIds.size } : null; }
 export function cleanupSpectatorSessions(now = Date.now(), io?: Pick<Server, 'emit'>): void { for (const [id, session] of sessions) if (session.terminalExpiresAt != null && session.terminalExpiresAt <= now) { sessions.delete(id); if (session.latestSnapshot.kind === 'multiplayer_match') multiplayerSessionByRoom.delete(session.sourceId); io?.emit('spectator:session_removed', { sessionId: id }); } }
-export function resetSpectatorRegistryForTests(): void { sessions.clear(); multiplayerSessionByRoom.clear(); pendingDelayedByRoom.clear(); }
+export function resetSpectatorRegistryForTests(): void { sessions.clear(); multiplayerSessionByRoom.clear(); for (const q of pendingDelayedByRoom.values()) for (const f of q) clearTimeout(f.timer); pendingDelayedByRoom.clear(); }
 
 type PublicRosterEntry = { id: string; username: string; userId: string | null };
 function roomMoveFeed(room: Room, roster: PublicRosterEntry[]) { const names = new Map(roster.map((p) => [p.userId, p.username])); return room.events.filter((event) => ['tile_played','tile_drawn','turn_passed','hand_ended','match_ended'].includes(event.type)).slice(-SPECTATOR_MOVE_FEED_LIMIT).map((event) => { const tile = event.type === 'tile_played' && event.payload.tile && typeof event.payload.tile === 'object' ? event.payload.tile as { low: number; high: number } : undefined; const participantName = event.actorUserId ? names.get(event.actorUserId) ?? null : null; const actor = participantName ?? 'A player'; const message = event.type === 'tile_played' && tile ? `${actor} played ${tile.low}-${tile.high}` : event.type === 'tile_drawn' ? `${actor} drew a tile` : event.type === 'turn_passed' ? `${actor} passed` : event.type === 'hand_ended' ? 'The hand ended' : 'The match ended'; return { id: event.id, sequence: event.sequence, timestamp: event.timestamp, participantName, kind: event.type === 'tile_played' ? 'played' as const : event.type === 'tile_drawn' ? 'drew' as const : event.type === 'turn_passed' ? 'passed' as const : event.type === 'hand_ended' ? 'hand_ended' as const : 'completed' as const, ...(tile ? { tile } : {}), message }; }); }
 export function projectMultiplayerRoomForSpectators(room: Room, roster: PublicRosterEntry[]): SpectatorPublicSnapshot | null { if (!room.state || !room.matchmakingMatchId || room.scheduledTournamentMatchId || room.abandonedAt) return null; const rosterBySeat = new Map(roster.map((p) => [p.id,p])); const now = new Date().toISOString(); const existingId = multiplayerSessionByRoom.get(room.code); const sessionId = existingId ?? `spectator:mp:${room.matchId}`; const participants = room.state.playerIds.map((seatId) => { const p = rosterBySeat.get(seatId); return { userId: p?.userId ?? null, displayName: p?.username ?? 'Player', avatarUrl: null, score: room.state!.players[seatId]?.score ?? 0, handCount: room.state!.players[seatId]?.hand.length ?? 0, connectionStatus: 'connected' as const }; }); const winner = room.state.winnerId; return { schemaVersion: 1, sessionId, kind: 'multiplayer_match', sequence: Math.max(room.state.sequence, room.eventSequence), status: room.state.gameOver ? 'completed' : 'active', board: room.state.board ? structuredClone(room.state.board) : null, participants, activeParticipantIndex: room.state.gameOver ? null : room.state.currentPlayerIndex, consecutivePasses: room.state.consecutivePasses, boneyardCount: room.state.boneyard.length, handNumber: room.state.handNumber, publicMoveFeed: roomMoveFeed(room, roster), spectatorCount: 0, startedAt: room.events.find((e) => e.type === 'match_started')?.timestamp ?? now, updatedAt: now, completedAt: room.state.gameOver ? now : null, result: room.state.gameOver ? { winnerDisplayName: winner ? rosterBySeat.get(winner)?.username ?? null : null, finalScores: participants.map((p) => p.score), reason: 'match_completed' } : null }; }
-const pendingDelayedByRoom = new Map<string, number>();
+const pendingDelayedByRoom = new Map<string, Array<{ timer: ReturnType<typeof setTimeout>; final: boolean }>>();
 const MAX_PENDING_PER_ROOM = 20;
 /**
  * Multiplayer sessions come from matchmaking rooms, which are rated: spectators see a position only after SPECTATOR_RATED_DELAY_MS
- * (default 60 s; 0 = immediately). Positions are applied in order by their own timers; a burst beyond MAX_PENDING_PER_ROOM skips
- * intermediate positions (the next one carries the full public state) but never a finished game.
+ * (default 60 s; 0 = immediately). Positions are applied in order by their own timers. At the per-room cap the OLDEST waiting
+ * non-final position is dropped (the next one carries the full public state), so the newest position and a finished game are never lost.
  */
 export function publishMultiplayerSpectatorSnapshot(io: Server, room: Room, roster: PublicRosterEntry[]): void {
   const snapshot = projectMultiplayerRoomForSpectators(room, roster);
@@ -46,15 +46,21 @@ export function publishMultiplayerSpectatorSnapshot(io: Server, room: Room, rost
   assertSpectatorSnapshotSafe(snapshot);
   const delay = spectatorDelayMs();
   if (delay <= 0) { applyMultiplayerSnapshot(io, room.code, snapshot); return; }
-  const pending = pendingDelayedByRoom.get(room.code) ?? 0;
-  if (pending >= MAX_PENDING_PER_ROOM && snapshot.status !== 'completed') return;
-  pendingDelayedByRoom.set(room.code, pending + 1);
-  const timer = setTimeout(() => {
-    const left = (pendingDelayedByRoom.get(room.code) ?? 1) - 1;
-    if (left <= 0) pendingDelayedByRoom.delete(room.code); else pendingDelayedByRoom.set(room.code, left);
+  const queue = pendingDelayedByRoom.get(room.code) ?? [];
+  pendingDelayedByRoom.set(room.code, queue);
+  if (queue.length >= MAX_PENDING_PER_ROOM) {
+    const idx = queue.findIndex((f) => !f.final);
+    const [dropped] = queue.splice(idx === -1 ? 0 : idx, 1);
+    clearTimeout(dropped.timer);
+  }
+  const entry = { final: snapshot.status === 'completed', timer: undefined as never as ReturnType<typeof setTimeout> };
+  entry.timer = setTimeout(() => {
+    const q = pendingDelayedByRoom.get(room.code);
+    if (q) { const at = q.indexOf(entry); if (at >= 0) q.splice(at, 1); if (q.length === 0) pendingDelayedByRoom.delete(room.code); }
     applyMultiplayerSnapshot(io, room.code, { ...snapshot, updatedAt: new Date().toISOString() });
   }, delay);
-  (timer as { unref?: () => void }).unref?.();
+  (entry.timer as { unref?: () => void }).unref?.();
+  queue.push(entry);
 }
 function applyMultiplayerSnapshot(io: Server, roomCode: string, snapshot: SpectatorPublicSnapshot): void { let session = sessions.get(snapshot.sessionId); if (!session) { if (sessions.size >= SPECTATOR_MAX_ACTIVE_SESSIONS) cleanupSpectatorSessions(); if (sessions.size >= SPECTATOR_MAX_ACTIVE_SESSIONS) return; session = { sourceId: roomCode, ownerSocketId: null, spectatorSocketIds: new Set(), latestSnapshot: snapshot, createdAt: Date.now(), updatedAt: Date.now(), terminalExpiresAt: null }; sessions.set(snapshot.sessionId, session); multiplayerSessionByRoom.set(roomCode, snapshot.sessionId); io.emit('spectator:session_added', summary(session)); } else if (snapshot.sequence < session.latestSnapshot.sequence) return; session.latestSnapshot = { ...snapshot, spectatorCount: session.spectatorSocketIds.size }; session.updatedAt = Date.now(); session.terminalExpiresAt = snapshot.status === 'completed' ? Date.now() + SPECTATOR_TERMINAL_RETENTION_MS : null; io.to(`spectator:${snapshot.sessionId}`).emit('spectator:update', session.latestSnapshot); io.emit('spectator:session_updated', summary(session)); }
 

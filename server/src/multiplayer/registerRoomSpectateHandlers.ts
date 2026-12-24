@@ -13,7 +13,7 @@ import {
 import { failedRoomLookupLimiter, socketRateLimitKey } from '../rateLimit';
 import { authUnavailableAckPayload, isAuthUnavailableError } from './authUnavailableAck';
 import { roomKind } from './roomKind';
-import { emitToSpectatorSocket, isRatedSpectatorRoom, isVerifiedAccountId, spectateRoomVerifiedMode } from '../spectator/spectatorDelay';
+import { beginSpectating, emitToSpectatorSocket, frameForJoiningSpectator, isRatedSpectatorRoom, isVerifiedAccountId, spectateRoomVerifiedMode } from '../spectator/spectatorDelay';
 import { childLogger } from '../logger';
 
 const log = childLogger('spectate');
@@ -92,7 +92,7 @@ export function registerRoomSpectateHandlers(
       socket.data.username = username;
       socket.data.userId = userId;
       socket.data.playerId = socket.id;
-      socket.data.isSpectator = true;
+      beginSpectating(socket, code);
 
       // Send roster snapshot
       const roster = getRoomRoster(code);
@@ -101,14 +101,20 @@ export function registerRoomSpectateHandlers(
       // Send a spectator-safe snapshot to just this socket.
       if (room.state) {
         const specMasked = maskStateForRecipient(room.state, null);
-        // The join snapshot obeys the same delay as every later frame, so a rated spectator never gets a fresher view by rejoining.
-        emitToSpectatorSocket(socket, 'state:update', {
-          state: { ...specMasked, handCounts: getHandCounts(room.state) },
-          legalMoves: [],
-          canDraw: false,
-          eventMeta: getRoomMatchEventMeta(code),
-          matchStarted: true,
-        }, room);
+        // The join snapshot obeys the same delay as every later frame: a rated spectator is shown the newest recorded frame that is at
+        // least the delay old (the earliest one while the game is younger), so rejoining never shows a fresher view and never shows an empty board.
+        const joinFrame = isRatedSpectatorRoom(room) ? frameForJoiningSpectator(code, room.matchId) : null;
+        if (joinFrame) {
+          socket.emit('state:update', { ...(joinFrame as object), legalMoves: [], canDraw: false, matchStarted: true });
+        } else {
+          emitToSpectatorSocket(socket, 'state:update', {
+            state: { ...specMasked, handCounts: getHandCounts(room.state) },
+            legalMoves: [],
+            canDraw: false,
+            eventMeta: getRoomMatchEventMeta(code),
+            matchStarted: true,
+          }, room);
+        }
       }
 
       appendRoomEvent(room, {

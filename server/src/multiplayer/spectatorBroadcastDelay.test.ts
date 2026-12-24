@@ -110,3 +110,76 @@ describe('live socket feed to spectators of a rated room is delayed', () => {
     expect(events(spectator)).toContain('state:update');
   });
 });
+
+import { beginSpectating, emitToSpectatorSocket, endSpectating, frameForJoiningSpectator, recordSpectatorFrame, resetSpectatorFramesForTests } from '../spectator/spectatorDelay';
+
+describe('delayed frames follow the socket: leave, switch, cap, and the join snapshot', () => {
+  const ratedRoom = (code: string) => ({ code, matchmakingMatchId: 'mm', matchId: `match-${code}`, config: {} }) as never;
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    vi.setSystemTime(T0);
+    delete process.env.SPECTATOR_RATED_DELAY_MS;
+    resetSpectatorFramesForTests();
+  });
+  afterEach(() => { vi.useRealTimers(); delete process.env.SPECTATOR_RATED_DELAY_MS; });
+
+  const spectatorOf = (code: string) => {
+    const s = fakeSocket('s1', {}, code);
+    beginSpectating(s, code);
+    return s;
+  };
+
+  it('spectate A, leave, join B: A\'s frames never arrive', () => {
+    const s = spectatorOf('ROOMA');
+    emitToSpectatorSocket(s, 'state:update', { n: 1 }, ratedRoom('ROOMA'));
+    // leave A (room switch), spectate B
+    s.rooms.delete('ROOMA');
+    endSpectating(s);
+    s.rooms.add('ROOMB');
+    beginSpectating(s, 'ROOMB');
+    emitToSpectatorSocket(s, 'state:update', { n: 2 }, ratedRoom('ROOMB'));
+    vi.advanceTimersByTime(61_000);
+    expect(s.emit.mock.calls.map((c) => (c[1] as { n: number }).n)).toEqual([2]);
+  });
+
+  it('a frame for a room the socket has left is dropped even without a new session', () => {
+    const s = spectatorOf('ROOMA');
+    emitToSpectatorSocket(s, 'state:update', { n: 1 }, ratedRoom('ROOMA'));
+    s.rooms.delete('ROOMA');
+    vi.advanceTimersByTime(61_000);
+    expect(s.emit).not.toHaveBeenCalled();
+  });
+
+  it('leaving and sitting down as a player clears the spectator mark and cancels waiting frames', () => {
+    const s = spectatorOf('ROOMA');
+    emitToSpectatorSocket(s, 'state:update', { n: 1 }, ratedRoom('ROOMA'));
+    endSpectating(s);
+    expect(s.data.isSpectator).toBe(false);
+    vi.advanceTimersByTime(61_000);
+    expect(s.emit).not.toHaveBeenCalled();
+  });
+
+  it('at the cap the oldest non-final frame is dropped: the newest frame and a game-over frame still arrive', () => {
+    const s = spectatorOf('ROOMA');
+    for (let i = 0; i < 200; i += 1) emitToSpectatorSocket(s, 'state:update', { n: i, state: { gameOver: false } }, ratedRoom('ROOMA'));
+    emitToSpectatorSocket(s, 'state:update', { n: 200, state: { gameOver: true } }, ratedRoom('ROOMA'));
+    emitToSpectatorSocket(s, 'state:update', { n: 201, state: { gameOver: false } }, ratedRoom('ROOMA'));
+    vi.advanceTimersByTime(61_000);
+    const seen = s.emit.mock.calls.map((c) => (c[1] as { n: number }).n);
+    expect(seen).toContain(200);
+    expect(seen).toContain(201);
+    expect(seen).not.toContain(0);
+    expect(seen.length).toBe(200);
+  });
+
+  it('the join snapshot is the newest frame at least the delay old, or the earliest while the game is younger', () => {
+    const room = ratedRoom('ROOMJ');
+    recordSpectatorFrame('ROOMJ', { tag: 'first' }, room, T0);
+    recordSpectatorFrame('ROOMJ', { tag: 'second' }, room, T0 + 30_000);
+    recordSpectatorFrame('ROOMJ', { tag: 'third' }, room, T0 + 90_000);
+    expect(frameForJoiningSpectator('ROOMJ', 'match-ROOMJ', T0 + 40_000)).toEqual({ tag: 'first' });
+    expect(frameForJoiningSpectator('ROOMJ', 'match-ROOMJ', T0 + 100_000)).toEqual({ tag: 'second' });
+    expect(frameForJoiningSpectator('ROOMJ', 'match-ROOMJ', T0 + 160_000)).toEqual({ tag: 'third' });
+    expect(frameForJoiningSpectator('ROOMJ', 'another-match', T0 + 160_000)).toBeNull();
+  });
+});
