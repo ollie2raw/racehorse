@@ -132,8 +132,8 @@ on any FAIL. It never prints an env value, only variable names. It checks:
 | Bundle id | `com.racehorse.dominoes` in Xcode and in `capacitor.config.ts` |
 | `Info.plist` | version, build and id come from the Xcode settings; display name; launch storyboard; `ITSAppUsesNonExemptEncryption` false; landscape only; no empty `NS*UsageDescription`; no App Transport Security exceptions |
 | Privacy manifest | present, in the App target Resources, tracking false, UserDefaults `CA92.1`, collected data types present |
-| No dev configuration | no Release configuration inherits `debug.xcconfig` (`CAPACITOR_DEBUG = true`); no `server.url`; Capacitor logging `none`; no localhost or LAN URL in the iOS files |
-| `client/.env.ios` | the 11 required variable names are set; `legalReleaseGuard` would pass; `iosReleaseGuard` env step would pass (names only if it refuses) |
+| No dev configuration | no Release configuration inherits `debug.xcconfig` (`CAPACITOR_DEBUG = true`); no `server.url` (including the shorthand form) and no cleartext setting; Capacitor logging `none`; no localhost or LAN URL in the iOS files |
+| Env (as Vite resolves it for `--mode ios`: `.env`, `.env.local`, `.env.ios`, `.env.ios.local`, plus any `VITE_*` in your shell; usually just `client/.env.ios`) | the 11 required variable names are set; `legalReleaseGuard` would pass (legal values and the speed-measurement sample rate, as the real guard does); `iosReleaseGuard` env step would pass (names only if it refuses) |
 
 It cannot check: that the build number is higher than your last upload (only App Store Connect knows), signing, the Privacy Report,
 Validate App, or the built `dist/` (that is `build:ios`'s bundle step). A green run is necessary, not sufficient.
@@ -219,7 +219,7 @@ Status: **ready** = nothing more to do; **needs-owner** = only the owner can; **
 | `build:ios` script with env, legal and bundle guards, then `cap sync ios` and the SPM platform pin | ready (dry-run complete with dummy keys, [ios-build-dry-run-2026-12-23.md](ios-build-dry-run-2026-12-23.md); never run with the real keys) | Create `client/.env.ios` and type the `VITE_*` values (5a) | needs-owner |
 | Bundle ID `com.racehorse.dominoes`, automatic signing style, iOS 16.4, iPhone landscape only | ready | Register the App ID (or let Xcode) and create the App Store Connect record (3) | needs-owner |
 | `ITSAppUsesNonExemptEncryption = NO` in `Info.plist` | ready | Answer the encryption question only if asked (5c) | needs-owner |
-| `PrivacyInfo.xcprivacy` (UserDefaults `CA92.1`, collected data types) in the App target | ready | Decide Coarse Location with PostHog IP setting (`posthog-location-decision.md`); App Privacy answers later | needs-owner |
+| `PrivacyInfo.xcprivacy` (UserDefaults `CA92.1`, collected data types) in the App target | ready | Confirm PostHog "Discard client IP data" and Sentry "Prevent Storing of IP Addresses" are both on (the manifest declares no location, see 5c step 3; if either is off, Coarse Location must be declared again); App Privacy answers later | needs-owner |
 | No entitlements file, no usage-description keys, no background modes | ready (nothing to add) | Do not add capabilities | ready |
 | `DEVELOPMENT_TEAM` in `project.pbxproj` | needs-owner (Xcode writes it); agent commits it only if the owner agrees | Pick the team | needs-owner |
 | App icon: 1024x1024 opaque RGB PNG in the catalog | **done in code**: the R mark replaced the stock placeholder; `iosProjectSettings.test.ts` pins 1024x1024, no alpha, flat obsidian corners, mark inside the central 80%, and not-the-Capacitor-hash | Look at it on a device and run Validate App in Organizer (not verifiable without Xcode) | needs-owner (device check only) |

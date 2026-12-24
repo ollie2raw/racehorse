@@ -4,7 +4,8 @@
  *
  *   node scripts/iosPreUploadCheck.mjs        (from client/, or: npm run check:ios-preupload --prefix client)
  *
- * It reads files in the repo and the owner's git-ignored client/.env.ios and prints PASS / FAIL / WARN lines. It
+ * It reads files in the repo and the env Vite resolves for `--mode ios` (loadEnv: .env, .env.local, .env.ios, .env.ios.local, plus any
+ * VITE_* in the process environment; the owner's git-ignored client/.env.ios is the usual source) and prints PASS / FAIL / WARN lines. It
  * never prints a value from the env file (names only), makes no network call, needs no Apple account and writes
  * nothing. A green run does not mean Apple will accept the upload: Validate App in Xcode Organizer is the real check
  * (docs/ops/testflight-first-build.md).
@@ -19,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { loadEnv } from 'vite';
 import { LEGAL_CONFIG } from '../src/legal/legalConfig.mjs';
 import { validateIosReleaseEnv } from './iosReleaseGuard.mjs';
-import { validateReleaseLegalConfig } from './legalReleaseGuard.mjs';
+import { defaultSampleRate, privacyTextSampleRate, validateReleaseLegalConfig, validateRumSampleRate } from './legalReleaseGuard.mjs';
 
 export const EXPECTED_BUNDLE_ID = 'com.racehorse.dominoes';
 
@@ -130,7 +131,9 @@ export function checkNoDevConfig(pbxproj, capacitorConfigSource, files) {
   const releaseWithBase = buildConfigurations(pbxproj).filter((b) => b.name === 'Release' && b.hasBaseConfig);
   out.push(releaseWithBase.length ? fail('release-config', 'a Release configuration inherits debug.xcconfig (CAPACITOR_DEBUG = true)') : pass('release-config', 'no Release configuration inherits debug.xcconfig'));
   const serverBlock = /\bserver\s*:\s*\{[\s\S]*?\}/.exec(capacitorConfigSource);
-  out.push(serverBlock && /\burl\s*:/.test(serverBlock[0]) ? fail('capacitor-server-url', 'capacitor.config.ts sets server.url (live-reload target); a store build must load the bundled web assets') : pass('capacitor-server-url', 'no server.url in capacitor.config.ts'));
+  // `url: ...`, quoted `'url': ...` and the shorthand `{ url }` all set the live-reload target.
+  out.push(serverBlock && /(?:^|[{,\s])['"]?url['"]?\s*(?::|,|\})/.test(serverBlock[0]) ? fail('capacitor-server-url', 'capacitor.config.ts sets server.url (live-reload target); a store build must load the bundled web assets') : pass('capacitor-server-url', 'no server.url in capacitor.config.ts'));
+  out.push(serverBlock && /['"]?cleartext['"]?\s*:\s*true/.test(serverBlock[0]) ? fail('capacitor-cleartext', 'capacitor.config.ts allows cleartext (http) traffic; the app talks HTTPS only') : pass('capacitor-cleartext', 'no cleartext setting in capacitor.config.ts'));
   out.push(/loggingBehavior:\s*'none'/.test(capacitorConfigSource) ? pass('capacitor-logging', "loggingBehavior 'none' (the bridge would otherwise log the stored session)") : fail('capacitor-logging', "loggingBehavior must be 'none'"));
   const local = /(?:https?|wss?):\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0|192\.168\.|10\.\d+\.\d+\.\d+)/i;
   const hits = Object.entries(files).filter(([, text]) => text !== null && local.test(text)).map(([name]) => name);
@@ -139,7 +142,7 @@ export function checkNoDevConfig(pbxproj, capacitorConfigSource, files) {
 }
 
 /** `env` is the resolved VITE_* set (Vite's loadEnv for mode ios). Only names are ever reported. */
-export function checkEnv(env, envFileExists) {
+export function checkEnv(env, envFileExists, rumSources) {
   const out = [];
   if (!envFileExists) out.push(warn('env-file', 'client/.env.ios not found; the checks below read only what Vite would resolve from other .env files and the process environment'));
   const missing = REQUIRED_ENV_NAMES.filter((name) => !(typeof env[name] === 'string' && env[name].trim()));
@@ -147,7 +150,12 @@ export function checkEnv(env, envFileExists) {
 
   const legalConfig = Object.fromEntries(Object.keys(LEGAL_CONFIG).map((key) => [key, env[`VITE_LEGAL_${key}`] ?? `OWNER_PLACEHOLDER_${key}`]));
   const legalErrors = validateReleaseLegalConfig(legalConfig);
-  out.push(legalErrors.length ? fail('legal-release-guard', `legalReleaseGuard would refuse: ${legalErrors.join('; ')}`) : pass('legal-release-guard', 'legalReleaseGuard would pass'));
+  // The real legalReleaseGuard CLI also checks the speed-measurement sample rate against the privacy text; do the same (never echo the value).
+  if (rumSources) {
+    legalErrors.push(...validateRumSampleRate({ raw: env.VITE_RUM_SAMPLE_RATE, defaultRate: defaultSampleRate(rumSources.rumConfig), textRate: privacyTextSampleRate(rumSources.legalContent) })
+      .map((e) => (e.startsWith('VITE_RUM_SAMPLE_RATE') ? 'VITE_RUM_SAMPLE_RATE is invalid or does not match the privacy text (value not shown)' : e)));
+  } else out.push(warn('rum-sample-rate', 'rumConfig.ts or legalContent.mjs not readable; sample-rate check skipped'));
+  out.push(legalErrors.length ? fail('legal-release-guard', `legalReleaseGuard would refuse: ${legalErrors.join('; ')}`) : pass('legal-release-guard', 'legalReleaseGuard would pass (legal values and speed-measurement sample rate)'));
 
   const problems = validateIosReleaseEnv(env);
   const names = [...new Set(problems.map((p) => (p.match(/VITE_[A-Z0-9_]+/) ?? ['(see the guard)'])[0]))];
@@ -160,14 +168,14 @@ export function checkEnv(env, envFileExists) {
 }
 
 export function runPreUploadChecks({ files, env, envFileExists }) {
-  const { pbxproj, plist, manifest, capacitorConfig } = files;
+  const { pbxproj, plist, manifest, capacitorConfig, rumConfig, legalContent } = files;
   return [
     ...checkVersioning(pbxproj),
     ...checkBundleId(pbxproj, capacitorConfig),
     ...checkInfoPlist(plist),
     ...checkPrivacyManifest(manifest, pbxproj),
     ...checkNoDevConfig(pbxproj, capacitorConfig, { 'project.pbxproj': pbxproj, 'Info.plist': plist, 'PrivacyInfo.xcprivacy': manifest, 'capacitor.config.ts': capacitorConfig }),
-    ...checkEnv(env, envFileExists),
+    ...checkEnv(env, envFileExists, rumConfig && legalContent ? { rumConfig, legalContent } : undefined),
   ];
 }
 
@@ -183,7 +191,7 @@ function main() {
     return;
   }
   const env = { ...loadEnv('ios', clientRoot, 'VITE_'), ...Object.fromEntries(Object.entries(process.env).filter(([k]) => k.startsWith('VITE_'))) };
-  const results = runPreUploadChecks({ files: { pbxproj, plist, capacitorConfig, manifest: read('ios/App/App/PrivacyInfo.xcprivacy') }, env, envFileExists: existsSync(path.join(clientRoot, '.env.ios')) });
+  const results = runPreUploadChecks({ files: { pbxproj, plist, capacitorConfig, manifest: read('ios/App/App/PrivacyInfo.xcprivacy'), rumConfig: read('src/rum/rumConfig.ts'), legalContent: read('src/legal/legalContent.mjs') }, env, envFileExists: existsSync(path.join(clientRoot, '.env.ios')) });
   for (const r of results) console.log(`${r.status.padEnd(4)}  ${r.id}: ${r.detail}`);
   const failed = results.filter((r) => r.status === 'FAIL').length;
   console.log(`\n${failed ? `${failed} check(s) FAILED. Fix them before archiving.` : 'All offline checks passed.'} Not covered: Xcode signing, Validate App, App Store Connect.`);

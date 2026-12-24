@@ -11,6 +11,8 @@ const real = {
   plist: read('../ios/App/App/Info.plist'),
   manifest: read('../ios/App/App/PrivacyInfo.xcprivacy'),
   capacitorConfig: read('../capacitor.config.ts'),
+  rumConfig: read('../src/rum/rumConfig.ts'),
+  legalContent: read('../src/legal/legalContent.mjs'),
 };
 
 const jwt = (payload: Record<string, unknown>) => {
@@ -83,6 +85,9 @@ describe('iosPreUploadCheck rejects', () => {
     const release = real.pbxproj.replace(/(\t\t504EC3181FED79650016851F \/\* Release \*\/ = \{\n\t\t\tisa = XCBuildConfiguration;)/, '$1\n\t\t\tbaseConfigurationReference = 958DCC722DB07C7200EA8C5F /* debug.xcconfig */;');
     expect(failures(run({ pbxproj: release }))).toContain('release-config');
     expect(failures(run({ capacitorConfig: real.capacitorConfig.replace('loggingBehavior', "server: { url: 'https://x.example' },\n  loggingBehavior") }))).toContain('capacitor-server-url');
+    expect(failures(run({ capacitorConfig: real.capacitorConfig.replace('loggingBehavior', 'server: { url },\n  loggingBehavior') }))).toContain('capacitor-server-url');
+    expect(failures(run({ capacitorConfig: real.capacitorConfig.replace('loggingBehavior', "server: { 'url': 'https://x.example' },\n  loggingBehavior") }))).toContain('capacitor-server-url');
+    expect(failures(run({ capacitorConfig: real.capacitorConfig.replace('loggingBehavior', 'server: { cleartext: true },\n  loggingBehavior') }))).toContain('capacitor-cleartext');
     expect(failures(run({ capacitorConfig: `${real.capacitorConfig}\n// http://localhost:5173\n` }))).toContain('no-local-urls');
   });
 });
@@ -114,6 +119,22 @@ describe('iosPreUploadCheck env checks (names only)', () => {
     const text = JSON.stringify(checkEnv(secretish, true));
     expect(text).not.toContain(secretish.VITE_SUPABASE_ANON_KEY);
     expect(text).not.toContain('support@example.invalid');
+  });
+
+  it('fails a sample rate that does not match the privacy text, without echoing it', () => {
+    const results = run({}, { ...goodEnv, VITE_RUM_SAMPLE_RATE: '0.987654' });
+    const legal = results.find((r: { id: string }) => r.id === 'legal-release-guard');
+    expect(legal?.status).toBe('FAIL');
+    expect(legal?.detail).toContain('VITE_RUM_SAMPLE_RATE');
+    expect(legal?.detail).not.toContain('0.987654');
+    expect(failures(run({}, { ...goodEnv, VITE_RUM_SAMPLE_RATE: '0' }))).toEqual([]);
+  });
+
+  it('does not echo legal values when the legal guard fails', () => {
+    const bad = { ...goodEnv, VITE_LEGAL_SUPPORT_EMAIL: 'not-an-email-zzz', VITE_LEGAL_POSTHOG_LOCATION: 'somewhere-odd', VITE_LEGAL_MINIMUM_AGE: '9999x' };
+    const text = JSON.stringify(run({}, bad));
+    for (const v of ['not-an-email-zzz', 'somewhere-odd', '9999x']) expect(text).not.toContain(v);
+    expect(run({}, bad).find((r: { id: string }) => r.id === 'legal-release-guard')?.status).toBe('FAIL');
   });
 
   it('warns, not fails, when the env file is absent', () => {
