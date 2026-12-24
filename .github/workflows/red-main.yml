@@ -5,12 +5,13 @@ name: Red main alert
 
 on:
   workflow_run:
-    # Names must match the `name:` of each workflow file exactly. Add the synthetic health check here when it merges (#676).
+    # Names must match the `name:` of each workflow file exactly.
     workflows:
       - CI
       - Production smoke (nightly)
       - Rules property (nightly)
       - Daily Fritz Authority Soak
+      - Post-deploy check
     types: [completed]
 
 # issues: write opens, comments on and closes the issue. actions: read lists the failed jobs of the run. contents: read is for checkout.
