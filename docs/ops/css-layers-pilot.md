@@ -65,8 +65,22 @@ surface is the series score strip only.
 
 ## Measured effect
 
-MEASURED_PLACEHOLDER
+CI-equivalent build, `checkBundleRatchet.mjs`: OK, no BASELINE commit needed. In the built `app-core` stylesheet (410,804 bytes) the order statement is the very first
+rule (73 bytes of source) and the StatValue rules sit in one `@layer rh-components{...}` block in the position the file had before, so the CSS order check passes
+(`layers.css` and `StatValue.css` are reported as not anchored: their first rule is an `@layer` statement or block, which the anchor matcher cannot read; 40 of 48
+sheets are anchored, above the 80 percent floor). Added bytes are the statement plus the block wrapper, about 100 bytes minified, inside the 1,000 byte tolerance.
+Computed styles: zero diffs across 138+ measured elements (see spec). The spec passed 10 times in a row with `--retries=0 --workers=1` (30 of 30), and on the old
+code the first test fails (no layer, no order statement) and the planted-rule self-test fails (no layer to lose).
 
 ## Recommendation
 
-RECOMMENDATION_PLACEHOLDER
+**Go, for a measured wider rollout after the freeze, with conditions.**
+
+- The mechanism works under this project's toolchain (Vite dev and build, PostCSS with Tailwind v3, esbuild minify, CSS order check) with the `rh-` names.
+- It is only free for a surface whose properties no lower-specificity unlayered rule also sets. Each surface moved needs the same equivalence run; the spec's
+  flattening harness is reusable (parameterise the fixtures).
+- The big value is later: moving `index.css`/legacy globals into `rh-base` and screens into `rh-screens` so that new code stops depending on specificity
+  and `!important`. That direction inverts priorities for any file moved down, so move base/legacy rules into a layer only together with everything that
+  currently out-ranks them, or leave them unlayered (unlayered always wins, which is the safe default for legacy).
+- Before rollout: decide the web browser floor (Safari 15.4, Chrome 99), and wire the harness to a second engine (WebKit).
+- Do not touch `walnut-live.css` or the `native-landscape.css` font rules as part of a rollout without owner sign-off.

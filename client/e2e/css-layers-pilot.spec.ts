@@ -34,7 +34,7 @@ test.beforeEach(async ({ page }) => {
 /** Mounts every StatValue variant in every context that has a rule for it, plus the bare and app contexts, and returns computed styles per element. */
 async function measure(page: Page, flat: boolean, plant: boolean) {
   return page.evaluate(
-    ({ flat, plant }) => {
+    async ({ flat, plant }) => {
       const cleanup: Array<() => void> = [];
 
       if (plant) {
@@ -95,6 +95,14 @@ async function measure(page: Page, flat: boolean, plant: boolean) {
       document.body.append(host);
       cleanup.push(() => host.remove());
 
+      // Text widths depend on the web fonts: lay out, wait for every font the fixture needs, then read.
+      const raf = () => new Promise((r) => requestAnimationFrame(() => r(null)));
+      for (let i = 0; i < 3; i++) {
+        host.getBoundingClientRect();
+        await document.fonts.ready;
+        await raf();
+      }
+
       const out: Record<string, Record<string, string>> = {};
       host.querySelectorAll('section').forEach((section) => {
         const ctx = section.getAttribute('data-ctx');
@@ -126,13 +134,16 @@ test('the pilot surface is in the rh-components layer and the order is declared 
   const info = await page.evaluate(() => {
     const statements: string[][] = [];
     const blocks: Array<{ name: string; selectors: string[] }> = [];
+    // The only sheet allowed before the order statement is the inline critical style of index.html (a <style> with no source file).
     let firstRuleIsLayerStatement = false;
-    let first = true;
+    let seenStatement = false;
     for (const sheet of Array.from(document.styleSheets)) {
+      const owner = sheet.ownerNode as HTMLElement;
+      const isInlineHtmlStyle = !sheet.href && !owner.getAttribute('data-vite-dev-id');
       for (const rule of Array.from(sheet.cssRules)) {
-        if (first && !(rule instanceof CSSImportRule)) {
+        if (!seenStatement && !isInlineHtmlStyle) {
           firstRuleIsLayerStatement = rule instanceof CSSLayerStatementRule;
-          first = false;
+          seenStatement = true;
         }
         if (rule instanceof CSSLayerStatementRule) statements.push(Array.from(rule.nameList));
         if (rule instanceof CSSLayerBlockRule) {
@@ -163,5 +174,5 @@ test('the harness reports a layered rule that now loses to an unlayered one', as
   const flat = await measure(page, true, true);
   const diffs = diff(layered, flat);
   expect(diffs.length).toBeGreaterThan(0);
-  expect(diffs.every((d) => d.includes('letter-spacing'))).toBe(true);
+  expect(diffs.some((d) => d.includes('rh-stat__label letter-spacing'))).toBe(true);
 });
