@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const { infoMock, warnMock } = vi.hoisted(() => ({ infoMock: vi.fn(), warnMock: vi.fn() }));
 vi.mock('../../logger', () => ({ childLogger: () => ({ info: infoMock, warn: warnMock, error: vi.fn(), debug: vi.fn() }) }));
 
-import { authorizeAdmin, mintAdminConfirmToken, verifyAdminConfirmToken } from './adminGuard';
+import { authorizeAdmin, resetAdminGuardWarningsForTests, mintAdminConfirmToken, verifyAdminConfirmToken } from './adminGuard';
 import { constantTimeEqualSecret } from './adminSecret';
 
 const SECRET = 'correct-horse-battery-staple';
@@ -29,7 +29,7 @@ const lines = () => JSON.stringify([...infoMock.mock.calls, ...warnMock.mock.cal
 
 describe('admin guard', () => {
   beforeEach(() => {
-    infoMock.mockReset(); warnMock.mockReset();
+    infoMock.mockReset(); warnMock.mockReset(); resetAdminGuardWarningsForTests();
     process.env.ADMIN_SECRET = SECRET;
     process.env.ADMIN_STEPUP_SECRET = STEPUP;
     delete process.env.ADMIN_STEPUP_MODE;
@@ -112,6 +112,30 @@ describe('admin guard', () => {
       process.env.ADMIN_STEPUP_MODE = 'enforce';
       delete process.env.ADMIN_STEPUP_SECRET;
       expect(call({ 'x-admin-secret': SECRET }, spec).status).toBe(403);
+    });
+
+    it('treats a step-up secret shorter than 32 characters as not configured: enforce refuses even a token signed with it', () => {
+      process.env.ADMIN_STEPUP_MODE = 'enforce';
+      const short = 'too-short-secret';
+      process.env.ADMIN_STEPUP_SECRET = short;
+      const token = mintAdminConfirmToken('cutover.quiesce', 'on', 300, short, NOW / 1000);
+      expect(call({ 'x-admin-secret': SECRET, 'x-admin-confirm': token }, spec).status).toBe(403);
+    });
+
+    it('treats a step-up secret equal to ADMIN_SECRET as not configured', () => {
+      process.env.ADMIN_STEPUP_MODE = 'enforce';
+      const same = 'a-long-enough-admin-secret-0123456789abcdef';
+      process.env.ADMIN_SECRET = same;
+      process.env.ADMIN_STEPUP_SECRET = same;
+      const token = mintAdminConfirmToken('cutover.quiesce', 'on', 300, same, NOW / 1000);
+      expect(call({ 'x-admin-secret': same, 'x-admin-confirm': token }, spec).status).toBe(403);
+    });
+
+    it('observe logs one warning for an unusable secret, not one per request', () => {
+      process.env.ADMIN_STEPUP_SECRET = 'short';
+      call({ 'x-admin-secret': SECRET }, spec);
+      call({ 'x-admin-secret': SECRET }, spec);
+      expect(warnMock.mock.calls.filter((c) => JSON.stringify(c).includes('admin_stepup_secret_unusable'))).toHaveLength(1);
     });
 
     it('does not ask for a token on a read-only action even in enforce', () => {

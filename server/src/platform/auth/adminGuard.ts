@@ -37,6 +37,21 @@ function stepUpMode(): StepUpMode {
   const raw = (process.env.ADMIN_STEPUP_MODE ?? '').trim().toLowerCase();
   return raw === 'off' || raw === 'enforce' ? raw : 'observe';
 }
+let warnedWeakStepUp = false;
+/** The step-up key, or undefined when it is unset, shorter than 32 characters or the same as ADMIN_SECRET (all three count as not configured). */
+function stepUpSecret(): string | undefined {
+  const value = process.env.ADMIN_STEPUP_SECRET?.trim();
+  const usable = Boolean(value) && value!.length >= 32 && value !== process.env.ADMIN_SECRET?.trim();
+  if (!usable) {
+    if (value && !warnedWeakStepUp) {
+      warnedWeakStepUp = true;
+      log.warn({ event: 'admin_stepup_secret_unusable' }, 'admin_stepup_secret_unusable');
+    }
+    return undefined;
+  }
+  return value;
+}
+export function resetAdminGuardWarningsForTests(): void { warnedWeakStepUp = false; }
 const auditEnabled = (): boolean => process.env.ADMIN_AUDIT_ENABLED !== 'false';
 
 const confirmPayload = (action: string, target: string, expiresAtSec: number): string => `rh-admin-confirm-v1|${action}|${target}|${expiresAtSec}`;
@@ -81,8 +96,7 @@ export function authorizeAdmin(req: Request, res: Response, spec: AdminActionSpe
   if (spec.destructive) {
     const mode = stepUpMode();
     if (mode !== 'off') {
-      const stepUpSecret = process.env.ADMIN_STEPUP_SECRET;
-      const valid = verifyAdminConfirmToken(req.get('x-admin-confirm'), spec.action, spec.target ?? '-', stepUpSecret, nowSec);
+      const valid = verifyAdminConfirmToken(req.get('x-admin-confirm'), spec.action, spec.target ?? '-', stepUpSecret(), nowSec);
       if (!valid) {
         if (mode === 'enforce') {
           record(spec, 'denied_stepup');

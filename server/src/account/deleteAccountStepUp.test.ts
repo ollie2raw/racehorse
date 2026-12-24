@@ -55,11 +55,15 @@ function makeHarness() {
   };
 }
 
+// Far-future fixed clock: nothing here depends on the wall clock.
+const FIXED_NOW_MS = Date.UTC(2041, 5, 1, 12, 0, 0);
 const nowSec = () => Math.floor(Date.now() / 1000);
 const deletedViaAuthApi = () => supabaseFetchMock.mock.calls.some(([url]) => String(url).includes('/auth/v1/admin/users/'));
 
 describe('DELETE /api/account step-up, rate limit, idempotency and audit', () => {
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(FIXED_NOW_MS);
     supabaseFetchMock.mockReset();
     requireAuthMock.mockReset();
     requireAuthMock.mockResolvedValue(USER_ID);
@@ -73,6 +77,7 @@ describe('DELETE /api/account step-up, rate limit, idempotency and audit', () =>
     resetAccountDeleteGuardsForTests();
   });
   afterEach(() => {
+    vi.useRealTimers();
     delete process.env.ACCOUNT_DELETE_REAUTH_MODE;
     delete process.env.ACCOUNT_DELETE_REAUTH_MAX_AGE_MIN;
   });
@@ -122,7 +127,7 @@ describe('DELETE /api/account step-up, rate limit, idempotency and audit', () =>
   });
 
   describe('off', () => {
-    it('is exactly the old behaviour: no check and no extra log', async () => {
+    it('does no sign-in check and no throttle, and logs no reauth line', async () => {
       process.env.ACCOUNT_DELETE_REAUTH_MODE = 'off';
       const request = makeHarness();
       const response = await request(makeToken(nowSec() - 3 * 3600));
@@ -131,18 +136,23 @@ describe('DELETE /api/account step-up, rate limit, idempotency and audit', () =>
     });
   });
 
-  describe('rate limit', () => {
-    it('answers 429 with Retry-After after repeated wrong confirmations by one user', async () => {
+  describe('rate limit (enforce only)', () => {
+    it('enforce: 429 with Retry-After after 5 attempts by one user', async () => {
+      process.env.ACCOUNT_DELETE_REAUTH_MODE = 'enforce';
       const request = makeHarness();
       const token = makeToken(nowSec());
-      for (let i = 0; i < 5; i += 1) {
-        const wrong = await request(token, { confirm: 'nope' });
-        expect(wrong.status).toBe(400);
-      }
+      for (let i = 0; i < 5; i += 1) expect((await request(token, { confirm: 'nope' })).status).toBe(400);
       const limited = await request(token, { confirm: 'nope' });
       expect(limited.status).toBe(429);
       expect(Number(limited.headers['retry-after'])).toBeGreaterThan(0);
       expect(deletedViaAuthApi()).toBe(false);
+    });
+
+    it.each(['observe', 'off'])('%s: no throttle, the sixth wrong confirmation is still a 400', async (mode) => {
+      process.env.ACCOUNT_DELETE_REAUTH_MODE = mode;
+      const request = makeHarness();
+      const token = makeToken(nowSec());
+      for (let i = 0; i < 6; i += 1) expect((await request(token, { confirm: 'nope' })).status).toBe(400);
     });
   });
 

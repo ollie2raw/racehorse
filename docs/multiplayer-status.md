@@ -158,4 +158,4 @@ Properties targeted: competitive surfaces count only server-written `matches` ro
 Design, flags, rollback and owner steps: `docs/design/l5-admin-spectator-deletion.md`. Operator routes share one gate with a step-up token for
 destructive actions (`ADMIN_STEPUP_MODE`, default observe) and audit lines. Spectators of a rated (non-private) room see the game
 `SPECTATOR_RATED_DELAY_MS` behind (default 60 s, 0 = off) and `room:spectate` needs a verified account id (`SPECTATE_ROOM_VERIFIED_MODE`, default enforce).
-Account deletion checks for a recent sign-in, throttles and writes a PII-free audit line (`ACCOUNT_DELETE_REAUTH_MODE`, default observe).
+Account deletion checks for a recent sign-in, throttles (when enforcing) and writes a PII-free audit line (`ACCOUNT_DELETE_REAUTH_MODE`, default observe).

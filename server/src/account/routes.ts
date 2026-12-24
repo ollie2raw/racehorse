@@ -102,20 +102,22 @@ export function registerAccountRoutes(router: Router): void {
 
     const mode = accountDeleteReauthMode();
     if (mode !== 'off') {
-      const attempt = takeDeleteAttempt(userId);
-      if (!attempt.allowed) {
-        res.setHeader('Retry-After', String(Math.max(1, Math.ceil(attempt.retryAfterMs / 1000))));
-        audit('rate_limited');
-        res.status(429).json({ error: 'Too many attempts. Try again later.' });
-        return;
-      }
       const fresh = isSignInFresh(bearerTokenFromHeader(req.headers?.authorization), Date.now(), accountDeleteReauthMaxAgeMs());
-      if (!fresh) {
-        if (mode === 'enforce') {
+      if (mode === 'enforce') {
+        // The throttle applies only when enforcing: observe changes nothing but the log.
+        const attempt = takeDeleteAttempt(userId);
+        if (!attempt.allowed) {
+          res.setHeader('Retry-After', String(Math.max(1, Math.ceil(attempt.retryAfterMs / 1000))));
+          audit('rate_limited');
+          res.status(429).json({ error: 'Too many attempts. Try again later.' });
+          return;
+        }
+        if (!fresh) {
           audit('reauth_required');
           res.status(403).json({ error: 'reauth_required' });
           return;
         }
+      } else if (!fresh) {
         log.warn({ event: 'account_delete_reauth_would_refuse' }, 'account_delete_reauth_would_refuse');
       }
     }

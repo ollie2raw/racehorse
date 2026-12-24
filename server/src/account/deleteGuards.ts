@@ -3,8 +3,10 @@ import { InMemoryRateLimiter } from '../rateLimit';
 /**
  * Account deletion guards (Tier C, L5 item C). Pure helpers; the route owns the order in which they run.
  *
- * ACCOUNT_DELETE_REAUTH_MODE: `off` (no sign-in age check, no throttle: the behaviour before this file),
- * `observe` (default: a stale session is logged as "would refuse", the deletion proceeds), `enforce` (stale session answers 403 reauth_required).
+ * ACCOUNT_DELETE_REAUTH_MODE: `off` (no sign-in age check and no throttle),
+ * `observe` (default: a stale session is logged as "would refuse", the deletion proceeds; nothing else changes), `enforce` (stale session answers
+ * 403 reauth_required and 5 attempts per hour per account are allowed, then 429). In every mode a second request while one is deleting is
+ * refused (409), a repeat of a finished deletion answers ok, and the audit line carries an outcome only.
  */
 export type ReauthMode = 'off' | 'observe' | 'enforce';
 
