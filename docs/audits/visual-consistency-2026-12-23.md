@@ -21,6 +21,7 @@ was not done (no mass refactor was asked for; the CSS ratchet only counts increa
 | V5 | Solo, Learn | native 844, 667, 932 | card description text (`sp-solo-mode-card__desc-full`) reports clipped overflow in 2 to 3 cards at native sizes; the 844 capture showed no visible cut-off on Solo, so it may be hidden by design | P2, unconfirmed | deferred; the earlier polish audit (`docs/POLISH_AUDIT_2026-12.md`) tracks the same area |
 | V6 | Daily Fritz | native | date and "Same for all" (`rh-web-only`) report clipped overflow but are web-only text hidden on native | none | no action |
 | V7 | Home | native | the Home title element is hidden by design (`native-landscape.css` draws "Today's Race" in the top bar) | none | no action |
-| V8 | All 13 routes | all six | no horizontal page scroll anywhere; no visible text outside Outfit and Barlow Condensed after V1 on the 6 routes the spec covers (the first version of the fix missed the native subtitles; the spec now covers them) | pass | |
+| V9 | Tournament screen (`client/src/styles/home-hub.css` about line 1400) | not reachable in v1 | the `.tournament-screen` rule starts its font stack at `'SF Pro Display', system-ui, -apple-system`, outside the two-font rule | P2, not in v1 scope (tournaments are OUT, `VITE_ENABLE_TOURNAMENTS=false`) | deferred, about 0.25 day when tournaments are revisited |
+| V8 | The 6 routes the spec covers (of the 13 surveyed) | all six | no horizontal page scroll anywhere; no visible text outside Outfit and Barlow Condensed after V1 on the 6 routes the spec covers (the first version of the fix missed the native subtitles; the spec now covers them) | pass | |
 
-Counts by launch triage: P0 0, P1 1 (fixed), P2 4 (listed with sizes above), no action 2.
+Counts by launch triage: P0 0, P1 1 (fixed), P2 5 (listed with sizes above), no action 2.
