@@ -11,7 +11,7 @@ Live rooms are held by one Node process in memory (`server/src/rooms.ts`). Anyth
 - A deploy or restart interrupts every live game for tens of seconds (reconnect, burst of "Room not found." acks while rooms rehydrate). Hence the rule "server merges only when `/health` `reviewYield.liveRooms` is 0".
 - The free Render tier sleeps; a cold start has the same effect as a restart, for everyone.
 - There is no horizontal scale: the capacity ceiling is one process (`docs/CAPACITY_2026-12.md`).
-- A crash loses whatever was not yet written (risk 2 in `docs/multiplayer-status.md` section 2).
+- A crash can lose the most recent move not yet written (risk 2 in `docs/multiplayer-status.md` section 2).
 
 ## 2. Goals and non-goals
 
