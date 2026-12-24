@@ -18,6 +18,7 @@ check), `docs/ios-device-checklist.md` (audio, lifecycle, feel).
 **No launch until all 12 flows below pass on two iPhones, each with a screen recording.** The pass is pulled earlier than the original 2027-01-11 date as soon as a TestFlight build exists. It is a gate row in the launch gate table in `docs/LEAD_STATE.md`.
 - **Evidence:** one screen recording per flow per phone (iOS Control Centre screen recording, with the touch indicator on if available). Name files `flow-<number>-<phone A|B>-<YYYY-MM-DD>.mov`.
 - **Where they live:** outside the repo (the repo is public). Suggested: `~/Documents/Racehorse-Device-Pass/<build number>/`. Do not commit recordings, screenshots of real accounts, or account names.
+- **Housekeeping checklist** (folders, naming, before-recording and per-flow ticks, trimming before sharing): `docs/ops/testflight-first-build.md` section 9. Run `npm --prefix client run check:ios-preupload` before every archive.
 - **Result sheet:** fill the PASS/FAIL table in `docs/ops/app-store-candidate/device-matrix.md`; a flow passes only when both phones pass it. A failure becomes a P0 per the triage rule in `docs/LAUNCH_V1.md` (section 6) and needs a re-run of that flow on both phones after the fix.
 - **Also validate on the device:** Fritz tier personality (Rookie to Master feel) and move times at Master; this feeds the Fritz tuning ruling (target bands Rookie 20-25, Standard 45-50, Elite 65-70, Master 78-85 percent).
 

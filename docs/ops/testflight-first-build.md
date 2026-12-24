@@ -117,13 +117,37 @@ This is the repo script (`client/package.json` `build:ios`): legal guard, env gu
 source maps, bundle guard, `cap sync ios`, then `pinIosSpmPlatform.mjs` (re-pins the Swift package platform to iOS 16.4, which `cap sync` resets). It must end with the sync succeeding. A guard refusal names the bad value: fix
 `client/.env.ios`, never the guard. **It has been run end to end only with dummy keys** ([dry-run log](ios-build-dry-run-2026-12-23.md)), so expect to fix a value or two. [repo]
 
+### 5b-2. Offline pre-upload check (run before every archive)
+
+```sh
+npm --prefix /path/to/repo/client run check:ios-preupload
+```
+
+`client/scripts/iosPreUploadCheck.mjs` is read-only: no network, no Apple account, no writes. It prints PASS, WARN or FAIL per line and exits 1
+on any FAIL. It never prints an env value, only variable names. It checks:
+
+| Check | What it reads |
+|---|---|
+| Version and build | `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` are one well-formed value in every configuration |
+| Bundle id | `com.racehorse.dominoes` in Xcode and in `capacitor.config.ts` |
+| `Info.plist` | version, build and id come from the Xcode settings; display name; launch storyboard; `ITSAppUsesNonExemptEncryption` false; landscape only; no empty `NS*UsageDescription`; no App Transport Security exceptions |
+| Privacy manifest | present, in the App target Resources, tracking false, UserDefaults `CA92.1`, collected data types present |
+| No dev configuration | no Release configuration inherits `debug.xcconfig` (`CAPACITOR_DEBUG = true`); no `server.url`; Capacitor logging `none`; no localhost or LAN URL in the iOS files |
+| `client/.env.ios` | the 11 required variable names are set; `legalReleaseGuard` would pass; `iosReleaseGuard` env step would pass (names only if it refuses) |
+
+It cannot check: that the build number is higher than your last upload (only App Store Connect knows), signing, the Privacy Report,
+Validate App, or the built `dist/` (that is `build:ios`'s bundle step). A green run is necessary, not sufficient.
+It is not part of CI (CI has no `.env.ios`); CI runs its unit test, `client/scripts/iosPreUploadCheck.test.ts`.
+
 ### 5c. Archive and upload
 
 1. In Xcode, set the **Build** number (section 2). Scheme **App**, destination **Any iOS Device (arm64)**. Edit Scheme > Archive >
    Build Configuration is **Release**. [repo: no shared scheme is committed; the default App scheme archives Release]
 2. **Product > Archive.** The Organizer opens with the archive.
-3. Organizer > the archive > right-click **Generate Privacy Report**; compare with `client/ios/App/App/PrivacyInfo.xcprivacy` (it still
-   declares Coarse Location; the owner decision is in `ios-release-build.md` and `posthog-location-decision.md`).
+3. Organizer > the archive > right-click **Generate Privacy Report**; compare with `client/ios/App/App/PrivacyInfo.xcprivacy`. The manifest on `main` (2026-12-24) declares **no** location data type; its
+   header comment says that relies on PostHog "Discard client IP data" and Sentry "Prevent Storing of IP Addresses" both being on
+   (`m1-posthog-sentry-settings.md`). If either is off, Coarse Location must be declared again, in the manifest and App Privacy together.
+   `ios-release-build.md` still describes the older state; the manifest file wins. [repo]
 4. **Validate App** first (App Store Connect, automatic signing). Fix every error; copy every `ITMS-` warning into the upload log.
 5. **Distribute App > App Store Connect > Upload** (the TestFlight and App Store option) > automatic signing > Upload.
    [Apple, unverified: menu wording]
@@ -210,9 +234,48 @@ Status: **ready** = nothing more to do; **needs-owner** = only the owner can; **
 | Device pass flows, report template | ready | Run it on two iPhones from 2027-01-11 (`DEVICE_PASS.md`) | needs-owner |
 | Demo account plan and review notes block | ready | Create accounts A, B, C in the app; type A's login into App Review Information only (7) | needs-owner |
 
+## 9. Two-iPhone recording checklist (launch gate, 12 flows)
+
+The gate and flows are in [../DEVICE_PASS.md](../DEVICE_PASS.md) (owner ruling 2026-12-24: no launch until all 12 flows pass on two
+iPhones, each with a screen recording). This is the housekeeping around it.
+
+**Where recordings live: outside the repo.** The repo is public. Use `~/Documents/Racehorse-Device-Pass/<version>-<build>/` (for example
+`1.0-1/`), one folder per TestFlight build, with subfolders `phone-A/` and `phone-B/`. Never commit, attach to a PR or issue, or paste a
+recording or screenshot. They can show account names, emails in the keyboard, or room codes.
+
+**File names:** `flow-<NN>-<phone A|B>-<YYYY-MM-DD>.mov` with `NN` zero-padded (`flow-05-A-2027-01-02.mov`). A re-run after a fix gets a
+suffix: `flow-05-A-2027-01-02-rerun1.mov`. Extra clips for the D1 to D3 checks: `flow-02-A-<date>-D1-tile-sound.mov`, and so on.
+
+**Before recording (each phone)**
+- [ ] Installed from TestFlight, not Xcode; note model, iOS version and the build shown in the TestFlight app (report template, DEVICE_PASS section 4)
+- [ ] Control Centre has Screen Recording; for the sound check (D1) turn the microphone off and the ringer and volume on (recording keeps system audio)
+- [ ] Do Not Disturb on, low power mode off, 30% battery or more, 2 GB or more free storage
+- [ ] Production server awake: `/healthz` returns 200 quickly (DEVICE_PASS section 3)
+- [ ] Accounts A and B signed up and known to the owner (handles only; passwords stay in the password manager)
+- [ ] Record the failure too: start recording **before** the flow starts, keep it running through the whole flow, stop after the final expected screen
+
+**Per flow:** [ ] clip for phone A [ ] clip for phone B [ ] both clips opened and the end state is visible in each [ ] PASS or FAIL written in
+[app-store-candidate/device-matrix.md](app-store-candidate/device-matrix.md) (a flow passes only if both phones pass) [ ] any failure has a
+report from the DEVICE_PASS template, a P0/P1/P2 class (`docs/LAUNCH_V1.md` section 6) and, if P0, a re-run of that flow on both phones
+after the fix.
+
+**Two-phone flows (5 to 9 and the private-room parts of 6 and 8):** start both recordings, then say the time aloud or show a clock at the
+start so the two clips can be lined up.
+
+**Before sharing a clip with anyone:** the owner watches it first. Remove or trim anything showing an email, password, notification from another
+app or a real person's name. Share through private storage the owner controls, never a public link.
+
+**After the pass:** keep the folder for at least the review period of this release; note in `docs/LEAD_STATE.md` (coordinator) only the
+build, the date and PASS or FAIL per flow, not the files.
+
 ## Not verified
 
 No Xcode or App Store Connect access was available when this was written. Everything marked **[repo]** was read from the files named on
 2026-12-23. Everything marked **[Apple, unverified]**, including Apple menu wording, the current minimum Xcode, processing times and the
 encryption prompt, is from memory or older repo docs and was not checked against Apple's pages. `npm run build:ios` has completed only with
 dummy keys (see the dry-run log); never with real production values. Nothing was archived or uploaded.
+
+Added 2026-12-24 with `iosPreUploadCheck.mjs`: the script and its unit test ran on a Mac checkout of `main` with no `.env.ios`, so the env
+checks were exercised only against fake values in the unit test. Not verified: a run against the owner's real `.env.ios`; that the section 9
+checklist items match the iOS Control Centre on the owner's iOS version; that a recording keeps system audio with the microphone off
+(Apple behaviour from memory); any statement about what App Store Connect will accept.
