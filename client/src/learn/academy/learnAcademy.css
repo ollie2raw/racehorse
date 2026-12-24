@@ -50,8 +50,8 @@
 /* ── Shell column: path → card → dock ── */
 
 .learn-academy.pvf-root--setup > .pvf-layout.learn-academy__layout {
-  padding-top: 10px !important;
-  padding-bottom: 10px !important;
+  padding-top: var(--la-pad-y, 10px) !important;
+  padding-bottom: var(--la-pad-y, 10px) !important;
 }
 
 .learn-academy__layout {
@@ -64,7 +64,7 @@
   padding-right: 36px !important;
   display: flex !important;
   flex-direction: column !important;
-  gap: 8px !important;
+  gap: var(--la-gap, 8px) !important;
 }
 
 /* ── Step path (above unified card) ── */
@@ -1248,7 +1248,7 @@
 .learn-academy .learn-academy__start-btn {
   width: auto !important;
   min-width: 200px;
-  height: 52px !important;
+  height: var(--la-dock-h, 52px) !important;
   margin-top: 0 !important;
   padding: 0 44px 0 28px !important;
   font-size: 18px !important;
@@ -1357,5 +1357,29 @@
 
   html:not(.rh-native) .learn-academy__stage-col {
     flex: 1 0 200px;
+  }
+}
+
+/* ── Web, short landscape screens: the lesson window keeps its height ──
+   At 844x390 the app bar, the step path (nodes plus their names), the dock and the "read the full written rules" seam left the
+   lesson window about 150px. Here the step names go visual-only (the numbered nodes stay, still named for assistive tech) and the
+   path rail tightens. The way out stays: the app bar's Back control and the dock's Start/Back are untouched. Web only: the
+   installed-app shell (`.rh-native`) has its own landscape layout. */
+@media (max-height: 480px) and (orientation: landscape) {
+  html:not(.rh-native) .learn-academy {
+    --la-pad-y: 4px;
+    --la-gap: 4px;
+    --la-dock-h: 44px;
+  }
+
+  html:not(.rh-native) .learn-academy__path-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
