@@ -2,16 +2,14 @@
 /**
  * Match-feel harness: input feedback, ack, opponent-move and bot-reply latency, plus long tasks and slow frames by phase.
  *
- *   node scripts/perf/matchFeel.mjs --mode bot|mp --base http://localhost:5401 --profile native|portrait|desktop \
+ *   node scripts/perf/matchFeel.mjs --mode bot --base http://localhost:5401 --profile native|portrait|desktop \
  *        --net none|4g|3gfast --cpu 4 --moves 20 --out run.json
  *
- * The client must be a production build whose VITE_SERVER_URL points at the latency proxy (see docs/audits/match-feel-2026-12-23.md,
- * "How to re-run"). Network profile: CDP Network.emulateNetworkConditions for HTTP, plus the proxy delay for the socket (Chrome does not
- * shape WebSocket frames). --proxy <controlPort> is not needed: the proxy is started here in-process on --listen (default 3001) -> --target (3101).
+ * Bot matches only. The client is a production build (npm run build, or vite build) served by scripts/perf/staticServer.mjs. Network profile: CDP
+ * Network.emulateNetworkConditions (HTTP only; Chrome does not shape WebSocket frames, which is why multiplayer is out of scope here).
  */
 import fs from 'node:fs';
 import { chromium, devices } from '@playwright/test';
-import { startLatencyProxy } from './latencyProxy.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).flatMap((a, i, all) => (a.startsWith('--') ? [[a.slice(2), all[i + 1]?.startsWith('--') || all[i + 1] === undefined ? true : all[i + 1]]] : [])));
 const MODE = args.mode ?? 'bot';
@@ -159,7 +157,6 @@ async function play(sessions) {
 
 const collect = async (s) => ({ ...(await s.page.evaluate(() => ({ ...window.__mf, epoch: performance.timeOrigin }))), errors: s.errors, mpPerf: s.mpPerf });
 
-const proxy = args.listen ? await startLatencyProxy({ listenPort: Number(args.listen), targetPort: Number(args.target ?? 3101), oneWayDelayMs: net?.oneWay ?? 0 }) : null;
 const browser = await chromium.launch();
 const result = { mode: MODE, profile: PROFILE, net: NET, cpu: CPU, base: BASE, at: new Date().toISOString() };
 try {
@@ -176,35 +173,9 @@ try {
     result.outcome = await play([s]);
     await s.page.waitForTimeout(1500);
     result.sessions = [{ role: 'solo', ...(await collect(s)) }];
-  } else {
-    const mk = (r) => ({ racehorse_guest_identity_v1: `guest_mf_${r}_${Date.now()}`, racehorse_guest_display_name_v1: `Guest ${r === 'a' ? '1111' : '2222'}` });
-    const host = await session(browser, mk('a')); const guest = await session(browser, mk('b'));
-    for (const s of [host, guest]) { await applyNet(s); await s.page.goto(BASE + '/multiplayer'); await s.page.waitForFunction(() => /\b[1-9]\d*\s+online/i.test(document.querySelector('.mp-topbar__status-text')?.textContent ?? ''), null, { timeout: 90000 }); }
-    const pickPrivate = async (p) => { const t = p.getByRole('tab', { name: /Private/i }); if (await t.isVisible().catch(() => false)) await t.click(); else await p.getByRole('button', { name: /^Private$/i }).click(); };
-    await pickPrivate(host.page);
-    await host.page.getByRole('tab', { name: /Create lobby/i }).click();
-    await host.page.locator('.pml-panel-footer').getByRole('button', { name: /^Create lobby/i }).click();
-    const codeEl = host.page.locator('.pml-roomcode-bar-code'); await codeEl.waitFor({ timeout: 30000 });
-    const code = (await codeEl.innerText()).trim().toUpperCase();
-    await pickPrivate(guest.page);
-    await guest.page.getByRole('tab', { name: /Join lobby/i }).click();
-    await guest.page.getByPlaceholder('ROOM CODE').fill(code);
-    await guest.page.locator('.claude-mode-join-box').getByRole('button', { name: /^Join$/i }).click();
-    await guest.page.locator('.pml-roomcode-bar-code').waitFor({ timeout: 30000 });
-    const startBtn = host.page.getByRole('button', { name: /Start Match/i });
-    await startBtn.waitFor({ timeout: 60000 });
-    for (let i = 0; i < 120 && !(await startBtn.isEnabled().catch(() => false)); i++) await host.page.waitForTimeout(500);
-    if (!(await startBtn.isEnabled().catch(() => false))) { await host.page.screenshot({ path: OUT + '.host.png' }); await guest.page.screenshot({ path: OUT + '.guest.png' }); throw new Error('Start Match never enabled'); }
-    await startBtn.click();
-    await Promise.all([host, guest].map((s) => s.page.locator('.game-screen').waitFor({ timeout: 60000 })));
-    await Promise.all([host, guest].map((s) => preDraw(s.page)));
-    result.outcome = await play([host, guest]);
-    await host.page.waitForTimeout(1500);
-    result.sessions = [{ role: 'host', ...(await collect(host)) }, { role: 'guest', ...(await collect(guest)) }];
   }
 } finally {
   fs.writeFileSync(OUT, JSON.stringify(result));
   await browser.close();
-  proxy?.close();
 }
 console.log(`wrote ${OUT}: ${JSON.stringify(result.outcome)}`);

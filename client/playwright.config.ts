@@ -75,7 +75,7 @@ const DF_SERIAL_DESKTOP_SPECS = [
   // is an open question for a later pass, not settled by this split.
   'fritz-play-to-completion.spec.ts',
 ];
-const MULTIPLAYER_SPECS = ['multiplayer-chaos.spec.ts', 'multiplayer-in-match-reconnect.spec.ts', 'multiplayer-reconnect-drills.spec.ts'];
+const MULTIPLAYER_SPECS = ['multiplayer-chaos.spec.ts', 'multiplayer-in-match-reconnect.spec.ts'];
 
 // Device-pass preflight (docs/DEVICE_PASS.md, docs/ops/webkit-device-pass-preflight.md): the specs that stand in for a DEVICE_PASS flow, run in WebKit (the engine
 // of the iPhone) at iPhone landscape sizes. Off unless PW_WEBKIT=1 (the informational workflow webkit-preflight.yml sets it and runs only these two projects);

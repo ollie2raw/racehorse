@@ -89,12 +89,6 @@ if (process.argv[1] && process.argv[1].endsWith('matchFeelSummary.mjs')) {
     console.log(`| tile play: tap to tile on board | ${cell(m.playStart)} |`);
     console.log(`| turn indicator change after own play | ${cell(m.turn)} |`);
     console.log(`| ${run.mode === 'bot' ? 'bot reply (includes deliberate pacing)' : 'opponent reply, same seat measure'} | ${cell(m.botReply)} |`);
-    if (run.mode === 'mp') {
-      const [h, g] = run.sessions;
-      console.log(`| opponent move appearing (host tap -> guest board) | ${cell(opponentMoves(h, g))} |`);
-      console.log(`| opponent move appearing (guest tap -> host board) | ${cell(opponentMoves(g, h))} |`);
-      for (const s of run.sessions) { const a = ackMetrics(s); console.log(`| ${s.role} action ack (emit -> ack) | ${cell(a.ack)} |`); console.log(`| ${s.role} emit -> state:update | ${cell(a.state)} |`); }
-    }
     for (const s of run.sessions) {
       const j = jank(s);
       console.log(`\nJank, ${s.role}: total long tasks ${j.total.longTasks.length} (max ${Math.round(Math.max(0, ...j.total.longTasks))} ms), frames >32 ms ${j.total.slowFrames.length} (max ${Math.round(Math.max(0, ...j.total.slowFrames))} ms); page errors ${s.errors.length}`);
