@@ -31,4 +31,11 @@ describe('findSurfaceViolations', () => {
     expect(REQUIRED_IN_WEB).toContain('tournament/TournamentHubScreen.tsx');
     expect(FORBIDDEN_IN_IOS).not.toContain('tournament/TournamentHubScreen.tsx');
   });
+
+  it('forbids the Journey trail screen and its lesson host in iOS, and requires the screen on the web (admins still use it there)', () => {
+    expect(FORBIDDEN_IN_IOS).toEqual(expect.arrayContaining(['journey/RacehorseJourneyScreen.tsx', 'journey/lessonHost/JourneyLessonHost.tsx']));
+    expect(REQUIRED_IN_WEB).toContain('journey/RacehorseJourneyScreen.tsx');
+    const problems = findSurfaceViolations(src(['main.tsx', 'journey/RacehorseJourneyScreen.tsx']), webOk);
+    expect(problems.join('\n')).toContain('src/journey/RacehorseJourneyScreen.tsx');
+  });
 });
