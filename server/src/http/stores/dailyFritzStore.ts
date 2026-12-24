@@ -447,6 +447,16 @@ export async function getDailyFritzRun(runDate: string): Promise<DailyFritzRunRe
   return record;
 }
 
+/** Read-only: the most recent stored run dates and seeds, for the boot-time seed consistency check. */
+export async function listRecentDailyFritzRunSeeds(limit = 60): Promise<Array<{ runDate: string; seed: string }>> {
+  if (isDailyFritzMemoryStoreEnabled()) return [];
+  const rows = await supabaseFetch<Array<{ run_date: string; seed: string }>>(
+    `/rest/v1/daily_fritz_runs?select=run_date,seed&order=run_date.desc&limit=${Math.max(1, Math.min(200, Math.floor(limit)))}`,
+    { method: 'GET' },
+  );
+  return rows.map((row) => ({ runDate: row.run_date, seed: row.seed }));
+}
+
 export async function getDailyFritzRunSummary(runDate: string): Promise<DailyFritzRunSummary | null> {
   if (isDailyFritzMemoryStoreEnabled()) {
     const cached = memoryGetRun(runDate);

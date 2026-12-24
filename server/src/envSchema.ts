@@ -79,6 +79,10 @@ export const ENV_SPECS: readonly EnvSpec[] = [
   runtime('FRITZ_CUP_ENABLED', 'Turns the Fritz Cup on.', { kind: 'flagTrue' }),
   runtime('ENABLE_SPECTATOR_MODE', 'Turns spectating on.', { kind: 'flagTrue' }),
   runtime('DAILY_FRITZ_TRANSACTIONAL_COMMANDS', 'Daily Fritz authority: transactional commands.', { kind: 'flagTrue' }),
+  runtime('DAILY_FRITZ_HMAC_SEED_FROM', 'Daily Fritz secret-seed cutover and kill switch: a YYYY-MM-DD date key. Unset or blank = every date uses the legacy public seed (today\'s behaviour). Set = dates from it use an HMAC seed derived from DAILY_FRITZ_SEED_SECRET (dates before it keep the legacy seed) and GET /api/daily-fritz/seed-commitments answers. Set it at least 3 days ahead. Rollback: unset it.', { kind: 'string' }),
+  runtime('DAILY_FRITZ_SEED_SECRET', 'Server-only secret (32+ characters) for the Daily Fritz HMAC seed. Required in production once DAILY_FRITZ_HMAC_SEED_FROM is set; without it new days fail closed, never falling back to the legacy seed.', { kind: 'secret' }),
+  runtime('DAILY_FRITZ_SEED_SECRET_PREVIOUS', 'Rotation: the earlier Daily Fritz seed secret, used for dates before DAILY_FRITZ_SEED_ROTATED_FROM. Set together with it.', { kind: 'secret' }),
+  runtime('DAILY_FRITZ_SEED_ROTATED_FROM', 'Rotation: first date key (YYYY-MM-DD) that uses the current DAILY_FRITZ_SEED_SECRET; earlier HMAC dates use the previous one. Set at least 3 days ahead.', { kind: 'string' }),
   runtime('DAILY_FRITZ_TODAY_TOTALS_ENABLED', 'Daily Fritz hub "Today" totals (GET /api/daily-fritz/today-totals; default on, off only when exactly false). Read-only anonymous aggregate of today\'s completed verified sets; off answers 404 and the hub hides the block.', { kind: 'flagUnlessFalse' }),
   runtime('DAILY_FRITZ_NEWCOMER_RAMP', 'Daily Fritz newcomer ramp (default on; exactly false turns it off). On: accounts with fewer than 3 completed sets start on the newcomer challenge variant (Standard Fritz, same deals, game 1 skunk does not end the set, off the ranked board); needs the 2026-12-22 migration, otherwise the normal behaviour. Off: nobody is a newcomer, as today.', { kind: 'flagUnlessFalse' }),
   runtime('COMMAND_MATCH_ID_REQUIRED', 'Requires a match id on game commands.', { kind: 'flagTrue' }),
@@ -260,6 +264,9 @@ export function checkEnvironment(env: Env, production: boolean): EnvIssue[] {
   if (production) {
     for (const name of ['SUPABASE_URL', 'SUPABASE_SERVICE_KEY']) {
       if (!present(env[name])) issues.push({ level: 'error', name, message: 'is required in production and is not set.' });
+    }
+    if (present(env.DAILY_FRITZ_HMAC_SEED_FROM) && (env.DAILY_FRITZ_SEED_SECRET ?? '').trim().length < 32 && !(env.NODE_ENV === 'test' || env.NODE_ENV === 'development')) {
+      issues.push({ level: 'error', name: 'DAILY_FRITZ_SEED_SECRET', message: 'is missing or shorter than 32 characters while DAILY_FRITZ_HMAC_SEED_FROM is set, so new Daily Fritz days cannot be generated.' });
     }
     if (!present(env.SENTRY_DSN)) issues.push({ level: 'warn', name: 'SENTRY_DSN', message: 'is not set, so production errors are not reported anywhere.' });
     if (!present(env.ADMIN_SECRET)) issues.push({ level: 'warn', name: 'ADMIN_SECRET', message: 'is not set, so the admin endpoints deny everyone.' });

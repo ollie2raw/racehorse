@@ -5,6 +5,8 @@ import { applyAppHardening } from './platform/http/applyAppHardening';
 import * as Sentry from '@sentry/node';
 import { config } from './config';
 import { runBootEnvCheck } from './envBootCheck';
+import { assertStoredDailySeedsConsistent, DailySeedConsistencyError } from './dailyFritzSeedBootGuard';
+import { listRecentDailyFritzRunSeeds } from './http/stores/dailyFritzStore';
 import { protocolHandshakeMiddleware } from './socketProtocol';
 import { sentryBeforeSend } from './sentryScrubbers';
 import { isRumRequest } from './rum/isRumRequest';
@@ -363,6 +365,17 @@ const corsOptions: CorsOptions = {
 // ENV_VALIDATION_MODE=enforce.
 runBootEnvCheck();
 
+// With the Daily secret-seed switch set, refuse to start if a stored run would not derive its own seed again (read-only check).
+if ((process.env.DAILY_FRITZ_HMAC_SEED_FROM ?? '').trim() !== '') {
+  void assertStoredDailySeedsConsistent(() => listRecentDailyFritzRunSeeds()).catch((error: unknown) => {
+    if (error instanceof DailySeedConsistencyError) {
+      log.error({ dates: error.dates.slice(0, 20) }, error.message);
+      process.exit(1);
+    }
+    log.error({ err: error instanceof Error ? error.message : String(error) }, 'daily seed consistency check could not read stored runs; continuing (derivation still fails closed)');
+  });
+}
+
 const app = express();
 applyAppHardening(app);
 // AU-3 (HARDENING_PLAN §6.3), corrected 2026-09-04. Render fronts this app with
@@ -454,6 +467,7 @@ const leaderboardLimit = createRateLimitMiddleware(restRateLimiter, { windowMs: 
 app.use('/api/cron', cronLimit);
 app.use('/api/daily-fritz/leaderboard', leaderboardLimit);
 app.use('/api/daily-fritz/today-totals', leaderboardLimit);
+app.use('/api/daily-fritz/seed-commitments', leaderboardLimit);
 app.use('/api/ranking/leaderboard', leaderboardLimit);
 // record-match triggers rating computation — tighter budget than the generic REST limit
 const recordMatchLimit = createRateLimitMiddleware(
