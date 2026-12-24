@@ -10,7 +10,29 @@ export type HomeFirstGameCardProps = {
 /** The slim neon line under the Home hero. [region label, kicker, sentence, button]. One shape for every first-game card, so the welcome step takes the same slot and styling. */
 type CardCopy = readonly [string, string, string, string];
 
-export function FirstGameCard({ copy: [region, kicker, text, cta], onStart, onDismiss }: { copy: CardCopy; onStart: () => void; onDismiss: () => void }) {
+export const HOW_TO_PLAY_LINK_LABEL = 'or read How to Play first';
+
+/** The slim secondary route to the rules for a player who would rather read first. Rendered only where a guided match is offered. */
+export function HowToPlayLink({ onOpen }: { onOpen: () => void }) {
+  return (
+    <Button variant="ghost" className="rh-first-game__howto" onClick={onOpen}>
+      {HOW_TO_PLAY_LINK_LABEL}
+    </Button>
+  );
+}
+
+export function FirstGameCard({
+  copy: [region, kicker, text, cta],
+  onStart,
+  onDismiss,
+  onHowToPlay,
+}: {
+  copy: CardCopy;
+  onStart: () => void;
+  onDismiss: () => void;
+  /** When given, the card also offers "or read How to Play first". */
+  onHowToPlay?: () => void;
+}) {
   return (
     <div className="rh-first-game" role="region" aria-label={region}>
       <h2 className="rh-first-game__kicker">{kicker}</h2>
@@ -22,6 +44,7 @@ export function FirstGameCard({ copy: [region, kicker, text, cta], onStart, onDi
         <Button variant="ghost" onClick={onDismiss}>
           Not now
         </Button>
+        {onHowToPlay && <HowToPlayLink onOpen={onHowToPlay} />}
       </div>
     </div>
   );

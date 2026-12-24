@@ -6,7 +6,7 @@ import { GlobalNav } from '../components';
 import { Button } from '../components/primitives';
 import { getHomeDailyCardState, getHomeDailyResultCopy, getHomeFritzCardState, getHomeFritzCardView, HOME_FRITZ_NOT_ON_LEADERBOARD_COPY, HOME_FRITZ_UNRANKED_COPY } from '../home/homeDailyCardPresentation';
 import { HomeStreakStrip } from '../home/components/HomeStreakStrip';
-import { FirstGameCard, GUIDED_COPY, REGULAR_COPY, WELCOME_COPY } from '../home/components/HomeFirstGameCard';
+import { FirstGameCard, GUIDED_COPY, HowToPlayLink, REGULAR_COPY, WELCOME_COPY } from '../home/components/HomeFirstGameCard';
 import {
   hasFinishedWithFirstGameCard,
   isNewPlayer,
@@ -211,6 +211,7 @@ export default function RacehorseHomeScreen({
   tournament,
   onStartGuidedGame,
   onStartRegularGame,
+  onOpenHowToPlay,
 }: {
   setAppMode?: (mode: AppMode) => void;
   onOpenAuth?: () => void;
@@ -220,6 +221,8 @@ export default function RacehorseHomeScreen({
   onStartGuidedGame?: () => void;
   /** Starts a regular Play vs Fritz game with no setup (the follow-up after Guided Match). Without it that card is not offered. */
   onStartRegularGame?: () => void;
+  /** Opens the How to Play screen. Without it the guided entries show no "or read How to Play first" link. */
+  onOpenHowToPlay?: () => void;
 }) {
   const navigate = (mode: AppMode) => setAppMode?.(mode);
   const [firstGameDone, setFirstGameDone] = useState(hasFinishedWithFirstGameCard);
@@ -345,11 +348,12 @@ export default function RacehorseHomeScreen({
               <Button variant="tier-rookie" onClick={onStartGuidedGame}>
                 {HOME_GUIDED_ENTRY_LABEL}
               </Button>
+              {onOpenHowToPlay && <HowToPlayLink onOpen={onOpenHowToPlay} />}
             </div>
           )}
 
           {showWelcome && welcomeStep && (
-            <FirstGameCard copy={WELCOME_COPY[welcomeStep]} onStart={startWelcomeStep} onDismiss={finishWelcome} />
+            <FirstGameCard copy={WELCOME_COPY[welcomeStep]} onStart={startWelcomeStep} onDismiss={finishWelcome} onHowToPlay={welcomeStep === 'guided' ? onOpenHowToPlay : undefined} />
           )}
 
           {firstGameCard === 'guided' && onStartGuidedGame && (
@@ -363,6 +367,7 @@ export default function RacehorseHomeScreen({
                 onStartGuidedGame();
               }}
               onDismiss={finishFirstGameCard}
+              onHowToPlay={onOpenHowToPlay}
             />
           )}
           {firstGameCard === 'regular' && onStartRegularGame && (
