@@ -1,6 +1,6 @@
 # Retention design: streak freeze and local reminders
 
-Status: proposal, 2026-12-23. **For after the v1 launch** (v1 freeze 2027-01-15; the gate is `docs/LAUNCH_V1.md`, which lists push
+Status: proposal, 2026-12-23. **For after the v1 launch** (`docs/LAUNCH_V1.md` section 4: week 5, starting 18 Jan, is the freeze with only P0 fixes, target submit Friday 22 Jan; that file lists push
 notifications as OUT). Nothing here ships, is flagged or is registered before then. Docs only: no code, no migration, no flag exists yet.
 "Verified" means read in code on `origin/main` a0a08ab5; everything else is a proposal or an estimate.
 
@@ -8,15 +8,13 @@ notifications as OUT). Nothing here ships, is flagged or is registered before th
 
 - **A streak is derived, never stored.** `server/src/dailyStreak.ts` (`computeStreak`) walks a set of `YYYY-MM-DD` day keys. One rule
   feeds Home (`homeDailySummary.ts`), the Daily Fritz hub and `/stats` (`puzzleStatsSummary.ts`). Today open does not break a streak: the
-  anchor is today if done, else yesterday; if neither, the streak is 0. A missed day therefore resets it to 0 on the next read.
+  anchor is today if done, else yesterday; if neither, the streak is 0. A missed day therefore resets it to 0 on the next read (true of the plain streak only; with freezes see section 2).
 - **A day counts** when there is a completed Daily Puzzle (Puzzle Rush, table `rush_runs`, plus frozen Ladder-era history) or a
   streak-eligible Daily Fritz attempt (`isDailyFritzAttemptStreakEligible`; a rejected or unverified run does not count). Lookback is
   366 days.
 - **The day boundary is the Pacific calendar day** (`America/Los_Angeles`, `server/src/shared/pacificDate.ts`), computed with `Intl`, and
-  key arithmetic (`shiftDateKey`) is calendar-key based, so it is DST-safe. The client mirrors it in `client/src/dailyFritz/` and
-  `client/src/dailyPuzzle/date.ts`. This is already "one place"; the lesson of #789/#790 is that it must stay one place and tests must not
-  read the wall clock.
-- **Streaks are read-only presentation of server rows.** Nothing in ratings, leaderboards or the Daily Fritz verifier reads a streak.
+  key arithmetic (`shiftDateKey`) is calendar-key based, so it is DST-safe. The client has its own copy, `toPacificDateKey` in `client/src/dailyPuzzle/date.ts`; that duplication already weakens "one place", and Phase 1 should have the client display server-provided day keys rather than compute its own. The clock lesson from #790 (a test that does not depend on the wall clock) applies: day boundaries live in one definition and tests pin the clock.
+- **Streaks look like read-only presentation of server rows.** A grep of `server/src` found the daily streak only in Home, stats, social profile and feed code and the Daily Fritz store reads; the rating, ranking and verifier paths matched only the separate online win streak (`computeOnlineCurrentWinStreak`), which this design does not touch. Phase 1 must re-verify this with a test, not rely on this grep.
 - **No notification code exists.** Capacitor plugins: core, ios, haptics, preferences, share, own keychain plugin. No push, no
   local-notifications plugin (`docs/ops/app-store-readiness.md`).
 
@@ -39,7 +37,7 @@ Non-goals and hard rules:
 none.)
 
 **Using.** A freeze fills exactly one missed day, only when a streak of at least 3 would otherwise break, and only the day immediately
-before a later counted day (a gap of more than one day is never bridged). Use is **automatic**: manual "use freeze" adds a button, a
+before a later counted day (a gap of more than one day is never bridged). A bridge needs a LATER counted day, so after a missed day the streak still reads 0 until the player completes today; the freeze appears retroactively once they do. Between the missed day and that completion the strip shows the plain state (no streak, today open) with no "saved" or "at risk" wording, and the no-loss-aversion rule covers this moment: no copy may hint that a freeze could rescue it. Use is **automatic**: manual "use freeze" adds a button, a
 persisted choice, and a decision under pressure, which is the pattern we are avoiding. The UI shows a used freeze as a neutral marker on
 the strip ("Rest day, covered").
 
@@ -53,11 +51,15 @@ double-spend and nothing to reconcile**. Consequence: freeze state costs no tabl
 changing the rule later re-derives old history; acceptable if the rule is versioned in code and announced, and "grandfathering" is
 decided explicitly (decision 3).
 
+**Replay start and cost.** The replay starts at the oldest day in the existing 366-day lookback (`STREAK_LOOKBACK_DAYS`), not the first-ever day; streaks older than that are already capped today, and the display figure inherits that cap. Replaying 366 day keys is trivial CPU, but earning state at the window start would be unknown, so the replay starts with 0 freezes held; a longer lookback would raise the Fritz and Rush read cost and is not proposed. Ambiguities the owner or implementer must fix in the rule before building (recommendation in brackets): does a covered day count toward the next 7 [no, only real completions]; does using a freeze reset the earning counter [no, the counter is real days since the last earned freeze].
+
+**Retroactive effect.** Re-deriving can raise both the current and the best streak for existing players. If the rule is strictly additive (a freeze only adds a covered day, never removes a counted one), no number can fall. Not proven here: the Phase 1 acceptance test must show it over the real history shapes; if any case lowers a streak (for instance because the replay start changes where earning begins), that case must be named and fixed or the owner told before shipping.
+
 **Server authority and idempotency.** Only the server computes it, from rows the verifier already wrote; the client sends nothing about
 streaks and cannot ask for one to be extended. Reads are idempotent by construction.
 
 **Day boundary.** One definition: the Pacific calendar day key from `pacificDate.ts`, used by every server path and by the client
-only for display. Rules for implementers: no `new Date()` in logic (inject `now`), no UTC arithmetic on day keys, key arithmetic only
+only for display. Rules for implementers: no `new Date()` in logic (inject `now`), no instant or timezone arithmetic on day keys, key arithmetic only
 (`shiftDateKey`); the spring-forward and fall-back Sundays get named tests. A player outside Pacific time sees a day that ends at a
 local time that is not midnight; that is already true today and the copy should say "resets at midnight Pacific" (open question: owner may
 prefer per-user local days, which would need a stored timezone and is **not recommended**: it changes today's streaks and invites
@@ -87,8 +89,8 @@ verified Daily set. Anything stronger is out of scope for a public doc.
   switch, no marketing content, nothing is only reachable by notification. 5.1.1 (data collection): none collected. The review notes
   should say reminders are optional and local. The permission string needs only the system prompt; check whether Apple requires a usage
   description for local notifications (Not verified). `LAUNCH_V1.md` says push is OUT: this adds local notifications, which is a scope
-  change for after launch and must update that file and `app-store-readiness.md` line 165.
-- **App Privacy label.** Expected **no change**: nothing leaves the device. If analytics events in section 5 are added, the existing
+  change for after launch and must update that file, `docs/ops/app-store-readiness.md` (lines 47-48 say there is no push plugin; line 165) and the privacy-manifest tripwire test `client/scripts/privacyManifest.test.ts`.
+- **App Privacy label.** Expected **no change**, not verified: nothing leaves the device, but the labels are still an open item (`app-store-readiness.md` section 2; `LAUNCH_V1.md` R4 and O8, the Coarse Location decision). If analytics events in section 5 are added, the existing
   Product Interaction/Analytics line already covers them.
 
 ## 4. Data model sketch (prose, no SQL)
@@ -107,7 +109,7 @@ streak, so no data repair is needed.
 
 ## 5. Analytics (existing PostHog posture)
 
-Coarse events only, no new identifiers: `reminder_enabled`, `reminder_disabled`, `streak_freeze_applied` (count only). Owner rulings:
+Coarse events only, no new identifiers: `reminder_enabled`, `reminder_disabled`, `streak_freeze_applied` (count only). Owner rulings (2026-12-23):
 no consent banner in v1, Settings opt-out queued post-launch, **policy wording precedes enabling any new event**, so these ship dark and
 turn on only after the Privacy text names them. `docs/analytics/onboarding-funnel.md` does not exist on `main` at this commit, so there
 is nothing to cross-reference yet. We make no retention-lift claim; success is measured after launch against a baseline we do not yet
@@ -120,8 +122,8 @@ have.
 | 0 | Owner decisions below; update `LAUNCH_V1.md` OUT list wording | S | A | v1 shipped | decisions recorded |
 | 1 | Pure `computeStreakWithFreezes`, response fields, flag, strip marker, copy | M | C (server) + B (client) | 0 | earn at 7; cap 2; never bridge a 2-day gap; bridge needs streak >= 3; spring-forward and fall-back Sundays; `now` injected, no wall clock; flag off equals today's output byte for byte; ratings, leaderboards and verifier untouched (existing tests unchanged) |
 | 2 | Local reminders: plugin, Settings, post-first-Daily prompt, quiet hours | M | B | 0; plugin evaluation | prompt never on first launch; max one per day; none after completion; off cancels all; works with permission denied; Playwright x10 on the Settings flow |
-| 3 | Analytics events behind policy wording | S | A/B | policy PR, owner O8-style review | events absent until flag on |
-| 4 | Real-device TestFlight check of reminders | S | owner | 2 | owner pass, not simulated |
+| 3 | Analytics events behind policy wording | S | A/B | policy wording PR merged first | events absent until flag on |
+| 4 | Real-device TestFlight check of reminders | S | owner | 2 | owner pass on a real device; there is no CI substitute |
 
 ## 7. Decisions needed from the owner
 
