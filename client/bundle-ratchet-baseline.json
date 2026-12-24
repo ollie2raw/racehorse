@@ -1,5 +1,5 @@
 {
-  "total": 3582842,
+  "total": 3583799,
   "initialJs": {
     "raw": 1250145,
     "gzip": 380977,
@@ -28,7 +28,7 @@
     "bot-guided": 112309,
     "bot-hand-lifecycle": 38350,
     "bot-heuristics": 24796,
-    "BotMatchScreen": 264688,
+    "BotMatchScreen": 265117,
     "DailyFritzFinalResultOverlay": 10202,
     "DailyFritzLeaderboardRoute": 21079,
     "DailyFritzScreen": 54695,
@@ -43,7 +43,7 @@
     "LearnHowToPlayRacehorse": 36370,
     "LegalScreen": 24880,
     "lesson-v2": 35536,
-    "LiveMatchScreen": 37314,
+    "LiveMatchScreen": 37499,
     "MatchFoundOverlay": 12455,
     "MatchmakingScreen": 28935,
     "MultiplayerModeController": 12248,
@@ -64,7 +64,7 @@
     "TournamentHubScreen": 24075,
     "usePlayerIdentityModel": 18697,
     "usePostGamePivotalReview": 14462,
-    "useSeriesTally": 33510,
+    "useSeriesTally": 33853,
     "vendor-charts": 394892,
     "vendor-confetti": 10729,
     "vendor-core": 453149,
