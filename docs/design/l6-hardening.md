@@ -29,8 +29,7 @@ Not changed: score, bonus seconds, solve threshold, leaderboard, official-run ru
 
 Changed: room codes (alphabet and length kept: 5 characters of `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`), matchmaking room codes (`MM` plus 5 of `0-9A-Z`),
 tournament codes and ids, the live random deck and the multiplayer pre-game draw shuffle. They now come from `server/src/security/secureRandom.ts`
-(`crypto.randomInt` and `crypto.randomBytes`, bias-free). The old matchmaking and tournament codes were variable length and unevenly distributed;
-they are now fixed length and uniform.
+(`crypto.randomInt` and `crypto.randomBytes`, bias-free). Matchmaking and tournament codes are now uniform and fixed length.
 
 Deliberately unchanged: seeded randomness (stored deal seeds, the Daily Fritz verifier, tests, replays), Fritz thinking-time jitter, retry jitter,
 the pool shuffle for Puzzle Rush (not security relevant), emote event ids.
@@ -46,14 +45,12 @@ reverting the commit.
 `maskStateForRecipient` used to copy the whole server state and then blank hands and the stock. A field added to the server state later would have
 reached every client by default. It now builds the payload from a list of public fields (config fields, players with id, score and a hand only for the
 recipient or after the hand ends, board, the stock and dead tiles as anonymous placeholders, counters). Wire change: `state.config` now carries only the nine game
-config fields; room-level extras (Fritz tier, tournament ids, spectatable) no longer reach clients, and no client code reads them (the only client read
-of `state.config` is `winningScore`). The pre-game draw payload never carries the
-remaining deck (it was always null in practice; it is now null by construction).
+config fields (the list is in `maskStateForRecipient`); the client reads only `winningScore`. The pre-game draw payload never carries the
+remaining deck.
 
 Tests: `server/src/multiplayer/payloadMasking.allowlist.test.ts`: for a seat, the other seat, a spectator and an unknown seat, with poisoned server
 state (extra top-level, nested, array and per-player fields), a recursive scan asserts no forbidden key appears at any depth, no other seat's tile
-appears anywhere in the serialised payload, the stock is anonymous, and every public field the client needs is still there. Failing on the old code
-for the poisoned cases and the pre-game remaining deck.
+appears anywhere in the serialised payload, the stock is anonymous, and every public field the client needs is still there.
 Kill switch: none (a fail-closed change to what is sent; the existing hand-masking suite is unchanged and green). Rollback: revert.
 Open: the board object is passed through by reference (it is public by design); a deep allowlist of board fields is post-launch.
 
