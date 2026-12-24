@@ -1,3 +1,4 @@
+import { clearSpectatorFrames } from './spectator/spectatorDelay';
 import { assertReservationNotExpiring } from './matchmaking/reservationExpiryState';
 import { secureCode } from './security/secureRandom';
 import { usesFastHandBoundary } from './multiplayer/handBoundaryFast';
@@ -643,6 +644,7 @@ export function deleteRoom(code: string): boolean {
   const existing = rooms.get(code);
   if (existing) markLiveRoomDisposed(existing);
   cancelLiveSaveRetry(code);
+  clearSpectatorFrames(code);
   return rooms.delete(code);
 }
 

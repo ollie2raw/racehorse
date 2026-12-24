@@ -32,6 +32,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 1
+          persist-credentials: false
           sparse-checkout: client/scripts/dailySeedMirror.mjs
       - uses: actions/setup-node@v6
         with:
@@ -42,9 +43,15 @@ jobs:
           OUT_FILE: seed-commitments-snapshot.json
           # Repository VARIABLE (not a secret), e.g. owner/racehorse-daily-seeds. Empty: no archive push.
           ARCHIVE_REPO: ${{ vars.DAILY_SEED_MIRROR_REPO }}
-          # Fine-grained token, contents: write on the archive repository ONLY. Empty: no archive push. Never echoed.
+          # Write deploy key of the archive repository ONLY (preferred). Empty: falls back to the token below, else no archive push. Never echoed.
+          DEPLOY_KEY: ${{ secrets.DAILY_SEED_MIRROR_DEPLOY_KEY }}
+          # Optional old fallback: fine-grained token, contents: write on the archive repository ONLY. Not needed when the deploy key is set.
           MIRROR_TOKEN: ${{ secrets.DAILY_SEED_MIRROR_TOKEN }}
         run: node client/scripts/dailySeedMirror.mjs
+      # The script removes its key file itself; this is the belt to that brace (the key only ever lives under RUNNER_TEMP).
+      - name: Remove any key material
+        if: always()
+        run: rm -rf "$RUNNER_TEMP"/seed-mirror-*
       # No-secret fallback: the snapshot as a workflow artifact (kept 90 days). Only exists when the endpoint answered with a real list.
       - name: Keep the snapshot as an artifact
         uses: actions/upload-artifact@v4

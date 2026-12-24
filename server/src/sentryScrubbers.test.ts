@@ -92,11 +92,13 @@ describe('scrubSentryEventSensitiveData', () => {
         query_string: 'run_date=2026-08-19&admin_key=super-secret',
         headers: {
           'x-admin-secret': 'super-secret',
+          'x-admin-confirm': '1.abc',
         },
       },
     });
 
     expect(event.request?.headers?.['x-admin-secret']).toBe('[Filtered]');
+    expect(event.request?.headers?.['x-admin-confirm']).toBe('[Filtered]');
     expect(event.request?.query_string).toBe('run_date=2026-08-19&admin_key=[Filtered]');
   });
 });

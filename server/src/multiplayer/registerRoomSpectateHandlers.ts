@@ -13,6 +13,10 @@ import {
 import { failedRoomLookupLimiter, socketRateLimitKey } from '../rateLimit';
 import { authUnavailableAckPayload, isAuthUnavailableError } from './authUnavailableAck';
 import { roomKind } from './roomKind';
+import { beginSpectating, emitToSpectatorSocket, endSpectating, sendJoinFramesToSpectator, isRatedSpectatorRoom, isVerifiedAccountId, spectateRoomVerifiedMode } from '../spectator/spectatorDelay';
+import { childLogger } from '../logger';
+
+const log = childLogger('spectate');
 import type { LeaveExistingSocketRoomsFn } from './registerRoomLifecycleHandlers';
 
 export type RegisterRoomSpectateHandlersParams = {
@@ -25,6 +29,9 @@ export function registerRoomSpectateHandlers(
   params: RegisterRoomSpectateHandlersParams,
 ): void {
   const { handlerDeps, leaveExistingSocketRooms } = params;
+
+  // A closed connection drops every frame still waiting out the delay.
+  socket.on('disconnect', () => endSpectating(socket));
 
   socket.on('room:spectate', async (argCode: unknown, arg2?: unknown, arg3?: unknown) => {
     const cb = (
@@ -75,12 +82,20 @@ export function registerRoomSpectateHandlers(
         return cb?.({ ok: false, error: 'not_spectatable' });
       }
 
+      // L5-B: a rated game is watched by verified accounts only.
+      if (isRatedSpectatorRoom(room) && !isVerifiedAccountId(userId)) {
+        const mode = spectateRoomVerifiedMode();
+        if (mode === 'enforce') return cb?.({ ok: false, error: 'auth_required' });
+        if (mode === 'observe') log.warn({ event: 'spectate_unverified_would_refuse' }, 'spectate_unverified_would_refuse');
+      }
+
       // Socket room only — DO NOT join the game engine.
       socket.join(code);
       socket.data.roomId = code;
       socket.data.username = username;
       socket.data.userId = userId;
       socket.data.playerId = socket.id;
+      beginSpectating(socket, code);
 
       // Send roster snapshot
       const roster = getRoomRoster(code);
@@ -89,13 +104,18 @@ export function registerRoomSpectateHandlers(
       // Send a spectator-safe snapshot to just this socket.
       if (room.state) {
         const specMasked = maskStateForRecipient(room.state, null);
-        socket.emit('state:update', {
-          state: { ...specMasked, handCounts: getHandCounts(room.state) },
-          legalMoves: [],
-          canDraw: false,
-          eventMeta: getRoomMatchEventMeta(code),
-          matchStarted: true,
-        });
+        // The join snapshot obeys the same delay as every later frame: a rated spectator is shown the newest recorded frame that is at
+        // least the delay old (the earliest one while the game is younger), so rejoining never shows a fresher view and never shows an empty board.
+        const sentFromRing = isRatedSpectatorRoom(room) && sendJoinFramesToSpectator(socket, code, room.matchId, room);
+        if (!sentFromRing) {
+          emitToSpectatorSocket(socket, 'state:update', {
+            state: { ...specMasked, handCounts: getHandCounts(room.state) },
+            legalMoves: [],
+            canDraw: false,
+            eventMeta: getRoomMatchEventMeta(code),
+            matchStarted: true,
+          }, room);
+        }
       }
 
       appendRoomEvent(room, {

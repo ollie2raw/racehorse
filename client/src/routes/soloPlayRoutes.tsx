@@ -33,11 +33,11 @@ import {
 
 import { BotMatchScreen, PlayVsFritz, SinglePlayerHubScreen } from './screenPrefetch';
 import { retryableLazy } from './retryableLazy';
-import { AUTHORING_TOOLS_BUILT, notBuilt } from '../config/buildSurface';
+import { AUTHORING_TOOLS_BUILT, JOURNEY_SCREEN_BUILT, notBuilt } from '../config/buildSurface';
 import { resolveDefaultPvfFritzTier } from '../bot/pvfTierPreference';
 
 const PuzzleRushScreen = retryableLazy(() => import('../puzzleRush/PuzzleRushScreen'));
-const RacehorseJourneyScreen = retryableLazy(() => import('../journey/RacehorseJourneyScreen'));
+const RacehorseJourneyScreen = retryableLazy(() => (JOURNEY_SCREEN_BUILT ? import('../journey/RacehorseJourneyScreen') : notBuilt('journey/RacehorseJourneyScreen')));
 const JourneyComingSoonScreen = retryableLazy(() => import('../screens/JourneyComingSoonScreen'));
 const NoBrainerLabScreen = retryableLazy(() => import('../practice/NoBrainerLabScreen'));
 const GhostSetupScreen = retryableLazy(() => import('../ghost/GhostSetupScreen'));
@@ -740,7 +740,7 @@ export function JourneyRoute({
   // Journey is gated to the admin account while it's reworked (see
   // JourneyComingSoonScreen) — everyone else, including direct navigation,
   // lands on the coming-soon placeholder instead of the real trail.
-  if (!isAdmin) {
+  if (!isAdmin || !JOURNEY_SCREEN_BUILT) {
     return withAuthModals(
       <div className={appRootClassName}>
         <Suspense fallback={<ScreenLoader label="Loading Journey…" />}>
