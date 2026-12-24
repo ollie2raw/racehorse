@@ -81,7 +81,8 @@ for (const deal of [7, 14] as const) {
   });
 }
 
-test('web 932x430 and 932x500: a fresh 7-tile hand is fully visible (was the known defect: tile 0 at x=-15)', async ({ page }) => {
+// Quarantined 2026-12-24 (owner: coordinator lane, expires 2026-12-31): flaky in 2 of the last 20 main runs. See docs/ops/e2e-quarantine-register.md.
+test('web 932x430 and 932x500: a fresh 7-tile hand is fully visible (was the known defect: tile 0 at x=-15)', { tag: '@quarantine' }, async ({ page }) => {
   test.setTimeout(180_000);
   for (const h of [430, 500]) {
     await start(page, 932, h, 7, false);
