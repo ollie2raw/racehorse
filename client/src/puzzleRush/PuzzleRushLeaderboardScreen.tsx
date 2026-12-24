@@ -15,6 +15,7 @@ import type { PuzzleRushLeaderboardEntry, PuzzleRushLeaderboardResponse } from '
 // board rules themselves. Importing only the last one leaves rh-hub-screen /
 // rh-hub-shell completely unstyled, which collapses the page.
 import '../components/hub/hubDesignTokens.css';
+import { Button } from '../components/primitives/Button';
 import '../social/hub/hubShared.css';
 import '../dailyFritz/dailyFritzLeaderboardBoard.css';
 import './puzzleRush.css';
@@ -300,6 +301,9 @@ export function PuzzleRushLeaderboardScreen({
                         <p className="dfl-state__hint">
                           Finish today&apos;s Puzzle Rush run to claim the first spot.
                         </p>
+                        <Button variant="tier-elite" className="dfl-state__action" onClick={onBack}>
+                          Play Puzzle Rush
+                        </Button>
                       </div>
                     ) : null}
                     {rows.map((row) => (

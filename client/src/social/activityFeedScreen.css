@@ -41,12 +41,6 @@
   color: var(--sf-text-muted, var(--hub-muted));
 }
 
-.rh-sf-ranked-delta {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--hub-win, var(--accent-green));
-}
-
 .rh-sf-highlights-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -834,13 +828,6 @@
 .rh-sf-ranked-copy span {
   font-size: 11px;
   color: var(--sf-text-muted);
-}
-
-.rh-sf-ranked-delta {
-  font-family: var(--font-display);
-  font-size: 13px;
-  font-weight: 800;
-  color: var(--tier-rookie);
 }
 
 .rh-sf-highlights-grid {
