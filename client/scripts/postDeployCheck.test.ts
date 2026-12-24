@@ -126,7 +126,18 @@ describe('runChecks', () => {
   it('checks the seed-commitments shape: 404 (switch off) passes, 503 and malformed bodies fail', async () => {
     const url = `${SERVER}/api/daily-fritz/seed-commitments`;
     const name = 'daily seed commitments shape';
-    expect(statusOf(await runChecks(opts(makeFetch({ [url]: { status: 404, body: '{"error":"Not available."}' } }).fetchImpl)), name)).toBe('PASS');
+    const off = makeFetch({ [url]: { status: 404, body: '{"error":"Not available."}' } }).fetchImpl;
+    const at = (iso: string, extra: Record<string, unknown> = {}) => opts(off, { now: () => new Date(iso), ...extra });
+    // 404 passes only before the required-from date (default 2026-12-27, Pacific); fake clock, no wall clock.
+    expect(statusOf(await runChecks(at('2026-12-26T20:00:00-08:00')), name)).toBe('PASS');
+    expect(statusOf(await runChecks(at('2026-12-27T00:30:00-08:00')), name)).toBe('FAIL');
+    expect(statusOf(await runChecks(at('2099-01-01T12:00:00Z')), name)).toBe('FAIL');
+    expect(statusOf(await runChecks(at('2099-01-01T12:00:00Z', { seedRequiredFrom: '2100-01-01' })), name)).toBe('PASS');
+    expect(statusOf(await runChecks(at('2000-01-01T12:00:00Z', { seedRequiredFrom: '1999-01-01' })), name)).toBe('FAIL');
+    // 200 with commitments passes at any date.
+    expect(statusOf(await runChecks(opts(makeFetch().fetchImpl, { now: () => new Date('2099-01-01T12:00:00Z') })), name)).toBe('PASS');
+    expect(parseArgs(['--seed-required-from', '2030-05-06']).seedRequiredFrom).toBe('2030-05-06');
+    expect(() => parseArgs(['--seed-required-from', 'soon'])).toThrow();
     expect(statusOf(await runChecks(opts(makeFetch({ [url]: { status: 503, body: '{}' } }).fetchImpl)), name)).toBe('FAIL');
     expect(statusOf(await runChecks(opts(makeFetch({ [url]: { body: JSON.stringify({ ok: true, scheme: 's', commitments: [{ date: '2098-03-12', commitment: 'short', seed: null }] }) } }).fetchImpl)), name)).toBe('FAIL');
     expect(statusOf(await runChecks(opts(makeFetch({ [url]: { body: JSON.stringify({ ok: true, scheme: 's', commitments: [] }) } }).fetchImpl)), name)).toBe('FAIL');

@@ -21,6 +21,10 @@ export const USER_AGENT = 'racehorse-post-deploy-check/2 (GitHub Actions; read-o
 /** The two browser origins the CORS rows use: the real site (must be allowed) and a reserved-name origin nobody owns (must not be). */
 export const CORS_ALLOWED_PROBE_ORIGIN = 'https://playracehorse.com';
 export const CORS_DENIED_PROBE_ORIGIN = 'https://smoke-check.invalid';
+/** Seed commitments must be live from this Pacific calendar day on (the cutover); a 404 (switch off) is accepted only before it. Override: --seed-required-from or SEED_REQUIRED_FROM. */
+export const DEFAULT_SEED_REQUIRED_FROM = '2026-12-27';
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const pacificDate = (now) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 const PROTECTED_ROUTES = [
   ['daily endpoint signed out is 401', '/api/daily-fritz/today'],
   ['daily history signed out is 401', '/api/daily-fritz/history'],
@@ -43,7 +47,7 @@ function assertHttpUrl(value, flag) {
 }
 
 export function parseArgs(argv) {
-  const out = { clientUrl: DEFAULT_CLIENT_URL, serverUrl: DEFAULT_SERVER_URL, expectSha: undefined, expectServerSha: undefined, timeoutMs: 20000, retries: 1 };
+  const out = { clientUrl: DEFAULT_CLIENT_URL, serverUrl: DEFAULT_SERVER_URL, expectSha: undefined, expectServerSha: undefined, seedRequiredFrom: process.env.SEED_REQUIRED_FROM || DEFAULT_SEED_REQUIRED_FROM, timeoutMs: 20000, retries: 1 };
   for (let i = 0; i < argv.length; i += 1) {
     const flag = argv[i];
     const next = () => {
@@ -56,10 +60,12 @@ export function parseArgs(argv) {
     else if (flag === '--server-url') out.serverUrl = assertHttpUrl(next(), flag);
     else if (flag === '--expect-sha') out.expectSha = next().trim();
     else if (flag === '--expect-server-sha') out.expectServerSha = next().trim();
+    else if (flag === '--seed-required-from') out.seedRequiredFrom = next().trim();
     else if (flag === '--timeout-ms') out.timeoutMs = Number(next());
     else if (flag === '--retries') out.retries = Number(next());
     else throw new Error(`unknown argument ${flag}`);
   }
+  if (!DATE_RE.test(out.seedRequiredFrom)) throw new Error('--seed-required-from / SEED_REQUIRED_FROM must be YYYY-MM-DD');
   out.clientUrl = trimSlash(out.clientUrl);
   out.serverUrl = trimSlash(out.serverUrl);
   return out;
@@ -145,7 +151,7 @@ const shaMatches = (actual, expected) => {
   return a.length > 0 && (a === e || (e.length >= 7 && a.startsWith(e)) || (a.length >= 7 && e.startsWith(a)));
 };
 
-export async function runChecks({ fetchImpl = globalThis.fetch, serverUrl = DEFAULT_SERVER_URL, clientUrl = DEFAULT_CLIENT_URL, expectSha, expectServerSha, timeoutMs = 20000, retries = 1 } = {}) {
+export async function runChecks({ fetchImpl = globalThis.fetch, serverUrl = DEFAULT_SERVER_URL, clientUrl = DEFAULT_CLIENT_URL, expectSha, expectServerSha, timeoutMs = 20000, retries = 1, seedRequiredFrom = DEFAULT_SEED_REQUIRED_FROM, now = () => new Date() } = {}) {
   const req = { timeoutMs, retries };
   const results = [];
   const g = (url, extra) => get(fetchImpl, url, { ...req, ...extra });
@@ -195,7 +201,10 @@ export async function runChecks({ fetchImpl = globalThis.fetch, serverUrl = DEFA
   // Public seed-commitments endpoint: 200 with the documented shape, or 404 while the secret-seed switch is off. Anything else is a failure.
   const seeds = await g(`${serverUrl}/api/daily-fritz/seed-commitments`);
   if (!seeds.ok) results.push(netFail('daily seed commitments shape', seeds));
-  else if (seeds.status === 404) results.push(row('daily seed commitments shape', 'PASS', '404 (secret-seed switch off)'));
+  else if (seeds.status === 404) {
+    const today = pacificDate(now());
+    results.push(today < seedRequiredFrom ? row('daily seed commitments shape', 'PASS', `404 (secret-seed switch off; required from ${seedRequiredFrom})`) : row('daily seed commitments shape', 'FAIL', `404: the secret-seed switch must be on from ${seedRequiredFrom} (Pacific today ${today})`));
+  }
   else {
     const body = parseJson(seeds.text);
     const list = body?.commitments;
