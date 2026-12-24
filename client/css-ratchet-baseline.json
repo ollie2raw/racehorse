@@ -85,7 +85,7 @@
     "gradient": 0
   },
   "src/dailyFritz/dailyFritz.css": {
-    "important": 13,
+    "important": 14,
     "hex": 44,
     "gradient": 28
   },
@@ -232,7 +232,7 @@
   "src/matchmaking/matchFoundOverlay.css": {
     "important": 0,
     "hex": 1,
-    "gradient": 8
+    "gradient": 10
   },
   "src/matchmaking/matchmakingScreen.css": {
     "important": 11,
@@ -447,6 +447,11 @@
   "src/styles/rh-glow-underline.css": {
     "important": 0,
     "hex": 5,
+    "gradient": 0
+  },
+  "src/styles/rh-soon-pill.css": {
+    "important": 0,
+    "hex": 1,
     "gradient": 0
   },
   "src/styles/rotate-overlay.css": {

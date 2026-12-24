@@ -7,9 +7,8 @@ type ScoreChipProps = {
   tone: ScoreChipTone;
   visible: boolean;
   children: ReactNode;
-  /** Present for the live-region chip (bot match); omitted when another live region already announces the event. */
+  /** Present for the live-region chip (bot match); omitted (chip is aria-hidden) when the existing live region in LiveMatchScreen already announces the score. */
   announce?: string;
-  className?: string;
 };
 
 /** The shared `+N` score callout: one chip for the bot match and multiplayer, so motion and reduced-motion live in one stylesheet. */
