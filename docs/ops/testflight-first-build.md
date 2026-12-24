@@ -114,7 +114,7 @@ npm --prefix /path/to/repo/client run build:ios
 ```
 
 This is the repo script (`client/package.json` `build:ios`): legal guard, env guard, `tsc -b`, `vite build --mode ios`, prerender, delete
-source maps, bundle guard, `cap sync ios`, then `pinIosSpmPlatform.mjs` (re-pins the Swift package platform to iOS 16.4, which `cap sync` resets). It must end with the sync succeeding. A guard refusal names the bad value: fix
+source maps, bundle guard, `cap sync ios`, then `pinIosSpmPlatform.mjs` (re-pins the Swift package platform to iOS 16.4, which `cap sync` resets). It must end with the sync succeeding, and the sync must list **four** plugins (haptics, preferences, share, Keychain). Afterwards `git -C /path/to/repo diff --stat client/ios/App/CapApp-SPM/Package.swift` must print nothing: if it shows `CapacitorShare` removed, the install is stale (run `npm ci` at the repo root, then build again), because an archive made from that file ships without the share plugin (found in the 2026-12-24 dry run, below). A guard refusal names the bad value: fix
 `client/.env.ios`, never the guard. **It has been run end to end only with dummy keys** ([dry-run log](ios-build-dry-run-2026-12-23.md)), so expect to fix a value or two. [repo]
 
 ### 5b-2. Offline pre-upload check (run before every archive)
@@ -267,6 +267,33 @@ app or a real person's name. Share through private storage the owner controls, n
 
 **After the pass:** keep the folder for at least the review period of this release; note in `docs/LEAD_STATE.md` (coordinator) only the
 build, the date and PASS or FAIL per flow, not the files.
+
+## Dry-run evidence 2026-12-24
+
+An unsigned Release archive was made on a Mac with no Apple account, signing identity, upload or login. Output went to a temp folder
+outside the repo and was deleted afterwards. Public repo: variable names only; no value was read out or recorded.
+
+| Item | Result |
+|---|---|
+| Tools | Xcode 27.2 (27B52), `iphoneos27.2` SDK (`DTXcode` 2720), Node 25.4.0, Capacitor 8.5.2 |
+| `check:ios-preupload` | All Xcode, plist, privacy-manifest and dev-configuration checks PASS. With the owner's git-ignored `client/.env.ios` copied in, the 11-name check and the `iosReleaseGuard` env step PASS (without it, the three env checks FAIL by design). Whether the values in that file are final production values was not checked |
+| `build:ios` | exit 0 in 41 s (this includes `tsc -b`, `vite build --mode ios`, prerender of 22 routes, source-map removal, bundle guard: 181 files scanned, production origins only, no service-role key; then `cap sync ios` and the SPM platform pin to 16.4) |
+| Archive | `xcodebuild archive`, scheme App, Release, `generic/platform=iOS`, `CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO`: `** ARCHIVE SUCCEEDED **` in 20 s (the machine was busy with other work; one non-fatal warning: App Intents metadata extraction skipped, no AppIntents dependency) |
+| Size | archive 24 MB; `App.app` 16 MB, of which `public/` (the web bundle) 15 MB in 253 files; binary arm64 only; `Frameworks/` holds Capacitor and Cordova |
+| `Info.plist` as packaged | `CFBundleIdentifier` `com.racehorse.dominoes`; version `1.0`, build `1`; display name `Racehorse`; `MinimumOSVersion` 16.4; `UIDeviceFamily` [1] (iPhone); `UIRequiredDeviceCapabilities` arm64; `ITSAppUsesNonExemptEncryption` false; orientations landscape left and right only; no `NS*UsageDescription` keys, no `NSAppTransportSecurity`, no `UIBackgroundModes`. A `UISupportedInterfaceOrientations~ipad` key (landscape only) is also present; harmless for an iPhone-only target |
+| Entitlements | The `.app` is "not signed at all", so there are none to read: an unsigned build proves the absence of a repo `.entitlements` file only, not what Xcode will embed when signing |
+| Privacy manifest as packaged | `PrivacyInfo.xcprivacy` present in `App.app`: UserDefaults with reason `CA92.1`; collected types email address, user ID, gameplay content, other user content, product interaction (all linked, none tracking); no location type |
+| Web bundle vs the ratchet | **Not the same build.** `checkBundleRatchet.mjs` (baseline from the CI-equivalent `npm run build`) reports growth on this iOS-mode build: `BotMatchScreen` 258.4 to 271.1 kB and a new 263.2 kB chunk `module`. The `--mode ios` build differs from the CI build, and this machine used an older shared install, so this is not evidence of a regression; it is also not evidence of a match. Not verified: the cause |
+| Dev or local URLs in the bundle | `capacitor.config.json` in the app has no `server` and no `url`, `loggingBehavior` is `none`; no LAN address (`192.168.`, `10.0.0.`) and no tunnel host in `public/`. `localhost` and `127.0.0.1` occur only as library defaults and runtime hostname checks (the Supabase client default `http://localhost:9999`, a `new URL("http://localhost")` base, and hostname comparisons in app code); no bundled request is aimed at them. Checked by pattern search; the minified code was not read line by line |
+
+**Found by the dry run.** The shared install used here had no `@capacitor/share`, so `cap sync` found three plugins instead of four and
+rewrote `client/ios/App/CapApp-SPM/Package.swift` without `CapacitorShare`, leaving the archive without the share plugin. The build did not
+fail or warn. The extra check in section 5b catches this. It is an environment fault (stale install), not a repo defect. The change was
+reverted in the dry-run tree and not committed.
+
+**Not verified (not run):** signing and any `DEVELOPMENT_TEAM`; Validate App; Distribute or upload; TestFlight processing; the Xcode
+Privacy Report; entitlements of a signed build; launching the app; the native share sheet compile in an archive (its plugin was absent);
+a device build with a provisioning profile; `npm ci` from a clean clone; the owner's real key values; the cause of the ratchet growth.
 
 ## Not verified
 
