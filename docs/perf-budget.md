@@ -79,6 +79,14 @@ The numbers are from the Phase 1 / 1b reports (`perceived-lag-phase1.md`, `perce
 
 Long tasks over 100 ms in 10 Play vs Fritz phone sessions on current main: 10 minified, 9 unminified, 7 before #546 and 0 after for the Start Match click alone. No Tier 1 budget (bytes and counts) moved with #546 or #547, and Tier 2 timings stay report-only until ten PRs of CI data exist, so no budget in `perf-budgets.json` was changed; the bundle ratchet baseline grew with #542 (+1.7 kB) and #547 (+1.1 kB), each justified in its PR.
 
+## Asset diet findings (2026-12-24, queued as P2 after launch; nothing changed)
+Measured on a CI-equivalent build of `fd1682c5` (total JS 3496.6 kB, 371.3 kB gzip initial); the cold signed-out Home loads 41 KB of images, all WebP, and two self-hosted font subsets, so there is nothing to win on Home.
+* **Three WebPs can be re-encoded** from their PNG sources at `cwebp -q 80 -m 6`, same dimensions: `dailyPuzzle/newnewladderfinal.webp` 242,158 to 186,736 B, `ghost/ghostblue.webp` 196,840 to 155,486 B, `learn/learnmodeimages.webp` 146,550 to 112,946 B (about 130 KB in all, about 23%), on lazy screens only (Puzzle Rush hub, Ghost setup, Learn hub). Against the current WebP the decoded PSNR is 39.1 to 41.7 dB with a maximum channel difference of about 35. The visual-conformance specs (`learn-`, `solo-visual-conformance`, `maxDiffPixelRatio` 0.02) must pass 10 times before such a change merges.
+* **Two public PNGs are unreferenced:** `client/public/fritz2.png` (1.7 MB) and `client/public/fritzwave.png` (362 KB); their WebP twins are the ones used. Removing them saves about 2 MB of deploy size and no player bytes.
+* **Sourcemaps are present in `dist/assets`** (123 `.map` files, about 15 MB). Whether the deploy serves them was not verified.
+* **No AVIF encoder** (`avifenc`, `sharp`) is installed here, so AVIF was not tried.
+* **No bundled puzzle JSON exists** (puzzle data comes from the server API). The large JSON files are fetched lazily (guided lesson 1.2 MB raw, about 24 KB brotli; `public/data/noBrainers*.json` about 22 KB and 13 KB brotli), and minifying them saves under 3 KB on the wire.
+
 ## Gaps (what these numbers cannot tell you)
 * **WebKit (Playwright, Safari 26.5 build, unthrottled iPhone 14 landscape profile, 3 runs; `transitionHarness.mjs --browser webkit`)** is about 1.5-2.7x slower than Chromium on the same Mac for the same taps (median ms, Chromium vs WebKit): home -> hub 53 vs 102, Start Match 40 vs 108, Daily start 71 vs 155, multiplayer start 349 vs 490. It has no CPU throttle, long-task or long-animation-frame data, so the 4x phone rows below remain Chromium-only.
 * **No real iPhone or Capacitor shell.** Phone rows are headless Chromium with CPU throttling on a laptop; the first-tap long-task numbers and every frame-time number are headless and software-rasterized.
