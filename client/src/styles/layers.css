@@ -1,0 +1,3 @@
+/* Cascade layer order, declared once and imported first (src/main.tsx). Lowest priority first; any rule outside a layer beats every layered rule.
+   Pilot: only the StatValue primitive is layered (docs/ops/css-layers-pilot.md). */
+@layer rh-tokens, rh-base, rh-components, rh-screens, rh-native, rh-overrides;
