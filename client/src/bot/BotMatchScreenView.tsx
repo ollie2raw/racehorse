@@ -204,7 +204,8 @@ export function BotMatchScreenView({
 
   return (
     <>
-      <RotateOverlay />
+      {/* Leaving a match abandons it, so the rotate screen's exit asks first. */}
+      <RotateOverlay onExit={() => layout.setShowLeaveConfirm(true)} />
       <div
         role="status"
         aria-live="polite"

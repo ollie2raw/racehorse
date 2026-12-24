@@ -510,7 +510,8 @@ export function LiveMatchScreen({
   return (
     <>
       <>
-          <RotateOverlay />
+          {/* Rated multiplayer: no silent leave from the rotate screen. */}
+          <RotateOverlay showExit={false} />
           {/* Screen reader live region — announces turn transitions */}
           <div
             role="status"
