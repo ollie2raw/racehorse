@@ -330,8 +330,8 @@ describe('GET /health: process and socket counts for soak reads', () => {
     const { status, body } = await makeHarness({ io })('GET', '/health');
     expect(status).toBe(200);
     expect(body.ok).toBe(true);
-    expect(body).not.toHaveProperty('sockets');
-    expect(body).toHaveProperty('process');
+    expect(body.sockets).toBeUndefined();
+    expect(body.process).toBeDefined();
   });
 });
 
