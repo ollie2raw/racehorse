@@ -30,13 +30,15 @@ export const PIP_LAYOUTS: Readonly<Record<number, readonly PipCell[]>> = {
     [2, 0],
     [2, 2],
   ],
+  // Columns on the inner thirds (cell 0.5 and 1.5 = 1/3 and 2/3 of the half) so row and
+  // column spacing are equal and every pip has the same nearest-neighbour gap.
   6: [
-    [0, 0],
-    [0, 2],
-    [1, 0],
-    [1, 2],
-    [2, 0],
-    [2, 2],
+    [0, 0.5],
+    [0, 1.5],
+    [1, 0.5],
+    [1, 1.5],
+    [2, 0.5],
+    [2, 1.5],
   ],
 };
 
