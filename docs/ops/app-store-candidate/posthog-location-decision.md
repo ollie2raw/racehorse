@@ -1,13 +1,13 @@
 # Coarse Location: keep or drop (owner decision)
 
-**Current state: undecided.** The exact settings to check, how to prove them with a real event, and what each answer changes are in [m1-posthog-sentry-settings.md](m1-posthog-sentry-settings.md). `client/ios/App/App/PrivacyInfo.xcprivacy`
+**Current state: RESOLVED (owner-reported 2026-12-23, #764).** The owner confirmed PostHog IP discard on, PostHog GeoIP paused and Sentry IP prevention on, and Coarse Location was dropped from the manifest in #764, so `main` no longer declares it. Re-check the three dashboard settings before each release and after any PostHog or Sentry project change; the repo cannot read them. The text below is the historical analysis and the fallback if a setting is ever turned off. The exact settings to check, how to prove them with a real event, and what each answer changes are in [m1-posthog-sentry-settings.md](m1-posthog-sentry-settings.md). `client/ios/App/App/PrivacyInfo.xcprivacy`
 declares `NSPrivacyCollectedDataTypeCoarseLocation` (linked, not tracking,
 purpose Analytics), because PostHog derives an approximate location (GeoIP)
 from the client IP unless the project discards it. The client sets no IP
 option (`client/src/lib/analytics.ts`: `person_profiles: 'always'`,
 `autocapture: false`), so the PostHog project setting decides.
 
-> **Consistency flag (2026-10-16).** The release build is being configured with
+> **Historical, resolved 2026-12-23 (owner-reported, see above). Consistency flag (2026-10-16).** The release build is being configured with
 > `VITE_LEGAL_POSTHOG_LOCATION=discarded`, which makes the privacy page say
 > "PostHog is set to discard IP addresses", yet the manifest above still
 > declares Coarse Location and the PostHog / Sentry project settings are not
