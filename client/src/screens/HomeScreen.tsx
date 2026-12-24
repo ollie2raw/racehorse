@@ -5,6 +5,7 @@ import { getLocalDateKey } from '../dailyPuzzle/date';
 import { GlobalNav } from '../components';
 import { Button } from '../components/primitives';
 import { getHomeDailyCardState, getHomeDailyResultCopy, getHomeFritzCardState, getHomeFritzCardView, HOME_FRITZ_NOT_ON_LEADERBOARD_COPY, HOME_FRITZ_UNRANKED_COPY } from '../home/homeDailyCardPresentation';
+import { NAV_IDLE_COLOR } from '../components/nav/appPrimaryTabs';
 import { HomeStreakStrip } from '../home/components/HomeStreakStrip';
 import { FirstGameCard, GUIDED_COPY, HowToPlayLink, REGULAR_COPY, WELCOME_COPY } from '../home/components/HomeFirstGameCard';
 import {
@@ -30,21 +31,15 @@ export const HOME_SIGNED_OUT_HERO = 'Competitive dominoes. Race Fritz to 60. Fre
 /** Permanent signed-out way into the free guided match (the first-game card is dismissible; this is not). */
 export const HOME_GUIDED_ENTRY_LABEL = 'New here? Play the guided match \u2014 free';
 
-// These reference CSS custom property values from tokens.css — keep in sync if tokens change.
-const TOKEN = {
-  accentBlue:   'var(--accent-blue)',
-  tierMaster:   'var(--tier-master)',
-  accentAmber:  'var(--accent-amber)',
-  accentSteel:  'var(--accent-steel)',
-  accentTeal:   'var(--accent-teal)',
-} as const;
+// The mode row is navigation, so it uses the one neutral nav colour (no per-destination rainbow).
+const TAB_COLOR = NAV_IDLE_COLOR;
 
 const coreTabs: { label: string; color: string; icon: 'robot' | 'users' | 'cap' | 'trophy' | 'medal'; mode: AppMode }[] = [
-  { label: 'Multiplayer', color: TOKEN.accentBlue, icon: 'users', mode: 'multiplayer' },
-  { label: 'Single Player', color: TOKEN.tierMaster, icon: 'robot', mode: 'singlePlayerHub' },
-  { label: 'Tournament', color: TOKEN.accentAmber, icon: 'trophy', mode: 'tournament' },
-  { label: 'Social', color: TOKEN.accentSteel, icon: 'medal', mode: 'feed' },
-  { label: 'Learn', color: TOKEN.accentTeal, icon: 'cap', mode: 'learn' },
+  { label: 'Multiplayer', color: TAB_COLOR, icon: 'users', mode: 'multiplayer' },
+  { label: 'Single Player', color: TAB_COLOR, icon: 'robot', mode: 'singlePlayerHub' },
+  { label: 'Tournament', color: TAB_COLOR, icon: 'trophy', mode: 'tournament' },
+  { label: 'Social', color: TAB_COLOR, icon: 'medal', mode: 'feed' },
+  { label: 'Learn', color: TAB_COLOR, icon: 'cap', mode: 'learn' },
 ];
 
 export function getHomeTabs(
@@ -54,7 +49,7 @@ export function getHomeTabs(
   // Tournaments off: no tab at all (a "Soon" tab would be a dead end).
   const tabs = tournamentsEnabled ? coreTabs : coreTabs.filter((tab) => tab.mode !== 'tournament');
   return spectatorEnabled
-    ? [{ label: 'Live Now', color: TOKEN.accentBlue, icon: 'users' as const, mode: 'live' as const }, ...tabs]
+    ? [{ label: 'Live Now', color: TAB_COLOR, icon: 'users' as const, mode: 'live' as const }, ...tabs]
     : tabs;
 }
 
@@ -337,7 +332,6 @@ export default function RacehorseHomeScreen({
         />
 
         <main className="relative min-h-0 flex-1 overflow-y-auto px-0 pt-4 home-main desk:pb-5 desk:pt-8">
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-[220px] bg-[linear-gradient(180deg,rgba(7,12,22,0.26)_0%,transparent_100%)]" />
           <div className="home-heading text-center">
             <h1 className="text-[34px] font-black leading-[0.95] tracking-[-0.04em] text-white desk:text-[64px] desk:leading-[0.9] desk:tracking-[-0.05em]" style={{ textShadow: '0 0 48px rgba(160,200,255,0.13), 0 2px 0 rgba(0,0,0,0.3)' }}>Today&apos;s Race</h1>
             <p className="home-subtitle mt-2 px-4 text-[15px] font-normal text-[#727083] opacity-90 desk:mt-3 desk:px-0 desk:text-[20px]">{signedOut ? HOME_SIGNED_OUT_HERO : 'Two ways to test your strategy. One daily tradition.'}</p>
@@ -387,7 +381,7 @@ export default function RacehorseHomeScreen({
               <div className="home-card-scrim" aria-hidden="true" />
               <div className="home-card-content relative flex items-center desk:h-full desk:min-h-0">
                 <div className="home-card-text flex flex-1 flex-col justify-center">
-                  <h2 className="text-[27px] font-bold tracking-[-0.05em] text-[#F3C464] desk:text-[44px] desk:tracking-[-0.055em]">Daily Fritz</h2>
+                  <h2 className="home-card-title text-[27px] font-bold tracking-[-0.05em] text-[#F3C464] desk:tracking-[-0.055em]">Daily Fritz</h2>
                   <p className="home-card-description mt-1.5 text-[14px] text-[#C4C1CC] leading-snug desk:mt-3 desk:text-[18px] desk:leading-relaxed">{fritzCompleted ? "Today's result" : 'Best of 3 series. Same deal for everyone.'}</p>
                   {fritzCompleted && (
                     <div className="home-daily-result-summary" aria-label="Daily Fritz result summary">
@@ -428,7 +422,7 @@ export default function RacehorseHomeScreen({
               <div className="home-card-scrim" aria-hidden="true" />
               <div className="home-card-content relative flex items-center desk:h-full desk:min-h-0">
                 <div className="home-card-text flex flex-1 flex-col justify-center">
-                  <h2 className="text-[44px] font-bold tracking-[-0.055em] text-[var(--tier-standard)]">Puzzle Rush</h2>
+                  <h2 className="home-card-title text-[27px] font-bold tracking-[-0.05em] text-[var(--tier-standard)] desk:tracking-[-0.055em]">Puzzle Rush</h2>
                   <p className="home-card-description mt-3 text-[18px] text-[#C4C1CC] leading-relaxed">{puzzleCompleted ? "Today's result" : 'Beat the clock. Solve as many as you can.'}</p>
                   {puzzleCompleted && (
                     <div className="home-daily-result-summary" aria-label="Puzzle Rush result summary">
@@ -454,7 +448,7 @@ export default function RacehorseHomeScreen({
                     className="home-card-action mt-7"
                     style={{ justifyContent: 'space-between' }}
                   >
-                    <span>{puzzleCompleted ? 'View Results' : puzzleStatus === 'started' ? 'Continue' : signedOut ? 'Sign in to play' : 'Play'}</span>
+                    <span>{puzzleCompleted ? 'View Results' : puzzleStatus === 'started' ? 'Continue' : 'Play'}</span>
                     <span style={{ fontSize: 22, lineHeight: 1, color: 'var(--accent-blue)', opacity: 0.9 }}>›</span>
                   </Button>
                 </div>
@@ -468,7 +462,7 @@ export default function RacehorseHomeScreen({
             onRetry={homeModel.refreshDaily ? () => { void homeModel.refreshDaily?.(); } : undefined}
           />
 
-          <section className="home-mode-tabs mx-14 mt-4 overflow-hidden rounded-[18px] border border-white/[0.06] bg-[linear-gradient(180deg,rgba(10,13,22,0.96)_0%,rgba(6,8,14,0.98)_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.03),0_8px_20px_rgba(0,0,0,0.22)]" aria-label="Game modes">
+          <section className="home-mode-tabs mx-14 mt-4 overflow-hidden rounded-[18px] border border-white/[0.06] bg-[rgba(8,11,18,0.98)] shadow-[inset_0_1px_0_rgba(255,255,255,0.03),0_8px_20px_rgba(0,0,0,0.22)]" aria-label="Game modes">
             <div className="flex">
               {tabs.map((tab) => (
                 <button
@@ -478,8 +472,6 @@ export default function RacehorseHomeScreen({
                   type="button"
                   style={{ ['--tab-color' as string]: tab.color } as CSSProperties}
                 >
-                  {/* subtle top-to-bottom sheen on each cell */}
-                  <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.015)_0%,rgba(255,255,255,0)_48%)]" />
                   <span className="relative z-10 flex-shrink-0" style={{ color: tab.color }}>
                     <TabIcon icon={tab.icon} color={tab.color} size={26} />
                   </span>
@@ -490,7 +482,7 @@ export default function RacehorseHomeScreen({
                     {tab.label}
                   </span>
                   <div
-                    className="rh-glow-underline rh-glow-underline--home-tab transition-all duration-200 group-hover:opacity-100"
+                    className="rh-glow-underline rh-glow-underline--home-tab opacity-0 transition-all duration-200 group-hover:opacity-100"
                     style={{ ['--rh-glow-underline-color' as string]: tab.color } as CSSProperties}
                   />
                 </button>

@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import type { AppMode } from '../../types';
 import type { PrimaryArea } from '../../presentation/surfacePresentation';
-import { APP_PRIMARY_TABS, APP_PRIMARY_TAB_COLORS } from './appPrimaryTabs';
+import { APP_PRIMARY_TABS, NAV_ACTIVE_ACCENT, NAV_IDLE_COLOR } from './appPrimaryTabs';
 import './AppBottomTabBar.css';
 
 interface AppBottomTabBarProps {
@@ -66,9 +66,8 @@ export function AppBottomTabBar({
       >
         {APP_PRIMARY_TABS.map((tab) => {
           const isActive = primaryArea === tab.area;
-          const accent =
-            APP_PRIMARY_TAB_COLORS[tab.label] || 'var(--tier-elite)';
-          const color = isActive ? accent : 'var(--text-dim)';
+          const accent = NAV_ACTIVE_ACCENT;
+          const color = isActive ? accent : NAV_IDLE_COLOR;
 
           return (
             <button

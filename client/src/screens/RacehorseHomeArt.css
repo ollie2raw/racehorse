@@ -778,8 +778,31 @@
 
 /* ── Desktop layer ──────────────────────────────────────────────── */
 @media (min-width: 769px) and (min-height: 600px) {
+  /* Text and art never share pixels: the text column is a share of the card's content width, and the art starts where that
+     column (plus a 12px gap) ends. 28px is the card's side padding (desk:px-7 in HomeScreen.tsx). */
+  .daily-fritz-card-container {
+    --home-text-share: 0.44;
+  }
+
+  .daily-puzzle-card-container {
+    --home-text-share: 0.5;
+  }
+
   .home-card-text {
-    max-width: none;
+    max-width: calc(var(--home-text-share) * 100%);
+  }
+
+  /* One heading size for both cards, narrowing with the card so the title stays on one line in its column. */
+  .home-card-title {
+    font-size: clamp(30px, 3.4vw, 44px);
+  }
+
+  .home-card-text .home-card-action {
+    max-width: 100%;
+  }
+
+  .home-card-art {
+    inset: 0 0 0 calc(28px + (100% - 56px) * var(--home-text-share) + 12px);
   }
 
   .home-shell .mx-14 {
