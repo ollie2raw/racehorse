@@ -31,6 +31,20 @@ export function buildSnapshot({ now, url, status, body }) {
   return `${JSON.stringify({ fetched_at: now.toISOString(), source: url, http_status: status, response: body }, null, 2)}\n`;
 }
 
+/**
+ * Validates and lowercases an `owner/name` repository value. Returns null for anything else: empty, extra segments, URL or scp forms, a `.git` suffix,
+ * whitespace, `..` or a `.` segment. The result is what both the SSH path and the token path use, and what the own-repo comparison sees.
+ */
+export function normaliseRepo(value) {
+  if (typeof value !== 'string' || !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(value)) return null;
+  if (value.includes('..') || /\.git$/i.test(value)) return null;
+  if (value.split('/').some((part) => part === '.')) return null;
+  return value.toLowerCase();
+}
+
+const shq = (text) => `'${String(text).replace(/'/g, `'\\''`)}'`;
+const SENSITIVE_ENV = /KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL/i;
+
 const BOT_NAME = 'github-actions[bot]';
 const BOT_EMAIL = '41898282+github-actions[bot]@users.noreply.github.com';
 
@@ -63,12 +77,13 @@ async function pushWithDeployKey(deps, { repo, path, content }) {
   const dir = deps.tmpDir();
   const keyFile = `${dir}/deploy_key`;
   try {
-    deps.writeSecretFile(keyFile, `${env.DEPLOY_KEY.trim()}\n`);
+    deps.writeSecretFile(keyFile, `${env.DEPLOY_KEY.replace(/\r\n?/g, '\n').trim()}\n`);
     const knownHosts = `${dir}/known_hosts`;
     deps.writeFile(knownHosts, `${hostKeys.map((k) => `github.com ${k.trim()}`).join('\n')}\n`);
+    // The child processes get no variable that looks like a key, token or secret (DEPLOY_KEY, MIRROR_TOKEN, GH_TOKEN, ...).
     const gitEnv = {
-      ...env,
-      GIT_SSH_COMMAND: `ssh -i ${keyFile} -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=${knownHosts}`,
+      ...Object.fromEntries(Object.entries(env).filter(([name]) => !SENSITIVE_ENV.test(name))),
+      GIT_SSH_COMMAND: `ssh -F /dev/null -i ${shq(keyFile)} -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=${shq(knownHosts)}`,
       GIT_TERMINAL_PROMPT: '0',
     };
     const repoDir = `${dir}/repo`;
@@ -95,7 +110,11 @@ export async function mirror(deps) {
   const token = env.MIRROR_TOKEN ?? '';
   const deployKey = env.DEPLOY_KEY ?? '';
   const hidden = secretsToHide(env);
-  const say = (message) => deps.log(hidden.reduce((text, secret) => text.split(secret).join('***'), String(message)));
+  const say = (message) => {
+    const scrubbed = hidden.reduce((text, secret) => text.split(secret).join('***'), String(message));
+    // A workflow annotation must be a single line.
+    deps.log(scrubbed.startsWith('::warning::') ? scrubbed.replace(/\s*\r?\n\s*/g, ' ') : scrubbed);
+  };
   const now = deps.now();
 
   let answer;
@@ -122,17 +141,22 @@ export async function mirror(deps) {
     say('seed mirror: no deploy key (or token) or no DAILY_SEED_MIRROR_REPO, so no archive push (the workflow artifact still holds the snapshot)');
     return 0;
   }
-  if (env.ARCHIVE_REPO.toLowerCase() === String(env.GITHUB_REPOSITORY ?? '').toLowerCase()) {
+  const repo = normaliseRepo(env.ARCHIVE_REPO);
+  if (!repo) {
+    say('::warning::seed mirror: DAILY_SEED_MIRROR_REPO is invalid (expected owner/name, no URL, no .git); nothing pushed');
+    return 0;
+  }
+  if (repo === String(env.GITHUB_REPOSITORY ?? '').toLowerCase()) {
     say('seed mirror: refusing to push to the repository this workflow runs in');
     return 0;
   }
   const path = archivePath(now);
   try {
-    if (deployKey) await pushWithDeployKey(deps, { repo: env.ARCHIVE_REPO, path, content: snapshot });
-    else await deps.putArchive({ repo: env.ARCHIVE_REPO, path, token, content: snapshot });
-    say(`seed mirror: archived ${path} to ${env.ARCHIVE_REPO}`);
+    if (deployKey) await pushWithDeployKey(deps, { repo, path, content: snapshot });
+    else await deps.putArchive({ repo, path, token, content: snapshot });
+    say(`seed mirror: archived ${path} to ${repo}`);
   } catch (error) {
-    say(`seed mirror: archive push failed (${error?.message ?? 'error'}); not fatal`);
+    say(`::warning::seed mirror: archive push failed (${error?.message ?? 'error'}); not fatal`);
   }
   return 0;
 }

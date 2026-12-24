@@ -1,6 +1,6 @@
 # Daily seed mirror (owner ruling 2026-12-23)
 
-Tier A (CI and docs). Draft. Depends on PR #801 (Daily Fritz secret HMAC seed with a pre-day commitment: `docs/design/daily-seed-commitment.md` on that branch); until its endpoint is live the mirror does nothing.
+Tier A (CI and docs). Live (merged). Depends on PR #801 (Daily Fritz secret HMAC seed with a pre-day commitment: `docs/design/daily-seed-commitment.md` on that branch); until its endpoint is live the mirror does nothing.
 
 ## Why
 The server publishes `GET /api/daily-fritz/seed-commitments` (a commitment for each day, the seed revealed after the Pacific day ends). Anyone who records the list before a day starts holds evidence the commitment was published first. The design names a mirror as the way to make that evidence independent of us: a copy in a separate public repository, timestamped by GitHub, that the server operator cannot quietly rewrite.
@@ -23,8 +23,18 @@ A deploy key replaced the personal access token, so no token is needed.
 - How it pushes: the script writes the key to a mode-600 file under `RUNNER_TEMP`, pins GitHub's SSH host keys from `https://api.github.com/meta` (fetched over HTTPS, so no trust-on-first-use; if that fetch fails nothing is pushed), shallow-clones `git@github.com:<repo>.git`, adds ONE new file `snapshots/<year>/<UTC timestamp>.json`, commits as `github-actions[bot]` (the CI job's identity) and pushes. The key file is removed by the script and again by an `always()` workflow step. The old token path (`DAILY_SEED_MIRROR_TOKEN`) still works as an optional fallback when no deploy key is set.
 - First proof: after this merges, run the workflow once by hand (Actions, Daily seed mirror, Run workflow). Until #801 is live the endpoint answers 404 and the run logs "not live yet"; the push path is first exercised on the first real list.
 
-### Rotating the key
-Archive repo, Settings, Deploy keys: delete the old key. Create a new ed25519 key pair locally (`ssh-keygen -t ed25519 -N "" -f <file>`), add the public half as a new deploy key with **Allow write access**, paste the private half into the `DAILY_SEED_MIRROR_DEPLOY_KEY` secret (Settings, Secrets and variables, Actions), then delete the local files. Run the workflow by hand to confirm.
+### Archive repository protection
+The archive repo has an append-only ruleset on its default branch (block force-push and deletion, no bypass; created by the coordinator 2026-12-24), so a leaked key could add files but not rewrite or remove earlier snapshots.
+
+### Rotating the key (new key first, so there is never a gap)
+1. Create a new ed25519 key pair locally (`ssh-keygen -t ed25519 -N "" -f <file>`).
+2. Archive repo, Settings, Deploy keys: add the public half as a NEW deploy key with **Allow write access**.
+3. Paste the private half into the `DAILY_SEED_MIRROR_DEPLOY_KEY` secret (Settings, Secrets and variables, Actions), then delete the local files.
+4. Run the workflow by hand to confirm a push works.
+5. Only then delete the OLD deploy key in the archive repo.
+
+### Input checks
+`DAILY_SEED_MIRROR_REPO` must be plain `owner/name` (letters, digits, `_`, `.`, `-`): no URL, no `.git` suffix, no `..`. It is lowercased before the own-repo comparison; anything else logs a `::warning::` and pushes nothing. A failed push also surfaces as a `::warning::` annotation on the run (the job still succeeds). The git and ssh child processes receive no key, token or secret variable, and ssh runs with `-F /dev/null` and `BatchMode=yes`.
 
 ## Alternative with no secret
 - The artifact fallback above is already on: each run's snapshot is downloadable from the run page for 90 days. Weaker evidence (it lives in this repository's Actions, which the owner controls) but free of setup.

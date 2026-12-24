@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error -- plain .mjs script, no type declarations
-import { archivePath, buildSnapshot, mirror } from './dailySeedMirror.mjs';
+import { archivePath, buildSnapshot, mirror, normaliseRepo } from './dailySeedMirror.mjs';
 
 const NOW = new Date('2099-03-04T08:10:05Z');
 const good = { ok: true, scheme: 'hmac-sha256-v1', first_date: '2099-03-01', commitments: [{ date: '2099-03-04', commitment: 'ab', seed: null }] };
@@ -130,7 +130,7 @@ describe('deploy-key path', () => {
     expect(clone.args).toContain('git@github.com:owner/archive.git');
     expect(clone.args).toContain('--depth');
     const ssh = clone.opts.env!.GIT_SSH_COMMAND;
-    expect(ssh).toContain(`-i ${keyFile}`);
+    expect(ssh).toContain(`-i '${keyFile}'`);
     expect(ssh).toContain('IdentitiesOnly=yes');
     expect(ssh).toContain('StrictHostKeyChecking=yes');
     expect(ssh).toMatch(/UserKnownHostsFile=\S+/);
@@ -159,21 +159,20 @@ describe('deploy-key path', () => {
     expect(Object.values(files).some((f) => f.text.includes('BEGIN OPENSSH'))).toBe(false);
     expect(logs.join(' ')).toContain('refus');
   });
-  it('fails closed when the host keys cannot be fetched: no clone, no push, key removed', async () => {
-    const base = sshDeps();
-    const { d, execs, removed, logs } = sshDeps({
+  it('fails closed when the host keys cannot be fetched: no clone, no push, and the key is never even written', async () => {
+    const { d, execs, files, logs } = sshDeps({
       fetchJson: async (url: string) => { if (url.endsWith('/meta')) throw new Error('network down'); return { status: 200, body: good }; },
     });
     expect(await mirror(d)).toBe(0);
     expect(execs).toHaveLength(0);
+    expect(Object.values(files).some((f) => f.text.includes('BEGIN OPENSSH'))).toBe(false);
     expect(logs.join(' ')).toContain('host keys');
-    expect(removed.length).toBeGreaterThanOrEqual(0);
-    expect(base.execs).toHaveLength(0);
   });
   it('fails closed when meta has no ssh keys', async () => {
-    const { d, execs } = sshDeps({ fetchJson: async (url: string) => (url.endsWith('/meta') ? { status: 200, body: { ssh_keys: [] } } : { status: 200, body: good }) });
+    const { d, execs, files } = sshDeps({ fetchJson: async (url: string) => (url.endsWith('/meta') ? { status: 200, body: { ssh_keys: [] } } : { status: 200, body: good }) });
     expect(await mirror(d)).toBe(0);
     expect(execs).toHaveLength(0);
+    expect(Object.values(files).some((f) => f.text.includes('BEGIN OPENSSH'))).toBe(false);
   });
   it('a failed push is fail-soft, the key file is still removed, and no key material reaches the log', async () => {
     const { d, logs, removed, files } = sshDeps({
@@ -195,5 +194,73 @@ describe('deploy-key path', () => {
     const { d, execs } = sshDeps({ putArchive: async () => { throw new Error('token path must not run'); } }, { MIRROR_TOKEN: 'TOK' });
     expect(await mirror(d)).toBe(0);
     expect(execs.some((e) => e.args[0] === 'push')).toBe(true);
+  });
+});
+
+
+describe('normaliseRepo', () => {
+  it('lowercases a plain owner/name', () => {
+    expect(normaliseRepo('Owner/Race-Horse_1.x')).toBe('owner/race-horse_1.x');
+  });
+  it('rejects .git suffixes, URL forms, extra segments, traversal, whitespace and empty values', () => {
+    for (const bad of ['Owner/Racehorse.git', 'owner/repo.GIT', 'https://github.com/x/y', 'git@github.com:x/y', 'x/y/z', '../x', 'x/..', 'x/./y', 'a..b/c', ' x/y', 'x/y ', 'x /y', 'x\ny/z', '', '/y', 'x/', 'x', undefined]) {
+      expect(normaliseRepo(bad as string), String(bad)).toBeNull();
+    }
+  });
+});
+
+describe('ARCHIVE_REPO validation in mirror', () => {
+  it('pushes nothing on either path for a malformed archive repo, and says why', async () => {
+    for (const bad of ['Owner/Racehorse.git', 'https://github.com/x/y', 'x/y/z', '../x']) {
+      const ssh = sshDeps({}, { ARCHIVE_REPO: bad });
+      expect(await mirror(ssh.d)).toBe(0);
+      expect(ssh.execs, bad).toHaveLength(0);
+      expect(ssh.logs.join(' ')).toContain('invalid');
+      const tokenRun = deps({ env: { SEED_URL: 'u', OUT_FILE: 'out.json', ARCHIVE_REPO: bad, GITHUB_REPOSITORY: 'owner/racehorse', MIRROR_TOKEN: 'TOK' } });
+      expect(await mirror(tokenRun.d)).toBe(0);
+      expect(tokenRun.puts, bad).toHaveLength(0);
+    }
+  });
+  it('normalises before comparing, so a differently-cased own repo is still refused', async () => {
+    const { d, execs } = sshDeps({}, { ARCHIVE_REPO: 'OWNER/Racehorse', GITHUB_REPOSITORY: 'owner/RACEHORSE' });
+    expect(await mirror(d)).toBe(0);
+    expect(execs).toHaveLength(0);
+  });
+  it('the token path receives the normalised repo', async () => {
+    const { d, puts } = deps({ env: { SEED_URL: 'u', OUT_FILE: 'out.json', ARCHIVE_REPO: 'Owner/Archive', GITHUB_REPOSITORY: 'owner/racehorse', MIRROR_TOKEN: 'TOK' } });
+    expect(await mirror(d)).toBe(0);
+    expect(puts[0].repo).toBe('owner/archive');
+  });
+});
+
+describe('git child process hygiene', () => {
+  it('passes no key or token variables to git or ssh, and hardens the ssh command', async () => {
+    const { d, execs } = sshDeps({}, { MIRROR_TOKEN: 'TOK', SOME_API_KEY: 'k', GH_TOKEN: 't', PATH: '/usr/bin', RUNNER_TEMP: '/runner-temp' });
+    expect(await mirror(d)).toBe(0);
+    expect(execs.length).toBeGreaterThan(0);
+    for (const e of execs) {
+      const names = Object.keys(e.opts.env!);
+      expect(names.filter((n) => /KEY|TOKEN|SECRET/i.test(n) && n !== 'GIT_SSH_COMMAND')).toEqual([]);
+      expect(names).toContain('PATH');
+    }
+    const ssh = execs[0].opts.env!.GIT_SSH_COMMAND;
+    expect(ssh).toContain('-F /dev/null');
+    expect(ssh).toContain('BatchMode=yes');
+    expect(ssh).toContain("-i '/runner-temp/seed-mirror-x/deploy_key'");
+    expect(ssh).toContain("UserKnownHostsFile='/runner-temp/seed-mirror-x/known_hosts'");
+  });
+  it('writes the key with LF line endings only', async () => {
+    const { d, files } = sshDeps({}, { DEPLOY_KEY: FAKE_KEY.replace(/\n/g, '\r\n') });
+    expect(await mirror(d)).toBe(0);
+    const key = Object.values(files).find((f) => f.text.includes('BEGIN OPENSSH'))!;
+    expect(key.text).not.toContain('\r');
+    expect(key.text.endsWith('-----END OPENSSH PRIVATE KEY-----\n')).toBe(true);
+  });
+  it('surfaces a failed push as a scrubbed ::warning:: annotation while still succeeding', async () => {
+    const { d, logs } = sshDeps({ exec: (_f: string, args: string[]) => { if (args[0] === 'push') throw new Error(`denied ${FAKE_KEY}`); return ''; } });
+    expect(await mirror(d)).toBe(0);
+    const warning = logs.find((l) => l.startsWith('::warning::'))!;
+    expect(warning).toContain('archive push failed');
+    expect(warning).not.toContain('FAKEKEYLINEONE');
   });
 });
