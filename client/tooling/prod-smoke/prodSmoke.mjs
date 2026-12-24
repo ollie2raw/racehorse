@@ -31,6 +31,9 @@ const moves = Number(args[args.indexOf('--moves') + 1]) || 4;
 const strict = !args.includes('--lenient');
 const MIN_MOVES = 3;
 // console.error text that is expected here (ResizeObserver loop is Chromium layout noise the app logs): the mocked /api answers 503, and the build has no Supabase project configured.
+// Known 404: this watermark is not shipped and BoardWatermark falls back to another image on error. Each such 404 also logs one console.error.
+const ALLOWED_404 = [/\/arena-watermark-r\.webp$/];
+let allowed404Logs = 0;
 const ALLOWED_CONSOLE = [/Failed to load resource: the server responded with a status of 503/, /Supabase is not configured/i, /VITE_SUPABASE/, /ResizeObserver loop completed with undelivered notifications/];
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2', '.json': 'application/json', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
 
@@ -38,7 +41,11 @@ const server = http.createServer((req, res) => {
   const p = decodeURIComponent(req.url.split('?')[0]);
   if (p.startsWith('/api') || p.startsWith('/league') || p.startsWith('/health')) { res.writeHead(503, { 'content-type': 'application/json' }); return res.end('{}'); }
   let f = path.join(dist, p);
-  if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(dist, 'index.html');
+  if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) {
+    // A missing file with an extension is a missing asset (so the 404 check can fire); only extension-less paths are SPA routes.
+    if (path.extname(p)) { res.writeHead(404); return res.end('not found'); }
+    f = path.join(dist, 'index.html');
+  }
   const ext = path.extname(f);
   let body = fs.readFileSync(f);
   const h = { 'content-type': types[ext] ?? 'application/octet-stream', 'cache-control': 'no-store' };
@@ -56,8 +63,8 @@ const fatal = [];
 const notes = [];
 let step = 'start';
 page.on('pageerror', (e) => fatal.push(`[${step}] pageerror: ${e.message}`));
-page.on('console', (m) => { if (m.type() === 'error' && !ALLOWED_CONSOLE.some((re) => re.test(m.text()))) fatal.push(`[${step}] console.error: ${m.text().slice(0, 300)}`); });
-page.on('response', (r) => { if (r.status() === 404 && !/\/api\//.test(r.url())) fatal.push(`[${step}] 404 ${r.url()}`); });
+page.on('console', (m) => { if (m.type() === 'error' && /status of 404/.test(m.text()) && allowed404Logs > 0) { allowed404Logs -= 1; return; } if (m.type() === 'error' && !ALLOWED_CONSOLE.some((re) => re.test(m.text()))) fatal.push(`[${step}] console.error: ${m.text().slice(0, 300)}`); });
+page.on('response', (r) => { if (r.status() !== 404 || /\/api\//.test(r.url())) return; if (ALLOWED_404.some((re) => re.test(r.url()))) { allowed404Logs += 1; return; } fatal.push(`[${step}] 404 ${r.url()}`); });
 page.on('requestfailed', (r) => { if (!/\/api\//.test(r.url()) && !/net::ERR_ABORTED/.test(r.failure()?.errorText ?? '')) fatal.push(`[${step}] request failed ${r.url()} ${r.failure()?.errorText}`); });
 
 const visited = [];
@@ -98,7 +105,7 @@ await run(`Play vs Fritz match, ${moves} moves`, async () => {
   let played = 0;
   for (let i = 0; i < 120 && played < moves; i += 1) {
     if (await pickable.isVisible().catch(() => false)) await pickable.click({ timeout: 3000 }).catch(() => {});
-    else if (await zone.isVisible().catch(() => false)) { await zone.click({ timeout: 3000 }).catch(() => {}); played += 1; }
+    else if (await zone.isVisible().catch(() => false)) { if (await zone.click({ timeout: 3000 }).then(() => true, () => false)) played += 1; }
     else if (await playable.isVisible().catch(() => false)) await playable.click({ timeout: 3000 }).catch(() => {});
     else if (await boneyard.isVisible().catch(() => false)) await boneyard.click({ timeout: 3000 }).catch(() => {});
     await page.waitForTimeout(800);

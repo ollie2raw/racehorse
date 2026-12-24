@@ -97,12 +97,13 @@ export function findCssOrderProblems(orderedSourceCss, builtCss) {
   let cursor = -1;
   let checked = 0;
   let skipped = 0;
+  const unanchored = [];
   for (const file of orderedSourceCss) {
     const anchor = topLevelRules(file.text)[0];
-    if (!anchor) { skipped += 1; continue; }
+    if (!anchor) { skipped += 1; unanchored.push(file.name); continue; }
     const key = `${anchor.sel}{${anchor.prop}`;
     const anywhere = built.indexOf(key);
-    if (anywhere < 0) { skipped += 1; continue; }
+    if (anywhere < 0) { skipped += 1; unanchored.push(file.name); continue; }
     checked += 1;
     const next = built.indexOf(key, cursor + 1);
     if (next < 0) problems.push({ file: file.name, anchor: key, after: cursor });
@@ -111,7 +112,7 @@ export function findCssOrderProblems(orderedSourceCss, builtCss) {
   if (orderedSourceCss.length > 0 && checked / orderedSourceCss.length < MIN_ANCHOR_SHARE) {
     problems.push({ file: '(check is blind)', anchor: `only ${checked} of ${orderedSourceCss.length} anchors recognised`, after: -1 });
   }
-  return { problems, checked, skipped };
+  return { problems, checked, skipped, unanchored };
 }
 
 /** Reads the real sources and the built eager CSS. */

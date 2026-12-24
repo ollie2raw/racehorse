@@ -4,7 +4,7 @@
     "jsBeforeFirstPaintBrotliBytes": {
       "min": 250000,
       "max": 380000,
-      "note": "entry script + every modulepreload in dist/index.html, brotli quality 6 (the staticServer's). Measured 342226 on 2026-12-23 after the entry stopped importing the bot engine, the review analyzer and the guided lessons (440185 on 2026-11-15, 14 files). max is the measurement plus about 11%, so a chunk that creeps back into the cold load fails here as well as in the bundle ratchet's initialJs section. min is about 73% of the measurement: a drop below it is either a broken measure or a deliberate split, and the PR that does it changes min here with the measurement."
+      "note": "entry script + every modulepreload in dist/index.html, brotli quality 6 (the staticServer's). Measured 342256 on 2026-12-23 after the entry stopped importing the bot engine, the review analyzer and the guided lessons (440185 on 2026-11-15, 14 files). max is the measurement plus about 11%, so a chunk that creeps back into the cold load fails here as well as in the bundle ratchet's initialJs section. min is about 73% of the measurement: a drop below it is either a broken measure or a deliberate split, and the PR that does it changes min here with the measurement."
     },
     "jsBeforeFirstPaintFiles": {
       "min": 4,

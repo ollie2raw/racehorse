@@ -127,7 +127,7 @@ function checkCssOrderOfDist() {
     console.error(`bundle-ratchet: CSS order: ${p.file} (first rule ${p.anchor}) is in the built CSS before an earlier-evaluated stylesheet; the cascade changed`);
   }
   if (result.problems.length > 0) console.error('Fix the import order or the manualChunks split in vite.config.ts so dist CSS follows module evaluation order (see scripts/cssOrderCheck.mjs).');
-  else console.log(`bundle-ratchet: CSS order OK (${result.checked} of ${result.files} stylesheets anchored in evaluation order)`);
+  else console.log(`bundle-ratchet: CSS order OK (${result.checked} of ${result.files} stylesheets anchored in evaluation order; not anchored: ${result.unanchored.join(', ') || 'none'})`);
   return result.problems;
 }
 
@@ -180,7 +180,7 @@ function main() {
           : `bundle-ratchet: ${g.name} grew from ${kb(g.allowed)} to ${kb(g.found)} (tolerance ${kb(TOLERANCE_BYTES)})`,
       );
     }
-    console.error('Shrink it, or run `node scripts/checkBundleRatchet.mjs --update` and justify the growth in the PR.');
+    if (growth.length > 0) console.error('Shrink it, or run `node scripts/checkBundleRatchet.mjs --update` and justify the growth in the PR.');
     process.exit(1);
   }
   for (const s of findSlack(current, baseline)) {

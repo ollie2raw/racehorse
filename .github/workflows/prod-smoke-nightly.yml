@@ -9,6 +9,9 @@ on:
     - cron: '43 4 * * *'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: prod-smoke-${{ github.ref }}
   cancel-in-progress: true
