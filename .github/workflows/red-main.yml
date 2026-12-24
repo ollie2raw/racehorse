@@ -1,0 +1,68 @@
+# Red-main alert (docs/ops/alerting.md). When a watched workflow fails on main (push, nightly or manual run), open or update ONE issue labelled
+# `red-main`; when the same workflow next passes on main, comment and close it. Optional Slack message if the owner adds SLACK_WEBHOOK_URL.
+# Not part of CI Gate (it is a separate workflow and cannot block a merge). Runs the default-branch copy of this file, never code from a pull request.
+name: Red main alert
+
+on:
+  workflow_run:
+    # Names must match the `name:` of each workflow file exactly. Add the synthetic health check here when it merges (#676).
+    workflows:
+      - CI
+      - Production smoke (nightly)
+      - Rules property (nightly)
+      - Daily Fritz Authority Soak
+    types: [completed]
+
+# issues: write opens, comments on and closes the issue. actions: read lists the failed jobs of the run. contents: read is for checkout.
+permissions:
+  contents: read
+  actions: read
+  issues: write
+
+concurrency:
+  group: red-main-${{ github.event.workflow_run.name }}
+  cancel-in-progress: false
+
+jobs:
+  alert:
+    name: Open, update or close the red-main issue
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Only runs on the main branch; classifyRun() in the script also drops pull requests and cancelled runs.
+    if: github.event.workflow_run.head_branch == 'main'
+    steps:
+      # Checks out the default branch (this workflow always runs from there), for the script only. No dependencies are installed.
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          sparse-checkout: client/scripts/redMain.mjs
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Open, update or close the issue
+        id: alert
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          RUN_WORKFLOW: ${{ github.event.workflow_run.name }}
+          RUN_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          RUN_EVENT: ${{ github.event.workflow_run.event }}
+          RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+        run: node client/scripts/redMain.mjs
+      # Optional channel. No-op unless the owner adds the repository secret SLACK_WEBHOOK_URL (an incoming-webhook URL). Only on a newly opened issue.
+      - name: Notify Slack (only if SLACK_WEBHOOK_URL is set)
+        if: steps.alert.outputs.action == 'opened'
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          ISSUE_TITLE: ${{ steps.alert.outputs.title }}
+          ISSUE_NUMBER: ${{ steps.alert.outputs.issue }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          if [ -z "$SLACK_WEBHOOK_URL" ]; then
+            echo "SLACK_WEBHOOK_URL not set: skipping the Slack message."
+            exit 0
+          fi
+          payload=$(node -e 'process.stdout.write(JSON.stringify({text: `${process.env.ISSUE_TITLE} (issue #${process.env.ISSUE_NUMBER}) ${process.env.RUN_URL}`}))')
+          curl --fail --silent --show-error -X POST -H 'Content-Type: application/json' --data "$payload" "$SLACK_WEBHOOK_URL" || echo "Slack post failed (not fatal)."
