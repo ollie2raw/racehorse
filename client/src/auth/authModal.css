@@ -25,7 +25,12 @@
 .auth-modal-card {
   position: relative;
   z-index: 1901;
-  overflow: hidden;
+  /* Never taller than the window: on a short window (a phone held sideways in a browser) the card scrolls inside itself
+     instead of being clipped with the title, close button and submit button out of reach. */
+  max-height: calc(100dvh - 2 * clamp(16px, 2.2vw, 24px));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   width: min(400px, calc(100vw - 32px));
@@ -38,6 +43,11 @@
     0 16px 40px rgba(0, 0, 0, 0.42);
   color: #f2eee8;
   animation: auth-modal-enter 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* A flex column: without this its rows shrink to fit the cap instead of overflowing into the scroll. */
+.auth-modal-card > * {
+  flex-shrink: 0;
 }
 
 .auth-modal-card--wide {
