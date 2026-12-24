@@ -26,7 +26,17 @@ export function RotatePhoneIcon({ style }: { style?: React.CSSProperties }) {
   );
 }
 
-export function RotateOverlay() {
+/** Back through real history when there is some; a direct load has none, so re-resolve Home through the route listener. */
+function leaveRotateGate() {
+  if (window.history.length > 1) {
+    window.history.back();
+    return;
+  }
+  window.history.replaceState(window.history.state, '', '/');
+  window.dispatchEvent(new PopStateEvent('popstate'));
+}
+
+export function RotateOverlay({ showExit = true }: { showExit?: boolean }) {
   return (
     <div className="rotate-phone-overlay">
       <div className="rotate-phone-content">
@@ -38,9 +48,11 @@ export function RotateOverlay() {
           Racehorse is best played in landscape so the board and hand fit properly.
         </p>
         {/* A phone with rotation locked can never leave this screen otherwise. */}
-        <Button variant="ghost" onClick={() => window.history.back()}>
-          Go back
-        </Button>
+        {showExit && (
+          <Button variant="ghost" onClick={leaveRotateGate}>
+            Go back
+          </Button>
+        )}
       </div>
     </div>
   );

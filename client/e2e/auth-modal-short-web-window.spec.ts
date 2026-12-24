@@ -31,10 +31,15 @@ for (const size of SIZES) {
       expect(box!.y, 'card top is on screen').toBeGreaterThanOrEqual(0);
       expect(box!.y + box!.height, 'card bottom is on screen').toBeLessThanOrEqual(size.height + 1);
 
+      // The scroll must happen inside the card, not on the page behind it.
+      const dialog = page.getByRole('dialog', { name: /sign in/i });
+      const metrics = await card.evaluate((el) => ({ over: el.scrollHeight > el.clientHeight, pageY: window.scrollY }));
+      expect(metrics.over, 'the card is taller than its box, so it must scroll inside').toBe(true);
+
       for (const target of [
-        page.getByRole('button', { name: 'Close authentication modal' }),
-        page.getByRole('button', { name: 'Sign in', exact: true }).last(),
-        page.getByRole('button', { name: /Create one/ }),
+        dialog.getByRole('button', { name: 'Close authentication modal' }),
+        dialog.locator('button.auth-modal-submit[type="submit"]'),
+        dialog.getByRole('button', { name: /Create one/ }),
       ]) {
         await target.scrollIntoViewIfNeeded();
         const b = await target.boundingBox();
@@ -42,6 +47,8 @@ for (const size of SIZES) {
         expect(b!.y).toBeGreaterThanOrEqual(0);
         expect(b!.y + b!.height).toBeLessThanOrEqual(size.height + 1);
       }
+      expect(await card.evaluate((el) => el.scrollTop), 'the card itself scrolled').toBeGreaterThan(0);
+      expect(await page.evaluate(() => window.scrollY), 'the page behind did not scroll').toBe(metrics.pageY);
     });
   });
 }
