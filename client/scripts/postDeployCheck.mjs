@@ -62,9 +62,13 @@ export function parseArgs(argv) {
     else if (flag === '--expect-server-sha') out.expectServerSha = next().trim();
     else if (flag === '--seed-required-from') out.seedRequiredFrom = next().trim();
     else if (flag === '--timeout-ms') out.timeoutMs = Number(next());
-    else if (flag === '--retries') out.retries = Number(next());
+    else if (flag === '--retries') {
+      const v = next().trim();
+      out.retries = v === '' ? Number.NaN : Number(v);
+    }
     else throw new Error(`unknown argument ${flag}`);
   }
+  if (!Number.isInteger(out.retries) || out.retries < 0) throw new Error('--retries must be a whole number, 0 or more');
   if (!DATE_RE.test(out.seedRequiredFrom)) throw new Error('--seed-required-from / SEED_REQUIRED_FROM must be YYYY-MM-DD');
   out.clientUrl = trimSlash(out.clientUrl);
   out.serverUrl = trimSlash(out.serverUrl);
@@ -216,10 +220,16 @@ export async function runChecks({ fetchImpl = globalThis.fetch, serverUrl = DEFA
 
   // CORS preflight for the app origin (allowed, echoed) and for a stranger (not echoed).
   const preflight = (origin) => g(`${serverUrl}/api/daily-fritz/today`, { method: 'OPTIONS', headers: { origin, 'access-control-request-method': 'GET', 'access-control-request-headers': 'authorization,content-type' } });
-  const corsOk = await preflight(CORS_ALLOWED_PROBE_ORIGIN);
-  if (!corsOk.ok) results.push(netFail('CORS preflight for the app origin', corsOk));
-  else if (corsOk.status >= 400 || corsOk.headers.get('access-control-allow-origin') !== CORS_ALLOWED_PROBE_ORIGIN) results.push(row('CORS preflight for the app origin', 'FAIL', `status ${corsOk.status}, allow-origin=${corsOk.headers.get('access-control-allow-origin')}`));
-  else results.push(row('CORS preflight for the app origin', 'PASS', corsOk.headers.get('access-control-allow-origin')));
+  for (const [name, origin] of [
+    ['CORS preflight for the app origin', CORS_ALLOWED_PROBE_ORIGIN],
+    ['CORS preflight for the www origin', 'https://www.playracehorse.com'],
+    ['CORS preflight for the iOS app origin', 'capacitor://localhost'],
+  ]) {
+    const r = await preflight(origin);
+    if (!r.ok) results.push(netFail(name, r));
+    else if (r.status >= 400 || r.headers.get('access-control-allow-origin') !== origin) results.push(row(name, 'FAIL', `status ${r.status}, allow-origin=${r.headers.get('access-control-allow-origin')}`));
+    else results.push(row(name, 'PASS', origin));
+  }
   const corsNo = await preflight(CORS_DENIED_PROBE_ORIGIN);
   if (!corsNo.ok) results.push(netFail('CORS preflight refuses a stranger', corsNo));
   else {

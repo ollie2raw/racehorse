@@ -17,7 +17,7 @@ Run it from GitHub Actions (`Post-deploy check`: every 6 hours and on manual dis
 | Server health | `/health` (release, `uptimeSeconds`, `process` memory fields, `liveRooms`), `/healthz` (database ok, release, uptime), `/ready` |
 | Auth gate | signed out, five protected routes (daily, daily history, ghost progress, journey progress, game reviews) answer 401 |
 | Daily seed commitments | the public endpoint answers 200 with the documented shape (64-hex commitments, seed null or a string), or 404 only before the required-from date (default 2026-12-27 Pacific; `--seed-required-from` or `SEED_REQUIRED_FROM`), a FAIL on or after it; 503 or a malformed body fails |
-| CORS | a preflight from `https://playracehorse.com` is echoed; a preflight from a reserved `.invalid` origin is not |
+| CORS | preflights from `https://playracehorse.com`, `https://www.playracehorse.com` and the iOS WebView origin `capacitor://localhost` are echoed; a preflight from a reserved `.invalid` origin is not |
 | Realtime transport | the Socket.IO engine handshake (`/socket.io/?EIO=4&transport=polling`) returns its open packet. This is the engine level only: no connect packet, no room, no seat |
 | Release | with `--expect-sha` / `--expect-server-sha`, the live client and server carry the merged commit |
 

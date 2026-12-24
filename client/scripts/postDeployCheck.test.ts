@@ -52,6 +52,14 @@ function makeFetch(overrides: Record<string, Route> = {}) {
       status: 204,
       headers: { 'access-control-allow-origin': 'https://playracehorse.com' },
     },
+    [`OPTIONS ${SERVER}/api/daily-fritz/today capacitor://localhost`]: {
+      status: 204,
+      headers: { 'access-control-allow-origin': 'capacitor://localhost' },
+    },
+    [`OPTIONS ${SERVER}/api/daily-fritz/today https://www.playracehorse.com`]: {
+      status: 204,
+      headers: { 'access-control-allow-origin': 'https://www.playracehorse.com' },
+    },
     [`OPTIONS ${SERVER}/api/daily-fritz/today https://smoke-check.invalid`]: { status: 200, body: 'GET, HEAD' },
     [`${SERVER}/socket.io/?EIO=4&transport=polling`]: { body: '0{"sid":"abc","upgrades":["websocket"],"pingInterval":25000}' },
     [`${CLIENT}/`]: { body: INDEX_HTML, headers: GOOD_HEADERS },
@@ -95,9 +103,9 @@ describe('runChecks', () => {
     const results = await runChecks(opts(fetchImpl));
     expect(results.filter((r: { status: string }) => r.status === 'FAIL')).toEqual([]);
     expect(exitCodeFor(results)).toBe(0);
-    // Read-only: GET, plus the two OPTIONS preflights (which change nothing). No POST, PUT, PATCH or DELETE.
+    // Read-only: GET, plus the four OPTIONS preflights (which change nothing). No POST, PUT, PATCH or DELETE.
     expect(calls.every((c) => c.method === 'GET' || c.method === 'OPTIONS')).toBe(true);
-    expect(calls.filter((c) => c.method === 'OPTIONS')).toHaveLength(2);
+    expect(calls.filter((c) => c.method === 'OPTIONS')).toHaveLength(4);
     // Each path once: no polling, no loops.
     expect(new Set(calls.map((c) => `${c.method} ${c.url} ${c.origin ?? ''}`)).size).toBe(calls.length);
     expect(calls.every((c) => c.userAgent?.startsWith('racehorse-post-deploy-check'))).toBe(true);
@@ -150,6 +158,18 @@ describe('runChecks', () => {
     expect(statusOf(a, 'CORS preflight for the app origin')).toBe('FAIL');
     const b = await runChecks(opts(makeFetch({ [denied]: { status: 204, headers: { 'access-control-allow-origin': 'https://smoke-check.invalid' } } }).fetchImpl));
     expect(statusOf(b, 'CORS preflight refuses a stranger')).toBe('FAIL');
+  });
+
+  it('fails CORS when the iOS app origin or the www origin is not echoed', async () => {
+    const ios = await runChecks(opts(makeFetch({ [`OPTIONS ${SERVER}/api/daily-fritz/today capacitor://localhost`]: { status: 204 } }).fetchImpl));
+    expect(statusOf(ios, 'CORS preflight for the iOS app origin')).toBe('FAIL');
+    const www = await runChecks(opts(makeFetch({ [`OPTIONS ${SERVER}/api/daily-fritz/today https://www.playracehorse.com`]: { status: 204 } }).fetchImpl));
+    expect(statusOf(www, 'CORS preflight for the www origin')).toBe('FAIL');
+  });
+
+  it('rejects a bad --retries', () => {
+    for (const v of ['abc', '-1', '1.5', '']) expect(() => parseArgs(['--retries', v])).toThrow();
+    expect(parseArgs(['--retries', '0']).retries).toBe(0);
   });
 
   it('fails when the realtime engine handshake does not open', async () => {
