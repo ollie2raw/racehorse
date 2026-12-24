@@ -27,6 +27,9 @@ export const FORBIDDEN_IN_IOS = [
   'analyzer/GameReviewer.tsx',
   'analyzer/moveAnalyzer.ts',
   'modules/review/applyCalibratedHandAccuracies.ts',
+  // Journey trail (admin-only while it is reworked, OUT of v1: docs/LAUNCH_V1.md section 1). Non-admins already get the coming-soon screen.
+  'journey/RacehorseJourneyScreen.tsx',
+  'journey/lessonHost/JourneyLessonHost.tsx',
 ];
 
 /** Source modules the website must still have: the review and authoring surfaces it shows, and the tournament hub it renders even when tournaments are off. */
@@ -38,6 +41,7 @@ export const REQUIRED_IN_WEB = [
   'analyzer/GameReviewer.tsx',
   'analyzer/moveAnalyzer.ts',
   'tournament/TournamentHubScreen.tsx',
+  'journey/RacehorseJourneyScreen.tsx',
 ];
 
 /** @param {string[]} iosSources @param {string[]} webSources source paths as found in the maps' `sources` */

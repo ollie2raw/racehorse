@@ -66,6 +66,9 @@ export const ENV_SPECS: readonly EnvSpec[] = [
 
   // ── Secrets ──
   runtime('ADMIN_SECRET', 'Gates the admin endpoints. Without it they deny everyone.', { kind: 'secret' }),
+  runtime('ADMIN_STEPUP_SECRET', 'Server-only secret (32+ characters, different from ADMIN_SECRET) that signs the short-lived confirmation token destructive admin actions ask for. Required before ADMIN_STEPUP_MODE=enforce; without it enforce refuses every destructive action.', { kind: 'secret' }),
+  runtime('ADMIN_STEPUP_MODE', 'Step-up for destructive admin actions: off, observe (default: log would-refuse, proceed) or enforce (403 confirmation_required without a valid x-admin-confirm token). Rollback: set observe or off.', { kind: 'enum', values: ['off', 'observe', 'enforce'] }),
+  runtime('ADMIN_AUDIT_ENABLED', 'Admin routes write one structured audit log line per attempt. On unless exactly false.', { kind: 'flagUnlessFalse' }),
   runtime('DAILY_PUZZLE_CRON_SECRET', 'Gates the cron endpoints.', { kind: 'secret' }),
   runtime('POST_GAME_REVIEW_COHORT_USER_IDS', 'Comma-separated user ids in the staged post-game review cohort.', { kind: 'string' }),
   runtime('SUPABASE_ANON_KEY', 'Only inspected, to refuse a production Supabase project in tooling and tests.', { kind: 'secret' }),
@@ -119,6 +122,11 @@ export const ENV_SPECS: readonly EnvSpec[] = [
   runtime('REVIEW_COMPLETION_REQUIRE_DURABLE', 'Requires the durable review store outside production too.', { kind: 'flagOne' }),
   runtime('REVIEW_COMPLETION_STORE', 'The review completion store; "memory" is for tests only.', { kind: 'enum', values: ['memory', 'durable'] }),
   runtime('REQUEST_VALIDATION_MODE', 'Request body validation: shadow (default), enforce or off (roadmap 3.3).', { kind: 'enum', values: ['shadow', 'enforce', 'off'] }),
+  runtime('ACCOUNT_DELETE_REAUTH_MODE', 'Account deletion step-up: off (no sign-in age check, no throttle), observe (default: a stale session is logged as would-refuse and the deletion proceeds) or enforce (a sign-in older than ACCOUNT_DELETE_REAUTH_MAX_AGE_MIN answers 403 reauth_required, and 5 attempts per hour per account then 429). The in-flight guard, the repeat-after-deletion answer and the outcome-only audit line apply in every mode. Rollback: observe or off.', { kind: 'enum', values: ['off', 'observe', 'enforce'] }),
+  runtime('ACCOUNT_DELETE_REAUTH_MAX_AGE_MIN', 'Minutes a sign-in counts as recent for account deletion when ACCOUNT_DELETE_REAUTH_MODE is enforce (default 10, at most 1440).', { kind: 'int', min: 1, max: 1440 }),
+  runtime('SPECTATOR_RATED_DELAY_MS', 'How far behind the live game spectators of a rated (non-private) room are, in ms: default 60000, clamped to 0..600000. 0 shows spectators the live game again (the rollback).', { kind: 'int', min: 0, max: 600000 }),
+  runtime('SPECTATE_ROOM_VERIFIED_MODE', 'room:spectate on a rated room needs a verified account id: enforce (default), observe (log would-refuse, allow) or off. Rollback: observe or off.', { kind: 'enum', values: ['off', 'observe', 'enforce'] }),
+  runtime('SPECTATOR_FEED_VERIFIED_MODE', 'Verification mode for the spectator discovery feed: observe (default) logs, enforce requires an identified socket, off disables the check.', { kind: 'enum', values: ['off', 'observe', 'enforce'] }),
   runtime('PROTOCOL_VERSION_MODE', 'Wire-protocol version check at the socket handshake: report (default, counts and logs), enforce (refuse a client below the minimum) or off.', { kind: 'enum', values: ['report', 'enforce', 'off'] }),
   runtime('MP_RECORDS_ENABLED', 'Saves each finished private or matchmaking multiplayer game to both players\' Games archive (roadmap 3.9). Needs 2026-11-02_game_records_multiplayer.sql applied first.', { kind: 'flagTrue' }),
   runtime('DF_HAND_RECORDS_ENABLED', 'Keeps each verified Daily Fritz hand\'s transcript so a finished game can be reviewed later (roadmap 3.14, DF-2). Needs 2026-11-02_daily_fritz_hand_records.sql applied first.', { kind: 'flagTrue' }),

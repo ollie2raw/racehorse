@@ -30,7 +30,7 @@ Add these five lines to the file you create from `client/.env.ios.example`. Do n
 
 ```sh
 # Source: https://playracehorse.com/privacy and /terms, "operated by Oliver Morid" / "Oliver Morid, the operator of Racehorse Dominoes".
-VITE_LEGAL_LEGAL_ENTITY_NAME=Oliver Morid
+VITE_LEGAL_LEGAL_ENTITY_NAME=Oliver Javad Morid
 # Source: /privacy, /terms and /support all show "support@playracehorse.com".
 VITE_LEGAL_SUPPORT_EMAIL=support@playracehorse.com
 # Source: /privacy and /terms: "You must be 13 or older to create an account."
@@ -43,7 +43,7 @@ VITE_LEGAL_POSTHOG_LOCATION=discarded
 
 | Variable | Value | Status | Note |
 |---|---|---|---|
-| `VITE_LEGAL_LEGAL_ENTITY_NAME` | `Oliver Morid` | ready, with owner decision 1 | The live site publishes this operator name. It should match the seller name on the Apple account (individual enrolment shows the personal name; an organisation shows the entity). Note `/support` names no operator |
+| `VITE_LEGAL_LEGAL_ENTITY_NAME` | `Oliver Javad Morid` | CONFIRMED by the owner 2026-12-24 (Apple legal name); the live site still shows `Oliver Morid` until the Vercel value is updated (OWNER_ACTIONS row 19) | The seller name on the Apple account. It should match the seller name on the Apple account (individual enrolment shows the personal name; an organisation shows the entity). Note `/support` names no operator |
 | `VITE_LEGAL_SUPPORT_EMAIL` | `support@playracehorse.com` | ready as a value; needs-owner that it receives mail | Shown on all three pages. App Review checks it works: [support-and-smtp-runbook.md](app-store-candidate/support-and-smtp-runbook.md) |
 | `VITE_LEGAL_MINIMUM_AGE` | `13` | ready | Same on `/privacy` and `/terms`; matches the store-listing and age-rating docs |
 | `VITE_LEGAL_POLICY_EFFECTIVE_DATE` | `2026-10-14` | ready | Keep equal to the website so app and web say the same. If the policy text changes before release (for example guest play on), the date must be updated on web and iOS together |
@@ -87,7 +87,7 @@ Expected rating 4+. A 4+ rating with a 13+ account policy is allowed. Not verifi
 
 ## 5. Owner decisions (three)
 
-1. Is `Oliver Morid` the name the Apple seller account will show? If the account is an organisation, use its exact registered name in
+1. RESOLVED 2026-12-24: the Apple seller name is `Oliver Javad Morid`; the support mailbox `support@playracehorse.com` is confirmed. (Original question: is `Oliver Morid` the name the Apple seller account will show?) If the account is an organisation, use its exact registered name in
    `VITE_LEGAL_LEGAL_ENTITY_NAME` and update the website value to match.
 2. Confirm User-Generated Content = No stands if the on-screen wording counts usernames (it is the owner ruling; the fallback in the
    older docs was Yes).

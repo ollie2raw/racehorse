@@ -1,3 +1,4 @@
+import { authorizeAdmin } from '../../platform/auth/adminGuard';
 import type { Application, Request } from 'express';
 import type { BotMatchPendingRow } from '../../supabaseTypes';
 import type { RankedDealSnapshot } from '../../ghost/rankedDealAuthority';
@@ -46,10 +47,7 @@ export function registerBotMatchesRoutes(app: Application, deps: BotMatchesRoute
   app.post('/bot-matches/cleanup-stale', async (req, res) => {
     // AU-6 (HARDENING_PLAN §6.3 / §13.1.6): header-only, matching the
     // already-hardened daily-fritz admin routes.
-    if (!isAdminSecret(req.get('x-admin-secret'))) {
-      res.status(401).json({ error: 'Unauthorized' });
-      return;
-    }
+    if (!authorizeAdmin(req, res, { action: 'botmatch.cleanup_stale', destructive: true, isAdminSecretFn: isAdminSecret })) return;
 
     try {
       const threshold = new Date(Date.now() - 30 * 60 * 1000).toISOString();

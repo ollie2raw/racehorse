@@ -35,6 +35,9 @@ export const TOURNAMENT_CODE_BUILT: boolean = typeof __RH_TOURNAMENTS_BUILT__ !=
 /** Guided Match recorder, annotator and source editor: admin authoring tools, available on the website only. */
 export const AUTHORING_TOOLS_BUILT: boolean = !IOS_BUILD;
 
+/** The Journey trail: admin-only while it is reworked and OUT of v1 (docs/LAUNCH_V1.md section 1); non-admins already get the coming-soon screen. Website only. */
+export const JOURNEY_SCREEN_BUILT: boolean = !IOS_BUILD;
+
 /** Post-game review and saved games: in the website always; in the iOS bundle only if the build says so (the same rule as hidesReviewSurfaces). */
 export const REVIEW_CODE_BUILT: boolean = !IOS_BUILD || (typeof __RH_REVIEW_ENABLED_IN_APP__ !== 'undefined' && __RH_REVIEW_ENABLED_IN_APP__);
 

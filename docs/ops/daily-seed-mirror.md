@@ -1,6 +1,6 @@
 # Daily seed mirror (owner ruling 2026-12-23)
 
-Tier A (CI and docs). Draft. Depends on PR #801 (Daily Fritz secret HMAC seed with a pre-day commitment: `docs/design/daily-seed-commitment.md` on that branch); until its endpoint is live the mirror does nothing.
+Tier A (CI and docs). Live (merged). Depends on PR #801 (Daily Fritz secret HMAC seed with a pre-day commitment: `docs/design/daily-seed-commitment.md` on that branch); until its endpoint is live the mirror does nothing.
 
 ## Why
 The server publishes `GET /api/daily-fritz/seed-commitments` (a commitment for each day, the seed revealed after the Pacific day ends). Anyone who records the list before a day starts holds evidence the commitment was published first. The design names a mirror as the way to make that evidence independent of us: a copy in a separate public repository, timestamped by GitHub, that the server operator cannot quietly rewrite.
@@ -11,22 +11,34 @@ The server publishes `GET /api/daily-fritz/seed-commitments` (a commitment for e
 **Timing.** A day's seed reveal closes at Pacific end of day plus a 2 hour grace, which is 10:00 UTC in winter and 09:00 UTC in summer. The 08:10 UTC run therefore happens BEFORE that close in both seasons: it archives each commitment ahead of its day (the point of the mirror), and a given day's revealed seed first appears in the NEXT day's run, a lag of about one day. If the owner wants same-day reveals captured too, add a second cron line later than 10:10 UTC (for example `15 10 * * *`); every run writes its own new file, so extra runs are harmless.
 
 1. GETs `https://racehorse.onrender.com/api/daily-fritz/seed-commitments`. Shape (from the route in #801): `{ ok: true, scheme: "hmac-sha256-v1", commitment_format, first_date, commitments: [{ date, commitment, seed }] }`, where `seed` is `null` until the day has ended. A 404 means the secret-seed switch is off (before the cutover): the job logs that and does nothing.
-2. Wraps it as `{ fetched_at, source, http_status, response }` and writes it to a new file `snapshots/<year>/<UTC timestamp>.json` in the archive repo through the GitHub contents API. One new file per run; it can never overwrite an earlier one.
+2. Wraps it as `{ fetched_at, source, http_status, response }` and writes it to a new file `snapshots/<year>/<UTC timestamp>.json` in the archive repo (SSH git with the deploy key; see Setup). One new file per run; it can never overwrite an earlier one.
 3. Also keeps the same snapshot as a workflow artifact (90 days), which needs no secret.
 
-Safety properties (each has a test): exits 0 on every path (the job is also `continue-on-error`); no-op without the token or the archive repo variable (the artifact is still kept); refuses to push to the repository the workflow runs in; never prints the token (output is scrubbed and the token only goes into the `gh` call's environment); archives nothing for a 404, a 5xx, a network error or a body that is not the commitments list. The workflow carries `if: github.repository == 'ollie2raw/racehorse'` and only `contents: read` on this repo.
+Safety properties (each has a test): exits 0 on every path (the job is also `continue-on-error`); no-op without the deploy key (or token) or the archive repo variable (the artifact is still kept); refuses to push to the repository the workflow runs in; never prints the key or token (output is scrubbed, including each key line and its base64); archives nothing for a 404, a 5xx, a network error or a body that is not the commitments list. The workflow carries `if: github.repository == 'ollie2raw/racehorse'` and only `contents: read` on this repo.
 
-## Owner steps (about 10 minutes, free)
-1. Create a new PUBLIC repository for the archive, e.g. `racehorse-daily-seeds`, with a README line saying what it is. Public so anyone can verify it.
-2. Create a fine-grained personal access token: GitHub, Settings, Developer settings, Personal access tokens, Fine-grained tokens, Generate. Resource owner: you; Repository access: **Only select repositories**, choose the archive repo only; Repository permissions: **Contents: Read and write**, nothing else; expiry: the longest offered (set a calendar reminder, an expired token makes the mirror silently skip pushes, the artifact still works).
-3. In THIS repository, Settings, Secrets and variables, Actions: add the secret `DAILY_SEED_MIRROR_TOKEN` (the token), and under Variables add `DAILY_SEED_MIRROR_REPO` = `<owner>/racehorse-daily-seeds`. Never paste the token to anyone.
-4. After #801 is merged and its switch is on, run the workflow once by hand (Actions, Daily seed mirror, Run workflow) and confirm a file appears in the archive repo.
+## Setup (done by the coordinator on 2026-12-23; nothing left for the owner)
+A deploy key replaced the personal access token, so no token is needed.
+- Archive repository: `ollie2raw/racehorse-daily-seeds` (public). It has a WRITE deploy key (Settings, Deploy keys), scoped to that one repository.
+- In this repository: Actions secret `DAILY_SEED_MIRROR_DEPLOY_KEY` (the private half; never printed, no local copy) and Actions variable `DAILY_SEED_MIRROR_REPO` = `ollie2raw/racehorse-daily-seeds`.
+- How it pushes: the script writes the key to a mode-600 file under `RUNNER_TEMP`, pins GitHub's SSH host keys from `https://api.github.com/meta` (fetched over HTTPS, so no trust-on-first-use; if that fetch fails nothing is pushed), shallow-clones `git@github.com:<repo>.git`, adds ONE new file `snapshots/<year>/<UTC timestamp>.json`, commits as `github-actions[bot]` (the CI job's identity) and pushes. The key file is removed by the script and again by an `always()` workflow step. The old token path (`DAILY_SEED_MIRROR_TOKEN`) still works as an optional fallback when no deploy key is set.
+- First proof: after this merges, run the workflow once by hand (Actions, Daily seed mirror, Run workflow). Until #801 is live the endpoint answers 404 and the run logs "not live yet"; the push path is first exercised on the first real list.
 
-Do these before the cutover date: the value of the mirror is that the commitment for a day was recorded before that day, so it must be running for the first post-cutover day.
+### Archive repository protection
+The archive repo has an append-only ruleset on its default branch (block force-push and deletion, no bypass; created by the coordinator 2026-12-24), so a leaked key could add files but not rewrite or remove earlier snapshots.
+
+### Rotating the key (new key first, so there is never a gap)
+1. Create a new ed25519 key pair locally (`ssh-keygen -t ed25519 -N "" -f <file>`).
+2. Archive repo, Settings, Deploy keys: add the public half as a NEW deploy key with **Allow write access**.
+3. Paste the private half into the `DAILY_SEED_MIRROR_DEPLOY_KEY` secret (Settings, Secrets and variables, Actions), then delete the local files.
+4. Run the workflow by hand to confirm a push works.
+5. Only then delete the OLD deploy key in the archive repo.
+
+### Input checks
+`DAILY_SEED_MIRROR_REPO` must be plain `owner/name` (letters, digits, `_`, `.`, `-`): no URL, no `.git` suffix, no `..`. It is lowercased before the own-repo comparison; anything else logs a `::warning::` and pushes nothing. A failed push also surfaces as a `::warning::` annotation on the run (the job still succeeds). The git and ssh child processes receive no key, token or secret variable, and ssh runs with `-F /dev/null` and `BatchMode=yes`.
 
 ## Alternative with no secret
 - The artifact fallback above is already on: each run's snapshot is downloadable from the run page for 90 days. Weaker evidence (it lives in this repository's Actions, which the owner controls) but free of setup.
 - Or a GitHub issue per day in a public repo (opened by the workflow with `GITHUB_TOKEN`, `issues: write`): the issue's creation time is the timestamp. It would need this repo to be the host, so the evidence is again ours; only a separate repo (or a third party recording the list) is independent.
 
 ## Not verified
-Workflows cannot be run from the author machine, and the endpoint does not exist on `main` yet; the script is tested with injected fetch and push. The first real run is the proof. The `ARCHIVE_REPO` variable and token are the owner's to create.
+Workflows cannot be run from the author machine, and the endpoint does not exist on `main` yet; the script is tested with injected fetch and push. The first real run is the proof. The SSH push can only be proven by the first real run after the endpoint is live (workflow_dispatch).

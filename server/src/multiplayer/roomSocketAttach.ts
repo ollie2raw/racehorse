@@ -1,3 +1,4 @@
+import { endSpectating } from '../spectator/spectatorDelay';
 import { assertReservationNotExpiring } from '../matchmaking/reservationExpiryState';
 import { resetIdleForfeitClock } from './idleForfeitClock';
 import { shouldRefuseNewPrivateSeat } from '../moderation/privateRoomSeatBlocks';
@@ -241,6 +242,8 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
 
   const leaveExistingSocketRooms: LeaveExistingSocketRoomsFn = async (options = {}) => {
     const keep = options.exceptRoomCode?.trim().toUpperCase();
+    // Any frames still waiting out the spectator delay belong to the room being left.
+    endSpectating(socket);
     const previousRooms = [...socket.rooms].filter(
       (roomId) => roomId !== socket.id && roomId.trim().toUpperCase() !== keep,
     );

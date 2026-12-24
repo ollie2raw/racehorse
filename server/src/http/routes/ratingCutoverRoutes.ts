@@ -1,6 +1,6 @@
 import type { Application, Request, Response } from 'express';
 import { childLogger } from '../../logger';
-import { isAdminSecret } from '../../platform/auth/adminSecret';
+import { authorizeAdmin, type AdminActionSpec } from '../../platform/auth/adminGuard';
 import { resolveReleaseVersion } from '../../platform/health/releaseVersion';
 import { getRatingCutoverStatus, setRatingCutoverQuiesced } from '../../ranking/ratingCutoverGate';
 
@@ -12,12 +12,8 @@ const log = childLogger('ranking:cutover-routes');
  * nothing here is reachable anonymously, the secret is never echoed, and the
  * response carries only operational counters.
  */
-function authorized(req: Request, res: Response): boolean {
-  if (!isAdminSecret(req.get('x-admin-secret'))) {
-    res.status(401).json({ error: 'Unauthorized' });
-    return false;
-  }
-  return true;
+function authorized(req: Request, res: Response, spec: AdminActionSpec): boolean {
+  return authorizeAdmin(req, res, spec);
 }
 
 function noStore(res: Response): void {
@@ -26,7 +22,7 @@ function noStore(res: Response): void {
 
 export function registerRatingCutoverRoutes(app: Application): void {
   app.get('/api/ops/rating-cutover/status', async (req, res) => {
-    if (!authorized(req, res)) return;
+    if (!authorized(req, res, { action: 'cutover.status' })) return;
     noStore(res);
     try {
       res.json(await getRatingCutoverStatus(resolveReleaseVersion()));
@@ -37,7 +33,7 @@ export function registerRatingCutoverRoutes(app: Application): void {
   });
 
   app.post('/api/ops/rating-cutover/quiesce', async (req, res) => {
-    if (!authorized(req, res)) return;
+    if (!authorized(req, res, { action: 'cutover.quiesce', target: String(req.body?.enabled), destructive: true })) return;
     noStore(res);
     const enabled = req.body?.enabled;
     if (typeof enabled !== 'boolean') {
