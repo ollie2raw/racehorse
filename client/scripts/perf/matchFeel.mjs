@@ -66,7 +66,7 @@ const COLLECTOR = `(() => {
     const turn = (document.querySelector('.rh-hud-turn, .wl-turn-label')?.textContent || '').trim();
     const score = Array.from(document.querySelectorAll('[class*="score"]')).map((n) => n.textContent).join('|').slice(0, 200);
     const draw = !!document.querySelector('[class*="pre-game-draw"]');
-    const result = !!document.querySelector('.game-over-overlay, [role="dialog"][aria-label*="result" i]');
+    const result = !!document.querySelector('[role="dialog"][aria-label$="Fritz result" i], [role="dialog"][aria-label*="match result" i]');
     if (sel > st.sel) markPainted('selVisible');
     if (zone > 0 && st.zone === 0) markPainted('zoneVisible');
     if (board !== st.board) markPainted('board', { c: board, prev: st.board });
@@ -137,7 +137,7 @@ async function step(page) {
 }
 
 const finished = async (page) =>
-  (await page.locator('.game-over-overlay, [role="dialog"][aria-label*="result" i]').first().isVisible().catch(() => false));
+  (await page.locator('[role="dialog"][aria-label$="Fritz result" i], [role="dialog"][aria-label*="match result" i]').first().isVisible().catch(() => false));
 
 async function play(sessions) {
   const t0 = Date.now(); let plays = 0; let lastProg = ''; let lastAt = Date.now();
@@ -152,7 +152,7 @@ async function play(sessions) {
     if (!FULL && plays >= MOVES) return { reason: 'moves', plays };
     await sessions[0].page.waitForTimeout(touch ? 500 : 400);
     const prog = await sessions[0].page.evaluate(() => `${document.querySelectorAll('.board-tile-wrapper, .domino-tile.board-tile').length}|${document.querySelector('.rh-hud-turn')?.textContent ?? ''}`).catch(() => lastProg);
-    if (prog !== lastProg) { lastProg = prog; lastAt = Date.now(); } else if (Date.now() - lastAt > 90000) return { reason: 'wedged:' + prog, plays };
+    if (prog !== lastProg) { lastProg = prog; lastAt = Date.now(); } else if (Date.now() - lastAt > 90000) { await sessions[0].page.screenshot({ path: OUT + '.wedged.png' }).catch(() => {}); return { reason: 'wedged:' + prog, plays }; }
   }
   return { reason: 'budget', plays };
 }
@@ -179,7 +179,7 @@ try {
   } else {
     const mk = (r) => ({ racehorse_guest_identity_v1: `guest_mf_${r}_${Date.now()}`, racehorse_guest_display_name_v1: `Guest ${r === 'a' ? '1111' : '2222'}` });
     const host = await session(browser, mk('a')); const guest = await session(browser, mk('b'));
-    for (const s of [host, guest]) { await applyNet(s); await s.page.goto(BASE + '/multiplayer'); await s.page.locator('.mp-topbar__status-text').first().waitFor({ timeout: 60000 }); }
+    for (const s of [host, guest]) { await applyNet(s); await s.page.goto(BASE + '/multiplayer'); await s.page.waitForFunction(() => /\b[1-9]\d*\s+online/i.test(document.querySelector('.mp-topbar__status-text')?.textContent ?? ''), null, { timeout: 90000 }); }
     const pickPrivate = async (p) => { const t = p.getByRole('tab', { name: /Private/i }); if (await t.isVisible().catch(() => false)) await t.click(); else await p.getByRole('button', { name: /^Private$/i }).click(); };
     await pickPrivate(host.page);
     await host.page.getByRole('tab', { name: /Create lobby/i }).click();
@@ -190,9 +190,11 @@ try {
     await guest.page.getByRole('tab', { name: /Join lobby/i }).click();
     await guest.page.getByPlaceholder('ROOM CODE').fill(code);
     await guest.page.locator('.claude-mode-join-box').getByRole('button', { name: /^Join$/i }).click();
+    await guest.page.locator('.pml-roomcode-bar-code').waitFor({ timeout: 30000 });
     const startBtn = host.page.getByRole('button', { name: /Start Match/i });
     await startBtn.waitFor({ timeout: 60000 });
-    for (let i = 0; i < 60 && !(await startBtn.isEnabled().catch(() => false)); i++) await host.page.waitForTimeout(500);
+    for (let i = 0; i < 120 && !(await startBtn.isEnabled().catch(() => false)); i++) await host.page.waitForTimeout(500);
+    if (!(await startBtn.isEnabled().catch(() => false))) { await host.page.screenshot({ path: OUT + '.host.png' }); await guest.page.screenshot({ path: OUT + '.guest.png' }); throw new Error('Start Match never enabled'); }
     await startBtn.click();
     await Promise.all([host, guest].map((s) => s.page.locator('.game-screen').waitFor({ timeout: 60000 })));
     await Promise.all([host, guest].map((s) => preDraw(s.page)));
