@@ -13,5 +13,8 @@ describe('getSupabaseConfigError', () => {
     expect(text).toBe('Sign-in is unavailable right now.');
     expect(text).not.toMatch(/VITE_|supabase/i);
     expect(warn.mock.calls.flat().join(' ')).toContain('VITE_SUPABASE_URL');
+    getSupabaseConfigError();
+    getSupabaseConfigError();
+    expect(warn, 'warns once, not on every render').toHaveBeenCalledTimes(1);
   });
 });

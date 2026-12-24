@@ -36,7 +36,8 @@ function leaveRotateGate() {
   window.dispatchEvent(new PopStateEvent('popstate'));
 }
 
-export function RotateOverlay({ showExit = true }: { showExit?: boolean }) {
+/** `onExit` replaces the default history exit where leaving needs a confirmation (a bot match). `showExit={false}` hides it. */
+export function RotateOverlay({ showExit = true, onExit }: { showExit?: boolean; onExit?: () => void }) {
   return (
     <div className="rotate-phone-overlay">
       <div className="rotate-phone-content">
@@ -49,7 +50,7 @@ export function RotateOverlay({ showExit = true }: { showExit?: boolean }) {
         </p>
         {/* A phone with rotation locked can never leave this screen otherwise. */}
         {showExit && (
-          <Button variant="ghost" onClick={leaveRotateGate}>
+          <Button variant="ghost" onClick={onExit ?? leaveRotateGate}>
             Go back
           </Button>
         )}
