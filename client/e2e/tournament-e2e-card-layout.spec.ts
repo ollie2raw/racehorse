@@ -7,11 +7,26 @@ import { expect, test, type Page } from '@playwright/test';
 import { admin, signIn } from './tournament-backend/journey';
 
 const SIZES = [
+  { w: 844, h: 390 },
+  { w: 667, h: 375 },
+  { w: 932, h: 430 },
+  { w: 390, h: 844 },
   { w: 375, h: 667 },
   { w: 768, h: 1024 },
   { w: 977, h: 700 },
   { w: 1100, h: 800 },
   { w: 1280, h: 800 },
+] as const;
+
+/**
+ * The fake backend's pinned "now" (far future; the app reads server time, not the device clock). The same two events, five and eight hours
+ * later, read "Today", "Tomorrow" (a longer line, wraps first) or a weekday name depending on the hour, so each reading is laid out on purpose
+ * instead of by the hour the suite runs. New York time: afternoon in summer, 22:30 in summer, 23:30 in winter.
+ */
+const CLOCKS = [
+  { name: 'afternoon, EDT', nowIso: '2037-06-15T16:00:00.000Z' },
+  { name: 'late evening, EDT (events read Tomorrow)', nowIso: '2037-06-16T02:30:00.000Z' },
+  { name: 'late evening, EST (events read Tomorrow)', nowIso: '2037-01-12T04:30:00.000Z' },
 ] as const;
 
 async function clipped(page: Page): Promise<string[]> {
@@ -33,9 +48,9 @@ async function clipped(page: Page): Promise<string[]> {
   });
 }
 
-for (const size of SIZES) {
-  test(`hub cards fit at ${size.w}x${size.h} and each event time names its zone`, async ({ page }) => {
-    await admin('/__e2e/reset', { live: [{ id: 'live-1', startsInMin: 300, registeredCount: 3 }, { id: 'live-2', startsInMin: 480, registeredCount: 1 }] });
+for (const clock of CLOCKS) for (const size of SIZES) {
+  test(`hub cards fit at ${size.w}x${size.h} and each event time names its zone (${clock.name})`, async ({ page }) => {
+    await admin('/__e2e/reset', { nowIso: clock.nowIso, live: [{ id: 'live-1', startsInMin: 300, registeredCount: 3 }, { id: 'live-2', startsInMin: 480, registeredCount: 1 }] });
     await signIn(page);
     await page.setViewportSize({ width: size.w, height: size.h });
     await page.goto('/tournament');

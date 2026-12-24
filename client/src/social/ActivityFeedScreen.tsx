@@ -8,6 +8,7 @@ import {
 } from '../components/hub';
 import SocialPageHero, { type SocialHeroStat } from './SocialPageHero';
 import type { OutboundChallenge, SendFriendChallengeResult } from '../multiplayer/friendChallenge';
+import { Button } from '../components/primitives/Button';
 import { useFriendChallenge } from '../multiplayer/useFriendChallenge';
 import { useFriendSocketReachability } from '../multiplayer/useFriendSocketReachability';
 import type { AppMode } from '../types';
@@ -100,8 +101,8 @@ function ratingsEqual(a: Record<string, string>, b: Record<string, string>): boo
 }
 
 function trendingPlayersEqual(
-  a: { rank: number; username: string; rating: number; delta: string }[],
-  b: { rank: number; username: string; rating: number; delta: string }[],
+  a: { rank: number; username: string; rating: number }[],
+  b: { rank: number; username: string; rating: number }[],
 ): boolean {
   if (a === b) return true;
   if (a.length !== b.length) return false;
@@ -111,8 +112,7 @@ function trendingPlayersEqual(
     if (
       left.rank !== right.rank ||
       left.username !== right.username ||
-      left.rating !== right.rating ||
-      left.delta !== right.delta
+      left.rating !== right.rating
     ) {
       return false;
     }
@@ -140,8 +140,10 @@ export default function ActivityFeedScreen({
   const [fetchedFriendRatings, setFetchedFriendRatings] = useState<Record<string, string>>({});
   const [feedFilter, setFeedFilter] = useState<ActivityFeedFilterTab>('all');
   const [trendingPlayers, setTrendingPlayers] = useState<
-    { rank: number; username: string; rating: number; delta: string }[]
+    { rank: number; username: string; rating: number }[]
   >([]);
+  // Pending, failed and empty are three different states; the result is keyed to the account that asked for it.
+  const [trendingResult, setTrendingResult] = useState<{ uid: string; failed: boolean } | null>(null);
   const visibleFeedFilter = user ? feedFilter : 'all';
 
   // Keyed on the id, not the user object: Supabase hands back a fresh User on
@@ -232,14 +234,18 @@ export default function ActivityFeedScreen({
     let cancelled = false;
 
     void fetchGlobalLeaderboard().then((result) => {
-      if (cancelled || result.error) return;
+      if (cancelled) return;
+      if (result.error) {
+        setTrendingResult({ uid: feedUserId, failed: true });
+        return;
+      }
       const nextTrendingPlayers =
         result.leaderboard.slice(0, 3).map((entry, index) => ({
           rank: index + 1,
           username: entry.username,
           rating: entry.glicko_rating,
-          delta: index === 0 ? '+22' : index === 1 ? '+18' : '+12',
         }));
+      setTrendingResult({ uid: feedUserId, failed: false });
       setTrendingPlayers((current) => (
         trendingPlayersEqual(current, nextTrendingPlayers) ? current : nextTrendingPlayers
       ));
@@ -249,6 +255,8 @@ export default function ActivityFeedScreen({
       cancelled = true;
     };
   }, [feedUserId]);
+
+  const trendingState = trendingResult?.uid === feedUserId ? (trendingResult.failed ? 'failed' : 'ready') : 'pending';
 
   const weeklyHighlights = useMemo(() => {
     const winCounts = new Map<string, number>();
@@ -415,10 +423,10 @@ export default function ActivityFeedScreen({
                   onOpenAuth={onOpenAuth}
                   onFeedChange={setFeedItems}
                   emptyAction={
-                    user && onNavigateToFriends ? (
-                      <button className="rh-sb-btn" type="button" onClick={onNavigateToFriends}>
-                        Add Friends
-                      </button>
+                    onNavigate && visibleFeedFilter !== 'mentions' ? (
+                      <Button variant="tier-elite" onClick={() => onNavigate('botSetup')}>
+                        Play vs Fritz
+                      </Button>
                     ) : undefined
                   }
                   />
@@ -485,6 +493,10 @@ export default function ActivityFeedScreen({
                 <div className="rh-sf-ranked-list">
                   {!user ? (
                     <p className="rh-sf-widget-empty">Sign in to explore the leaderboard.</p>
+                  ) : trendingState === 'failed' ? (
+                    <p className="rh-sf-widget-empty">Couldn&apos;t load the leaderboard.</p>
+                  ) : trendingState === 'pending' ? null : trendingPlayers.length === 0 ? (
+                    <p className="rh-sf-widget-empty">No ranked players yet.</p>
                   ) : trendingPlayers.map((player) => (
                     <button
                       key={player.username}
@@ -499,7 +511,6 @@ export default function ActivityFeedScreen({
                         <strong>{player.username}</strong>
                         <span>{Math.round(player.rating).toLocaleString()} rating</span>
                       </span>
-                      <span className="rh-sf-ranked-delta">{player.delta}</span>
                     </button>
                   ))}
                 </div>

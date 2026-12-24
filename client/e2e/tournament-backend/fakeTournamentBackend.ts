@@ -74,6 +74,13 @@ type Room = {
  */
 const realism = { fritzOpens: false, fritzMoveMs: 1_000, handDealMinMs: null as number | null, nextHandFritzOpens: false };
 
+/**
+ * The backend's clock. Tests that print a date or a time ("Today", "Tomorrow", "6:00 PM") pin it with `nowIso` on reset, so what they
+ * assert never depends on the hour the suite happens to run: the app reads server time from `serverNow`, not the device clock, and this
+ * clock still ticks from the pinned instant.
+ */
+let clockSkewMs = 0;
+const now = () => Date.now() + clockSkewMs;
 const iso = (ms: number) => new Date(ms).toISOString();
 const isBot = (id: string | null | undefined) => Boolean(id && id.startsWith('bot:fritz:'));
 const tierFor = (round: 1 | 2 | 3): Tier => (round === 3 ? 'master' : round === 2 ? 'elite' : 'standard');
@@ -97,8 +104,9 @@ let userId = 'e2e-player';
 let rivalName = 'rival';
 let missedTurns = 0;
 
-function reset(body: { features?: typeof features; live?: Array<{ id: string; startsInMin: number; status?: TStatus; registeredCount?: number; registered?: boolean }> }): void {
+function reset(body: { nowIso?: string; features?: typeof features; live?: Array<{ id: string; startsInMin: number; status?: TStatus; registeredCount?: number; registered?: boolean }> }): void {
   seq = 0;
+  clockSkewMs = body.nowIso ? Date.parse(body.nowIso) - Date.now() : 0;
   features = body.features ?? { tournaments: true, fritzCup: true };
   tournaments.clear(); regs.clear(); matches.clear(); rooms.clear();
   nextFailure = {};
@@ -108,11 +116,11 @@ function reset(body: { features?: typeof features; live?: Array<{ id: string; st
   // A test counts events from its own start; the log was never cleared, and it stops recording at its cap.
   socketLog.length = 0;
   for (const live of body.live ?? []) {
-    const start = Date.now() + live.startsInMin * 60_000;
+    const start = now() + live.startsInMin * 60_000;
     tournaments.set(live.id, {
       id: live.id, kind: 'live', status: live.status ?? 'registration_open', scheduled_start: iso(start),
       registration_open_at: iso(start - 12 * 3_600_000), registration_close_at: iso(start - 2 * 60_000),
-      format: '7-tile', win_target: 30, max_players: 8, winner_id: null, created_at: iso(Date.now() - 3_600_000),
+      format: '7-tile', win_target: 30, max_players: 8, winner_id: null, created_at: iso(now() - 3_600_000),
       registered_count: live.registeredCount ?? 0,
     });
     if (live.registered) regs.set(live.id, { status: 'registered', placement: null, seed: null });
@@ -138,7 +146,7 @@ function seedBracket(tid: string, opponent: string): void {
   addMatch(tid, 1, 1, userId, opponent, { status: 'ready' });
   for (let n = 2; n <= 4; n += 1) {
     const a = `bot:fritz:${tid}:${n * 2 - 1}`; const b = `bot:fritz:${tid}:${n * 2}`;
-    addMatch(tid, 1, n, a, b, { status: 'completed', winner_id: b, outcomeKind: 'bot_simulated', player1_score: 18, player2_score: 30, completed_at: iso(Date.now()) });
+    addMatch(tid, 1, n, a, b, { status: 'completed', winner_id: b, outcomeKind: 'bot_simulated', player1_score: 18, player2_score: 30, completed_at: iso(now()) });
   }
 }
 
@@ -200,7 +208,7 @@ function clockFor(room: Room) {
 function armClock(room: Room): void {
   const g = room.game;
   const seat = g.playerIds[g.currentPlayerIndex];
-  room.deadlineAt = g.gameOver || (!g.handOver && isBot(seat)) ? null : iso(Date.now() + TURN_MS);
+  room.deadlineAt = g.gameOver || (!g.handOver && isBot(seat)) ? null : iso(now() + TURN_MS);
 }
 
 function broadcast(room: Room): void {
@@ -215,7 +223,7 @@ function broadcast(room: Room): void {
       you: room.humanSeat,
       matchStarted: true,
       tournamentClock: clockFor(room),
-      serverNow: iso(Date.now()),
+      serverNow: iso(now()),
     });
   }
 }
@@ -278,7 +286,7 @@ function endHand(room: Room): void {
     players: { ...room.game.players, [human]: { ...you, score: you.score + 5 } },
     sequence: room.game.sequence + 1,
   } as GameState;
-  room.handEndedAt = Date.now();
+  room.handEndedAt = now();
   room.dealScheduled = false;
   armClock(room);
   broadcast(room);
@@ -300,7 +308,7 @@ function dealNextHandAfterReady(room: Room): void {
   if (room.dealScheduled) return;
   room.dealScheduled = true;
   const minMs = realism.handDealMinMs ?? 0;
-  const wait = Math.max(0, minMs - (Date.now() - (room.handEndedAt ?? Date.now())));
+  const wait = Math.max(0, minMs - (now() - (room.handEndedAt ?? now())));
   setTimeout(() => {
     if (!room.game.handOver || room.game.gameOver) return;
     const fritzOpens = realism.nextHandFritzOpens && isBot(room.oppSeat);
@@ -314,7 +322,7 @@ function dealNextHandAfterReady(room: Room): void {
 }
 
 function emitAll(event: string, payload: Record<string, unknown>): void {
-  io.emit(event, { ...payload, serverNow: iso(Date.now()) });
+  io.emit(event, { ...payload, serverNow: iso(now()) });
 }
 
 /** Decide a match (what the game, a forfeit or the server's rules would). */
@@ -325,7 +333,7 @@ function decide(matchId: string, winner: 'player' | 'opponent', outcomeKind: Out
   const opp = (m.player1_id === userId ? m.player2_id : m.player1_id)!;
   const winnerId = winner === 'player' ? userId : opp;
   Object.assign(m, {
-    status: 'completed', winner_id: winnerId, outcomeKind, completed_at: iso(Date.now()),
+    status: 'completed', winner_id: winnerId, outcomeKind, completed_at: iso(now()),
     player1_score: m.player1_id === winnerId ? 30 : 14, player2_score: m.player2_id === winnerId ? 30 : 14,
   });
   const room = m.room_code ? rooms.get(m.room_code) : undefined;
@@ -343,12 +351,12 @@ function decide(matchId: string, winner: 'player' | 'opponent', outcomeKind: Out
     const next = (m.round + 1) as 2 | 3;
     const nextOpp = t.kind === 'fritz_cup' ? `bot:fritz:${t.id}:${next === 2 ? 4 : 8}` : `bot:fritz:${t.id}:${next * 3}`;
     // The other half of the bracket (Fritz) is decided at once.
-    if (next === 2) addMatch(t.id, 2, 2, `bot:fritz:${t.id}:6`, `bot:fritz:${t.id}:8`, { status: 'completed', winner_id: `bot:fritz:${t.id}:8`, outcomeKind: 'bot_simulated', player1_score: 21, player2_score: 30, completed_at: iso(Date.now()) });
+    if (next === 2) addMatch(t.id, 2, 2, `bot:fritz:${t.id}:6`, `bot:fritz:${t.id}:8`, { status: 'completed', winner_id: `bot:fritz:${t.id}:8`, outcomeKind: 'bot_simulated', player1_score: 21, player2_score: 30, completed_at: iso(now()) });
     const nm = addMatch(t.id, next, 1, userId, nextOpp, { status: 'ready' });
     if (emitReady) {
       io.emit('tournament:match_ready', {
         tournamentId: t.id, matchId: nm.id, round: next, matchNumber: 1, roomCode: nm.room_code, matchStatus: 'ready',
-        readyAt: iso(Date.now()), readyDeadlineAt: null, opponentId: nextOpp, opponentUsername: botName(nm.bot_tier), serverNow: iso(Date.now()),
+        readyAt: iso(now()), readyDeadlineAt: null, opponentId: nextOpp, opponentUsername: botName(nm.bot_tier), serverNow: iso(now()),
       });
     }
     return;
@@ -379,7 +387,7 @@ app.use((req, res, next) => {
   next();
 });
 
-const send = (res: Response, body: Record<string, unknown>, status = 200) => res.status(status).json({ ...body, serverNow: iso(Date.now()) });
+const send = (res: Response, body: Record<string, unknown>, status = 200) => res.status(status).json({ ...body, serverNow: iso(now()) });
 function failIfArmed(key: string, res: Response): boolean {
   const f = nextFailure[key];
   if (!f) return false;
@@ -423,8 +431,8 @@ app.post('/api/tournaments/fritz-cup', (_req, res) => {
   seq += 1;
   const id = `cup-${seq}`;
   const t: Tournament = {
-    id, kind: 'fritz_cup', status: 'in_progress', scheduled_start: iso(Date.now()), registration_open_at: iso(Date.now()), registration_close_at: iso(Date.now()),
-    format: '7-tile', win_target: 30, max_players: 8, winner_id: null, created_at: iso(Date.now()), registered_count: null,
+    id, kind: 'fritz_cup', status: 'in_progress', scheduled_start: iso(now()), registration_open_at: iso(now()), registration_close_at: iso(now()),
+    format: '7-tile', win_target: 30, max_players: 8, winner_id: null, created_at: iso(now()), registered_count: null,
   };
   tournaments.set(id, t);
   regs.set(id, { status: 'active', placement: null, seed: 1 });
@@ -504,8 +512,8 @@ app.post('/__e2e/live/:id/start', (req, res) => {
   const m = matchesOf(t.id).find((x) => myMatch(x))!;
   if (req.body?.emit !== false) {
     io.emit('tournament:match_ready', {
-      tournamentId: t.id, matchId: m.id, round: 1, matchNumber: 1, roomCode: m.room_code, matchStatus: 'ready', readyAt: iso(Date.now()),
-      readyDeadlineAt: null, opponentId: m.player2_id, opponentUsername: isBot(m.player2_id) ? 'Fritz' : 'rival', serverNow: iso(Date.now()),
+      tournamentId: t.id, matchId: m.id, round: 1, matchNumber: 1, roomCode: m.room_code, matchStatus: 'ready', readyAt: iso(now()),
+      readyDeadlineAt: null, opponentId: m.player2_id, opponentUsername: isBot(m.player2_id) ? 'Fritz' : 'rival', serverNow: iso(now()),
     });
   }
   res.json({ ok: true, matchId: m.id });
@@ -556,7 +564,7 @@ function seatSocket(socket: Socket, room: Room): Record<string, unknown> {
     },
     matchStarted: true,
     tournamentClock: clockFor(room),
-    serverNow: iso(Date.now()),
+    serverNow: iso(now()),
   };
 }
 
@@ -584,7 +592,7 @@ io.on('connection', (socket: Socket) => {
     else counters.attach += 1;
     if (!m || !myMatch(m) || m.status === 'completed' || !m.room_code) { ack?.({ ok: false, error: 'match_not_attachable' }); return; }
     const room = openRoom(m);
-    m.joined = true; m.status = 'in_progress'; m.started_at ??= iso(Date.now());
+    m.joined = true; m.status = 'in_progress'; m.started_at ??= iso(now());
     attachedMatchIds.add(m.id);
     ack?.(seatSocket(socket, room));
     startPendingFritzOpen(room);

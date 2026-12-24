@@ -14,6 +14,7 @@ import { PlayerRecentForm } from '../identity/components/PlayerRecentForm';
 import { PlayerRelationshipCard } from '../identity/components/PlayerRelationshipCard';
 import { PlayerSafetyActions } from '../moderation/PlayerSafetyActions';
 import './publicProfile.css';
+import { Button } from '../components/primitives/Button';
 
 interface PublicProfileScreenProps {
   username: string;
@@ -23,9 +24,11 @@ interface PublicProfileScreenProps {
   onChallenge?: (username: string) => void;
   onSpectate?: (roomCode: string) => void;
   onOpenAuth?: () => void;
+  /** Opens Play vs Fritz setup: the call to action on your own profile before your first rated game. */
+  onPlay?: () => void;
 }
 
-export default function PublicProfileScreen({ username, user, onClose, showToast, onChallenge, onSpectate, onOpenAuth }: PublicProfileScreenProps) {
+export default function PublicProfileScreen({ username, user, onClose, showToast, onChallenge, onSpectate, onOpenAuth, onPlay }: PublicProfileScreenProps) {
   const identityState = usePlayerIdentityModel({ subjectUserId: null, subjectUsername: username, currentUserId: user?.id ?? null });
   const model = identityState.model;
   const [addingFriend, setAddingFriend] = useState(false);
@@ -81,6 +84,9 @@ export default function PublicProfileScreen({ username, user, onClose, showToast
   }
 
   const featuredRelationship = model.identitySignals.featured.some((signal) => signal.domain === 'rivalry');
+  const c = model.competitive;
+  const noRatedGames = c.rankedGames === 0 && c.recentMatches.length === 0
+    && (!model.subject.isCurrentUser || model.sourceStatus.personal_insights === 'ready');
   const remainingMilestones = selectNonDuplicateMilestones(model.identitySignals.featured, model.milestones);
 
   return (
@@ -114,7 +120,12 @@ export default function PublicProfileScreen({ username, user, onClose, showToast
           <PlayerIdentityHighlights signals={model.identitySignals.featured} isCurrentUser={model.subject.isCurrentUser} />
         </div>
         <div className="rh-pp-col rh-pp-col--stats">
-          <PlayerCompetitiveSummary competitive={model.competitive} />
+          {noRatedGames ? (
+            <div className="rh-pp-empty">
+              <p>{model.subject.isCurrentUser ? 'No rated games yet.' : `${model.subject.username ?? username} has no rated games yet.`}</p>
+              {model.subject.isCurrentUser && onPlay && <Button variant="tier-elite" onClick={onPlay}>Play vs Fritz</Button>}
+            </div>
+          ) : <PlayerCompetitiveSummary competitive={model.competitive} />}
           <div className="rh-pp-detail">
             <div className="rh-pp-detail__stack">
               <PlayerModeSummary model={model} />
