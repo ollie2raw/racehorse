@@ -819,6 +819,86 @@ describe('end-of-run grading', () => {
     expect(justUnder.invalidatedReason).toBe('run_too_fast');
   });
 
+  describe('server-stamped per-puzzle clock', () => {
+    const withTimes = (reported: ReportedPuzzle[], times: number[]): ReportedPuzzle[] =>
+      reported.map((report, index) => ({ ...report, reportedAtSeconds: times[index] }));
+
+    it('accepts plausibly spaced server-stamped reports', () => {
+      const { poolById, reported } = buildHonestRun(3);
+      const truth = gradeRun({ reported, poolById, clientReportedScore: 0, runDurationSeconds: 60 });
+      const grade = gradeRun({
+        reported: withTimes(reported, [10, 20, 30]),
+        poolById,
+        clientReportedScore: truth.totalScore,
+        runDurationSeconds: 40,
+      });
+      expect(grade.valid).toBe(true);
+    });
+
+    it('rejects a report that arrived before its moves could have been played', () => {
+      const { poolById, reported } = buildHonestRun(3);
+      const truth = gradeRun({ reported, poolById, clientReportedScore: 0, runDurationSeconds: 60 });
+      // three reports landing in the same instant, then the run idles until the claim
+      const grade = gradeRun({
+        reported: withTimes(reported, [0.01, 0.01, 0.01]),
+        poolById,
+        clientReportedScore: truth.totalScore,
+        runDurationSeconds: 40,
+      });
+      expect(grade.valid).toBe(false);
+      expect(grade.invalidatedReason).toBe('report_before_possible');
+    });
+
+    it('upper bound: a report past the clock allowance is invalidated only when enforced, observed (no effect) by default', () => {
+      const { poolById, reported } = buildHonestRun(2);
+      const truth = gradeRun({ reported, poolById, clientReportedScore: 0, runDurationSeconds: 60 });
+      const late = PUZZLE_RUSH_CONFIG.clock.maxSeconds + PUZZLE_RUSH_CONFIG.antiCheat.perPuzzleGraceSeconds + 5;
+      const base = { reported: withTimes(reported, [30, late]), poolById, clientReportedScore: truth.totalScore, runDurationSeconds: 60 };
+
+      const enforced = gradeRun({ ...base, perPuzzleClock: { upper: 'enforce' } });
+      expect(enforced.valid).toBe(false);
+      expect(enforced.invalidatedReason).toBe('report_after_clock');
+
+      const observed = gradeRun({ ...base, perPuzzleClock: { upper: 'observe' } });
+      expect(observed.valid).toBe(true);
+      expect(observed.clockObservation).toMatchObject({ reason: 'report_after_clock', ordinal: 2 });
+      expect(observed.clockObservation!.marginSeconds).toBeGreaterThan(0);
+
+      const off = gradeRun({ ...base, perPuzzleClock: { upper: 'off' } });
+      expect(off.valid).toBe(true);
+      expect(off.clockObservation).toBeNull();
+    });
+
+    it('upper bound allows the grace and the current puzzle own largest bonus', () => {
+      const { poolById, reported } = buildHonestRun(1);
+      const truth = gradeRun({ reported, poolById, clientReportedScore: 0, runDurationSeconds: 60 });
+      const edge = PUZZLE_RUSH_CONFIG.clock.baseSeconds + PUZZLE_RUSH_CONFIG.clock.maxBonusSeconds + PUZZLE_RUSH_CONFIG.antiCheat.perPuzzleGraceSeconds;
+      const atEdge = gradeRun({
+        reported: withTimes(reported, [edge]), poolById, clientReportedScore: truth.totalScore, runDurationSeconds: 60,
+        perPuzzleClock: { upper: 'enforce' },
+      });
+      expect(atEdge.valid).toBe(true);
+      const past = gradeRun({
+        reported: withTimes(reported, [edge + 1]), poolById, clientReportedScore: truth.totalScore, runDurationSeconds: 60,
+        perPuzzleClock: { upper: 'enforce' },
+      });
+      expect(past.invalidatedReason).toBe('report_after_clock');
+    });
+
+    it('is inert when reports carry no server time or the switch is off', () => {
+      const { poolById, reported } = buildHonestRun(3);
+      const truth = gradeRun({ reported, poolById, clientReportedScore: 0, runDurationSeconds: 60 });
+      const off = gradeRun({
+        reported: withTimes(reported, [0.01, 0.01, 0.01]),
+        poolById,
+        clientReportedScore: truth.totalScore,
+        runDurationSeconds: 40,
+        perPuzzleClock: { lower: false },
+      });
+      expect(off.valid).toBe(true);
+    });
+  });
+
   it('does not punish a client that under-reports its score', () => {
     const { poolById, reported } = buildHonestRun(2);
     const truth = gradeRun({ reported, poolById, clientReportedScore: 0, runDurationSeconds: 60 });

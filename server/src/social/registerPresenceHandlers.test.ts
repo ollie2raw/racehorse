@@ -11,6 +11,7 @@ import {
   createRemoveSocketPresence,
   emitPresenceUpdateToFriends,
   registerPresenceHandlers,
+  resetPresenceOnlineLimiterForTests,
 } from './registerPresenceHandlers';
 
 vi.mock('../supabaseUtils', () => ({
@@ -60,8 +61,26 @@ function createIo() {
   return { io, emitted };
 }
 
+const ME = '99999999-9999-4999-8999-999999999999';
+
+/** An identified socket for ME whose accepted friends are exactly `friendIds`. */
+function identifiedWithFriends(friendIds: string[], id = 'sock-me') {
+  const socket = createSocketStub({ id, data: { userId: ME } });
+  const handlers = captureHandlers(socket);
+  const { io } = createIo();
+  vi.mocked(supabaseFetch).mockResolvedValue(friendIds.map((f, i) => ({ id: `row-${i}`, user_id: ME, friend_user_id: f })));
+  registerPresenceHandlers(socket, { io, socketsByUserId: registrySockets, resolveSocketIdentity: vi.fn(), normalizeUserId, isUuidLike });
+  const ask = async (payload: unknown) => {
+    const cb = vi.fn();
+    await handlers['presence:online'](payload, cb);
+    return cb.mock.calls[0]?.[0] as { ok: boolean; onlineUserIds?: string[]; error?: string };
+  };
+  return { socket, handlers, ask };
+}
+
 beforeEach(() => {
   resetPresenceRegistry();
+  resetPresenceOnlineLimiterForTests();
   vi.mocked(supabaseFetch).mockReset();
   vi.mocked(supabaseFetch).mockResolvedValue([]);
 });
@@ -202,25 +221,65 @@ describe('registerPresenceHandlers', () => {
     expect(cb).toHaveBeenCalledWith({ ok: false });
   });
 
-  it('presence:online returns only user ids with connected sockets', () => {
+  it('presence:online returns only friends who have connected sockets', async () => {
     addSocket(USER_A, 'sock-a');
     addSocket(USER_B, 'sock-b');
+    const { ask } = identifiedWithFriends([USER_A, USER_C]);
+    expect(await ask([USER_A, USER_C, 'bad id!'])).toEqual({ ok: true, onlineUserIds: [USER_A] });
+  });
+
+  it('presence:online does not reveal whether a non-friend is online', async () => {
+    addSocket(USER_B, 'sock-b');
+    const { ask } = identifiedWithFriends([USER_A]);
+    expect(await ask([USER_B])).toEqual({ ok: true, onlineUserIds: [] });
+  });
+
+  it('presence:online answers an unidentified socket with nothing and never reads the registry', async () => {
+    addSocket(USER_A, 'sock-a');
     const socket = createSocketStub();
     const handlers = captureHandlers(socket);
-    const cb = vi.fn();
     const { io } = createIo();
+    registerPresenceHandlers(socket, { io, socketsByUserId: registrySockets, resolveSocketIdentity: vi.fn(), normalizeUserId, isUuidLike });
+    const cb = vi.fn();
+    await handlers['presence:online']([USER_A], cb);
+    expect(cb).toHaveBeenCalledWith({ ok: false, error: 'auth_required' });
+    expect(supabaseFetch).not.toHaveBeenCalled();
+  });
 
-    registerPresenceHandlers(socket, {
-      io,
-      socketsByUserId: registrySockets,
-      resolveSocketIdentity: vi.fn(),
-      normalizeUserId,
-      isUuidLike,
-    });
+  it('presence:online fails closed when the friend list cannot be read', async () => {
+    addSocket(USER_A, 'sock-a');
+    const { ask } = identifiedWithFriends([USER_A]);
+    vi.mocked(supabaseFetch).mockRejectedValue(new Error('db down'));
+    expect(await ask([USER_A])).toEqual({ ok: false, error: 'presence_unavailable' });
+  });
 
-    handlers['presence:online']([USER_A, USER_C, 'bad id!'], cb);
+  it('presence:online is rate limited per account, across that account\'s sockets', async () => {
+    addSocket(USER_A, 'sock-a');
+    const one = identifiedWithFriends([USER_A], 'sock-1');
+    let limited = 0;
+    for (let i = 0; i < 80; i += 1) {
+      const answer = await one.ask([USER_A]);
+      if (!answer.ok) { expect(answer.error).toBe('rate_limited'); limited += 1; }
+    }
+    expect(limited).toBeGreaterThan(0);
+    const two = identifiedWithFriends([USER_A], 'sock-2');
+    expect((await two.ask([USER_A])).error).toBe('rate_limited');
+  });
 
-    expect(cb).toHaveBeenCalledWith({ ok: true, onlineUserIds: [USER_A] });
+  it('PRESENCE_ONLINE_FRIENDS_ONLY=false restores the old unscoped answer (rollback)', async () => {
+    vi.stubEnv('PRESENCE_ONLINE_FRIENDS_ONLY', 'false');
+    try {
+      addSocket(USER_B, 'sock-b');
+      const socket = createSocketStub();
+      const handlers = captureHandlers(socket);
+      const { io } = createIo();
+      registerPresenceHandlers(socket, { io, socketsByUserId: registrySockets, resolveSocketIdentity: vi.fn(), normalizeUserId, isUuidLike });
+      const cb = vi.fn();
+      await handlers['presence:online']([USER_B], cb);
+      expect(cb).toHaveBeenCalledWith({ ok: true, onlineUserIds: [USER_B] });
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('does NOT mark a user offline while another of their tabs is still connected', async () => {
@@ -357,60 +416,40 @@ describe('presence:identify display name', () => {
 });
 
 describe('presence:online bounds', () => {
-  it('looks at no more than a bounded number of ids per request, and only well-formed ones', () => {
-    const socket = createSocketStub();
-    const handlers = captureHandlers(socket);
-    const { io } = createIo();
-    registerPresenceHandlers(socket, { io, socketsByUserId: registrySockets, resolveSocketIdentity: vi.fn(), normalizeUserId, isUuidLike });
+  it('looks at no more than a bounded number of ids per request, and only well-formed ones', async () => {
     const many = Array.from({ length: 5_000 }, (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`);
     const lastId = many[many.length - 1]!;
     addSocket(many[0]!, 'sock-first');
     addSocket(lastId, 'sock-last');
-    const cb = vi.fn();
-    handlers['presence:online']([...many, 'bad id!', { id: 1 }], cb);
-    const answer = cb.mock.calls[0]![0] as { ok: boolean; onlineUserIds: string[] };
+    const { ask } = identifiedWithFriends(many);
+    const answer = await ask([...many, 'bad id!', { id: 1 }]);
     expect(answer.ok).toBe(true);
     expect(answer.onlineUserIds).toEqual([many[0]]);
   });
 
-  it('filters first (well-formed, unique) and then cuts at the bound', () => {
-    const socket = createSocketStub();
-    const handlers = captureHandlers(socket);
-    const { io } = createIo();
-    registerPresenceHandlers(socket, { io, socketsByUserId: registrySockets, resolveSocketIdentity: vi.fn(), normalizeUserId, isUuidLike });
+  it('filters first (well-formed, unique) and then cuts at the bound', async () => {
     const valid = Array.from({ length: 150 }, (_, i) => `00000000-0000-4000-8000-${String(i + 1000).padStart(12, '0')}`);
     for (const id of valid) addSocket(id, `sock-${id}`);
+    const { ask } = identifiedWithFriends(valid);
     // 250 entries: the first 100 are junk or repeats of the first valid id, then 150 distinct valid ids.
     const junkHead = Array.from({ length: 100 }, (_, i) => (i % 2 === 0 ? 'bad id!' : valid[0]!));
-    const cb = vi.fn();
-    handlers['presence:online']([...junkHead, ...valid], cb);
-    const answer = cb.mock.calls[0]![0] as { ok: boolean; onlineUserIds: string[] };
+    const answer = await ask([...junkHead, ...valid]);
     expect(answer.onlineUserIds).toHaveLength(150);
     expect(new Set(answer.onlineUserIds)).toEqual(new Set(valid));
   });
 
-  it('answers an empty list for a payload that is not an array', () => {
-    const socket = createSocketStub();
-    const handlers = captureHandlers(socket);
-    const { io } = createIo();
-    registerPresenceHandlers(socket, { io, socketsByUserId: registrySockets, resolveSocketIdentity: vi.fn(), normalizeUserId, isUuidLike });
-    const cb = vi.fn();
-    handlers['presence:online']('x'.repeat(100_000), cb);
-    expect(cb).toHaveBeenCalledWith({ ok: true, onlineUserIds: [] });
+  it('answers an empty list for a payload that is not an array', async () => {
+    const { ask } = identifiedWithFriends([]);
+    expect(await ask('x'.repeat(100_000))).toEqual({ ok: true, onlineUserIds: [] });
   });
 });
 
 describe('presence:online id forms', () => {
-  it('answers for the id forms the client sends: account uuids and legacy or local non-uuid ids', () => {
-    const socket = createSocketStub();
-    const handlers = captureHandlers(socket);
-    const { io } = createIo();
-    registerPresenceHandlers(socket, { io, socketsByUserId: registrySockets, resolveSocketIdentity: vi.fn(), normalizeUserId, isUuidLike });
+  it('answers for the id forms the client sends: account uuids and legacy or local non-uuid ids (when they are friends)', async () => {
     const legacy = ['guest_ab12cd', 'dev-user-1', 'alice'];
     addSocket(USER_A, 'sock-a');
     for (const id of legacy) addSocket(id, `sock-${id}`);
-    const cb = vi.fn();
-    handlers['presence:online']([USER_A, ...legacy, 'x'.repeat(65), 'has space', 'semi;colon', ''], cb);
-    expect(cb).toHaveBeenCalledWith({ ok: true, onlineUserIds: [USER_A, ...legacy] });
+    const { ask } = identifiedWithFriends([USER_A, ...legacy]);
+    expect(await ask([USER_A, ...legacy, 'x'.repeat(65), 'has space', 'semi;colon', ''])).toEqual({ ok: true, onlineUserIds: [USER_A, ...legacy] });
   });
 });

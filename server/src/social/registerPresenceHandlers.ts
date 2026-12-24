@@ -5,11 +5,28 @@ import { supabaseFetch } from '../supabaseUtils';
 import { authUnavailableAckPayload, isAuthUnavailableError } from '../multiplayer/authUnavailableAck';
 import { NEUTRAL_PLAYER_LABEL } from '../multiplayer/profileDisplayName';
 import { addSocket, isOnline, removeSocket } from './presenceRegistry';
+import { getFriendIds } from './socialAuth';
+import { InMemoryRateLimiter } from '../rateLimit';
 
 const log = childLogger('presence');
 
 /** Most ids one presence:online request will look at; the rest are ignored. */
 export const PRESENCE_ONLINE_MAX_IDS = 200;
+
+/**
+ * Presence lookups are answered only to a signed-in socket, only for that account's accepted friends, and at a bounded rate, so the
+ * event cannot be used to ask whether an arbitrary account is online or to sweep a list of ids. PRESENCE_ONLINE_FRIENDS_ONLY=false
+ * (exactly) restores the old unscoped answer; the rate limit stays either way.
+ */
+const PRESENCE_ONLINE_RATE_WINDOW_MS = 60_000;
+function presenceOnlineRateMax(): number {
+  const raw = Number(process.env.LIMIT_PRESENCE_ONLINE_MAX);
+  return Number.isInteger(raw) && raw >= 1 ? raw : 30;
+}
+let presenceOnlineLimiter = new InMemoryRateLimiter({ windowMs: PRESENCE_ONLINE_RATE_WINDOW_MS, max: 30 });
+export function resetPresenceOnlineLimiterForTests(): void {
+  presenceOnlineLimiter = new InMemoryRateLimiter({ windowMs: PRESENCE_ONLINE_RATE_WINDOW_MS, max: 30 });
+}
 
 /** Account ids are UUIDs; local, legacy and guest-style sockets carry short plain ids, so accept a tight safe shape. */
 const PRESENCE_ID_SHAPE = /^[A-Za-z0-9_-]{1,64}$/;
@@ -153,9 +170,23 @@ export function registerPresenceHandlers(
     },
   );
 
-  socket.on('presence:online', (argUserIds: unknown, cb?: AckFn) => {
+  socket.on('presence:online', async (argUserIds: unknown, cb?: AckFn) => {
+    const friendsOnly = process.env.PRESENCE_ONLINE_FRIENDS_ONLY !== 'false';
+    const requesterId = deps.normalizeUserId(socket.data?.userId);
+    if (friendsOnly && !requesterId) {
+      cb?.({ ok: false, error: 'auth_required' });
+      return;
+    }
+    const limited = presenceOnlineLimiter.take(
+      `presence-online:${requesterId ?? `socket:${socket.id}`}`,
+      { windowMs: PRESENCE_ONLINE_RATE_WINDOW_MS, max: presenceOnlineRateMax() },
+    );
+    if (!limited.allowed) {
+      cb?.({ ok: false, error: 'rate_limited', retryAfterMs: limited.retryAfterMs });
+      return;
+    }
     // Filter first (well-formed, unique), then stop at the bound: junk or repeats at the front must not use up the allowance.
-    const userIds: string[] = [];
+    let userIds: string[] = [];
     if (Array.isArray(argUserIds)) {
       const seen = new Set<string>();
       for (const raw of argUserIds) {
@@ -164,6 +195,16 @@ export function registerPresenceHandlers(
         if (!id || !PRESENCE_ID_SHAPE.test(id) || seen.has(id)) continue;
         seen.add(id);
         userIds.push(id);
+      }
+    }
+    if (friendsOnly && userIds.length > 0) {
+      try {
+        const friends = new Set(await getFriendIds(requesterId as string));
+        userIds = userIds.filter((id) => friends.has(id));
+      } catch {
+        // Fail closed: an unreadable friend list must not widen the answer.
+        cb?.({ ok: false, error: 'presence_unavailable' });
+        return;
       }
     }
     const onlineUserIds = userIds.filter((id) => isOnline(id));

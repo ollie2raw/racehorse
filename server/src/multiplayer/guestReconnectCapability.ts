@@ -1,4 +1,5 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { identityKindOf } from '../identity/identityKind';
 
 const LIFETIME_MS = 24 * 60 * 60 * 1000;
 const processSecret = randomBytes(32).toString('hex');
@@ -10,7 +11,7 @@ function signingKey(): string {
 }
 
 export function isGuestSeatIdentity(userId: string | null): boolean {
-  return !userId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId);
+  return identityKindOf(userId) === 'guest';
 }
 
 function signature(roomCode: string, seatId: string, userId: string, expiresAt: number): Buffer {
