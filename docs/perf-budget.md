@@ -6,7 +6,7 @@ The numbers are from the Phase 1 / 1b reports (`perceived-lag-phase1.md`, `perce
 **Rules**
 1. A PR that changes one of these numbers updates its row in the same PR: the "now" column, the "last verified" date, and the PR in the history column. A perf PR that has no row adds one.
 2. Numbers must come from the harness named in the row, with before and after from the same build and machine. If a number cannot be re-measured, say so in the Gaps section.
-3. **Budget** is what a future PR must not exceed. `enforced` means a blocking CI check holds it (the four Tier 1 budgets, see "Enforcement"); `proposed` means nothing enforces it yet, and the timing budgets stay report-only until they are calibrated on CI hardware.
+3. **Budget** is what a future PR must not exceed. `enforced` means a blocking CI check holds it (the Tier 1 budgets, see "Enforcement"); `proposed` means nothing enforces it yet, and the timing budgets stay report-only until they are calibrated on CI hardware.
 4. Tags: **[M]** measured by the harness, **[C]** read from code, **[G]** guess. Everything below is [M] unless marked.
 
 **How to measure** (all in `client/scripts/perf/`; phone = iPhone 14 landscape, CDP CPU throttle 4x, 10 Mbps / 150 ms RTT; desktop = 1440x900 at 1x; serve a production build with `node scripts/perf/staticServer.mjs <dist> <port>`; multiplayer needs the server started with `SUPABASE_URL=http://127.0.0.1:54399 ... E2E_AUTH_SHIM=1` and `node scripts/perf/supabaseStub.mjs 54399 <latencyMs>`; Daily Fritz needs a production build with only `e2eDevAuth`'s DEV gate forced (`scripts/perf/vite.perf-daily.config.mjs`); the exact env is in `perceived-lag-phase1.md` section 1):
@@ -79,6 +79,14 @@ The numbers are from the Phase 1 / 1b reports (`perceived-lag-phase1.md`, `perce
 
 Long tasks over 100 ms in 10 Play vs Fritz phone sessions on current main: 10 minified, 9 unminified, 7 before #546 and 0 after for the Start Match click alone. No Tier 1 budget (bytes and counts) moved with #546 or #547, and Tier 2 timings stay report-only until ten PRs of CI data exist, so no budget in `perf-budgets.json` was changed; the bundle ratchet baseline grew with #542 (+1.7 kB) and #547 (+1.1 kB), each justified in its PR.
 
+## Asset diet findings (2026-12-24, queued as P2 after launch; nothing changed)
+Measured on a CI-equivalent build of `fd1682c5` (total JS 3496.6 kB, 371.3 kB gzip initial); the cold signed-out Home loads 41 KB of images, all WebP, and two self-hosted font subsets, so there is nothing to win on Home.
+* **Three WebPs can be re-encoded** from their PNG sources at `cwebp -q 80 -m 6`, same dimensions: `dailyPuzzle/newnewladderfinal.webp` 242,158 to 186,736 B, `ghost/ghostblue.webp` 196,840 to 155,486 B, `learn/learnmodeimages.webp` 146,550 to 112,946 B (about 130 KB in all, about 23%), on lazy screens only (Puzzle Rush hub, Ghost setup, Learn hub). Against the current WebP the decoded PSNR is 39.1 to 41.7 dB with a maximum channel difference of about 35. The visual-conformance specs (`learn-`, `solo-visual-conformance`, `maxDiffPixelRatio` 0.02) must pass 10 times before such a change merges.
+* **Two public PNGs are unreferenced:** `client/public/fritz2.png` (1.7 MB) and `client/public/fritzwave.png` (362 KB); their WebP twins are the ones used. Removing them saves about 2 MB of deploy size and no player bytes.
+* **Sourcemaps are present in `dist/assets`** (123 `.map` files, about 15 MB). Whether the deploy serves them was not verified.
+* **No AVIF encoder** (`avifenc`, `sharp`) is installed here, so AVIF was not tried.
+* **No bundled puzzle JSON exists** (puzzle data comes from the server API). The large JSON files are fetched lazily (guided lesson 1.2 MB raw, about 24 KB brotli; `public/data/noBrainers*.json` about 22 KB and 13 KB brotli), and minifying them saves under 3 KB on the wire.
+
 ## Gaps (what these numbers cannot tell you)
 * **WebKit (Playwright, Safari 26.5 build, unthrottled iPhone 14 landscape profile, 3 runs; `transitionHarness.mjs --browser webkit`)** is about 1.5-2.7x slower than Chromium on the same Mac for the same taps (median ms, Chromium vs WebKit): home -> hub 53 vs 102, Start Match 40 vs 108, Daily start 71 vs 155, multiplayer start 349 vs 490. It has no CPU throttle, long-task or long-animation-frame data, so the 4x phone rows below remain Chromium-only.
 * **No real iPhone or Capacitor shell.** Phone rows are headless Chromium with CPU throttling on a laptop; the first-tap long-task numbers and every frame-time number are headless and software-rasterized.
@@ -90,12 +98,61 @@ Long tasks over 100 ms in 10 Play vs Fritz phone sessions on current main: 10 mi
 * **Field data starts with PR C** (`docs/ops/rum-beacon.md`): a sampled first-party beacon (25% of page loads) reports medians per transition, grouped by platform, form factor, screen, memory and connection, in hourly totals. Until it has run for a while there are no field numbers in this document, and the rows above stay synthetic.
 
 ## Enforcement
-**Tier 1, blocking** (`.github/workflows/perf-budgets.yml`, job "Perf Budgets (Tier 1)", `client/scripts/perf/perfBudgetsTier1.mjs`, thresholds in `perf-budgets.json`). Counts and bytes only, so runner speed does not matter:
-1. JS before first paint (brotli bytes of the entry script and the `modulepreload`s in `dist/index.html`): 330,000 <= bytes <= 460,000, and 12 <= files <= 16 (14 today: entry + 13 `modulepreload`s). Two-sided since the audit (E3): the old one-sided check passed at 0 bytes when the tag parse stopped matching (attribute order, single quotes, `modulePreload: false`). Tags are now parsed attribute-order- and quote-independent (`firstPaintAssets.mjs`). Measured 441,048 B / 14 files on this PR's build; a deliberate split changes the min/max in the same PR.
-2. Daily Fritz checkpoint posts and bytes over 3 hands, phone 4x: 1 <= posts <= 12, 100,000 <= bytes <= 450,000.
-3. Room writes the second player awaits at a hand boundary, `MP_HAND_BOUNDARY_FAST=true`, stub at 290 ms: median exactly 1 (min 1, max 1: 0 means the measure broke).
-4. Room-session bytes per game-state step at a hand boundary: 500 <= bytes/step <= 2,000.
-A check outside its range (max, and min where one is set; NaN is outside) is run once more and fails only if both attempts are outside. The job runs in parallel with CI, on `pull_request` and `push` to `main` when client, server, game-core, the lockfile or the perf scripts change (a docs-only PR does not start it), and nightly.
+
+This section is the single statement of what is checked, where and with which number. The tables between the HTML comments are read by
+`client/scripts/perf/perfBudgetDoc.test.ts`, which fails if they differ from `perf-budgets.json` or `checkBundleRatchet.mjs`; change a number in
+both places in the same PR.
+
+**What blocks a pull request.** Only `CI Gate` (`ci.yml`), and inside it the **Bundle ratchet** step (`npm run check:bundle-ratchet`) and the
+`size-check` step. The Perf Budgets workflow does **not** run on pull requests (it was taken off the PR path in #700/#701 for the fast gate): it runs on
+every push to `main` that touches client, server, game-core, the lockfile or the perf scripts, nightly, and on demand, so a Tier 1 failure is found after the
+merge, not before. It is also not a required check, and must not become one while its trigger is path-filtered.
+<!-- perf-budget-triggers: push, schedule, workflow_dispatch -->
+
+**Bundle ratchet** (`client/scripts/checkBundleRatchet.mjs`, baseline `client/bundle-ratchet-baseline.json`, blocking on PRs). Raw bytes of the built
+JS, compared with the committed baseline; growth beyond the tolerance fails, shrinking never fails (run `--update` in the same PR so the room cannot be
+spent again; a PR that moves the baseline carries one commit labelled `BASELINE:` with before and after numbers, at most 1.5 kB of growth).
+It holds: total JS, every chunk of 10,000 B or more by name (a new large chunk fails), `initialJs` raw bytes (the entry plus its static imports; the
+tight, machine-independent bound), `initialJs` gzip (loose, because the zlib build of the machine moves it: 1.1 kB seen between a laptop and CI), the eager
+stylesheet list and order, a list of chunks that may never be in the cold load (`initialJs.forbidden`), and the built CSS order (`cssOrderCheck.mjs`).
+<!-- perf-budget-ratchet:begin -->
+| Constant | Bytes |
+|---|---|
+| TOLERANCE_BYTES (total, per chunk, initial JS raw) | 1,000 |
+| GZIP_TOLERANCE_BYTES (initial JS gzip) | 3,000 |
+| TRACKED_MIN_BYTES (a chunk this size gets its own baseline line) | 10,000 |
+<!-- perf-budget-ratchet:end -->
+So the earlier "gzip 3 kB versus raw 1 kB" is not a contradiction: gzip is 3,000 B because the compressor varies, raw is 1,000 B because it does not.
+`LAUNCH_V1.md` E5 quotes the headroom at a date; this section holds the rule.
+
+**Tier 1, blocking on `main` pushes and nightly** (job "Perf Budgets (Tier 1)", `perfBudgetsTier1.mjs`, thresholds in `perf-budgets.json`). Counts and bytes only,
+so runner speed does not matter. There are six budgets:
+<!-- perf-budget-tier1-count: 6 -->
+1. JS before first paint (`jsBeforeFirstPaintBrotliBytes`, `jsBeforeFirstPaintFiles`): brotli bytes of the entry script and the `modulepreload`s in `dist/index.html`, and
+   their number. Two-sided: the old one-sided check passed at 0 bytes when the tag parse stopped matching. Tags are parsed attribute-order- and quote-independent
+   (`firstPaintAssets.mjs`). A deliberate split changes min and max in the same PR with the measurement.
+2. Daily Fritz checkpoint posts and bytes over 3 hands, phone 4x (`dailyCheckpointPostsOver3Hands`, `dailyCheckpointBytesOver3Hands`). The floors prove the measure saw data.
+3. Room writes the second player awaits at a hand boundary (`awaitedRoomWritesSecondPlayer`), `MP_HAND_BOUNDARY_FAST=true`, stub at 290 ms: exactly 1.
+4. Room-session bytes per game-state step at a hand boundary (`roomSessionBytesPerStepAtHandBoundary`).
+
+A check outside its range (NaN counts as outside) is run once more and fails only if both attempts are outside.
+
+**Tier 2, report only** (`tier2` in the JSON; the limits are never enforced, see below).
+<!-- perf-budget-numbers:begin -->
+| Key | Min | Max |
+|---|---|---|
+| tier1.jsBeforeFirstPaintBrotliBytes | 250,000 | 380,000 |
+| tier1.jsBeforeFirstPaintFiles | 4 | 8 |
+| tier1.dailyCheckpointPostsOver3Hands | 3 | 12 |
+| tier1.dailyCheckpointBytesOver3Hands | 40,000 | 450,000 |
+| tier1.awaitedRoomWritesSecondPlayer | 1 | 1 |
+| tier1.roomSessionBytesPerStepAtHandBoundary | 500 | 2,000 |
+| tier2.mpSecondAckMsAt290 | - | 500 |
+| tier2.mpDealtMsAt290 | - | 500 |
+| tier2.pvfStartMatchToMatchMsPhoneCold | - | 1,400 |
+| tier2.pvfHomeToHubMsPhoneCold | - | 400 |
+| tier2.coldLoadFcpMsPhone | - | 3,500 |
+<!-- perf-budget-numbers:end -->
 
 **Demotion rule.** A blocking check that gives two false failures (a failure on a commit that did not change what the check measures, shown by a green rerun of the same commit) is demoted to report-only in the next PR: move its budget from `tier1` to a report-only section of `perf-budgets.json`, say why in this section, and keep measuring it. A check is promoted back only with a threshold set from CI data.
 
@@ -103,6 +160,18 @@ A check outside its range (max, and min where one is set; NaN is outside) is run
 |---|---|---|---|
 | (none yet) | | | |
 
-**Tier 2, report only** (job "Perf Timing (Tier 2, report only)", `continue-on-error`, `perfTimingTier2.mjs`): Play vs Fritz home -> hub and Start Match -> match on the phone profile, cold first contentful paint, and the multiplayer second-player ack and deal time at 290 ms. Median of 3 runs, one retry for a run that errors; every run writes JSON and a step summary, and the nightly run on `main` keeps the artifact for 90 days (trend). The limits in `perf-budgets.json` are provisional: the multiplayer ones are set from stub latency (not CPU-bound, so they hold), the Play vs Fritz and paint ones are placeholders. A timing becomes blocking only after ten PRs of CI data set a limit of about 2.5x the CI p95, and only if that limit still sits below the regressed value times the CI/laptop speed factor; if it cannot, an absolute limit cannot catch the regression and the check should compare the PR against the base commit in the same job instead.
+**Tier 2 decision (2026-12-24): keep report-only, do not promote, do not kill.** Evidence: the last 30 runs of the job on `main` (2026-12-23 14:40 to 2026-12-24 05:28 UTC, all green, about 5 to 9 minutes each; GitHub-hosted runners on a public repository, so the cost is wall time in the queue, not billed minutes). Medians of 3 per run, then the distribution over the 30 runs:
+
+| Timing | min | median | p95 | max | Reading |
+|---|---|---|---|---|---|
+| Play vs Fritz home -> hub, phone cold (ms) | 79 | 111 | 129 | 144 | noisy (+-30%), no step |
+| Start Match -> match, phone cold (ms) | 244 | 338 | 531 | 548 | two regimes: 244-348 before #784, 380-548 after |
+| Cold first contentful paint, phone (ms) | 1,088 | 1,290 | 1,360 | 1,372 | two regimes: 1,276-1,372 before #784, 1,088-1,192 after |
+| Multiplayer second ack at 290 ms (ms) | 292 | 295 | 296 | 296 | steady, but set by the stub latency, and the write count is already a blocking Tier 1 budget |
+| Multiplayer both dealt at 290 ms (ms) | 303 | 306 | 306 | 307 | same |
+
+It caught one real thing: #784 (the entry split) moved FCP down by about 150 ms and Start Match up by about 150 ms (the match chunk is no longer in the entry), visible as a step in the trend with no limit firing. The step is large against the within-regime spread for FCP (about 9%) and not for the other two, so only FCP could carry a blocking limit, and a post-merge-only job cannot block a PR anyway. Promoting needs a PR-time comparison against the base commit in the same job; that is a new check, not a promotion, and is not worth building before launch. So: the job stays, `continue-on-error`, and the provisional limits are now 2.5x the p95 above (400 / 1,400 / 3,500 ms; the old 1,000 / 1,500 / 4,000 were placeholders) so the summary flags only an extreme run.
+
+**Demotion and kill rule for Tier 2.** If, over any 30 consecutive runs, the job fails to produce a result in more than 3 of them (errors, not slow timings), delete the job and this paragraph in the next PR and keep the manual `perfTimingTier2.mjs`. A timing becomes blocking only when a same-job base-versus-PR comparison exists and its run-to-run spread (p95 / median) is under 1.25.
 
 **First CI run (GitHub `ubuntu-latest`, 2026-11-15, PR #522, wall time Tier 1 4 min 51 s, Tier 2 5 min 19 s):** Tier 1 JS before first paint 440,182 B; Daily checkpoint 7 posts / 294,538 B; awaited room writes 1; room-session bytes 1,083 per step. Tier 2 (phone, cold): Play vs Fritz home -> hub 111 ms, Start Match -> match 198 ms, first contentful paint 1,248 ms; multiplayer second ack 295 ms and deal 305 ms. Note the CI runner was **not slower** than the laptop on these (it was faster on two), so the CPU-speed worry behind the loose Play vs Fritz / paint placeholders is unconfirmed; collect ten PRs before changing them. The first workflow run failed only because the script path was wrong (`client/client/...`), a configuration error that does not count towards the demotion rule.

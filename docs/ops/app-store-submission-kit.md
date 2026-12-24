@@ -48,7 +48,7 @@ The final drafts are in `docs/ops/app-store-candidate/store-listing-final.md` (n
 | Name / subtitle | Racehorse Dominoes / Daily dominoes strategy | none |
 | Category | Games, Board; secondary Strategy | none |
 | URLs | Support `https://playracehorse.com/support`, Marketing `https://playracehorse.com`, Privacy `https://playracehorse.com/privacy`, Terms `https://playracehorse.com/terms` | confirm each returns 200 on submission day |
-| Copyright | 2026 Oliver Morid | **must match the seller name on the Apple account**; decide with the legal entity name |
+| Copyright | 2026 Oliver Javad Morid | **matches the seller name on the Apple account**; CONFIRMED by the owner 2026-12-24 (Apple legal name, individual) |
 | Price | Free, no purchases | confirm countries |
 | Age rating | recommended answers in the draft, section 4 | **must agree with the minimum age you choose** (`docs/ops/ios-values-guide.md`) |
 Changes needed in the drafts since they were written (2026-12-20): none to the wording itself; add a line to the review notes about what is new (section 5).

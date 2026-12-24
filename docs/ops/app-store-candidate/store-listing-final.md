@@ -20,7 +20,7 @@ makes it true in section 3. Guideline 2.3: the listing may describe only what a 
 | Terms of Use (optional EULA link, in the description footer) | | `https://playracehorse.com/terms` | |
 | Primary category | | Games, sub-category **Board** | |
 | Secondary category | | Games, sub-category **Strategy** | |
-| Copyright | | `2026 Oliver Morid` (App Store Connect adds the symbol itself; must match the seller name on the account, see §5) | |
+| Copyright | | `2026 Oliver Javad Morid` (App Store Connect adds the symbol itself; matches the seller name on the account: CONFIRMED by the owner 2026-12-24, see §5) | |
 | Price / availability | | Free, no in-app purchases, countries per owner | |
 | Version | | 1.0, build per upload (raise for every upload) | |
 
@@ -120,7 +120,7 @@ for Kids" app, so do not tick that. Confirm the final rating screen in App Store
 
 | Item | Note |
 |---|---|
-| Seller / copyright name | The live privacy page names the operator as Oliver Morid. The copyright line must match the seller name on the Apple account: an individual enrolment shows the personal name, an organisation shows the entity |
+| Seller / copyright name | Seller name CONFIRMED 2026-12-24: **Oliver Javad Morid** (Apple legal name, individual). The live privacy and terms pages still name the operator as Oliver Morid until the Vercel value is updated (OWNER_ACTIONS row 19). The copyright line must match the seller name on the Apple account: an individual enrolment shows the personal name, an organisation shows the entity |
 | Support address | `support@playracehorse.com` must receive mail before submission: [zoho-mailbox-guide.md](zoho-mailbox-guide.md) |
 | Name availability | Check at App Store Connect "New App"; fallback names within 30 characters are the owner's call |
 | Countries, release mode | Recommend manual release |

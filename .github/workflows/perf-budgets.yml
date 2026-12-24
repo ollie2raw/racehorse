@@ -1,6 +1,6 @@
 name: Perf Budgets
 
-# Tier 1 (blocking): counts and bytes that do not depend on runner speed. Tier 2 (report only): wall-clock timings, a trend artifact.
+# Tier 1 (blocking on main pushes and nightly, not a PR check): counts and bytes that do not depend on runner speed. Tier 2 (report only): wall-clock timings, a trend artifact.
 # Policy, thresholds and the demotion rule: docs/perf-budget.md and client/scripts/perf/perf-budgets.json.
 #
 # The `paths` filter is on the workflow, so a docs-only PR does not start it at all (no job, no check). That is safe only while these
