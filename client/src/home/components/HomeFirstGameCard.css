@@ -78,6 +78,30 @@
   color: rgba(255, 255, 255, 0.72);
 }
 
+/* The inline copy of the link (inside the sentence) exists for short landscapes only; see the short-landscape block. */
+.rh-first-game__howto--inline {
+  display: none;
+  position: relative;
+  height: auto;
+  min-height: 0;
+  margin-inline-start: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  font-size: inherit;
+  line-height: inherit;
+  white-space: normal;
+  text-align: start;
+  vertical-align: baseline;
+}
+
+/* The line stays one row tall, so the 44px target is the link's own hit area stretched above and below the text. */
+.rh-first-game__howto--inline::after {
+  content: '';
+  position: absolute;
+  inset: -14px -6px;
+}
+
 @media (min-width: 769px) and (min-height: 600px) {
   .rh-first-game,
   .rh-guided-entry {
@@ -121,10 +145,21 @@
     line-height: 1.1;
   }
 
-  /* No room for a third target on a short screen: the line must stay one row with its primary button, and CI's wider
-     fallback fonts wrapped it into a taller card that crushed the daily cards. The link stays in portrait and on desktop. */
-  .rh-first-game__actions > .rh-first-game__howto,
-  .rh-guided-entry > .rh-first-game__howto {
+  /* No room for a third target in the row: the card's copy carries the link inline (a quiet text link whose 44px hit area
+     is a pseudo-element, so the line does not grow); the actions-row copy is hidden. In the signed-out entry, which has
+     no sentence, the link is a quiet sibling inside the same 44px row. */
+  .rh-first-game__actions > .rh-first-game__howto {
     display: none;
+  }
+
+  .rh-first-game__howto--inline {
+    display: inline;
+  }
+
+  .rh-guided-entry > .rh-first-game__howto {
+    flex: 0 1 auto;
+    padding-inline: 6px;
+    font-size: 12px;
+    letter-spacing: 0;
   }
 }
