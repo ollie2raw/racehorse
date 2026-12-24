@@ -1682,6 +1682,114 @@ function checkReviewEngineNodeImportBoundary(): void {
 }
 
 // ---------------------------------------------------------------------------
+// INV-23 — client, server and shared packages do not import each other's source at runtime.
+//
+// The three trees share code only through packages/* (built or aliased), never by reaching into a sibling's src/. A server file that
+// imports client source ships client code (and its browser assumptions) into the server build; a client file that imports server
+// source does the reverse. Type-only imports are erased and therefore ignored; test files are exempt (test-support helpers such as
+// server/src/testing are deliberately NOT exempt: they are non-test source today and cross nothing, and a helper that needs client
+// code should say so on the allowlist) (server tests import client
+// source on purpose, see the client/server test boundary). Existing exceptions are listed below, each with a reason and a removal plan.
+// ---------------------------------------------------------------------------
+
+export const CROSS_BOUNDARY_ALLOWLIST: Record<string, { reason: string; removal: string }> = {
+  'packages/review-engine/src/devtools/cutHonestyEmulation.ts': DEVTOOLS_ENTRY(),
+  'packages/review-engine/src/devtools/writeVoiceSignoffPacket.ts': DEVTOOLS_ENTRY(),
+  'packages/review-engine/src/devtools/reviewProductionExplanationCoverage.ts': DEVTOOLS_ENTRY(),
+  'packages/review-engine/src/devtools/reviewValueGapFallbackSamples.ts': DEVTOOLS_ENTRY(),
+  'packages/review-engine/src/devtools/reviewExplanationCoverageStudy.ts': DEVTOOLS_ENTRY(),
+};
+
+function DEVTOOLS_ENTRY(): { reason: string; removal: string } {
+  return {
+    reason: 'Offline review-engine devtools script reads the app-side coaching prose and accuracy model (client/src/analyzer), which the engine does not own; not part of the shipped engine API.',
+    removal: 'Move reviewCoachingFacts, reviewCoachingProse and gameAccuracyModel (pure, no DOM) into packages/review-engine, then repoint these scripts; sized M, not done here because it moves production review code.',
+  };
+}
+
+const CROSS_BOUNDARY_TARGET = /(?:^|\/)(client|server)\/(?:src|dist|scripts)\b/;
+
+/**
+ * Value-level specifiers of a file: static `import`/`export from`, dynamic `import()` and `require()`. Comments are ignored.
+ * Erased forms are not runtime imports: `import type`, a brace list whose every member is `type`-prefixed
+ * (`import { type A, type B } from`), and type-position `import('x').Y` / `typeof import('x')`.
+ */
+function runtimeSpecifiers(source: string): string[] {
+  let code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  // Drop `import|export { type A, type B } from '...'` (all members inline-type): the compiler erases the whole statement.
+  code = code.replace(/\b(?:import|export)\s*\{([^}]*)\}\s*from\s*['"][^'"]+['"]/g, (whole, members: string) => {
+    const parts = members.split(',').map((m) => m.trim()).filter(Boolean);
+    return parts.length > 0 && parts.every((m) => /^type\s/.test(m)) ? '' : whole;
+  });
+  const out = staticImportSpecifiers(code);
+  for (const m of code.matchAll(/(?:\bimport|\brequire)\s*\(\s*['"]([^'"]+)['"]\s*\)/g)) {
+    const before = code.slice(0, m.index).trimEnd();
+    const after = code.slice(m.index! + m[0].length);
+    if (m[0].startsWith('import')) {
+      if (/\btypeof$/.test(before)) continue; // typeof import('x')
+      const member = /^\s*\.\s*[\w$]+\s*(\(?)/.exec(after); // import('x').Y is a type; import('x').then( is a call
+      if (member && member[1] !== '(') continue;
+    }
+    out.push(m[1]!);
+  }
+  return out;
+}
+
+/** Allowlist entries whose file no longer exists. (Only non-existence is checked, not whether the file still crosses.) */
+export function findStaleAllowlistEntries(allowlist: Record<string, unknown>, exists: (file: string) => boolean): string[] {
+  return Object.keys(allowlist).filter((file) => !exists(file));
+}
+
+/**
+ * Given a repo-relative path and its source, returns a violation string when a non-test file under client/src, server/src or
+ * packages/ imports the other app tree's source at runtime, unless the file is allowlisted.
+ */
+export function findCrossBoundaryImport(relativePath: string, source: string): string | null {
+  const file = relativePath.replace(/\\/g, '/');
+  const root = /^(client|server)\/src\//.exec(file)?.[1] ?? (file.startsWith('packages/') ? 'packages' : null);
+  if (!root) return null;
+  if (/\.(test|spec)\.tsx?$/.test(file) || /\.(behaviorTests|invariantTests)\.tsx?$/.test(file)) return null;
+  if (Object.prototype.hasOwnProperty.call(CROSS_BOUNDARY_ALLOWLIST, file)) return null;
+  for (const spec of runtimeSpecifiers(source)) {
+    // Relative paths are resolved against the file; a bare `client/src/...` or `server/src/...` alias is taken as written.
+    if (!spec.startsWith('.') && !/^(client|server)\//.test(spec)) continue;
+    const target = spec.startsWith('.') ? path.posix.normalize(path.posix.join(path.posix.dirname(file), spec)) : spec;
+    const hit = CROSS_BOUNDARY_TARGET.exec(target);
+    if (!hit) continue;
+    const other = hit[1]!;
+    if (other === root) continue;
+    return `${file} imports ${other}/ source at runtime (${spec}); share code through packages/* instead. Existing exceptions live in CROSS_BOUNDARY_ALLOWLIST.`;
+  }
+  return null;
+}
+
+function checkCrossBoundaryImports(): void {
+  const errors: string[] = [];
+  let scanned = 0;
+  for (const dir of [path.join(REPO_ROOT, 'client/src'), path.join(REPO_ROOT, 'server/src'), path.join(REPO_ROOT, 'packages')]) {
+    for (const absolutePath of walkTsFiles(dir)) {
+      const relative = path.relative(REPO_ROOT, absolutePath).split(path.sep).join('/');
+      if (relative.includes('/dist/')) continue;
+      scanned += 1;
+      const violation = findCrossBoundaryImport(relative, fs.readFileSync(absolutePath, 'utf8'));
+      if (violation) errors.push(violation);
+    }
+  }
+  // An allowlist entry for a file that no longer exists is stale and must be removed.
+  for (const file of findStaleAllowlistEntries(CROSS_BOUNDARY_ALLOWLIST, (f) => fs.existsSync(path.join(REPO_ROOT, f)))) {
+    errors.push(`CROSS_BOUNDARY_ALLOWLIST lists ${file}, which no longer exists; remove the entry.`);
+  }
+  addResult({
+    id: 'INV-23',
+    name: 'No Cross-Boundary Runtime Imports',
+    status: errors.length === 0 ? 'pass' : 'fail',
+    errors,
+    warnings: [],
+    metrics: { filesScanned: scanned, allowlisted: Object.keys(CROSS_BOUNDARY_ALLOWLIST).length },
+  });
+}
+
+// ---------------------------------------------------------------------------
 // Report
 // ---------------------------------------------------------------------------
 function printReport(manifest: ArchitectureManifest): void {
@@ -1725,6 +1833,7 @@ function printReport(manifest: ArchitectureManifest): void {
     ['Strict-by-Default Verifier Options', 'strict* default-value assertion on pinned verifiers', 'check:architecture'],
     ['Reuse-First Published-Challenge Writes', 'publishDailyFritzChallenge callers must reference the reuse check', 'check:architecture'],
     ['review-engine Node-Import Boundary', 'node: import scan outside packages/review-engine/src/devtools', 'check:architecture'],
+    ['No Cross-Boundary Runtime Imports', 'relative-import scan: client/server/packages must not import each other\'s src (allowlist with removal plans)', 'check:architecture'],
     ['Plain-Node Behaviour Tests Reach No Assets', 'static import walk from *.behaviorTests.ts / *.invariantTests.ts', 'check:architecture'],
   ];
   for (const [name, mech, script] of enforcement) {
@@ -1817,6 +1926,7 @@ function main(): void {
   checkReuseFirstPublishedChallengeWrites();
   checkReviewEngineNodeImportBoundary();
   checkPlainNodeTestsReachNoAssets();
+  checkCrossBoundaryImports();
 
   printReport(manifest);
 }

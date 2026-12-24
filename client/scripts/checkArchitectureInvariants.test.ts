@@ -8,6 +8,9 @@ import {
   findLenientDefaultStrictnessOptions,
   findNonIdempotentGameReviewsWrites,
   findNonIdempotentRankedGamesWrites,
+  findCrossBoundaryImport,
+  findStaleAllowlistEntries,
+  CROSS_BOUNDARY_ALLOWLIST,
   findStrayNodeImportInReviewEngine,
   findTrackedBuildArtefacts,
   findUnguardedFloatingImports,
@@ -522,5 +525,64 @@ describe('INV-22 specifier extraction edge cases (found by review)', () => {
 describe('INV-12 more build output', () => {
   it('flags coverage, playwright-report and test-results directories', () => {
     expect(findTrackedBuildArtefacts(['client/coverage/index.html', 'client/playwright-report/index.html', 'client/test-results/a/trace.zip'])).toHaveLength(3);
+  });
+});
+
+// INV-23 — client, server and shared packages do not import each other's source at runtime.
+describe('INV-23 cross-boundary runtime imports', () => {
+  it('flags a server file that imports client source (value import)', () => {
+    const v = findCrossBoundaryImport('server/src/rooms.ts', "import { x } from '../../client/src/game/x';");
+    expect(v).toMatch(/server\/src\/rooms.ts imports client\//);
+  });
+  it('flags dynamic import and require of client source from the server', () => {
+    expect(findCrossBoundaryImport('server/src/a.ts', "const m = await import('../../client/src/a');")).not.toBeNull();
+    expect(findCrossBoundaryImport('server/src/a.ts', "const m = require('../../client/src/a');")).not.toBeNull();
+  });
+  it('flags a client file that imports server source', () => {
+    expect(findCrossBoundaryImport('client/src/api.ts', "import { y } from '../../server/src/y';")).toMatch(/imports server\//);
+  });
+  it('flags a shared package that imports app source', () => {
+    expect(findCrossBoundaryImport('packages/game-core/src/a.ts', "export * from '../../client/src/a';")).toMatch(/imports client\//);
+  });
+  it('ignores type-only imports (erased), comments and unrelated paths', () => {
+    expect(findCrossBoundaryImport('server/src/a.ts', "import type { T } from '../../client/src/t';")).toBeNull();
+    expect(findCrossBoundaryImport('server/src/a.ts', "// import { x } from '../../client/src/x';")).toBeNull();
+    expect(findCrossBoundaryImport('server/src/a.ts', "import { z } from './clientCache';")).toBeNull();
+    expect(findCrossBoundaryImport('server/src/a.ts', "import { g } from '@racehorse/game-core';")).toBeNull();
+  });
+  it('treats inline-type-only brace imports and type-position imports as erased (not flagged)', () => {
+    expect(findCrossBoundaryImport('server/src/a.ts', "import { type A, type B } from '../../client/src/t';")).toBeNull();
+    expect(findCrossBoundaryImport('server/src/a.ts', "export { type A } from '../../client/src/t';")).toBeNull();
+    expect(findCrossBoundaryImport('server/src/a.ts', "type T = import('../../client/src/t').Y;")).toBeNull();
+    expect(findCrossBoundaryImport('server/src/a.ts', "let v: typeof import('../../client/src/t');")).toBeNull();
+  });
+  it('still flags a brace import with any value member, and a dynamic import used as a call', () => {
+    expect(findCrossBoundaryImport('server/src/a.ts', "import { type A, b } from '../../client/src/t';")).not.toBeNull();
+    expect(findCrossBoundaryImport('server/src/a.ts', "import('../../client/src/t').then((m) => m);")).not.toBeNull();
+  });
+  it('flags bare client/ and server/ alias specifiers', () => {
+    expect(findCrossBoundaryImport('server/src/a.ts', "import { x } from 'client/src/x';")).not.toBeNull();
+    expect(findCrossBoundaryImport('client/src/a.ts', "import { x } from 'server/src/x';")).not.toBeNull();
+  });
+  it('does not exempt test-support helpers (pinned: they are non-test source)', () => {
+    expect(findCrossBoundaryImport('server/src/testing/helper.ts', "import { x } from '../../../client/src/x';")).not.toBeNull();
+  });
+  it('reports an allowlist entry whose file is gone as stale', () => {
+    const list = { 'a/exists.ts': {}, 'a/gone.ts': {} };
+    expect(findStaleAllowlistEntries(list, (f) => f === 'a/exists.ts')).toEqual(['a/gone.ts']);
+    expect(findStaleAllowlistEntries(list, () => true)).toEqual([]);
+  });
+  it('exempts test files and allowlisted files only', () => {
+    const src = "import { x } from '../../client/src/x';";
+    expect(findCrossBoundaryImport('server/src/a.test.ts', src)).toBeNull();
+    expect(findCrossBoundaryImport('client/src/a.behaviorTests.ts', "import { y } from '../../server/src/y';")).toBeNull();
+    const [first] = Object.keys(CROSS_BOUNDARY_ALLOWLIST);
+    expect(findCrossBoundaryImport(first!, src)).toBeNull();
+  });
+  it('every allowlist entry states a reason and a removal plan', () => {
+    for (const entry of Object.values(CROSS_BOUNDARY_ALLOWLIST)) {
+      expect(entry.reason.length).toBeGreaterThan(10);
+      expect(entry.removal.length).toBeGreaterThan(10);
+    }
   });
 });
