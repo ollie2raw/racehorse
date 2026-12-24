@@ -14,10 +14,19 @@ async function openSignIn(page: Page) {
   await page.addInitScript(() => window.localStorage.setItem('hasSeenWelcome', '1'));
   await page.route((url) => url.pathname.startsWith('/api/'), (route) =>
     route.fulfill({ status: 401, json: { ok: false, error: 'Sign in to continue.' } }));
-  await page.goto('/daily-fritz');
-  await page.getByRole('button', { name: /sign in/i }).first().click();
-  await expect(page.getByRole('dialog', { name: /sign in/i })).toBeVisible();
+  await page.goto('/');
+  // The nav's own Sign in control opens the dialog whatever guest play or the account config is (the e2e dev server turns guest play on, which
+  // opens the dialog on "Create account"; without it, on "Sign in"), so the dialog is found by its class, not by its name.
+  // On a cold dev build under load the first tap can land before the page has attached its handlers (or while the account state is still
+  // resolving), so tap again until the dialog is up instead of tapping once and waiting.
+  const dialog = page.locator('.auth-modal-overlay[role="dialog"]');
+  await expect(async () => {
+    if (!(await dialog.isVisible())) await page.getByRole('button', { name: 'Sign in', exact: true }).first().click({ timeout: 2_000 });
+    await expect(dialog).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 45_000 });
 }
+
+test.setTimeout(90_000);
 
 for (const size of SIZES) {
   test.describe(`sign-in dialog at ${size.width}x${size.height} (web)`, () => {
@@ -32,14 +41,14 @@ for (const size of SIZES) {
       expect(box!.y + box!.height, 'card bottom is on screen').toBeLessThanOrEqual(size.height + 1);
 
       // The scroll must happen inside the card, not on the page behind it.
-      const dialog = page.getByRole('dialog', { name: /sign in/i });
+      const dialog = page.locator('.auth-modal-overlay[role="dialog"]');
       const metrics = await card.evaluate((el) => ({ over: el.scrollHeight > el.clientHeight, pageY: window.scrollY }));
       expect(metrics.over, 'the card is taller than its box, so it must scroll inside').toBe(true);
 
       for (const target of [
         dialog.getByRole('button', { name: 'Close authentication modal' }),
         dialog.locator('button.auth-modal-submit[type="submit"]'),
-        dialog.getByRole('button', { name: /Create one/ }),
+        dialog.locator('button.auth-modal-toggle'),
       ]) {
         await target.scrollIntoViewIfNeeded();
         const b = await target.boundingBox();
