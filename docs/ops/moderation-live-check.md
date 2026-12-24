@@ -53,7 +53,7 @@ them. A Sentry message "[moderation] new player report" is sent for each new rep
 (`server/src/moderation/reportAlert.ts`). The email rule that turns it into mail is an owner step
 (`docs/ops/moderation-rollout/README.md`).
 
-**Read new reports (works before or after the handled-status migration):**
+**Read new reports:**
 
 ```sql
 select r.id, r.created_at, now() - r.created_at as age,
@@ -72,10 +72,13 @@ Expected during the check: the report from pack item 3a appears within a minute,
 (Authentication, Users). There is no in-app suspend or username-removal action. For the check, record which action you would take and
 the elapsed time from the report to your reading it; the aim is under 24 hours.
 
-**Mark handled (OWNER-RUN WRITE, only after the handled-status migration is applied, which is the owner's separate decision).** The
-exact statements are in `docs/ops/reports-handled-status-owner-steps.md` and pack section 4a. Until the migration is applied there is no
-handled mark, and the 24-hour aim cannot be measured from the database. Do not run any write against the test reports during the
-check; they leave with the test accounts at cleanup.
+**Review process.** The owner reads `user_reports` daily (owner-reported, 2026-12-24).
+
+**Mark handled (OWNER-RUN WRITE).** The handled-status migration is applied (owner-reported and owner-verified 2026-12-23,
+`columns_present` = 2; not independently verified by engineering), so the "mark handled" and "measure the 24-hour aim" statements in
+pack section 4a are usable and the aim is measurable from the database. The exact statements are in pack section 4a and
+`docs/ops/reports-handled-status-owner-steps.md`. Do not run any write against the test reports during the check; they leave with the
+test accounts at cleanup.
 
 ## 4. Objectionable-content filter, with a harmless test string
 
