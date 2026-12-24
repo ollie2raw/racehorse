@@ -479,7 +479,7 @@ export default function ActivityFeedScreen({
               </section>
 
               <SideRailCard
-                title="Trending Players"
+                title="Top rated"
                 action={(
                   <button
                     type="button"

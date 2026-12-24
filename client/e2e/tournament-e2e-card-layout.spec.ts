@@ -7,11 +7,26 @@ import { expect, test, type Page } from '@playwright/test';
 import { admin, signIn } from './tournament-backend/journey';
 
 const SIZES = [
+  { w: 844, h: 390 },
+  { w: 667, h: 375 },
+  { w: 932, h: 430 },
+  { w: 390, h: 844 },
   { w: 375, h: 667 },
   { w: 768, h: 1024 },
   { w: 977, h: 700 },
   { w: 1100, h: 800 },
   { w: 1280, h: 800 },
+] as const;
+
+/**
+ * The fake backend's pinned "now" (far future; the app reads server time, not the device clock). The same two events, five and eight hours
+ * later, read "Today", "Tomorrow" (a longer line, wraps first) or a weekday name depending on the hour, so each reading is laid out on purpose
+ * instead of by the hour the suite runs. New York time: afternoon in summer, 22:30 in summer, 23:30 in winter.
+ */
+const CLOCKS = [
+  { name: 'afternoon, EDT', nowIso: '2037-06-15T16:00:00.000Z' },
+  { name: 'late evening, EDT (events read Tomorrow)', nowIso: '2037-06-16T02:30:00.000Z' },
+  { name: 'late evening, EST (events read Tomorrow)', nowIso: '2037-01-12T04:30:00.000Z' },
 ] as const;
 
 async function clipped(page: Page): Promise<string[]> {
@@ -33,35 +48,9 @@ async function clipped(page: Page): Promise<string[]> {
   });
 }
 
-/**
- * Whole minutes from now until the given New York wall-clock time on TOMORROW's New York date. The card reads "Today" or "Tomorrow" from the real
- * clock, so a fixture that is "five hours from now" renders a different (longer) line after 16:00 New York time: the same wall-clock trap that failed
- * main every evening in the result screen (#789). Anchoring one scenario to tomorrow's date makes that longest reading happen at every hour.
- */
-function minutesUntilNewYorkTomorrow(hour: number, minute: number): number {
-  const parts = (ms: number) => Object.fromEntries(
-    new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' })
-      .formatToParts(ms).filter((p) => p.type !== 'literal').map((p) => [p.type, Number(p.value)]),
-  ) as Record<'year' | 'month' | 'day' | 'hour' | 'minute', number>;
-  const now = Date.now();
-  const today = parts(now);
-  // Tomorrow's New York date at hour:minute, read as if it were UTC, then moved by New York's UTC offset at that instant.
-  const asUtc = Date.UTC(today.year, today.month - 1, today.day + 1, hour, minute);
-  const there = parts(asUtc);
-  const offsetMs = Date.UTC(there.year, there.month - 1, there.day, there.hour, there.minute) - asUtc;
-  return Math.round((asUtc - offsetMs - now) / 60_000);
-}
-
-// "five and eight hours from now" is whatever the clock makes of it; the two tomorrow scenarios are the same at every hour of the day.
-const SCENARIOS = [
-  { name: 'five and eight hours from now', first: () => 300, second: () => 480 },
-  { name: 'tomorrow 9:05 PM and the day after 12:05 AM (a weekday name)', first: () => minutesUntilNewYorkTomorrow(21, 5), second: () => minutesUntilNewYorkTomorrow(21, 5) + 180 },
-  { name: 'tomorrow 12:05 AM and 3:05 AM', first: () => minutesUntilNewYorkTomorrow(0, 5), second: () => minutesUntilNewYorkTomorrow(0, 5) + 180 },
-] as const;
-
-for (const scenario of SCENARIOS) for (const size of SIZES) {
-  test(`hub cards fit at ${size.w}x${size.h} (${scenario.name}) and each event time names its zone`, async ({ page }) => {
-    await admin('/__e2e/reset', { live: [{ id: 'live-1', startsInMin: scenario.first(), registeredCount: 3 }, { id: 'live-2', startsInMin: scenario.second(), registeredCount: 1 }] });
+for (const clock of CLOCKS) for (const size of SIZES) {
+  test(`hub cards fit at ${size.w}x${size.h} and each event time names its zone (${clock.name})`, async ({ page }) => {
+    await admin('/__e2e/reset', { nowIso: clock.nowIso, live: [{ id: 'live-1', startsInMin: 300, registeredCount: 3 }, { id: 'live-2', startsInMin: 480, registeredCount: 1 }] });
     await signIn(page);
     await page.setViewportSize({ width: size.w, height: size.h });
     await page.goto('/tournament');

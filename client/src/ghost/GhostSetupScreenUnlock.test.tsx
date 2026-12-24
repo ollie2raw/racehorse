@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor, cleanup } from '@testing-library/react';
+import { render, screen, waitFor, cleanup, act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GhostProfileSummary } from './api';
 
@@ -102,9 +102,10 @@ describe('GhostSetupScreen unlock progress from the server', () => {
     try {
       vi.mocked(fetchGhostUnlockProgress).mockReturnValue(new Promise(() => {}));
       const { container } = renderScreen(2);
-      await vi.advanceTimersByTimeAsync(100);
+      await act(async () => { await vi.advanceTimersByTimeAsync(100); });
       expect(container.textContent).toMatch(/checking your ghost/i);
-      await vi.advanceTimersByTimeAsync(5000);
+      // The 5 s give-up timer sets React state: flush it inside act so the assertion never races the re-render under load.
+      await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
       expect(container.textContent).not.toMatch(/checking your ghost/i);
       expect(container.textContent).toContain('2 of 5');
     } finally {
