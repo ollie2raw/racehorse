@@ -35,7 +35,11 @@ and refuses to start if not. Apply the migration in section 5 first. Add `DAILY_
 
 - `GET /api/daily-fritz/seed-commitments` answers with `first_date` equal to C and returns entries from C onward with `seed: null` for
   today and ahead. The endpoint is cached for up to about 6 minutes, so a reveal can appear that much late, never early.
-- On the first day after a cutover day has ended, an entry has a seed, and `sha256("rh-daily-fritz-commit-v1|" + date + "|" + seed)`
+- Grace window: a day closes, and its seed is revealed, 2 hours after its Pacific midnight (one constant in the server code). Players
+  already mid-attempt can finish until then; after it that attempt is not advanced (uncounted, like any unfinished attempt). The close is
+  10:00 UTC in winter and 09:00 UTC in summer, so a mirror run at 08:10 UTC is BEFORE the close in both seasons: it captures each day's
+  commitment ahead of the day, and sees that day's seed on the following day's run (about a day later). That is intended.
+- On the first day after a cutover day has closed, an entry has a seed, and `sha256("rh-daily-fritz-commit-v1|" + date + "|" + seed)`
   equals its commitment.
 - Daily Fritz start and a verified game work on day C as on any other day.
 - External mirror of the endpoint (recommended): `docs/ops/daily-seed-mirror.md` (lane L4).

@@ -29,8 +29,9 @@ ahead of time; published challenges are immutable. The Daily day boundary is the
    lists, for every date from C onward inside a bounded window (14 days back, 3 days ahead), `{date, commitment, seed}`. `seed` is `null`
    until the Pacific day has ended. The pre-day property holds because the commitment for tomorrow and the two days after it is served
    before they start; observers who record the list (or a mirror) hold evidence that it was published first.
-4. Reveal. A date's seed appears in the list only when `date < getPacificDateKey(now)`, evaluated once, in one function that takes `now`
-   as a parameter. After the reveal anyone can check `sha256(...) == commitment` and recompute the day's deals from the revealed seed
+4. Reveal. A date's seed appears in the list only once the day has closed: its Pacific end plus the grace window
+   (`DAILY_SEED_GRACE_MS`, 2 hours, defined once in `dailyFritzSeedCommitment.ts`), evaluated in one function (`hasDailyDayClosed`) that
+   takes `now` as a parameter. After the reveal anyone can check `sha256(...) == commitment` and recompute the day's deals from the revealed seed
    with the public algorithm and compare them with the published challenge.
 5. Boundary in one place. The only clock rule is `getPacificDateKey`; nothing else in the feature compares instants. Tests inject `now`,
    use years like 2098 and never read the wall clock or the machine timezone (lesson of the clock fixes in #789 and #790).
@@ -86,9 +87,14 @@ before the cutover date where possible; after it, prefer fixing forward. No data
 - The nightly warm-up creates tomorrow's row ahead of time. No app route serves a row for a date other than the current Pacific day. The
   database's signed-in read policy on the runs and published-challenge tables is replaced by server-only access in
   `supabase/migrations/2026-12-24_daily_fritz_runs_server_only_read.sql` (draft, owner applies; rollback under `supabase/rollbacks/`).
-- Attempt continuation: attempts are loaded by id against the attempt's own date, so an attempt that crosses Pacific midnight can still
-  advance after its seed is revealed. Required follow-up (small, product decision): refuse to advance an attempt whose date has been
-  revealed, or finish it through the existing never-strand path.
+- Attempts and midnight (owner ruling): an attempt belongs to its start date. Next-hand and record-game resolve the attempt, its run and
+  its published challenge by that date, and start only ever opens the current Pacific day, so a past day cannot be started once the day has
+  rolled. An attempt started on day D may keep advancing and finish for D until the day closes (Pacific end of D plus the grace window,
+  2 hours, owner approved). The seed for D is revealed at that same moment, never before, so an attempt in flight can never use a revealed
+  seed. After the close, next-hand and record-game answer 409 `daily_window_closed` and do not advance the attempt: it stays unfinished,
+  uncounted and unranked, exactly like any attempt that is never completed (games already recorded inside the window keep their results; a
+  finished set can still complete). This gating applies only to secret-derived days; with the switch off, or before the cutover, behaviour is
+  unchanged. Tested with fixed 2098 instants at the exact boundary.
 
 ## 4d. Policy version stamp and determinism of the verifier path
 

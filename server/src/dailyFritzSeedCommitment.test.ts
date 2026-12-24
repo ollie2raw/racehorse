@@ -1,7 +1,10 @@
 import { createHash } from 'crypto';
 import { describe, expect, it } from 'vitest';
 import {
+  DAILY_SEED_GRACE_MS,
   DailySeedConfigError,
+  hasDailyDayClosed,
+  isDailyAttemptWindowClosed,
   assertDailySeedBootConfig,
   findDailySeedMismatches,
   getDailySeedKeyId,
@@ -170,12 +173,23 @@ describe('commitment and reveal', () => {
     }
   });
 
-  it('does not reveal a day until the Pacific day has ended, at the exact boundary', () => {
-    // January: Pacific is UTC-8 with no DST ambiguity, so midnight ending 2098-01-14 is 2098-01-15T08:00:00Z.
+  it('does not reveal a day until its Pacific end plus the grace window, at the exact boundary', () => {
+    // January: Pacific is UTC-8 with no DST ambiguity, so the day 2098-01-14 ends at 2098-01-15T08:00:00Z and the grace window ends 2 hours later.
+    expect(DAILY_SEED_GRACE_MS).toBe(2 * 60 * 60 * 1000);
     const jan = readDailySeedConfig({ ...baseEnv, DAILY_FRITZ_HMAC_SEED_FROM: '2098-01-01' });
     const revealed = (iso: string) => listSeedCommitments(jan, new Date(iso)).find((e) => e.date === '2098-01-14')?.seed;
-    expect(revealed('2098-01-15T07:59:59Z')).toBeNull();
-    expect(revealed('2098-01-15T08:00:00Z')).toBe(deriveDailyFritzSeed('2098-01-14', jan));
+    expect(revealed('2098-01-15T08:00:00Z')).toBeNull();
+    expect(revealed('2098-01-15T09:59:59Z')).toBeNull();
+    expect(revealed('2098-01-15T10:00:00Z')).toBe(deriveDailyFritzSeed('2098-01-14', jan));
+  });
+
+  it('closes play on a secret-derived day at the same moment, and leaves legacy and pre-cutover days alone', () => {
+    const jan = readDailySeedConfig({ ...baseEnv, DAILY_FRITZ_HMAC_SEED_FROM: '2098-01-10' });
+    expect(isDailyAttemptWindowClosed('2098-01-14', new Date('2098-01-15T09:59:59Z'), jan)).toBe(false);
+    expect(isDailyAttemptWindowClosed('2098-01-14', new Date('2098-01-15T10:00:00Z'), jan)).toBe(true);
+    expect(isDailyAttemptWindowClosed('2098-01-09', new Date('2098-01-15T10:00:00Z'), jan)).toBe(false);
+    expect(isDailyAttemptWindowClosed('2098-01-14', new Date('2098-01-20T10:00:00Z'), { mode: 'legacy' })).toBe(false);
+    expect(hasDailyDayClosed('2098-01-14', new Date('2098-01-15T10:00:00Z'))).toBe(true);
   });
 
   it('answers nothing in legacy mode', () => {

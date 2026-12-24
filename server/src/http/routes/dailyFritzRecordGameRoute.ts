@@ -54,6 +54,7 @@ import {
   writeVerifiedGame,
   writeVerifiedHand,
 } from './dailyFritzVerificationGlue';
+import { isDailyAttemptWindowClosed } from '../../dailyFritzSeedCommitment';
 import { capture500, log, prodSafeError } from './dailyFritzRouteErrors';
 import { DAILY_FRITZ_VERIFIER_VERSION } from '@racehorse/game-core';
 
@@ -99,6 +100,12 @@ export function registerDailyFritzRecordGameRoute(app: Application): void {
     }
     if (attempt.status !== 'started') {
       res.status(409).json({ error: 'Daily Fritz attempt is not active.' });
+      return;
+    }
+    // An attempt belongs to its start date. For a secret-derived day it may finish for that day until the day's close (Pacific end plus the grace
+    // window); after that it is not advanced: it stays unfinished, uncounted and unranked, exactly as any attempt that is never completed.
+    if (isDailyAttemptWindowClosed(attempt.runDate)) {
+      res.status(409).json({ error: 'The Daily Fritz day for this attempt has closed.', code: 'daily_window_closed' });
       return;
     }
     if (attempt.verifiedMatchId !== verifiedMatchId) {

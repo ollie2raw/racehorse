@@ -30,6 +30,26 @@ const DEV_TEST_SECRET = 'racehorse-dev-and-test-daily-seed-secret-not-for-produc
 const MIN_SECRET_LENGTH = 32;
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
+/**
+ * THE grace window, defined once. A secret-derived day D stays open for play until the end of its Pacific day plus this long, and its seed is
+ * revealed only after that same moment. Nothing else in the feature compares instants.
+ */
+export const DAILY_SEED_GRACE_MS = 2 * 60 * 60 * 1000;
+
+/** True once the day's Pacific end plus the grace window has passed: the seed may be revealed and play on that day's attempts is closed. */
+export function hasDailyDayClosed(runDate: string, now: Date): boolean {
+  return runDate < getPacificDateKey(new Date(now.getTime() - DAILY_SEED_GRACE_MS));
+}
+
+/**
+ * Whether an attempt for `runDate` may no longer advance because its day closed. Only secret-derived days are gated; with the switch off, or
+ * for a date before the cutover, behaviour is unchanged. Throws DailySeedConfigError if the switch is set and the configuration is unusable.
+ */
+export function isDailyAttemptWindowClosed(runDate: string, now: Date = new Date(), config: DailySeedConfig = getDailySeedConfig()): boolean {
+  if (config.mode === 'legacy' || runDate < config.fromDate) return false;
+  return hasDailyDayClosed(runDate, now);
+}
+
 const COMMITMENT_BACK_DAYS = 14;
 const COMMITMENT_AHEAD_DAYS = 3;
 
@@ -132,7 +152,7 @@ export function listSeedCommitments(config: DailySeedConfig, now: Date): SeedCom
     const date = shiftDateKey(today, offset);
     if (date < config.fromDate) continue;
     const seed = deriveDailyFritzSeed(date, config);
-    entries.push({ date, commitment: computeSeedCommitment(date, seed), seed: date < today ? seed : null });
+    entries.push({ date, commitment: computeSeedCommitment(date, seed), seed: hasDailyDayClosed(date, now) ? seed : null });
   }
   return entries;
 }
