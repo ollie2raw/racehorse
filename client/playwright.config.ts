@@ -139,6 +139,11 @@ export default defineConfig({
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     storageState: WELCOME_DISMISSED,
+    // The browser's time zone and locale are fixed, not the machine's: a spec that reads a date or a time of day (a Today / Tomorrow label, a
+    // formatted time) must give the same answer on a developer's laptop and on the UTC CI runner. UTC and en-US are what CI already gets, so
+    // this changes nothing there; a project that needs another zone sets `timezoneId` itself (the mobile fixtures, the tournament journeys).
+    timezoneId: 'UTC',
+    locale: 'en-US',
   },
   projects: TOURNAMENT_E2E ? [
     {

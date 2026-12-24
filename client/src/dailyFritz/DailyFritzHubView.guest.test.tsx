@@ -45,6 +45,11 @@ function renderHub(signedIn: boolean, overrides: Partial<DailyFritzHubViewProps>
 afterEach(cleanup);
 
 describe('Daily Fritz hub for a signed-out visitor', () => {
+  it('has one main landmark', () => {
+    renderHub(false);
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+  });
+
   it('the main button signs them in instead of starting a set', () => {
     const props = renderHub(false);
     const button = screen.getByRole('button', { name: /Sign in to play/ });

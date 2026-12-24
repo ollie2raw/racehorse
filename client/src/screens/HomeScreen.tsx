@@ -191,7 +191,7 @@ function StatusRow({
       <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-white/20">
         <div className="h-2 w-2 rounded-full bg-white/25" />
       </span>
-      <span className="text-[#6A6778]">Not played yet today</span>
+      <span className="text-[var(--text-muted)]">Not played yet today</span>
     </div>
   );
 }

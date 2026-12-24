@@ -75,7 +75,7 @@ export function LegalPage({ document: doc, onNavigate, onOpenAuth, onSignOut }: 
         onOpenAuth={onOpenAuth}
         onSignOut={onSignOut}
       />
-      <div className="rh-legal-scroll">
+      <main className="rh-legal-scroll">
         <article className="rh-legal">
           <header className="rh-legal-head">
             <p className="rh-legal-eyebrow">{doc.eyebrow}</p>
@@ -121,7 +121,7 @@ export function LegalPage({ document: doc, onNavigate, onOpenAuth, onSignOut }: 
 
           <LegalFooter className="rh-legal-foot" current={doc.id} onNavigate={navigateLegal} />
         </article>
-      </div>
+      </main>
     </div>
   );
 }

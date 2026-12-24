@@ -34,11 +34,11 @@ export const SERVER_JOBS = ['server', 'server-shards', 'review-engine-shards', '
 export const SERVER_ALWAYS_WHEN_REQUIRED = ['server', 'server-shards'];
 export const ALL_JOBS = [...ALWAYS_ON, ...FULL_ONLY, ...E2E_JOBS, ...E2E_PR_ONLY_JOBS, ...SERVER_JOBS];
 /**
- * Jobs that deliberately sit OUTSIDE the gate: they run and report, but a failure never blocks a merge. Only the quarantine run belongs here
- * (docs/CODE_HEALTH_2026-12.md section 4c). ciGate.test.ts requires every other job of ci.yml to be gated and these to be absent from the
+ * Jobs that deliberately sit OUTSIDE the gate: they run and report, but a failure never blocks a merge. Only the quarantine run and the nightly tournament journeys belong here
+ * (docs/CODE_HEALTH_2026-12.md section 4c; docs/ops/tournament-launch-qa.md). ciGate.test.ts requires every other job of ci.yml to be gated and these to be absent from the
  * gate's needs, so a new job can never end up outside the gate by accident.
  */
-export const NON_BLOCKING_JOBS = ['e2e-quarantine', 'e2e'];
+export const NON_BLOCKING_JOBS = ['e2e-quarantine', 'e2e', 'tournament-e2e'];
 
 /** @param {Record<string, {result?: string, outputs?: Record<string, string>}>} needs */
 export function evaluateGate(needs) {

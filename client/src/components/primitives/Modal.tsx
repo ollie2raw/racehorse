@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useDialogFocus } from '../../hooks/useDialogFocus';
 import { GlassCard } from './GlassCard';
 import './Modal.css';
 
@@ -12,6 +13,7 @@ interface ModalProps {
 }
 
 export function Modal({ open, onClose, title, maxWidth = 480, panelClassName, children }: ModalProps) {
+  const backdropRef = useDialogFocus(open);
   // Close on Escape
   useEffect(() => {
     if (!open) return;
@@ -26,6 +28,7 @@ export function Modal({ open, onClose, title, maxWidth = 480, panelClassName, ch
 
   return (
     <div
+      ref={backdropRef}
       className="rh-modal-backdrop"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();

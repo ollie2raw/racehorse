@@ -219,7 +219,7 @@
 
 .auth-modal-input:focus {
   outline: none;
-  border-color: rgba(231, 182, 74, 0.42);
+  border-color: var(--tier-elite);
   background: rgba(255, 255, 255, 0.06);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.06),
@@ -451,4 +451,30 @@
 .auth-modal-legal a:focus-visible {
   color: #fff;
   text-decoration-color: currentColor;
+}
+
+/* Hit areas of 44px for the small controls without moving the dialog layout. Forgot password stops at the input's bottom edge (10px up)
+   and reaches 12px down, so it cannot catch taps meant for the password field or the submit button. */
+.auth-modal-close,
+.auth-modal-forgot,
+.auth-modal-toggle {
+  position: relative;
+}
+
+.auth-modal-close::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+
+.auth-modal-forgot::after {
+  content: '';
+  position: absolute;
+  inset: -8px -8px -14px;
+}
+
+.auth-modal-toggle::after {
+  content: '';
+  position: absolute;
+  inset: -9px -8px;
 }
