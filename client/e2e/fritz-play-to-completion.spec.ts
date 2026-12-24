@@ -99,7 +99,7 @@ async function playToResult(page: Page) {
 
     await page.waitForTimeout(900);
 
-    // Progress = board tile count + the turn-region text (scores are in the separate score announcer). If neither has
+    // Progress = board tile count + the live-region score text. If neither has
     // moved in 90s and there's still no result, the match is wedged.
     const progress = await page
       .evaluate(() => {
