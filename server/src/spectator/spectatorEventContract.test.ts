@@ -12,7 +12,8 @@ import { SPECTATOR_CLIENT_TO_SERVER_EVENTS as CLIENT_TO_SERVER, SPECTATOR_SERVER
 
 const repo = path.resolve(__dirname, '../../..');
 const read = (rel: string) => readFileSync(path.join(repo, rel), 'utf8');
-const EVENT_LITERAL = /'((?:spectator|daily_fritz):[a-z_]+)'/g;
+// Single, double or backtick quotes. A name built from a variable or template is not seen (the file list below is fixed too).
+const EVENT_LITERAL = /['"`]((?:spectator|daily_fritz):[a-z_]+)['"`]/g;
 function literals(source: string): Set<string> {
   return new Set([...source.matchAll(EVENT_LITERAL)].map((m) => m[1]));
 }
@@ -33,9 +34,9 @@ describe('spectator socket events: shared map vs wired code', () => {
     expect([...appNames].filter((n) => !declared.has(n))).toEqual([]);
   });
   it('every declared client-to-server event has a server handler', () => {
-    for (const name of CLIENT_TO_SERVER) expect(serverSource).toContain(`socket.on('${name}'`);
+    for (const name of CLIENT_TO_SERVER) expect(serverSource).toMatch(new RegExp(`socket\\.on\\(\\s*['"\`]${name}['"\`]`));
   });
   it('every declared server-to-client event is emitted by the server', () => {
-    for (const name of SERVER_TO_CLIENT) expect(serverSource).toMatch(new RegExp(`emit\\(\\s*'${name}'`));
+    for (const name of SERVER_TO_CLIENT) expect(serverSource).toMatch(new RegExp(`emit\\(\\s*['"\`]${name}['"\`]`));
   });
 });

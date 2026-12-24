@@ -28,8 +28,14 @@ The package is not dead (17 app import sites) and is not the socket protocol. No
 Failing first: with the shared types added and the server still on its local copy, the server build failed with
 `TS2344 ... Types of property 'publicMoveFeed' are incompatible`. Removing one key from the shared map fails `spectatorEventNames.ts` with `TS2344: Type 'false' does not satisfy the constraint 'true'`.
 
+## Scope of the contract
+
+The contract is event names plus DTO shapes. It is not applied to the handler signatures: the server handlers still take `payload: unknown` and validate at runtime, and the app still casts inbound payloads. Typing the handlers is a separate slice.
+
+The contract test reads a fixed list of files (the server registry and two app screens); a new spectator emitter or handler in another file needs that list extended.
+
 ## Findings left for the owner (no runtime changed)
 
 * `DailyFritzBroadcastStart` and `DailyFritzBroadcastUpdate` in `match-protocol` are unused and describe the snapshot without `schemaVersion`, `sessionId`, `kind` and `spectatorCount`; the real payload (client emit, server guard) carries the full snapshot. The new event map uses the real shape; the two old types are unchanged.
-* The server and `match-protocol` use different request validators: the server's snapshot check does not test `boneyardCount` or the participant fields that the `match-protocol` check tests, and the server's forbidden-key set lacks `boneyardOrder`. Aligning them changes which payloads are accepted, so it is a behaviour change and was not made.
+* The server and `match-protocol` spectator validators are to be aligned in a follow-up.
 * Every other socket event (rooms, queue, tournament, friends, game) is still a string literal on both sides with no shared map. `client/src/multiplayer/socketEventRegistry.ts` is a client-side ownership list, not a payload contract. Typing the next events is a follow-up slice, one family at a time (suggested order: `room:join` ack, `state:update`, `game:action` ack, `queue:matched`, `hand:ended`).
