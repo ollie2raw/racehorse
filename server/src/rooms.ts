@@ -1,4 +1,5 @@
 import { assertReservationNotExpiring } from './matchmaking/reservationExpiryState';
+import { secureCode } from './security/secureRandom';
 import { usesFastHandBoundary } from './multiplayer/handBoundaryFast';
 import { GameState, Config, PlacementPosition, Move, Tile, BoardState } from './game/types';
 import type { RoomGameActionPayload } from '@racehorse/game-core';
@@ -469,11 +470,7 @@ function currentGhostTurn(room: Room): number {
 
 function makeCode(len = 5): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let s = '';
-  for (let i = 0; i < len; i++) {
-    s += chars[Math.floor(Math.random() * chars.length)];
-  }
-  return s;
+  return secureCode(chars, len);
 }
 
 export function createRoom(hostPlayerSeatId: string, config: RoomConfig = {}): Room {
