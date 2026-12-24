@@ -31,6 +31,14 @@ async function openHome(page: Page, entry: 'card' | 'entry', size: { w: number; 
   await expect(link).toBeVisible({ timeout: 20_000 });
   await page.evaluate(() => document.fonts.ready);
   if (native) await page.evaluate(() => document.documentElement.classList.add('rh-native'));
+  // Measure the settled layout: wait until two consecutive readings agree (webfonts and the auth bootstrap re-flow Home).
+  let last = '';
+  await expect.poll(async () => {
+    const now = JSON.stringify(await page.evaluate(() => ({ s: document.documentElement.scrollHeight, m: document.querySelector('.today-home .home-main')?.scrollHeight, l: document.querySelector('.rh-first-game, .rh-guided-entry')?.getBoundingClientRect().height })));
+    const same = now === last;
+    last = now;
+    return same;
+  }, { timeout: 10_000, intervals: [150, 250, 400] }).toBe(true);
   return link;
 }
 

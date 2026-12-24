@@ -120,4 +120,13 @@
     letter-spacing: 0.04em;
     line-height: 1.1;
   }
+
+  /* The secondary link gives up width first: a narrow, small-type target (still 44px tall) that wraps inside its box, so the
+     welcome line stays one row beside its longer button label. */
+  .rh-first-game__actions > .rh-first-game__howto {
+    flex: 0 1 104px;
+    padding-inline: 6px;
+    font-size: 12px;
+    letter-spacing: 0;
+  }
 }
