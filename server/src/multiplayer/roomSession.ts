@@ -1,3 +1,4 @@
+import { identityKindOf, type IdentityKind } from '../identity/identityKind';
 import { processTimeout, cancelProcessTimeout } from '../platform/processLifecycle';
 import { childLogger } from '../logger';
 const log = childLogger('room-session');
@@ -77,7 +78,11 @@ type ReconnectSeat = {
 const reconnectSeatsByCode = new Map<string, ReconnectSeat[]>();
 const roomCleanupTimersByCode = new Map<string, ReturnType<typeof setTimeout>>();
 
-export type RoomPlayer = { id: string; socketId: string; username: string; userId: string | null };
+/**
+ * A seat. `identityKind` is derived from `userId` every time the roster is stored (setRoomRoster), so a caller cannot label a guest
+ * seat as an account or the reverse; read it instead of re-testing the id's shape.
+ */
+export type RoomPlayer = { id: string; socketId: string; username: string; userId: string | null; identityKind?: IdentityKind };
 export type RoomJoinConfig = { username?: string; userId?: string | null; authToken?: string | null; guestReconnectToken?: string | null };
 export type AckFn = (payload: unknown) => void;
 
@@ -207,6 +212,11 @@ export function getRoomRoster(roomCode: string): RoomPlayer[] {
 }
 
 export function setRoomRoster(roomCode: string, players: RoomPlayer[]): void {
+  // Stamped in place so callers that keep the array (and mutate it) still see the one stored. Non-enumerable: the roster is sent to
+  // clients and copied by spread, and the kind is server-side knowledge that must neither leak onto the wire nor be copied stale.
+  for (const player of players) {
+    Object.defineProperty(player, 'identityKind', { value: identityKindOf(player.userId), enumerable: false, writable: true, configurable: true });
+  }
   roomPlayersByCode.set(roomCode, players);
 }
 
@@ -714,16 +724,43 @@ function warnIfMaskedSnapshotMalformed(state: GameState, ctx: string): void {
   }
 }
 
+function publicConfig(c: GameState['config']): GameState['config'] {
+  return {
+    maxPips: c.maxPips,
+    tilesPerPlayer: c.tilesPerPlayer,
+    deadTileCount: c.deadTileCount,
+    scoringMultiple: c.scoringMultiple,
+    blockedHandRule: c.blockedHandRule,
+    endHandBonus: c.endHandBonus,
+    winningScore: c.winningScore,
+    ...(c.skipPregameDraw !== undefined ? { skipPregameDraw: c.skipPregameDraw } : {}),
+    ...(c.policyProfile !== undefined ? { policyProfile: c.policyProfile } : {}),
+  };
+}
+
 export function maskStateForRecipient(state: GameState, recipientPlayerId: string | null): GameState {
   const canRevealAll = state.handOver || state.gameOver;
+  // Built from an allowlist of public fields, never by spreading the server's state: a field added to the server state later (a seed, a
+  // deck order, a debug note) stays on the server unless it is listed here on purpose.
   const masked: GameState = {
-    ...state,
+    config: publicConfig(state.config),
+    playerIds: state.playerIds,
+    board: state.board,
     boneyard: canRevealAll
       ? state.boneyard
       : state.boneyard.map(() => ({ high: -1, low: -1 })),
     deadTiles: canRevealAll
       ? state.deadTiles
       : state.deadTiles.map(() => ({ high: -1, low: -1 })),
+    currentPlayerIndex: state.currentPlayerIndex,
+    handNumber: state.handNumber,
+    handOpen: state.handOpen,
+    handOver: state.handOver,
+    gameOver: state.gameOver,
+    winnerId: state.winnerId,
+    consecutivePasses: state.consecutivePasses,
+    sequence: state.sequence,
+    ...(state.handStarters !== undefined ? { handStarters: state.handStarters } : {}),
     players: Object.fromEntries(
       state.playerIds.map((pid) => {
         const ps = state.players[pid];
@@ -731,13 +768,7 @@ export function maskStateForRecipient(state: GameState, recipientPlayerId: strin
           return [pid, { id: pid, hand: [], score: 0 }];
         }
         const reveal = canRevealAll || pid === recipientPlayerId;
-        return [
-          pid,
-          {
-            ...ps,
-            hand: reveal ? ps.hand : [],
-          },
-        ];
+        return [pid, { id: ps.id, score: ps.score, hand: reveal ? ps.hand : [] }];
       }),
     ),
   };
