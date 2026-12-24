@@ -298,6 +298,8 @@
 
   .rh-native .sp-solo-mode-card__desc {
     font-size: 14px;
+    /* Outfit's glyph box is about 1.27em tall: at 1.2 the clamped (overflow hidden) paragraph sliced a pixel off the line, which the tight-screens audit reads as cut-off copy. */
+    line-height: 1.32;
   }
 
   /* Stats sit just above the CTA instead of floating mid-card; the spare
