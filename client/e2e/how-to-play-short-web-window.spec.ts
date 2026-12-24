@@ -1,8 +1,9 @@
 /**
  * How to Play (web, short landscape screens): the lesson window (`.learn-academy__module-card`) keeps a usable height.
- * At 844x390 the global nav, the step path and the dock ate the screen and the window was about 150px tall. Here the
- * non-essential chrome is compacted on short landscape web screens only; the way back out of the lesson (the dock's
- * Exit/Back button) stays visible with a tap target of at least 44px, and nothing overflows. The installed-app shell
+ * At 844x390 the app bar, the step path and the dock ate the screen and the window was about 150px tall. Here the
+ * non-essential chrome is compacted on short landscape web screens only; the way back out of the lesson (the app bar's
+ * Back control, `.rh-nav-context-back`) stays visible with a tap target of at least 44px, the dock's Start stays visible,
+ * the card scrolls internally so its last bullet is reachable above the dock, and nothing overflows. The installed-app shell
  * (`rh-native`) has its own layout and is not measured here.
  */
 import { expect, test, type Page } from '@playwright/test';
@@ -47,7 +48,6 @@ for (const size of SHORT) {
   test(`How to Play lesson window is usable on a short web screen ${size.w}x${size.h}`, async ({ page }) => {
     await open(page, size);
     const m = await measure(page);
-    console.log(`MEASURE ${size.w}x${size.h}`, JSON.stringify(m));
     expect(m.card, 'lesson window height').toBeGreaterThanOrEqual(size.h >= 390 ? MIN_WINDOW : MIN_WINDOW_SMALLEST);
     expect(m.exitInView, 'exit button visible').toBe(true);
     expect(m.exitH, 'exit tap target').toBeGreaterThanOrEqual(44);
@@ -56,6 +56,18 @@ for (const size of SHORT) {
     expect(m.nodesInView, 'step path reachable').toBe(true);
     expect(m.hOverflow, 'horizontal overflow').toBeLessThanOrEqual(0);
     expect(m.pageScroll, 'page scroll').toBeLessThanOrEqual(1);
+    // The card scrolls internally: the last bullet can be scrolled into view and is not under the dock.
+    const last = page.locator('.learn-academy__beats li').last();
+    await last.scrollIntoViewIfNeeded();
+    const g = await page.evaluate(() => {
+      const li = document.querySelector('.learn-academy__beats li:last-child')!.getBoundingClientRect();
+      const dock = document.querySelector('.learn-academy__dock')!.getBoundingClientRect();
+      const card = document.querySelector('.learn-academy__module-card')!.getBoundingClientRect();
+      return { liBottom: li.bottom, liTop: li.top, dockTop: dock.top, cardTop: card.top, cardBottom: card.bottom };
+    });
+    expect(g.liBottom, 'last bullet above the dock').toBeLessThanOrEqual(g.dockTop + 1);
+    expect(g.liBottom, 'last bullet inside the card').toBeLessThanOrEqual(g.cardBottom + 1);
+    expect(g.liTop, 'last bullet inside the card').toBeGreaterThanOrEqual(g.cardTop - 1);
   });
 }
 
@@ -63,7 +75,6 @@ for (const size of TALL) {
   test(`How to Play lesson window is unchanged on a tall web screen ${size.w}x${size.h}`, async ({ page }) => {
     await open(page, size);
     const m = await measure(page);
-    console.log(`MEASURE ${size.w}x${size.h}`, JSON.stringify(m));
     expect(m.card, 'lesson window height').toBeGreaterThanOrEqual(500);
     expect(m.startInView).toBe(true);
     expect(m.hOverflow).toBeLessThanOrEqual(0);
