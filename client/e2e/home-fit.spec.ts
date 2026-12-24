@@ -117,7 +117,7 @@ async function measure(page: Page) {
       gapBelowSubtitle: subVisible ? lineBox.top - sub!.getBoundingClientRect().bottom : null,
       gapBelowHeading: lineBox.top - (document.querySelector('.today-home .home-heading') as HTMLElement).getBoundingClientRect().bottom,
       glass: line.classList.contains('rh-glass-card'),
-      targets: Array.from(line.querySelectorAll('button')).map((b) => ({ name: (b.textContent ?? '').trim().slice(0, 24), h: b.getBoundingClientRect().height, left: b.getBoundingClientRect().left, right: b.getBoundingClientRect().right, top: b.getBoundingClientRect().top, bottom: b.getBoundingClientRect().bottom })),
+      targets: Array.from(line.querySelectorAll('button')).filter((b) => (b as HTMLElement).offsetParent !== null).map((b) => ({ name: (b.textContent ?? '').trim().slice(0, 24), h: b.getBoundingClientRect().height, left: b.getBoundingClientRect().left, right: b.getBoundingClientRect().right, top: b.getBoundingClientRect().top, bottom: b.getBoundingClientRect().bottom })),
       textLines: Array.from(line.querySelectorAll('p')).map((p) => Math.round(p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight))),
     } : null;
     const doc = document.documentElement;
