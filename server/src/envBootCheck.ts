@@ -1,5 +1,6 @@
 import { checkEnvironment, envValidationMode, type EnvIssue } from './envSchema';
 import { childLogger } from './logger';
+import { assertDailySeedBootConfig } from './dailyFritzSeedCommitment';
 
 const log = childLogger('env');
 
@@ -11,6 +12,8 @@ const log = childLogger('env');
  * Returns the issues so a caller or a test can look at them.
  */
 export function runBootEnvCheck(env: Record<string, string | undefined> = process.env): EnvIssue[] {
+  // Not subject to ENV_VALIDATION_MODE: with the Daily secret-seed switch set an unusable secret must stop the boot.
+  assertDailySeedBootConfig(env);
   const mode = envValidationMode(env);
   if (mode === 'off') return [];
 

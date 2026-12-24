@@ -274,6 +274,67 @@ describe('GET /health — reviewSweep', () => {
   });
 });
 
+describe('GET /health: process and socket counts for soak reads', () => {
+  const PREVIOUS_KEYS = [
+    'ok', 'release', 'nodeEnv', 'uptimeSeconds', 'reviewSweep', 'reviewBoundedExact', 'reviewCutHonesty',
+    'liveSessionLogEntries', 'reviewSweepStatus', 'reviewYield',
+  ];
+
+  it('adds process memory and connected-socket counts and keeps every previous key', async () => {
+    const request = makeHarness({ io: { sockets: { sockets: { size: 7 } } } as unknown as HealthRouteDeps['io'] });
+    const { body } = await request('GET', '/health');
+    for (const key of PREVIOUS_KEYS) expect(body).toHaveProperty(key);
+    expect(Object.keys(body).sort()).toEqual([...PREVIOUS_KEYS, 'process', 'sockets'].sort());
+    const proc = body.process as Record<string, unknown>;
+    expect(typeof proc.rssMb).toBe('number');
+    expect(typeof proc.heapUsedMb).toBe('number');
+    expect(proc).not.toHaveProperty('uptimeSeconds');
+    expect(Math.round((proc.rssMb as number) * 10) / 10).toBe(proc.rssMb);
+    expect(Math.round((proc.heapUsedMb as number) * 10) / 10).toBe(proc.heapUsedMb);
+    expect(proc.rssMb as number).toBeGreaterThan(0);
+    expect(body.sockets).toEqual({ connected: 7 });
+  });
+
+  it('carries only counts: no identifier-like key anywhere in the new fields', async () => {
+    const { body } = await makeHarness()('GET', '/health');
+    const keys: string[] = [];
+    const walk = (value: unknown) => {
+      if (value && typeof value === 'object') {
+        for (const [k, v] of Object.entries(value)) { keys.push(k); walk(v); }
+      }
+    };
+    walk({ process: body.process, sockets: body.sockets });
+    const forbidden = ['id', 'userid', 'socketid', 'roomcode', 'ip', 'address', 'email', 'token'];
+    for (const key of keys) expect(forbidden).not.toContain(key.toLowerCase());
+    expect(Object.keys(body.sockets as object)).toEqual(['connected']);
+    for (const value of Object.values(body.process as object)) expect(typeof value).toBe('number');
+  });
+
+  it('leaves the lag fields out before the first window, and shows them after', async () => {
+    const { resetEventLoopLagLatestForTests, startEventLoopLagMonitor } = await import('./eventLoopLagMonitor');
+    resetEventLoopLagLatestForTests();
+    const before = (await makeHarness()('GET', '/health')).body.process as Record<string, unknown>;
+    expect(before).not.toHaveProperty('eventLoopLagMs');
+    expect(before).not.toHaveProperty('eventLoopLagP99Ms');
+    const monitor = startEventLoopLagMonitor({ windowMs: 50, stallMs: 60_000, report: () => undefined, watchdogPath: '/nonexistent-watchdog.cjs' });
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    const after = (await makeHarness()('GET', '/health')).body.process as Record<string, unknown>;
+    await monitor.stop();
+    expect(Number.isInteger(after.eventLoopLagMs)).toBe(true);
+    expect(Number.isInteger(after.eventLoopLagP99Ms)).toBe(true);
+    resetEventLoopLagLatestForTests();
+  });
+
+  it('never fails /health because of the new fields', async () => {
+    const io = { sockets: { get sockets(): never { throw new Error('boom'); } } } as unknown as HealthRouteDeps['io'];
+    const { status, body } = await makeHarness({ io })('GET', '/health');
+    expect(status).toBe(200);
+    expect(body.ok).toBe(true);
+    expect(body.sockets).toBeUndefined();
+    expect(body.process).toBeDefined();
+  });
+});
+
 describe('GET /ready — the writer epoch', () => {
   const ALL_BACKOFF_MS = WRITER_EPOCH_BOOT_BACKOFF_MS.reduce((a, b) => a + b, 0);
   const epochRpc = (impl: () => Promise<unknown>) =>

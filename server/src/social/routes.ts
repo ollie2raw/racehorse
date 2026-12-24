@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { supabaseFetch } from '../supabaseUtils';
 import { getAutoRivals } from './rivalService';
+import { competitiveMatchFilter } from '../stats/matchTrust';
 import { requireAuth } from './socialAuth';
 import {
   respondLeaderboardFriends,
@@ -58,7 +59,7 @@ socialRouter.get('/leaderboard/mode/:mode', async (req, res) => {
     const ninetyDaysAgo = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
     const matches = await supabaseFetch<Array<{ winner_user_id: string | null; loser_user_id: string | null }>>(
       `/rest/v1/matches?mode=eq.${encodeURIComponent(mode)}&created_at=gte.${encodeURIComponent(ninetyDaysAgo)}` +
-      `&select=winner_user_id,loser_user_id&limit=10000`,
+      `&select=winner_user_id,loser_user_id&limit=10000${competitiveMatchFilter()}`,
     );
 
     const winCounts = new Map<string, number>();

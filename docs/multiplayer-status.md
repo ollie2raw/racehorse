@@ -4,6 +4,15 @@ Written 2026-12-15 at `main` = `5f92fd78`. Read this before touching multiplayer
 persistence. It records what is merged, what is still risky, and how to check health. It deliberately contains no
 step-by-step detail on how any gap could be abused.
 
+
+## 0. Daily Fritz secret seed (L2 INTEGRITY-B, Tier C, owner merges)
+
+Required property: a day's deals cannot be computed before the day. Behind
+`DAILY_FRITZ_HMAC_SEED_FROM` (unset = off = unchanged behaviour) dates from the cutover use an HMAC of a server-only secret, a
+commitment per day is published at `GET /api/daily-fritz/seed-commitments` and the seed is revealed only after the Pacific day ends.
+The verifier is unchanged. Design, cutover and rollback: `docs/design/daily-seed-commitment.md`; owner steps (secret, cutover date):
+`docs/ops/daily-seed-owner-steps.md`. Default off until the owner sets the secret and the date.
+
 ## 1. What shipped, and where
 
 | PR | What | Notes |
@@ -139,3 +148,7 @@ already restarted the clock (the server is right; the banner is only a display).
 is not replayed to a client that attaches after it, so a player who reconnects between 2:00 and 3:00 sees no banner (the clock
 they are on was restarted at the reconnect, so they have a full 3:00).
 
+
+## `matches` trust tiers (2026-12-23, lane L3, flag `MATCHES_TRUST_MODE`)
+
+Properties targeted: competitive surfaces count only server-written `matches` rows; client-supplied metadata is restricted to an allowlist; rows are written only by the server. The last one holds only after the two draft migrations are applied (they are not applied; owner applies). Rows from the `/api/stats/record-match` route are tiered `self_reported`. Default `observe` changes nothing and logs one aggregated summary line per 5 minutes. In `enforce`, client metadata is restricted on write and the competitive reads (per-mode and weekly boards, friends board, public profile record and recent games, rivals, the streak next to a rating) count only server-written rows. Under `enforce`, registered-vs-guest games, and bot and practice entries in public recent games, drop out of those surfaces, and the per-mode bot board counts nothing until lane L1 writes server rows. Owner order: pre-check, close-insert migration, trust-tier migration, observe window, then `enforce`. Rollback: set `MATCHES_TRUST_MODE=off` or `observe` and restart; no data changes. Audit: `docs/audits/matches-trust-audit-2026-12-23.md`; design, runbook and slices: `docs/design/matches-trust-tier-2026-12-23.md`.
