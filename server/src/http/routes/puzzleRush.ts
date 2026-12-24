@@ -286,6 +286,10 @@ export function registerPuzzleRushRoutes(app: Application): void {
         puzzleId: row.puzzleId,
         submittedLine: row.submittedLine,
         clientRawScore: row.clientRawScore,
+        reportedAtSeconds: Math.max(
+          0,
+          (new Date(row.clientReportedAt).getTime() - new Date(run.startedAt).getTime()) / 1000,
+        ),
       }));
 
       const endedAt = new Date(claim.run.completionClaimedAt ?? new Date().toISOString());
@@ -299,6 +303,7 @@ export function registerPuzzleRushRoutes(app: Application): void {
         poolById,
         clientReportedScore: claim.run.completionClientScore ?? clientReportedScore,
         runDurationSeconds,
+        enforcePerPuzzleClock: process.env.RUSH_PER_PUZZLE_CLOCK_ENABLED !== 'false',
       });
 
       const finalization = await finalizeRushRun({

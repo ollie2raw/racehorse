@@ -819,6 +819,82 @@ describe('end-of-run grading', () => {
     expect(justUnder.invalidatedReason).toBe('run_too_fast');
   });
 
+  describe('server-stamped per-puzzle clock', () => {
+    const withTimes = (reported: ReportedPuzzle[], times: number[]): ReportedPuzzle[] =>
+      reported.map((report, index) => ({ ...report, reportedAtSeconds: times[index] }));
+
+    it('accepts plausibly spaced server-stamped reports', () => {
+      const { poolById, reported } = buildHonestRun(3);
+      const truth = gradeRun({ reported, poolById, clientReportedScore: 0, runDurationSeconds: 60 });
+      const grade = gradeRun({
+        reported: withTimes(reported, [10, 20, 30]),
+        poolById,
+        clientReportedScore: truth.totalScore,
+        runDurationSeconds: 40,
+      });
+      expect(grade.valid).toBe(true);
+    });
+
+    it('rejects a report that arrived before its moves could have been played', () => {
+      const { poolById, reported } = buildHonestRun(3);
+      const truth = gradeRun({ reported, poolById, clientReportedScore: 0, runDurationSeconds: 60 });
+      // three reports landing in the same instant, then the run idles until the claim
+      const grade = gradeRun({
+        reported: withTimes(reported, [0.01, 0.01, 0.01]),
+        poolById,
+        clientReportedScore: truth.totalScore,
+        runDurationSeconds: 40,
+      });
+      expect(grade.valid).toBe(false);
+      expect(grade.invalidatedReason).toBe('report_before_possible');
+    });
+
+    it('rejects a report that arrived after the clock could still have been running', () => {
+      const { poolById, reported } = buildHonestRun(2);
+      const truth = gradeRun({ reported, poolById, clientReportedScore: 0, runDurationSeconds: 60 });
+      // first report lands inside the clock; the second lands after base clock + bonus + grace
+      const late = PUZZLE_RUSH_CONFIG.clock.maxSeconds + PUZZLE_RUSH_CONFIG.antiCheat.durationGraceSeconds + 5;
+      const grade = gradeRun({
+        reported: withTimes(reported, [30, late]),
+        poolById,
+        clientReportedScore: truth.totalScore,
+        runDurationSeconds: late + 1,
+      });
+      expect(grade.valid).toBe(false);
+      expect(grade.invalidatedReason).toBe('report_after_clock');
+    });
+
+    it('catches a stretched mid-run report that the whole-run check forgives', () => {
+      const { poolById, reported } = buildHonestRun(3);
+      const truth = gradeRun({ reported, poolById, clientReportedScore: 0, runDurationSeconds: 60 });
+      const banked = truth.bankedBonusSeconds;
+      // The 2nd report lands after (base + bonus of puzzle 1 + grace) but the run total is within the whole-run allowance.
+      const t2 = PUZZLE_RUSH_CONFIG.clock.baseSeconds + truth.puzzles[0].bonusSeconds
+        + PUZZLE_RUSH_CONFIG.antiCheat.durationGraceSeconds + 2;
+      expect(t2).toBeLessThan(maxLegitimateRunSeconds(banked));
+      const grade = gradeRun({
+        reported: withTimes(reported, [5, t2, t2 + 0.5]),
+        poolById,
+        clientReportedScore: truth.totalScore,
+        runDurationSeconds: t2 + 1,
+      });
+      expect(grade.invalidatedReason).toBe('report_after_clock');
+    });
+
+    it('is inert when reports carry no server time or the switch is off', () => {
+      const { poolById, reported } = buildHonestRun(3);
+      const truth = gradeRun({ reported, poolById, clientReportedScore: 0, runDurationSeconds: 60 });
+      const off = gradeRun({
+        reported: withTimes(reported, [0.01, 0.01, 0.01]),
+        poolById,
+        clientReportedScore: truth.totalScore,
+        runDurationSeconds: 40,
+        enforcePerPuzzleClock: false,
+      });
+      expect(off.valid).toBe(true);
+    });
+  });
+
   it('does not punish a client that under-reports its score', () => {
     const { poolById, reported } = buildHonestRun(2);
     const truth = gradeRun({ reported, poolById, clientReportedScore: 0, runDurationSeconds: 60 });

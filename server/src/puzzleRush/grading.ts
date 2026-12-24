@@ -14,6 +14,11 @@ export type ReportedPuzzle = {
   submittedLine: Array<Record<string, unknown>>;
   /** What the client believed it scored. Recorded for the audit trail only. */
   clientRawScore: number;
+  /**
+   * Seconds from the run's server-stamped start to the moment the SERVER received this report (the row's database-defaulted
+   * timestamp, never a client value). Absent for rows with no stamp, which the per-puzzle clock then ignores.
+   */
+  reportedAtSeconds?: number;
 };
 
 export type GradedPuzzle = {
@@ -128,6 +133,8 @@ export function gradeRun(params: {
   poolById: Map<string, PuzzlePoolEntry>;
   clientReportedScore: number;
   runDurationSeconds: number;
+  /** Kill switch for the per-puzzle server-clock checks (RUSH_PER_PUZZLE_CLOCK_ENABLED). Default on. */
+  enforcePerPuzzleClock?: boolean;
   config?: PuzzleRushConfig;
 }): RunGrade {
   const config = params.config ?? PUZZLE_RUSH_CONFIG;
@@ -211,11 +218,17 @@ export function gradeRun(params: {
   const totalMovesUsed = puzzles.reduce((sum, puzzle) => sum + puzzle.movesUsed, 0);
 
   let invalidatedReason: string | null = null;
+  let perPuzzleClockViolation: string | null = null;
   const clientScore = Math.max(0, Math.round(params.clientReportedScore || 0));
   if (clientScore - totalScore > config.antiCheat.scoreTolerancePoints) {
     // Only over-reporting invalidates. A client that under-reports (a dropped
     // update, a refresh) is not cheating and keeps the server's higher total.
     invalidatedReason = 'client_score_mismatch';
+  } else if (
+    params.enforcePerPuzzleClock !== false
+    && (perPuzzleClockViolation = findPerPuzzleClockViolation(puzzles, ordered, config)) !== null
+  ) {
+    invalidatedReason = perPuzzleClockViolation;
   } else if (params.runDurationSeconds > maxLegitimateRunSeconds(bankedBonusSeconds, config)) {
     invalidatedReason = 'run_duration_exceeded';
   } else if (puzzles.some((puzzle) => puzzle.gradingError === 'unknown_puzzle')) {
@@ -232,4 +245,39 @@ export function gradeRun(params: {
     valid: invalidatedReason === null,
     invalidatedReason,
   };
+}
+
+/**
+ * Per-puzzle checks against the server's own receipt times.
+ *
+ * Receipt time can only be LATER than the moment a player really submitted (network delay never makes a report early), so:
+ *  - the lower bound is delay-safe: the report for ordinal k cannot have been received before the cumulative minimum time needed for the
+ *    moves of puzzles 1..k, however the reports were batched or reordered in flight; and
+ *  - the upper bound uses the same grace as the whole-run allowance: a report received after the clock (base plus the bonuses banked by
+ *    EARLIER puzzles, capped) plus grace could not have been played while the clock was still running.
+ * Reports without a server stamp are skipped.
+ */
+export function findPerPuzzleClockViolation(
+  graded: GradedPuzzle[],
+  reports: ReportedPuzzle[],
+  config: PuzzleRushConfig = PUZZLE_RUSH_CONFIG,
+): 'report_before_possible' | 'report_after_clock' | null {
+  const stampByOrdinal = new Map<number, number>();
+  for (const report of reports) {
+    if (typeof report.reportedAtSeconds === 'number' && Number.isFinite(report.reportedAtSeconds)) {
+      if (!stampByOrdinal.has(report.ordinal)) stampByOrdinal.set(report.ordinal, report.reportedAtSeconds);
+    }
+  }
+  let cumulativeMinSeconds = 0;
+  let bankedBefore = 0;
+  for (const puzzle of [...graded].sort((a, b) => a.ordinal - b.ordinal)) {
+    const stamp = stampByOrdinal.get(puzzle.ordinal);
+    cumulativeMinSeconds += puzzle.movesUsed * config.antiCheat.minSecondsPerMove;
+    if (stamp !== undefined && puzzle.gradingError === null) {
+      if (stamp + 1e-9 < cumulativeMinSeconds) return 'report_before_possible';
+      if (stamp > maxLegitimateRunSeconds(bankedBefore, config)) return 'report_after_clock';
+    }
+    bankedBefore += Math.max(0, puzzle.bonusSeconds);
+  }
+  return null;
 }
