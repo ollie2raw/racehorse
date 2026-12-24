@@ -12,14 +12,17 @@ async function foreground(page: Page) {
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 }
 
-function localTime(minutesFromNow: number): string {
-  return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }).format(Date.now() + minutesFromNow * 60_000);
+/** The fake backend's pinned "now" for the schedule test: a whole minute, so the expected time cannot straddle a minute boundary. */
+const PINNED_NOW = '2037-06-15T16:00:00.000Z';
+
+function localTime(minutesFromPinnedNow: number): string {
+  return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }).format(Date.parse(PINNED_NOW) + minutesFromPinnedNow * 60_000);
 }
 
 test('Live Event: local time → register (stays on the Hub) → ready (no auto-join) → Join from the banner → eliminated → History', async ({ page }) => {
-  // Start on a whole minute so the expected local time matches the card.
+  // The backend's clock is pinned to a whole minute, so the card's time never depends on when the suite runs.
   const startsInMin = 300;
-  await admin('/__e2e/reset', { live: [{ id: 'live-1', startsInMin, registeredCount: 3 }] });
+  await admin('/__e2e/reset', { nowIso: PINNED_NOW, live: [{ id: 'live-1', startsInMin, registeredCount: 3 }] });
   await signIn(page);
   await page.goto('/tournament');
 

@@ -1,5 +1,5 @@
 import type { MoveEntry } from '../../game/moveLogger.ts';
-import { serializeGhostBoardState } from '../../ghost/logic.ts';
+import { serializeGhostBoardState } from '../../ghost/serializeBoardState.ts';
 import type { GhostMoveLogEntry } from './ghostContracts.ts';
 
 export function getGhostResultMessage(playerScore: number, ghostScore: number): string {

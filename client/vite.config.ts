@@ -92,6 +92,28 @@ function refuseProductionSupabasePlugin(): Plugin {
   };
 }
 
+// The modules an entry reaches through static imports only (dynamic import() edges are not followed), computed once per build.
+let staticEntryModules: Set<string> | null = null;
+function isStaticEntryModule(
+  id: string,
+  getModuleIds: () => IterableIterator<string>,
+  getModuleInfo: (id: string) => { isEntry: boolean; importedIds: readonly string[] } | null,
+): boolean {
+  if (!staticEntryModules) {
+    const seen = new Set<string>();
+    const queue: string[] = [];
+    for (const moduleId of getModuleIds()) if (getModuleInfo(moduleId)?.isEntry) queue.push(moduleId);
+    while (queue.length > 0) {
+      const next = queue.pop()!;
+      if (seen.has(next)) continue;
+      seen.add(next);
+      for (const imported of getModuleInfo(next)?.importedIds ?? []) queue.push(imported);
+    }
+    staticEntryModules = seen;
+  }
+  return staticEntryModules.has(id);
+}
+
 const repoRoot = path.dirname(fileURLToPath(import.meta.url));
 
 const LOCAL_API = 'http://127.0.0.1:3001';
@@ -176,18 +198,33 @@ export default defineConfig(({ mode }) => {
     modulePreload: { polyfill: false },
     rollupOptions: {
       output: {
-        manualChunks(id) {
+        manualChunks(id, { getModuleIds, getModuleInfo }) {
           if (id.includes('node_modules')) {
             if (id.includes('recharts')) return 'vendor-charts';
-            if (id.includes('@supabase/supabase-js')) return 'vendor-supabase';
+            if (id.includes('/@supabase/')) return 'vendor-supabase';
             if (id.includes('socket.io-client')) return 'vendor-socket';
             if (id.includes('canvas-confetti')) return 'vendor-confetti';
             // Tiny runtime every compiled component imports. Unpinned, Rollup
             // hoisted it into the 'analyzer' manual chunk, so the standard bot
             // path statically imported analyzer just to get it.
             if (id.includes('/react/compiler-runtime')) return 'vendor-react-compiler';
+            // The rest of the third-party code the entry needs (React, the router, Sentry, Capacitor). Unpinned, Rollup parked it inside
+            // whichever named chunk below touched it first (the bot-engine chunk carried 300 kB of Sentry), so a lazy-only chunk became part
+            // of the cold load. Code only lazy screens use is untouched.
+            if (isStaticEntryModule(id, getModuleIds, getModuleInfo)) return 'vendor-core';
             return;
           }
+          // A module the entry reaches through plain (non-dynamic) imports is loaded on every cold visit whatever chunk it is in. Rollup
+          // also adds the shared modules a manual chunk touches (auth, logger, analytics, board geometry) to that chunk, so a named chunk that
+          // owns even one such module is statically imported by the entry and the whole chunk (the bot engine, the review analyzer, the guided
+          // lessons: about 150 kB gzip together) downloads before first paint. The named groups below are only for code reached
+          // through dynamic import().
+          // The dynamic-import helper is called by third-party code in vendor-core as well as by app code, so it lives with the vendor code;
+          // in app-core the two chunks imported each other.
+          if (id.includes('vite/preload-helper')) return 'vendor-core';
+          // Rollup also pulls every unassigned static dependency of a manual-chunk module into that chunk, so the entry's own modules are
+          // pinned to one chunk here first; otherwise they are swallowed by whichever group below touches them.
+          if (/\/src\/(?!main\.tsx$)/.test(id) && isStaticEntryModule(id, getModuleIds, getModuleInfo)) return 'app-core';
           // Review snapshot contracts: captured during play (ReviewSnapshotRecorder)
           // and read by analysis. Same reason as above — keep out of 'analyzer'.
           if (id.includes('/packages/game-core/src/reviewContracts')) return 'review-contracts';
