@@ -36,7 +36,10 @@ for (const vp of [{ width: 375, height: 667 }, { width: 844, height: 390 }] as c
     await openHome(page, `10.77.${vp.width % 250}.${(vp.height % 250) + 1}`);
     const card = welcome(page);
     await expect(card).toBeVisible();
-    await expect(card.getByRole('button')).toHaveCount(2);
+    // One primary step, "Not now", and (portrait only) the quiet "or read How to Play first" link, which is hidden on short landscapes.
+    await expect(card.getByRole('button', { name: 'Not now' })).toBeVisible();
+    await expect(card.locator('.rh-btn--tier-rookie')).toHaveCount(1);
+    await expect(card.getByRole('button')).toHaveCount(vp.height > vp.width ? 3 : 2);
     await expect(card.getByRole('button', { name: 'Play your guided first match' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'New to Racehorse' })).toHaveCount(0);
     await card.getByRole('button', { name: 'Not now' }).click();

@@ -56,7 +56,7 @@ async function openNativeHome(page: Page, firstGameCard: CardState) {
   await page.evaluate(() => {
     const root = document.documentElement;
     root.classList.add('rh-native');
-    if (new URLSearchParams(location.search).has('wide')) { const st = document.createElement('style'); st.textContent = '*{font-family:Verdana,sans-serif}'; document.head.appendChild(st); }
+    if (new URLSearchParams(location.search).has('wide')) { const st = document.createElement('style'); st.textContent = 'html body *, html [class][class][class] { font-family: Verdana, sans-serif }'; document.head.appendChild(st); }
     root.style.setProperty('--rh-safe-bottom', '21px');
     root.style.setProperty('--rh-safe-left', '59px');
     root.style.setProperty('--rh-safe-right', '59px');
