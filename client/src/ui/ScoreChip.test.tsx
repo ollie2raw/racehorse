@@ -2,7 +2,11 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ScoreChip, ScoreChipMessage } from './ScoreChip';
-import scoreChipCss from './scoreChip.css?raw';
+
+// The app tsconfig has no node types: load fs through a non-literal dynamic import (same idiom as journeyModuleBoundary.test.ts).
+const nodeFsId = 'node:fs';
+const fs = (await import(/* @vite-ignore */ nodeFsId)) as { readFileSync: (file: string, encoding: 'utf8') => string };
+const scoreChipCss = fs.readFileSync('src/ui/scoreChip.css', 'utf8'); // vitest runs from client/
 
 afterEach(cleanup);
 
