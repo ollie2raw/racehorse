@@ -150,16 +150,16 @@ describe('ghost unlock grandfather marker (profiles.ghost_unlocked_at)', () => {
   it('a non-missing-column write failure warns once, at most once per 10 minutes, with no error body or user id', async () => {
     vi.useFakeTimers();
     try {
-      vi.setSystemTime(new Date('2026-12-24T00:00:00Z'));
+      vi.setSystemTime(new Date('2099-01-01T00:00:00Z'));
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       const store = createGhostUnlockMarkerStore(async () => { throw new Error(`Supabase request failed: 503 secret-body ${ME}`); });
       await store.setOnce(ME);
       await store.setOnce(ME);
       expect(warn).toHaveBeenCalledTimes(1);
-      vi.setSystemTime(new Date('2026-12-24T00:09:00Z'));
+      vi.setSystemTime(new Date('2099-01-01T00:09:00Z'));
       await store.setOnce(ME);
       expect(warn).toHaveBeenCalledTimes(1);
-      vi.setSystemTime(new Date('2026-12-24T00:10:01Z'));
+      vi.setSystemTime(new Date('2099-01-01T00:10:01Z'));
       await store.setOnce(ME);
       expect(warn).toHaveBeenCalledTimes(2);
       const logged = JSON.stringify(warn.mock.calls);
