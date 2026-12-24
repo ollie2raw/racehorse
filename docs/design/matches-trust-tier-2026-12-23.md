@@ -22,14 +22,13 @@ read under row security) keeps showing every row; no label exists today and none
 The branch `feat/integrity-a-rated-fritz-authority` had no design document when this was written. Assumption:
 when rated Fritz/Ghost games become server-authoritative, the server writes their `matches` row itself with the
 same marker as W1 (`metadata.roomMatchId` today, `trust_tier = 'server_authoritative'` once the column exists).
-Nothing in this lane writes a tier for Fritz/Ghost; until L1 lands, the `bot` board is empty under enforcement,
-which is the intended outcome because every bot row today is a client claim. If L1 uses a different marker, only
+Nothing in this lane writes a tier for Fritz/Ghost; until L1 lands, the per-mode `bot` board counts nothing under enforcement, because no server path writes those rows yet. If L1 uses a different marker, only
 `competitiveMatchFilter()` in `server/src/stats/matchTrust.ts` changes.
 
 ## 2. Storage
 
-Slice 1 (no migration, ships now): the tier is derived from the existing server-only marker. The marker is only a
-trustworthy tier signal if a client cannot write it, so slice 1 also closes metadata (section 3).
+Slice 1 (no migration, ships now): the tier is derived from the existing server-only marker. The marker is a
+tier signal only while it is server-only, so slice 1 also restricts client metadata to an allowlist (section 3).
 
 Slice 2 (draft migration, owner applies): `supabase/migrations/2026-12-23_matches_trust_tier.sql` adds
 `trust_tier text not null default 'self_reported'` with a check on the three values, backfills rows that carry the
@@ -47,7 +46,7 @@ if a consumer is added it must go through `sanitizeStoredMetadata` in `matchTrus
 
 ## 4. Closing client writes
 
-Today a direct authenticated insert (W3) bypasses the server. No app code uses it. Draft migration
+Requirement: `matches` rows are written only by the server. The remaining direct insert policy (W3) has no app caller. Draft migration
 `2026-12-23_matches_close_client_insert.sql` drops `matches_insert_participant`; both server writers use the
 service role and are unaffected. `supabase/policy-manifest.json` and `schema.sql` change in the same slice 3. The
 `/api/stats/record-match` route stays (it is the one client write path) with the allowlist, tier `self_reported`,
@@ -83,6 +82,6 @@ no data change is involved, so rollback is instant and lossless. Rows written un
 
 ## 7. Owner decisions
 
-1. Flip `MATCHES_TRUST_MODE` to `enforce` after the observe window; accepting that the Fritz/bot board is empty until L1 writes authoritative rows.
+1. Flip `MATCHES_TRUST_MODE` to `enforce` after the observe window; accepting that the per-mode bot board counts nothing until L1 writes authoritative rows.
 2. Apply the two draft migrations (and run the read-only check for reserved keys in existing rows first).
 3. Keep or remove `/api/stats/record-match` (nothing legitimate depends on it once guests carry ids).
