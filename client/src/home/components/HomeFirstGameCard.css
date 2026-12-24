@@ -84,11 +84,11 @@
   position: relative;
   height: auto;
   min-height: 0;
-  margin-inline-start: 6px;
+  margin-inline-start: 4px;
   padding: 0;
   border: 0;
   border-radius: var(--radius-control);
-  font-size: inherit;
+  font-size: 12px;
   line-height: inherit;
   white-space: normal;
   text-align: start;
