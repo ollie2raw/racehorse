@@ -58,6 +58,11 @@ export function getLatestEventLoopLagP99Ms(): number | null {
   return latestWindowP99Ms;
 }
 
+export function resetEventLoopLagLatestForTests(): void {
+  latestWindowMaxMs = null;
+  latestWindowP99Ms = null;
+}
+
 export function reportEventLoopLag(window: EventLoopLagWindow): void {
   Sentry.captureMessage(`[event-loop] main thread blocked for ${Math.round(window.maxMs)}ms`, {
     level: 'error',

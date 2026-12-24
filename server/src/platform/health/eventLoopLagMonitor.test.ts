@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { startEventLoopLagMonitor, type EventLoopLagWindow } from './eventLoopLagMonitor';
+import {
+  getLatestEventLoopLagMaxMs,
+  getLatestEventLoopLagP99Ms,
+  resetEventLoopLagLatestForTests,
+  startEventLoopLagMonitor,
+  type EventLoopLagWindow,
+} from './eventLoopLagMonitor';
 
 function blockMainThread(ms: number): void {
   const until = Date.now() + ms;
@@ -61,4 +67,17 @@ describe('event loop lag monitor', () => {
     expect(stall!.detectedAt as number).toBeLessThan(blockedUntil);
     expect(events.some((e) => e.event === 'recovered')).toBe(true);
   }, 20_000);
+
+  it('exposes the latest window max and p99: null before the first window, numbers after', async () => {
+    resetEventLoopLagLatestForTests();
+    expect(getLatestEventLoopLagMaxMs()).toBeNull();
+    expect(getLatestEventLoopLagP99Ms()).toBeNull();
+    const monitor = startEventLoopLagMonitor({ windowMs: 50, stallMs: 60_000, report: () => undefined });
+    stops.push(monitor.stop);
+    await wait(200);
+    expect(getLatestEventLoopLagMaxMs()).toBeGreaterThanOrEqual(0);
+    expect(getLatestEventLoopLagP99Ms()).toBeGreaterThanOrEqual(0);
+    resetEventLoopLagLatestForTests();
+    expect(getLatestEventLoopLagMaxMs()).toBeNull();
+  });
 });

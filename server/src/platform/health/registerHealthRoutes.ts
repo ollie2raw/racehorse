@@ -228,10 +228,23 @@ export function registerHealthRoutes(deps: HealthRouteDeps): void {
     return {
       rssMb: toMb(mem.rss),
       heapUsedMb: toMb(mem.heapUsed),
-      uptimeSeconds: Math.round(process.uptime()),
       ...(lagMs === null ? {} : { eventLoopLagMs: Math.round(lagMs) }),
       ...(lagP99Ms === null ? {} : { eventLoopLagP99Ms: Math.round(lagP99Ms) }),
     };
+  };
+
+  let warnedCountsFailure = false;
+  /** The soak fields must never be able to fail /health: on any error the key is left out and the first failure is logged. */
+  const safely = <T,>(build: () => T): T | undefined => {
+    try {
+      return build();
+    } catch (error) {
+      if (!warnedCountsFailure) {
+        warnedCountsFailure = true;
+        log.warn(getProcessErrorLogPayload(error), '/health process and socket counts unavailable');
+      }
+      return undefined;
+    }
   };
 
   app.get('/health', (req, res) => {
@@ -253,8 +266,8 @@ export function registerHealthRoutes(deps: HealthRouteDeps): void {
       reviewSweepStatus: getReviewSweepStatus(),
       // Whether review is paused for live play right now, why, and the counters (claims deferred, decisions held, starvation slices).
       reviewYield: getReviewYieldStatus(),
-      process: getProcessCounts(),
-      sockets: { connected: io.sockets.sockets.size },
+      process: safely(getProcessCounts),
+      sockets: safely(() => ({ connected: io.sockets.sockets.size })),
     });
   });
 
