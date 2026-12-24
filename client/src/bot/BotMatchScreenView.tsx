@@ -1,5 +1,5 @@
 import { ScreenLoader } from '../ui/ScreenLoader';
-import { RotateOverlay } from '../components';
+import { RotateOverlay, ScoreChangeAnnouncer } from '../components';
 import type { BotMatchScreenViewProps } from './botMatchScreenViewTypes';
 import { BotMatchBoardStage } from './view/board/BotMatchBoardStage.tsx';
 import { BotMatchBoardStageFrame } from './view/board/BotMatchBoardStageFrame.tsx';
@@ -198,8 +198,8 @@ export function BotMatchScreenView({
 
   const ariaLiveText = hud.handActive
     ? hud.botTurn
-      ? `${hud.opponentLabel}'s turn. Your score: ${match.players.you.score}. ${hud.opponentLabel} score: ${match.players.bot.score}.`
-      : `Your turn. Your score: ${match.players.you.score}. ${hud.opponentLabel} score: ${match.players.bot.score}.`
+      ? `${hud.opponentLabel}'s turn.`
+      : 'Your turn.'
     : '';
 
   return (
@@ -214,6 +214,11 @@ export function BotMatchScreenView({
       >
         {ariaLiveText}
       </div>
+      <ScoreChangeAnnouncer
+        you={match.players.you.score}
+        opponent={match.players.bot.score}
+        opponentLabel={hud.opponentLabel}
+      />
       <BotMatchScreenShell
         rootRef={layout.rootRef}
         mode={layout.mode}

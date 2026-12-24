@@ -2,6 +2,7 @@ import { TurnStatus } from '../components/TurnStatus';
 import React, { useMemo, useEffect, useRef, useState } from 'react';
 import {
   AnimatedScore,
+  ScoreChangeAnnouncer,
   Board,
   BoardOpenEndsPill,
   BoneyardCountPill,
@@ -459,20 +460,6 @@ export function LiveMatchScreen({
   const shownLastPlayedTile = viewingHistory ? null : lastPlayedTile;
   const handlePositionClick = viewingHistory ? ignorePositionClick : onPositionClick;
 
-  const prevMyScore = useRef<number | null>(null);
-  const prevOpponentScore = useRef<number | null>(null);
-  const [scoreAnnouncement, setScoreAnnouncement] = useState('');
-  useEffect(() => {
-    if (!isHandActive) return;
-    const myChanged = prevMyScore.current !== null && prevMyScore.current !== myScore;
-    const opponentChanged = prevOpponentScore.current !== null && prevOpponentScore.current !== opponentScore;
-    if (myChanged || opponentChanged) {
-      setScoreAnnouncement(`Score update: you ${myScore}, ${opponentName} ${opponentScore}.`);
-    }
-    prevMyScore.current = myScore;
-    prevOpponentScore.current = opponentScore;
-  }, [myScore, opponentScore, isHandActive, opponentName]);
-
   const prevHandCount = useRef<number | null>(null);
   const [handAnnouncement, setHandAnnouncement] = useState('');
   useEffect(() => {
@@ -520,19 +507,12 @@ export function LiveMatchScreen({
             style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}
           >
             {isHandActive && (isMyTurn
-              ? `Your turn. Your score: ${myScore}. ${opponentName} score: ${opponentScore}.`
-              : `${opponentName}'s turn. Your score: ${myScore}. ${opponentName} score: ${opponentScore}.`
+              ? 'Your turn.'
+              : `${opponentName}'s turn.`
             )}
           </div>
-          {/* Screen reader live region — announces score changes */}
-          <div
-            role="status"
-            aria-live="assertive"
-            aria-atomic="true"
-            style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}
-          >
-            {scoreAnnouncement}
-          </div>
+          {/* Screen reader live region — announces the final score after a change (polite, once per change) */}
+          <ScoreChangeAnnouncer you={myScore} opponent={opponentScore} opponentLabel={opponentName} enabled={Boolean(you && state.players[you] && opponentId && state.players[opponentId])} />
           {/* Screen reader live region — announces hand tile count changes (draw events) */}
           <div
             role="status"
