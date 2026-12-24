@@ -114,7 +114,7 @@ export function recordSpectatorFrame(roomCode: string, payload: unknown, room: R
   let ring = frameRing.get(roomCode);
   if (!ring) {
     if (frameRing.size >= MAX_FRAME_ROOMS) {
-      for (const [code, frames] of frameRing) if (now - (frames.at(-1)?.at ?? 0) > FRAME_ROOM_TTL_MS) frameRing.delete(code);
+      for (const [code, frames] of frameRing) if (now - (frames.length > 0 ? frames[frames.length - 1].at : 0) > FRAME_ROOM_TTL_MS) frameRing.delete(code);
       if (frameRing.size >= MAX_FRAME_ROOMS) frameRing.delete(frameRing.keys().next().value as string);
     }
     ring = [];
