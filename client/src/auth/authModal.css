@@ -470,7 +470,7 @@
 .auth-modal-forgot::after {
   content: '';
   position: absolute;
-  inset: -10px -8px -12px;
+  inset: -8px -8px -14px;
 }
 
 .auth-modal-toggle::after {

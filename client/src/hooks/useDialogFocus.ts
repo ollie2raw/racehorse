@@ -26,10 +26,8 @@ export function useDialogFocus(active = true): (node: HTMLElement | null) => voi
     const a = document.activeElement;
     const from = (root.contains(a) ? (moved?.to === a ? moved.from : null) : a) as HTMLElement | null;
     stack.push(root);
-    if (!root.hasAttribute('tabindex')) {
-      root.tabIndex = -1;
-      root.style.outline = 'none';
-    }
+    // The root takes focus only when nothing inside can; the browser's own :focus-visible rule decides whether a ring shows (keyboard yes, tap no).
+    if (!root.hasAttribute('tabindex')) root.tabIndex = -1;
     if (!root.contains(a)) {
       const items = tabbable(root);
       const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -51,8 +49,12 @@ export function useDialogFocus(active = true): (node: HTMLElement | null) => voi
       stack.splice(stack.lastIndexOf(root), 1);
       const now = document.activeElement;
       if (!now || now === document.body || root.contains(now)) {
-        const back = from?.isConnected && !(from as HTMLButtonElement).disabled ? from : stack[stack.length - 1];
-        if (back) focus(back);
+        // focus() on a hidden or disabled node does nothing, so try the next candidate until one takes it.
+        for (const el of [from, stack[stack.length - 1]]) {
+          if (!el?.isConnected) continue;
+          focus(el);
+          if (document.activeElement === el) break;
+        }
       }
     };
   }, [active]);
