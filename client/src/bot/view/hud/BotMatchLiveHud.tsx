@@ -8,8 +8,8 @@ import { formatGhostName } from '../utils/botMatchViewFormatters.tsx';
 
 type BotMatchLiveHudProps = {
   opponentLabel: string;
-  /** Fritz tier colour, 'fritz' for a neutral Fritz mark, or null for no chip. */
-  opponentChip?: FritzTier | 'fritz' | null;
+  /** Fritz tier colour, 'human' for a neutral Fritz mark, or null for no chip. */
+  opponentChip?: FritzTier | 'human' | null;
   ghostSubLabel: string | null;
   opponentPillRef: RefObject<HTMLButtonElement | null>;
   match: BotMatchState;
@@ -42,9 +42,7 @@ export function BotMatchLiveHudLeft({
         aria-label="Open score track"
       >
         <div className="wl-player-card-content">
-          {opponentChip ? (
-            <OpponentChip name={opponentLabel} tier={opponentChip === 'fritz' ? undefined : opponentChip} />
-          ) : null}
+          {opponentChip ? <OpponentChip name={opponentLabel} tier={opponentChip} /> : null}
           <div className="wl-player-card-text">
             {ghostSubLabel ? (
               <span className="wl-player-subtitle">{formatGhostName(ghostSubLabel)}</span>

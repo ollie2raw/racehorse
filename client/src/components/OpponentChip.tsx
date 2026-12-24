@@ -4,14 +4,9 @@ import './opponent-chip.css';
 export type OpponentChipProps = {
   /** The opponent's display name. Only its first character is drawn. */
   name: string;
-  /** Set for Fritz: picks the tier colour. Leave unset for a human opponent. */
-  tier?: FritzTier;
+  /** Fritz's tier picks the colour; 'human' (the default) is the neutral mark. */
+  tier?: FritzTier | 'human';
 };
-
-/** One display character for the chip: the first letter or digit of the name, upper-cased, or "?" for an empty name. */
-export function opponentChipInitial(name: string): string {
-  return name.trim().charAt(0).toUpperCase() || '?';
-}
 
 /**
  * A small circular mark beside the opponent's score in the match HUD: the tier colour for Fritz, a neutral initial for a person.
@@ -21,7 +16,7 @@ export function opponentChipInitial(name: string): string {
 export function OpponentChip({ name, tier }: OpponentChipProps) {
   return (
     <span className={`rh-opp-chip rh-opp-chip--${tier ?? 'human'}`} aria-hidden="true">
-      {tier ? 'F' : opponentChipInitial(name)}
+      {name.trim().charAt(0).toUpperCase() || '?'}
     </span>
   );
 }

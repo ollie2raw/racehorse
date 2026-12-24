@@ -128,8 +128,8 @@ export type BotMatchLayoutViewModel = {
 
 export type MatchHudViewModel = {
   opponentLabel: string;
-  /** Opponent chip: the Fritz tier in Play vs Fritz, 'fritz' for an untiered Fritz (Daily Fritz), null for no chip (Ghost). */
-  opponentChip: FritzTier | 'fritz' | null;
+  /** Opponent chip: the Fritz tier in Play vs Fritz, 'human' for the neutral mark on an untiered Fritz (Daily Fritz), null for no chip (Ghost). */
+  opponentChip: FritzTier | 'human' | null;
   ghostSubLabel: string | null;
   botTurn: boolean;
   handActive: boolean;
