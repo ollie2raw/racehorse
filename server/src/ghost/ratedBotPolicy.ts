@@ -1,0 +1,70 @@
+import type { FritzTier } from '@racehorse/game-core';
+import { getFritzConfig } from '../ranking/glicko2';
+
+/**
+ * Rated Play vs Fritz: bot-policy replay switch, tier mapping, counters and the per-match refusal cap.
+ * See docs/design/rated-bot-authority.md. The replay itself lives in rankedDealAuthority.ts.
+ */
+
+export type RatedBotPolicyMode = 'off' | 'observe' | 'enforce';
+
+/** Read per call so a changed environment value takes effect without a restart in tests. Anything but the two exact words is off. */
+export function ratedBotPolicyMode(): RatedBotPolicyMode {
+  const raw = process.env.RATED_BOT_POLICY_REPLAY;
+  return raw === 'observe' || raw === 'enforce' ? raw : 'off';
+}
+
+/**
+ * The official policy tier for a Fritz session. Derived from the Fritz opponent id (the same id that selects the Glicko
+ * opponent), never from anything submitted at completion.
+ */
+export function officialTierForFritzOpponent(opponentUserId: string | null): FritzTier | null {
+  if (!opponentUserId) return null;
+  const difficulty = getFritzConfig(opponentUserId).difficulty;
+  if (difficulty === 'casual') return 'rookie';
+  if (difficulty === 'standard') return 'standard';
+  if (difficulty === 'hard') return 'elite';
+  return 'master';
+}
+
+export const RATED_BOT_MAX_REFUSALS_PER_MATCH = 5;
+const MAX_TRACKED_MATCHES = 5_000;
+const refusals = new Map<string, number>();
+
+export function ratedBotRefusalCount(matchId: string): number {
+  return refusals.get(matchId) ?? 0;
+}
+
+/** Counts a refused submission for a match. The map is bounded: the oldest entry goes first. */
+export function recordRatedBotRefusal(matchId: string): number {
+  const next = (refusals.get(matchId) ?? 0) + 1;
+  refusals.delete(matchId);
+  refusals.set(matchId, next);
+  if (refusals.size > MAX_TRACKED_MATCHES) {
+    const oldest = refusals.keys().next().value;
+    if (oldest !== undefined) refusals.delete(oldest);
+  }
+  return next;
+}
+
+export type RatedBotPolicyCounters = {
+  checked: number;
+  wouldRefuse: number;
+  refused: number;
+  cappedAfterRefusals: number;
+};
+const counters: RatedBotPolicyCounters = { checked: 0, wouldRefuse: 0, refused: 0, cappedAfterRefusals: 0 };
+
+export function bumpRatedBotCounter(name: keyof RatedBotPolicyCounters): void {
+  counters[name] += 1;
+}
+export function getRatedBotPolicyCounters(): Readonly<RatedBotPolicyCounters> {
+  return { ...counters };
+}
+export function resetRatedBotPolicyStateForTests(): void {
+  refusals.clear();
+  counters.checked = 0;
+  counters.wouldRefuse = 0;
+  counters.refused = 0;
+  counters.cappedAfterRefusals = 0;
+}

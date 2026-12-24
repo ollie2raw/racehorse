@@ -19,6 +19,14 @@ import {
 import type { VerifiedSinglePlayerMatch } from '../../shared/verifiedSinglePlayerMatch';
 import { setPublicShortCache } from './cacheControl';
 import { verifyPlayerMoveLog } from '../../ghost/verifier';
+import {
+  RATED_BOT_MAX_REFUSALS_PER_MATCH,
+  bumpRatedBotCounter,
+  officialTierForFritzOpponent,
+  ratedBotPolicyMode,
+  ratedBotRefusalCount,
+  recordRatedBotRefusal,
+} from '../../ghost/ratedBotPolicy';
 import { withGhostCompletionLock } from '../../ghost/ghostCompletionLock';
 import { isRatingCutoverQuiescedError, withRatingCompletion } from '../../ranking/ratingCutoverGate';
 import { sendServerError } from '../errors';
@@ -340,13 +348,48 @@ export function registerGhostRoutes(app: Application, deps: GhostRouteDeps): voi
           res.status(400).json({ error: 'moveLog is required to verify a ranked completion.' });
           return;
         }
-        const replayed = replayRankedMoveLog(verifiedMatch.dealSnapshot, rankedSequence);
+        // Rated bot authority (docs/design/rated-bot-authority.md): for a Fritz session, with the switch on, also
+        // compare every bot move with the official policy for the session tier. An already finalized match skips the
+        // check so a resubmission stays a no-op.
+        const policyMode = isFritzMatch && verifiedMatch.status === 'started' ? ratedBotPolicyMode() : 'off';
+        const policyTier = policyMode === 'off' ? null : officialTierForFritzOpponent(verifiedMatch.opponentUserId);
+        if (policyTier && ratedBotRefusalCount(matchId) >= RATED_BOT_MAX_REFUSALS_PER_MATCH) {
+          bumpRatedBotCounter('cappedAfterRefusals');
+          res.status(409).json({ error: 'This game could not be verified.' });
+          return;
+        }
+        const replayed = replayRankedMoveLog(
+          verifiedMatch.dealSnapshot,
+          rankedSequence,
+          policyTier ? { botPolicyTier: policyTier } : {},
+        );
+        if (!replayed.ok && policyTier) recordRatedBotRefusal(matchId);
         if (!replayed.ok) {
           res.status(409).json({
             error: replayed.reason,
             entryIndex: replayed.entryIndex,
           });
           return;
+        }
+        if (replayed.botPolicy) {
+          bumpRatedBotCounter('checked');
+          if (replayed.botPolicy.deviations > 0) {
+            // Counts and positions only: enough to size the rollout, nothing about the match content.
+            console.warn(`[rated-bot-policy] ${policyMode === 'enforce' ? 'refused' : 'would-refuse'}`, {
+              matchId,
+              tier: replayed.botPolicy.tier,
+              botPlays: replayed.botPolicy.checked,
+              deviations: replayed.botPolicy.deviations,
+              firstDeviationIndex: replayed.botPolicy.firstDeviationIndex,
+            });
+            if (policyMode === 'enforce') {
+              bumpRatedBotCounter('refused');
+              recordRatedBotRefusal(matchId);
+              res.status(409).json({ error: 'This game could not be verified.' });
+              return;
+            }
+            bumpRatedBotCounter('wouldRefuse');
+          }
         }
         scoredFinal = replayed.playerScore;
         scoredOpponent = replayed.opponentScore;

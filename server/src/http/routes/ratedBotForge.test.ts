@@ -9,6 +9,11 @@ import {
 } from '../../ghost/rankedDealAuthority';
 import { mutateOnePlayedTile } from '../../testing/rankedDealSelfPlay';
 import { playRatedBotGame } from '../../testing/ratedBotSelfPlay';
+import {
+  RATED_BOT_MAX_REFUSALS_PER_MATCH,
+  getRatedBotPolicyCounters,
+  resetRatedBotPolicyStateForTests,
+} from '../../ghost/ratedBotPolicy';
 
 /**
  * FORGE TESTS for rated Fritz authority (docs/design/rated-bot-authority.md).
@@ -131,6 +136,7 @@ function snapshotFor(seed: string): RankedDealSnapshot {
 
 describe('rated Fritz forge tests (policy replay ENFORCE)', () => {
   beforeEach(() => {
+    resetRatedBotPolicyStateForTests();
     vi.stubEnv('RATED_BOT_POLICY_REPLAY', 'enforce');
     vi.spyOn(console, 'warn').mockImplementation(() => {});
   });
@@ -230,6 +236,73 @@ describe('rated Fritz forge tests (policy replay ENFORCE)', () => {
     const response = await harness.complete(padded);
     expect(response.status).toBeGreaterThanOrEqual(400);
     expect(response.status).toBeLessThan(500);
+    expect(harness.completeCalls).toEqual([]);
+  });
+});
+
+describe('rated Fritz policy replay kill switch', () => {
+  beforeEach(() => {
+    resetRatedBotPolicyStateForTests();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it('off (unset) rates a weak legal line exactly as before', async () => {
+    const snapshot = snapshotFor('forge-weak-seed-1');
+    const game = playRatedBotGame(snapshot, { tier: 'master', botStrategy: 'weak' });
+    const harness = makeHarness(snapshot);
+    const response = await harness.complete(game.moveLog);
+    expect(response.status).toBe(200);
+    expect(harness.completeCalls).toHaveLength(1);
+    expect(getRatedBotPolicyCounters().checked).toBe(0);
+  });
+
+  it('an unrecognised value is off, not enforce', async () => {
+    vi.stubEnv('RATED_BOT_POLICY_REPLAY', 'true');
+    const snapshot = snapshotFor('forge-weak-seed-1');
+    const game = playRatedBotGame(snapshot, { tier: 'master', botStrategy: 'weak' });
+    const harness = makeHarness(snapshot);
+    expect((await harness.complete(game.moveLog)).status).toBe(200);
+  });
+
+  it('observe rates the weak line and counts it as would-refuse', async () => {
+    vi.stubEnv('RATED_BOT_POLICY_REPLAY', 'observe');
+    const snapshot = snapshotFor('forge-weak-seed-1');
+    const game = playRatedBotGame(snapshot, { tier: 'master', botStrategy: 'weak' });
+    const harness = makeHarness(snapshot);
+    const response = await harness.complete(game.moveLog);
+    expect(response.status).toBe(200);
+    expect(harness.completeCalls).toHaveLength(1);
+    expect(getRatedBotPolicyCounters()).toMatchObject({ checked: 1, wouldRefuse: 1, refused: 0 });
+  });
+
+  it('observe does not count an honest policy game', async () => {
+    vi.stubEnv('RATED_BOT_POLICY_REPLAY', 'observe');
+    const snapshot = snapshotFor('forge-control-seed-1');
+    const game = playRatedBotGame(snapshot, { tier: 'master', botStrategy: 'official' });
+    const harness = makeHarness(snapshot);
+    expect((await harness.complete(game.moveLog)).status).toBe(200);
+    expect(getRatedBotPolicyCounters()).toMatchObject({ checked: 1, wouldRefuse: 0, refused: 0 });
+  });
+
+  it('enforce stops replaying a match after repeated refused submissions', async () => {
+    vi.stubEnv('RATED_BOT_POLICY_REPLAY', 'enforce');
+    const snapshot = snapshotFor('forge-weak-seed-1');
+    const game = playRatedBotGame(snapshot, { tier: 'master', botStrategy: 'weak' });
+    const harness = makeHarness(snapshot);
+    for (let i = 0; i < RATED_BOT_MAX_REFUSALS_PER_MATCH; i += 1) {
+      expect((await harness.complete(game.moveLog)).status).toBe(409);
+    }
+    expect(getRatedBotPolicyCounters().refused).toBe(RATED_BOT_MAX_REFUSALS_PER_MATCH);
+    const capped = await harness.complete(game.moveLog);
+    expect(capped.status).toBe(409);
+    expect(getRatedBotPolicyCounters()).toMatchObject({
+      refused: RATED_BOT_MAX_REFUSALS_PER_MATCH,
+      cappedAfterRefusals: 1,
+    });
     expect(harness.completeCalls).toEqual([]);
   });
 });
