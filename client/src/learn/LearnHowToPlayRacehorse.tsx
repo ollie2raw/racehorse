@@ -6,6 +6,7 @@ import { LearnCoachPanel } from './academy/LearnCoachPanel';
 import { LearnShell } from './academy/LearnShell';
 import { HowToPlayArticle } from './howToPlay/HowToPlayArticle';
 import { HOW_TO_PLAY_MODULES, HOW_TO_PLAY_MODULE_COUNT } from './howToPlay/howToPlayModules';
+import { trackFunnel } from '../onboardingFunnel/trackFunnel';
 
 export interface LearnHowToPlayRacehorseProps {
   onBack: () => void;
@@ -35,6 +36,14 @@ export default function LearnHowToPlayRacehorse({
     setPage(Math.max(0, Math.min(index, HOW_TO_PLAY_MODULE_COUNT - 1)));
   }, []);
 
+  // Funnel events are de-duplicated inside trackFunnel, so a StrictMode remount or a back-and-forth cannot resend them.
+  useEffect(() => {
+    trackFunnel('onb_how_to_play_started', { step_count: HOW_TO_PLAY_MODULE_COUNT });
+  }, []);
+  useEffect(() => {
+    if (isLast) trackFunnel('onb_how_to_play_completed', { step_count: HOW_TO_PLAY_MODULE_COUNT });
+  }, [isLast]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'ArrowRight' && !isLast) goNext();
@@ -53,7 +62,10 @@ export default function LearnHowToPlayRacehorse({
         label="Play Guided Match"
         variant="primary"
         disabled={!onStartGuidedMatch}
-        onClick={() => onStartGuidedMatch?.()}
+        onClick={() => {
+          trackFunnel('onb_guided_match_tapped', {});
+          onStartGuidedMatch?.();
+        }}
       />
       <LearnActionButton label="Back to Learn" variant="secondary" onClick={onBack} />
     </>
