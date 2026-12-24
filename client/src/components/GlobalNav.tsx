@@ -227,11 +227,11 @@ function GlobalNavChrome({
       if (!accountMenuRef.current?.contains(event.target as Node)) setAccountMenuOpen(false);
     };
     // Keyboard and screen-reader users land on the first item, and Escape hands focus back to the button that opened the menu.
-    accountMenuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    accountMenuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus({ preventScroll: true });
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setAccountMenuOpen(false);
-        accountMenuRef.current?.querySelector<HTMLElement>('.rh-nav-account-trigger')?.focus();
+        accountMenuRef.current?.querySelector<HTMLElement>('.rh-nav-account-trigger')?.focus({ preventScroll: true });
       }
     };
     window.addEventListener('mousedown', onPointerDown);

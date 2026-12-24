@@ -453,17 +453,28 @@
   text-decoration-color: currentColor;
 }
 
-/* Hit areas of 44px for the small controls without moving the dialog layout. */
+/* Hit areas of 44px for the small controls without moving the dialog layout. Forgot password stops at the input's bottom edge (10px up)
+   and reaches 12px down, so it cannot catch taps meant for the password field or the submit button. */
 .auth-modal-close,
 .auth-modal-forgot,
 .auth-modal-toggle {
   position: relative;
 }
 
-.auth-modal-close::after,
-.auth-modal-forgot::after,
+.auth-modal-close::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+
+.auth-modal-forgot::after {
+  content: '';
+  position: absolute;
+  inset: -10px -8px -12px;
+}
+
 .auth-modal-toggle::after {
   content: '';
   position: absolute;
-  inset: -8px -6px;
+  inset: -9px -8px;
 }
