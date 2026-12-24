@@ -3,22 +3,19 @@
 Status: design plus implementation behind a kill switch (default OFF). Tier C (Daily Fritz area). Owner steps are in
 `docs/ops/daily-seed-owner-steps.md`. The verifier and the attempt-verification logic are unchanged.
 
-## 1. What exists today (as found)
+## 1. Required properties
 
-- `server/src/dailyFritz.ts` `getDailyFritzSeed(runDate)` returns the string `daily-fritz-<YYYY-MM-DD>`. `getDailyFritzGameSeed` appends
-  `:game:<n>`. Every deal, draw winner and draw tile pair is a pure function of that string
-  (`createDeterministicDoubleSixDeal`, `createDeterministicRandom` from `@racehorse/game-core`).
-- The algorithm is in a public repository, so the whole of any day's three games (all 12 hand slots each, draws included) can be computed
-  for any date, years ahead, by anyone. That is the gap: a player can precompute the day's deals and search for strong lines in advance.
-- The seed string is consumed in: `generateDailyFritzRun` (run row, `daily_fritz_runs.seed`), `buildDailyFritzPublishedChallenge` and
-  `assertValidDailyFritzPublishedChallenge` (`dailyFritzPublishedChallenge.ts`), `buildHandVerificationInput`
-  (`http/routes/dailyFritzVerificationGlue.ts`: `run.seed` must equal the derived seed), `dailyFritzRecordGameRoute.ts` and the draw
-  resolvers. All of them go through `getDailyFritzSeed` / `getDailyFritzGameSeed`, so one change of seed source covers them.
-- The warm-up job (`scheduled/dailyWarmup.ts`) ensures the run and published challenge for today and tomorrow each night; a run is
-  otherwise created lazily on the first start of the day. Published challenges are immutable and content addressed.
-- The Daily day boundary is the Pacific calendar day: `server/src/shared/pacificDate.ts` `getPacificDateKey`.
-- The client never derives a seed (searched `client/src`); it receives deals from the server.
-- The admin generate route used to return the seed. It now returns the commitment while the new scheme is on.
+- The day's seed is derived from a secret held only by the server, so a day's deals cannot be computed before that day.
+- A commitment published before the day binds the seed; the seed is revealed only after the Pacific day ends, and anyone can then check
+  it against the commitment and recompute the day's deals.
+- The verifier and attempt verification are unchanged: the same seed string yields the same deals.
+
+Where the seed is consumed (so one change of source covers every use): `server/src/dailyFritz.ts` `getDailyFritzSeed` and
+`getDailyFritzGameSeed` feed `generateDailyFritzRun`, `buildDailyFritzPublishedChallenge` and its validation
+(`dailyFritzPublishedChallenge.ts`), `buildHandVerificationInput` (`http/routes/dailyFritzVerificationGlue.ts`),
+`dailyFritzRecordGameRoute.ts` and the draw resolvers. The warm-up job (`scheduled/dailyWarmup.ts`) creates today's and tomorrow's rows
+ahead of time; published challenges are immutable. The Daily day boundary is the Pacific calendar day
+(`server/src/shared/pacificDate.ts` `getPacificDateKey`). The client receives deals from the server and never derives a seed.
 
 ## 2. Target design
 
@@ -63,14 +60,13 @@ ahead. Rollback: unset `DAILY_FRITZ_HMAC_SEED_FROM`. Days whose rows were genera
 fail the seed check (`challenge_mismatch`) and finish through the existing never-strand path (unverified, unranked), so roll back
 before the cutover date where possible; after it, prefer fixing forward. No data migration is needed in either direction.
 
-## 5. What is not solved
+## 5. Limits and risks
 
-- A commitment is only as good as the evidence of when it was published. This design publishes it ahead of time but there is no
-  independent timestamp authority; an external mirror of the endpoint would add one.
-- The secret is a single point of trust: whoever holds it can precompute future days. It lives only in the server environment.
-- Deals are served to every player during the day, so a player who plays first can share them; this change addresses advance knowledge only.
-- The seed version in the challenge identity is unchanged (a published challenge of an HMAC day still reports seed version 1); the scheme
-  is identified by the seed prefix, to keep challenge ids and stored identities stable.
+- The pre-day property is evidenced by whoever records the commitments list; there is no independent timestamp authority (an external
+  mirror would add one).
+- The secret is a single point of trust and lives only in the server environment.
+- Deals are served to players during the day; this feature concerns knowledge before the day only.
+- The seed version in the challenge identity is unchanged; the scheme is identified by the seed prefix, keeping challenge ids stable.
 - `packages/game-core` is untouched, so the golden digests do not change.
 
 ## 6. Tests

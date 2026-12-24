@@ -7,7 +7,7 @@ step-by-step detail on how any gap could be abused.
 
 ## 0. Daily Fritz secret seed (L2 INTEGRITY-B, Tier C, owner merges)
 
-The Daily seed was the public string `daily-fritz-<date>`, so any day's deals could be computed in advance. Behind
+Required property: a day's deals cannot be computed before the day. Behind
 `DAILY_FRITZ_HMAC_SEED_FROM` (unset = off = unchanged behaviour) dates from the cutover use an HMAC of a server-only secret, a
 commitment per day is published at `GET /api/daily-fritz/seed-commitments` and the seed is revealed only after the Pacific day ends.
 The verifier is unchanged. Design, cutover and rollback: `docs/design/daily-seed-commitment.md`; owner steps (secret, cutover date):
