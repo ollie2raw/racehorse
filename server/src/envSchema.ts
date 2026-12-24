@@ -263,7 +263,7 @@ export function checkEnvironment(env: Env, production: boolean): EnvIssue[] {
     for (const name of ['SUPABASE_URL', 'SUPABASE_SERVICE_KEY']) {
       if (!present(env[name])) issues.push({ level: 'error', name, message: 'is required in production and is not set.' });
     }
-    if (present(env.DAILY_FRITZ_HMAC_SEED_FROM) && (env.DAILY_FRITZ_SEED_SECRET ?? '').trim().length < 32) {
+    if (present(env.DAILY_FRITZ_HMAC_SEED_FROM) && (env.DAILY_FRITZ_SEED_SECRET ?? '').trim().length < 32 && !(env.NODE_ENV === 'test' || env.NODE_ENV === 'development')) {
       issues.push({ level: 'error', name: 'DAILY_FRITZ_SEED_SECRET', message: 'is missing or shorter than 32 characters while DAILY_FRITZ_HMAC_SEED_FROM is set, so new Daily Fritz days cannot be generated.' });
     }
     if (!present(env.SENTRY_DSN)) issues.push({ level: 'warn', name: 'SENTRY_DSN', message: 'is not set, so production errors are not reported anywhere.' });

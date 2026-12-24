@@ -5,6 +5,8 @@ import { applyAppHardening } from './platform/http/applyAppHardening';
 import * as Sentry from '@sentry/node';
 import { config } from './config';
 import { runBootEnvCheck } from './envBootCheck';
+import { assertStoredDailySeedsConsistent, DailySeedConsistencyError } from './dailyFritzSeedBootGuard';
+import { listRecentDailyFritzRunSeeds } from './http/stores/dailyFritzStore';
 import { protocolHandshakeMiddleware } from './socketProtocol';
 import { sentryBeforeSend } from './sentryScrubbers';
 import { isRumRequest } from './rum/isRumRequest';
@@ -362,6 +364,17 @@ const corsOptions: CorsOptions = {
 // Reports settings that will be misread (a flag that is quietly off, a number that quietly becomes its default). Report-only unless
 // ENV_VALIDATION_MODE=enforce.
 runBootEnvCheck();
+
+// With the Daily secret-seed switch set, refuse to start if a stored run would not derive its own seed again (read-only check).
+if ((process.env.DAILY_FRITZ_HMAC_SEED_FROM ?? '').trim() !== '') {
+  void assertStoredDailySeedsConsistent(() => listRecentDailyFritzRunSeeds()).catch((error: unknown) => {
+    if (error instanceof DailySeedConsistencyError) {
+      log.error({ dates: error.dates.slice(0, 20) }, error.message);
+      process.exit(1);
+    }
+    log.error({ err: error instanceof Error ? error.message : String(error) }, 'daily seed consistency check could not read stored runs; continuing (derivation still fails closed)');
+  });
+}
 
 const app = express();
 applyAppHardening(app);

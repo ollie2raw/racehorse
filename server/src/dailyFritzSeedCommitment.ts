@@ -39,8 +39,22 @@ function clean(value: string | undefined): string {
   return (value ?? '').trim();
 }
 
+/** A real calendar day, not just the right shape ("2098-99-99" is refused). */
+function isRealDateKey(value: string): boolean {
+  if (!DATE_KEY.test(value)) return false;
+  const [y, m, d] = value.split('-').map(Number);
+  const probe = new Date(Date.UTC(y, m - 1, d));
+  return probe.getUTCFullYear() === y && probe.getUTCMonth() === m - 1 && probe.getUTCDate() === d;
+}
+
 function assertDateKey(value: string, what: string): void {
-  if (!DATE_KEY.test(value)) throw new DailySeedConfigError(`${what} must be a YYYY-MM-DD date key.`);
+  if (!isRealDateKey(value)) throw new DailySeedConfigError(`${what} must be a real YYYY-MM-DD calendar date.`);
+}
+
+/** The public test secret is allowed only where the environment says so explicitly; anything else, including NODE_ENV unset, fails closed. */
+export function mayUseDevSeedSecret(env: Env): boolean {
+  if (env.NODE_ENV === 'test' || env.NODE_ENV === 'development') return true;
+  return clean(env.VITEST) !== '' && env.NODE_ENV !== 'production';
 }
 
 function assertSecret(value: string, what: string): void {
@@ -53,9 +67,8 @@ export function readDailySeedConfig(env: Env): DailySeedConfig {
   if (fromDate === '') return { mode: 'legacy' };
   assertDateKey(fromDate, 'DAILY_FRITZ_HMAC_SEED_FROM');
 
-  const hosted = env.NODE_ENV === 'production' || clean(env.RENDER_GIT_COMMIT) !== '';
   let secret = clean(env.DAILY_FRITZ_SEED_SECRET);
-  if (secret === '' && !hosted) secret = DEV_TEST_SECRET;
+  if (secret === '' && mayUseDevSeedSecret(env)) secret = DEV_TEST_SECRET;
   assertSecret(secret, 'DAILY_FRITZ_SEED_SECRET');
 
   const previousSecret = clean(env.DAILY_FRITZ_SEED_SECRET_PREVIOUS);
@@ -78,6 +91,27 @@ export function deriveDailyFritzSeed(runDate: string, config: DailySeedConfig): 
   const secret = config.previous && runDate < config.previous.beforeDate ? config.previous.secret : config.secret;
   const hex = createHmac('sha256', secret).update(`rh-daily-fritz-seed-v2|${runDate}`).digest('hex');
   return `daily-fritz-v2-${hex}`;
+}
+
+/** Identifies WHICH secret produced a day's seed, without revealing it (first 8 hex of a hash of the secret). Null for a legacy day. */
+export function getDailySeedKeyId(runDate: string, config: DailySeedConfig): string | null {
+  assertDateKey(runDate, 'The Daily Fritz date');
+  if (config.mode === 'legacy' || runDate < config.fromDate) return null;
+  const secret = config.previous && runDate < config.previous.beforeDate ? config.previous.secret : config.secret;
+  return createHash('sha256').update(`rh-daily-fritz-key-id|${secret}`).digest('hex').slice(0, 8);
+}
+
+/** Boot assertion: with the switch set the configuration must be usable, whatever ENV_VALIDATION_MODE says. Throws DailySeedConfigError. */
+export function assertDailySeedBootConfig(env: Env): void {
+  readDailySeedConfig(env);
+}
+
+/**
+ * Stored run seeds that the current configuration would not derive again (a cutover set too close, a rotation moved or a previous secret dropped).
+ * Pure: the caller supplies recent rows.
+ */
+export function findDailySeedMismatches(config: DailySeedConfig, rows: ReadonlyArray<{ runDate: string; seed: string }>): string[] {
+  return rows.filter((row) => deriveDailyFritzSeed(row.runDate, config) !== row.seed).map((row) => row.runDate);
 }
 
 export function computeSeedCommitment(runDate: string, seed: string): string {

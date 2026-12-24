@@ -8,7 +8,7 @@ import { setPublicShortCache } from './cacheControl';
  * docs/design/daily-seed-commitment.md). 404 while the secret-seed switch is off. If the switch is on but misconfigured the answer is 503, never
  * a legacy seed.
  */
-export function registerDailyFritzSeedCommitmentRoute(app: Application): void {
+export function registerDailyFritzSeedCommitmentRoute(app: Application, now: () => Date = () => new Date()): void {
   app.get('/api/daily-fritz/seed-commitments', (_req, res) => {
     try {
       const config = getDailySeedConfig();
@@ -22,7 +22,7 @@ export function registerDailyFritzSeedCommitmentRoute(app: Application): void {
         scheme: 'hmac-sha256-v1',
         commitment_format: 'sha256("rh-daily-fritz-commit-v1|" + date + "|" + seed)',
         first_date: config.fromDate,
-        commitments: listSeedCommitments(config, new Date()),
+        commitments: listSeedCommitments(config, now()),
       });
     } catch (error) {
       capture500(error, { route: 'seed-commitments' });

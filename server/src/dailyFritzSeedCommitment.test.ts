@@ -2,6 +2,9 @@ import { createHash } from 'crypto';
 import { describe, expect, it } from 'vitest';
 import {
   DailySeedConfigError,
+  assertDailySeedBootConfig,
+  findDailySeedMismatches,
+  getDailySeedKeyId,
   computeSeedCommitment,
   deriveDailyFritzSeed,
   listSeedCommitments,
@@ -27,8 +30,24 @@ describe('daily seed config', () => {
     }
   });
 
-  it('also refuses the development fallback on a hosted runtime even without NODE_ENV', () => {
+  it('uses the public test secret only for an explicit test or development environment; NODE_ENV unset fails closed', () => {
+    expect(() => readDailySeedConfig({ DAILY_FRITZ_HMAC_SEED_FROM: FROM })).toThrow(DailySeedConfigError);
     expect(() => readDailySeedConfig({ DAILY_FRITZ_HMAC_SEED_FROM: FROM, RENDER_GIT_COMMIT: 'abc' })).toThrow(DailySeedConfigError);
+    expect(() => readDailySeedConfig({ DAILY_FRITZ_HMAC_SEED_FROM: FROM, NODE_ENV: 'staging' })).toThrow(DailySeedConfigError);
+    expect(readDailySeedConfig({ DAILY_FRITZ_HMAC_SEED_FROM: FROM, NODE_ENV: 'test' }).mode).toBe('hmac');
+    expect(readDailySeedConfig({ DAILY_FRITZ_HMAC_SEED_FROM: FROM, VITEST: 'true' }).mode).toBe('hmac');
+  });
+
+  it('refuses a date that has the right shape but is not a calendar day', () => {
+    for (const bad of ['2098-99-99', '2098-02-30', '2098-00-10']) {
+      expect(() => readDailySeedConfig({ ...baseEnv, DAILY_FRITZ_HMAC_SEED_FROM: bad })).toThrow(DailySeedConfigError);
+    }
+  });
+
+  it('the boot assertion throws for an unusable secret and is silent when the switch is off', () => {
+    expect(() => assertDailySeedBootConfig({ DAILY_FRITZ_HMAC_SEED_FROM: FROM })).toThrow(DailySeedConfigError);
+    expect(() => assertDailySeedBootConfig({})).not.toThrow();
+    expect(() => assertDailySeedBootConfig(baseEnv)).not.toThrow();
   });
 
   it('gives development and tests one deterministic secret so local runs agree', () => {
@@ -86,6 +105,38 @@ describe('deriveDailyFritzSeed', () => {
     expect(deriveDailyFritzSeed('2098-03-19', rotated)).toBe(deriveDailyFritzSeed('2098-03-19', config));
     expect(deriveDailyFritzSeed('2098-03-20', rotated)).not.toBe(deriveDailyFritzSeed('2098-03-20', config));
     expect(deriveDailyFritzSeed('2098-03-09', rotated)).toBe('daily-fritz-2098-03-09');
+  });
+});
+
+describe('old days are immutable under rotation', () => {
+  const keyA = readDailySeedConfig(baseEnv);
+  const rotated = readDailySeedConfig({
+    ...baseEnv,
+    DAILY_FRITZ_SEED_SECRET: OTHER_SECRET,
+    DAILY_FRITZ_SEED_SECRET_PREVIOUS: SECRET,
+    DAILY_FRITZ_SEED_ROTATED_FROM: '2098-03-20',
+  });
+
+  it('a day derived under key A derives identically, with the same key id, after rotating to key B', () => {
+    for (const day of ['2098-03-10', '2098-03-15', '2098-03-19']) {
+      expect(deriveDailyFritzSeed(day, rotated)).toBe(deriveDailyFritzSeed(day, keyA));
+      expect(getDailySeedKeyId(day, rotated)).toBe(getDailySeedKeyId(day, keyA));
+    }
+    expect(getDailySeedKeyId('2098-03-20', rotated)).not.toBe(getDailySeedKeyId('2098-03-19', rotated));
+    expect(getDailySeedKeyId('2098-03-09', rotated)).toBeNull();
+    expect(getDailySeedKeyId('2098-03-12', keyA)).toMatch(/^[0-9a-f]{8}$/);
+    expect(getDailySeedKeyId('2098-03-12', keyA)).not.toContain(SECRET.slice(0, 8));
+  });
+
+  it('the stored-seed check passes for old days, and flags a dropped previous secret, a moved rotation and a cutover set too close', () => {
+    const stored = ['2098-03-10', '2098-03-15', '2098-03-19', '2098-03-21'].map((runDate) => ({ runDate, seed: deriveDailyFritzSeed(runDate, rotated) }));
+    expect(findDailySeedMismatches(rotated, stored)).toEqual([]);
+    const dropped = readDailySeedConfig({ ...baseEnv, DAILY_FRITZ_SEED_SECRET: OTHER_SECRET });
+    expect(findDailySeedMismatches(dropped, stored)).toEqual(['2098-03-10', '2098-03-15', '2098-03-19']);
+    const moved = readDailySeedConfig({ ...baseEnv, DAILY_FRITZ_SEED_SECRET: OTHER_SECRET, DAILY_FRITZ_SEED_SECRET_PREVIOUS: SECRET, DAILY_FRITZ_SEED_ROTATED_FROM: '2098-03-16' });
+    expect(findDailySeedMismatches(moved, stored).length).toBeGreaterThan(0);
+    const legacyRows = [{ runDate: '2098-03-11', seed: 'daily-fritz-2098-03-11' }];
+    expect(findDailySeedMismatches(keyA, legacyRows)).toEqual(['2098-03-11']);
   });
 });
 

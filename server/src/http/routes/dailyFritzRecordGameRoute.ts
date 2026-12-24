@@ -1,7 +1,7 @@
 import { createHash } from 'crypto';
 import type { Application } from 'express';
 import {
-  getDailyFritzGameSeed,
+  getDailyFritzGameResultSeed,
   type DailyFritzSetGameNumber,
   type DailyFritzSetGameResult,
 } from '../../dailyFritz';
@@ -378,7 +378,7 @@ export function registerDailyFritzRecordGameRoute(app: Application): void {
     const playerWon = playerScore > fritzScore;
     const gameResult: DailyFritzSetGameResult = {
       gameNumber,
-      seed: getDailyFritzGameSeed(attempt.runDate, gameNumber),
+      seed: getDailyFritzGameResultSeed(attempt.runDate, gameNumber),
       playerWon,
       playerScore: Math.round(playerScore),
       fritzScore: Math.round(fritzScore),
