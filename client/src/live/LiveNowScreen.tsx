@@ -3,7 +3,7 @@ import type { Socket } from 'socket.io-client';
 import { ArrowLeft, Eye, Radio, Users } from 'lucide-react';
 import { Board } from '../components/Board.tsx';
 import type { BoardState } from '../types.ts';
-import type { SpectatorPublicSnapshot, SpectatorSessionKind, SpectatorSessionSummary } from '@racehorse/match-protocol';
+import type { SpectatorJoinAck, SpectatorListAck, SpectatorPublicSnapshot, SpectatorSessionKind, SpectatorSessionSummary } from '@racehorse/match-protocol';
 import { registerRawSocketEventHandler } from '../multiplayer/socketEventBus.ts';
 import './liveNow.css';
 
@@ -17,7 +17,7 @@ export default function LiveNowScreen({ socket, connect, onBack }: { socket: Soc
   useEffect(() => { snapshotRef.current = snapshot; }, [snapshot]);
   useEffect(() => {
     if (!socket) { connect(); return; }
-    const load = () => socket.emit('spectator:list', { kind: 'all', limit: 50 }, (ack: { ok: boolean; sessions?: SpectatorSessionSummary[]; error?: string }) => { if (ack.ok) { setSessions(ack.sessions ?? []); setConnection('live'); } else { setError(ack.error ?? 'Unable to load live tables.'); setConnection('error'); } });
+    const load = () => socket.emit('spectator:list', { kind: 'all', limit: 50 }, (ack: SpectatorListAck) => { if (ack.ok) { setSessions(ack.sessions ?? []); setConnection('live'); } else { setError(ack.error ?? 'Unable to load live tables.'); setConnection('error'); } });
     const update = (payload: unknown) => { const value = payload as SpectatorSessionSummary; setSessions((current) => [...current.filter((s) => s.sessionId !== value.sessionId), value]); };
     const remove = (payload: unknown) => { const value = payload as { sessionId: string }; setSessions((current) => current.filter((s) => s.sessionId !== value.sessionId)); };
     const snap = (payload: unknown) => { const value = payload as SpectatorPublicSnapshot; setSnapshot((current) => acceptSpectatorSnapshot(current, value)); };
@@ -33,7 +33,7 @@ export default function LiveNowScreen({ socket, connect, onBack }: { socket: Soc
       registerRawSocketEventHandler('connect', () => {
         const current = snapshotRef.current;
         if (!current) { load(); return; }
-        socket.emit('spectator:join', { sessionId: current.sessionId }, (ack: { ok: boolean; snapshot?: SpectatorPublicSnapshot; error?: string }) => {
+        socket.emit('spectator:join', { sessionId: current.sessionId }, (ack: SpectatorJoinAck) => {
           if (ack.ok && ack.snapshot) { setSnapshot(ack.snapshot); setConnection('live'); }
           else { setError(ack.error ?? 'Session no longer available.'); setConnection('error'); }
         });
@@ -43,7 +43,7 @@ export default function LiveNowScreen({ socket, connect, onBack }: { socket: Soc
     return () => unregister.forEach((fn) => fn());
   }, [socket, connect]);
   const filtered = useMemo(() => sessions.filter((s) => s.kind === kind), [sessions, kind]);
-  const watch = (id: string) => socket?.emit('spectator:join', { sessionId: id }, (ack: { ok: boolean; snapshot?: SpectatorPublicSnapshot; error?: string }) => { if (ack.ok && ack.snapshot) { setSnapshot(ack.snapshot); setConnection('live'); } else setError(ack.error ?? 'Session unavailable.'); });
+  const watch = (id: string) => socket?.emit('spectator:join', { sessionId: id }, (ack: SpectatorJoinAck) => { if (ack.ok && ack.snapshot) { setSnapshot(ack.snapshot); setConnection('live'); } else setError(ack.error ?? 'Session unavailable.'); });
   const leave = () => { if (snapshot) socket?.emit('spectator:leave', { sessionId: snapshot.sessionId }); setSnapshot(null); };
   if (snapshot) return <SpectatorViewer snapshot={snapshot} connection={connection} onLeave={leave} />;
   return <main className="live-now"><header><button type="button" data-rh-parent-back onClick={onBack} aria-label="Back to Home"><ArrowLeft /> Back</button><div><p className="eyebrow"><Radio /> Racehorse broadcast</p><h1>Live Now</h1><p>Watch public tables and player-enabled Daily Fritz runs.</p></div><span className="live-now__status" role="status">{connection}</span></header><div className="live-now__tabs" role="tablist" aria-label="Live session categories"><button role="tab" aria-selected={kind === 'multiplayer_match'} onClick={() => setKind('multiplayer_match')}>Matches</button><button role="tab" aria-selected={kind === 'daily_fritz'} onClick={() => setKind('daily_fritz')}>Daily Fritz</button></div>{error ? <p role="alert">{error}</p> : null}<section className="live-now__grid" aria-label={kind === 'multiplayer_match' ? 'Live matches' : 'Live Daily Fritz runs'}>{filtered.length === 0 ? <div className="live-now__empty"><Eye /><h2>{kind === 'multiplayer_match' ? 'No public matches are live right now.' : 'No Daily Fritz players are broadcasting right now.'}</h2></div> : filtered.map((session) => <article key={session.sessionId} className="live-now__card"><div><span className="live-dot">Live</span><span>Hand {session.handNumber}</span></div><h2>{session.participants.map((p) => p.displayName).join(' vs ')}</h2><p>{session.participants.map((p) => `${p.displayName} ${p.score}`).join(' · ')}</p><p><Users size={16} /> {session.spectatorCount} watching</p><button type="button" onClick={() => watch(session.sessionId)} aria-label={`Watch ${session.participants.map((p) => p.displayName).join(' versus ')}`}>Watch</button></article>)}</section></main>;

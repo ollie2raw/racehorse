@@ -9,6 +9,7 @@ export * from './dailyFritzTranscript';
 export * from './dailyFritzAuthority';
 export * from './dailyFritzJournal';
 export * from './dtoContracts';
+export * from './spectatorContracts';
 export * from './engine';
 export * from './fritzPolicy';
 export * from './invariants';

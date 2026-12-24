@@ -3,6 +3,7 @@ import {
   generateDoubleSixSet,
   shuffleTiles,
 } from '@racehorse/game-core';
+import { dealRandom } from './dealRandom';
 import type { Tile } from '../game/types';
 
 export interface ServerPregameDrawState {
@@ -49,7 +50,7 @@ export interface ClientPregameDrawState {
 export { comparePregameDrawTiles, generateDoubleSixSet, shuffleTiles };
 
 export function initMultiplayerPregameDraw(players: string[]): ServerPregameDrawState {
-  const deck = shuffleTiles(generateDoubleSixSet(), Math.random);
+  const deck = shuffleTiles(generateDoubleSixSet(), dealRandom);
   const picks: Record<string, null> = {};
   for (const pid of players) {
     picks[pid] = null;
@@ -123,6 +124,7 @@ export function maskPregameDrawForRecipient(
     }),
     currentRound,
     winner,
-    remainingDeck: preGameDraw.remainingDeck,
+    // Never sent: the rest of the deck is the stock, and the stock is not public.
+    remainingDeck: null,
   };
 }

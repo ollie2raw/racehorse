@@ -1,3 +1,4 @@
+import { secureCode } from '../security/secureRandom';
 import { trackProcessWork, isProcessClosing, onProcessStop, processInterval, cancelProcessInterval } from '../platform/processLifecycle';
 import { NEUTRAL_PLAYER_LABEL, displayNameFromProfileEnabled, guestDisplayLabel } from '../multiplayer/profileDisplayName';
 import { childLogger } from '../logger';
@@ -54,7 +55,7 @@ let onlineBroadcastTimer: ReturnType<typeof setInterval> | null = null;
 let lastBroadcastCounts: { online: number; queued: number } | null = null;
 
 function makeRoomCode(): string {
-  return `MM${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
+  return `MM${secureCode('0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ', 5)}`;
 }
 
 async function fetchPlayerRating(userId: string): Promise<number> {

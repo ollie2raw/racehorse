@@ -149,7 +149,7 @@ existing seat.
 
 ## 4a. Handled status: the owner statements (need the migration `2026-12-23_user_reports_handled_status.sql`)
 
-Status: the migration is written but **not applied until the owner says so**; these statements need its columns. Run in the Supabase SQL editor, one statement per paste. No handle or id is ever written into the repo. Full apply steps:
+Status: the migration is **applied** (owner-reported and owner-verified 2026-12-23, `columns_present` = 2; not independently verified); these statements need its columns. Run in the Supabase SQL editor, one statement per paste. No handle or id is ever written into the repo. Full apply steps:
 `docs/ops/reports-handled-status-owner-steps.md`.
 
 **Open reports, oldest first (daily):**
@@ -269,8 +269,8 @@ Code gaps found (none is a P0 by itself; if you want any fixed, say so and it is
 - **G1, needs-code: no moderation admin view or action tool.** Reports can only be read as raw rows in the SQL editor, and acting means
   contacting the player or deleting the account in the Supabase dashboard. There is no endpoint that lists reports (by design:
   `routes.ts:35-37`) and no suspend, ban or "remove username" function in `server/src`.
-- **G2, migration written, NOT APPLIED: `user_reports` has no handled/resolved columns.** `supabase/migrations/2026-12-23_user_reports_handled_status.sql`
-  adds `status` and `handled_at`; steps in `docs/ops/reports-handled-status-owner-steps.md`. Until you apply it the "act within 24 hours" aim cannot be measured.
+- **G2, closed (migration applied, owner-verified 2026-12-23): `user_reports` now has handled/resolved columns.** `supabase/migrations/2026-12-23_user_reports_handled_status.sql`
+  adds `status` and `handled_at`; steps in `docs/ops/reports-handled-status-owner-steps.md`. The "act within 24 hours" aim is measurable with section 4a.
 - **G3, needs-code: reports about an account vanish when that account is deleted** (`reported_user_id ... on delete cascade`). An offender
   who deletes their account removes the evidence. Read reports daily so nothing is lost before you act.
 - **G4, decision, not a defect: leaderboards and profile pages do not hide a blocked player** (section 3). The Terms promise only the
@@ -290,9 +290,11 @@ Code gaps found (none is a P0 by itself; if you want any fixed, say so and it is
 5. Record: run date, build, tester, and PASS/FAIL for items 1 to 14 in the table in `production-test-accounts.md` (local note only; never
    the accounts).
 
-## 9. Owner decisions (at most three)
+## 9. Owner decisions (resolved)
 
-1. **Who reads reports and when**, and whether to set the Sentry email rule before submission (the Terms promise a 24-hour aim).
-2. **Whether to build a minimal admin view and handled-columns** (G1, G2; Tier C migration) before launch, or run manually and accept that
-   the promise is a human routine for v1.
-3. **Whether blocking should also hide a player from leaderboards** (G4), or stay as the Terms describe.
+1. **Who reads reports and when:** the owner reads `user_reports` daily (owner-reported). The Sentry email rule remains an owner step.
+2. **Handled columns and admin view:** the handled-status migration is applied (owner-verified 2026-12-23, owner-reported). Handling is
+   currently a manual routine in the SQL editor (owner-reported); an admin view is not part of this runbook (G1).
+3. **Leaderboards:** rows on the Daily Fritz and Puzzle Rush leaderboards do not link to profiles, so Report and Block are not one tap away
+   there. Adding profile links is a post-launch decision made by the owner on 2026-12-24. Hiding blocked players from leaderboards stays as
+   the Terms describe (G4).

@@ -268,7 +268,7 @@
     display: block;
     margin-top: 6px !important;
     color: #8e93a4 !important;
-    font-family: system-ui, -apple-system, sans-serif;
+    font-family: var(--font-body), system-ui, sans-serif;
     font-size: 13px !important;
     line-height: 1.2 !important;
     opacity: 1;

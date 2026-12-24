@@ -22,6 +22,7 @@ vi.mock('../social/socialAuth', async () => {
 });
 
 import { registerAccountRoutes, resetAnonymiseUnavailableWarningForTests } from './routes';
+import { resetAccountDeleteGuardsForTests } from './deleteGuards';
 import type { Router } from 'express';
 
 type Handler = (req: unknown, res: unknown) => unknown | Promise<unknown>;
@@ -67,6 +68,8 @@ describe('DELETE /api/account', () => {
     logInfoMock.mockReset();
     logErrorMock.mockReset();
     resetAnonymiseUnavailableWarningForTests();
+    resetAccountDeleteGuardsForTests();
+    process.env.ACCOUNT_DELETE_REAUTH_MODE = 'off';
   });
 
   it('refuses an unauthenticated caller and deletes nothing', async () => {

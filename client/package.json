@@ -33,6 +33,7 @@
     "lint:css": "stylelint \"src/**/*.css\"",
     "check:css-ratchet": "node scripts/checkCssRatchet.mjs",
     "check:e2e-sleep-ratchet": "node scripts/checkE2eSleepRatchet.mjs",
+    "check:ios-preupload": "node scripts/iosPreUploadCheck.mjs",
     "check:bundle-ratchet": "node scripts/checkBundleRatchet.mjs",
     "check:deps": "depcruise src --config .dependency-cruiser.json --output-type text",
     "check:multiplayer-arch": "depcruise src/multiplayer --config .dependency-cruiser.multiplayer-arch.json --output-type err",
