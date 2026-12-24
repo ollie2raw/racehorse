@@ -106,7 +106,7 @@ acceptable; the private lobby path avoids rating effects entirely.
 
 The game server is on a free Render instance that sleeps when idle. The existing docs say a cold wake takes **30-60 s** (not measured by
 me; `app-review-notes.md` section 3, `launch-gate-audit` risk 2) and the app already shows "Waking up game server… up to 60 seconds".
-Free mitigations only (paid plans are deferred by the spend-gate ruling):
+Free mitigations only. Owner ruling 2026-12-24 (spend gate): no paid upgrades until the code is best and the product is marketing-ready, so the wake policy is the existing `/ping` monitor plus the manual warm-up below, nothing paid:
 
 1. **Keep the existing UptimeRobot `/ping` monitor on** (`docs/ops/hosting-cost-plan.md` row B7, owner step). The server's own 10-minute
    self-ping (`server/src/index.ts`, `processInterval('self-ping')`) cannot keep an already sleeping instance awake, so it is not a substitute.
@@ -260,9 +260,14 @@ State what is true and do not promise more:
    (read the current guidelines before submission), anything on a physical device, Render and Supabase dashboard settings, and whether notes can be edited
    mid-review. Resolution Center replies are the only channel assumed for a live private-room code (not verified).
 
-## Owner decisions (at most three)
+## Owner decisions still open (two)
 
 1. **Who tends device B, and for how many hours per day**, and whether to promise "we will join a private room right away" in the notes (3.2) or delete that
    sentence. Without an attended device B, Quick Match for the reviewer will time out.
 2. **Accept the rated side effect** (Quick Match with B writes demo ratings and a rated forfeit if B stops moving) or steer the notes to the unrated private-lobby path only.
-3. **Server wake policy:** rely on the existing `/ping` monitor and manual warm-up (free, recommended), or decide on the paid always-on option at the 2027-01-25 spend-gate re-decision.
+
+## Decided (owner rulings, 2026-12-24)
+
+- The second demo device is the chosen multiplayer path for the lone reviewer (no code change).
+- Server wake policy: the existing `/ping` monitor plus the manual warm-up (free only); no paid option is on the table.
+- Web browser floor: Safari 15.4+ and Chrome 99+ (relevant if web is used as account B).
