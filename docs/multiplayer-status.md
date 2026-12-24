@@ -135,3 +135,7 @@ already restarted the clock (the server is right; the banner is only a display).
 is not replayed to a client that attaches after it, so a player who reconnects between 2:00 and 3:00 sees no banner (the clock
 they are on was restarted at the reconnect, so they have a full 3:00).
 
+
+## `matches` trust tiers (2026-12-23, lane L3, flag `MATCHES_TRUST_MODE`)
+
+Self-reported rows in `public.matches` (the `/api/stats/record-match` route) are now separated from rows the server wrote at game over. In `enforce`, client metadata is allowlisted on write and the competitive reads (per-mode and weekly boards, friends board, public profile record and recent games, rivals, the streak next to a rating) count only server-written rows. Default `observe` changes nothing and logs how many metadata keys the allowlist would strip. Rollback: set `MATCHES_TRUST_MODE=off` (or `observe`) and restart; no data changes. Audit: `docs/audits/matches-trust-audit-2026-12-23.md`; design and slices: `docs/design/matches-trust-tier-2026-12-23.md`. Two draft migrations (`2026-12-23_matches_trust_tier.sql`, `2026-12-23_matches_close_client_insert.sql`, with rollbacks) are not applied: owner applies. Until lane L1 writes authoritative rows for rated Fritz/Ghost games, the bot board is empty under `enforce`.

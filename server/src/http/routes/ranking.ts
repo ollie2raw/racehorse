@@ -3,6 +3,7 @@ import type { Application, Request } from 'express';
 import { setPublicShortCache } from './cacheControl';
 import type { ProfileRow } from '../../supabaseTypes';
 import { sendServerError } from '../errors';
+import { competitiveMatchFilter } from '../../stats/matchTrust';
 
 export type RankingRouteDeps = {
   supabaseFetch: <T>(path: string, init?: RequestInit) => Promise<T>;
@@ -97,7 +98,8 @@ export function registerRankingRoutes(app: Application, deps: RankingRouteDeps):
         Array<{ winner_user_id: string | null; loser_user_id: string | null; mode: string; created_at: string }>
       >(
         `/rest/v1/matches?or=(winner_user_id.eq.${enc},loser_user_id.eq.${enc})` +
-          `&select=winner_user_id,loser_user_id,mode,created_at&order=created_at.desc&limit=${STREAK_MATCH_WINDOW}`,
+          `&select=winner_user_id,loser_user_id,mode,created_at&order=created_at.desc&limit=${STREAK_MATCH_WINDOW}` +
+          competitiveMatchFilter(),
       );
       // Newest first off the wire; the streak counts from the oldest of the window.
       const currentWinStreak = computeOnlineCurrentWinStreak(userId, [...(matchRows ?? [])].reverse());

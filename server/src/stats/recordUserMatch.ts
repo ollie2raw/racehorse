@@ -1,5 +1,6 @@
 import { supabaseFetch } from '../supabaseUtils';
 import { childLogger } from '../logger';
+import { applyMetadataAllowlist } from './matchTrust';
 
 const log = childLogger('stats');
 
@@ -146,10 +147,11 @@ export function validateRecordUserMatchInput(
     return { ok: false, error: 'Invalid metadata.', status: 400 };
   }
 
-  const metadata: Record<string, unknown> = {
+  // Client metadata is an allowlisted bag (matchTrust.ts): server-reserved keys such as the idempotency marker never come from a caller.
+  const metadata: Record<string, unknown> = applyMetadataAllowlist({
     opponentType: input.opponentType,
     ...(extraMetadata ?? {}),
-  };
+  });
 
   let idempotency: ValidatedRecordUserMatchPayload['idempotency'];
   const winnerSocketId =
