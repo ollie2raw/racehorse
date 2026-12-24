@@ -1,8 +1,8 @@
 {
-  "total": 3576509,
+  "total": 3576936,
   "initialJs": {
     "raw": 1246558,
-    "gzip": 379519,
+    "gzip": 379524,
     "forbidden": [
       "analyzer",
       "bot-engine",
@@ -20,7 +20,7 @@
     ]
   },
   "chunks": {
-    "ActivityFeedLobbyBridge": 33447,
+    "ActivityFeedLobbyBridge": 33679,
     "analyzer": 106437,
     "app-core": 574534,
     "AppRoutes": 62929,
@@ -30,7 +30,7 @@
     "bot-heuristics": 24796,
     "BotMatchScreen": 264333,
     "DailyFritzFinalResultOverlay": 10035,
-    "DailyFritzLeaderboardRoute": 21072,
+    "DailyFritzLeaderboardRoute": 21079,
     "DailyFritzScreen": 54694,
     "FriendsScreenLobbyBridge": 20501,
     "game-reviewer": 17850,
@@ -52,7 +52,7 @@
     "PlayVsFritz": 13709,
     "privateMatchLobby": 10096,
     "PrivateMatchLobbyScreen": 32522,
-    "PublicProfileScreenLobbyBridge": 32249,
+    "PublicProfileScreenLobbyBridge": 32345,
     "PuzzleRushActiveRun": 19030,
     "PuzzleRushLeaderboardScreen": 14798,
     "PuzzleRushScreen": 28605,
