@@ -139,8 +139,8 @@ for (const c of CASES) {
         await expect(page.locator('.wl-player-pill:not(.is-you) .rh-opp-chip--human')).toHaveText(Array.from(name)[0].toUpperCase());
         await assertChipIsQuiet(page, reading);
         const shortName = name === 'Opponent' || name === 'Marcela';
-        // the name is hidden only on the 568x320-class landscape phone, never in portrait or on desktop
-        const hiddenCase = c.w < 600 && c.h <= 400;
+        // the name is hidden only on a landscape phone up to 760 wide, never in portrait or on desktop
+        const hiddenCase = c.w <= 760 && c.h <= 400;
         expect(reading.labelDisplay, 'name visibility').toBe(hiddenCase ? 'none' : 'shown');
         if (shortName) expect(reading.labelClipped, 'a short name is not clipped').toBe(false);
         if (name.length > 20 && reading.labelDisplay !== 'none') {

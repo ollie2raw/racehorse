@@ -58,8 +58,8 @@
   overflow: hidden;
 }
 
-/* Phone landscape of 568x320 and under: the chip stays, the name goes first (the pill's accessible name is unchanged). */
-@media (max-width: 599px) and (max-height: 400px) {
+/* Phone landscape up to 760 wide (667x375, 740x360, 568x320): the chip stays, the name goes first, so the pill is no wider than before the chip (the pill's accessible name is unchanged). */
+@media (max-width: 760px) and (max-height: 400px) {
   .rh-opp-name-wrap {
     display: none;
   }
