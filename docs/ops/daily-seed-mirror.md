@@ -6,7 +6,9 @@ Tier A (CI and docs). Draft. Depends on PR #801 (Daily Fritz secret HMAC seed wi
 The server publishes `GET /api/daily-fritz/seed-commitments` (a commitment for each day, the seed revealed after the Pacific day ends). Anyone who records the list before a day starts holds evidence the commitment was published first. The design names a mirror as the way to make that evidence independent of us: a copy in a separate public repository, timestamped by GitHub, that the server operator cannot quietly rewrite.
 
 ## What it does
-`.github/workflows/daily-seed-mirror.yml` runs once a day at 08:10 UTC (just after Pacific midnight in both winter and summer time) and on demand. `client/scripts/dailySeedMirror.mjs` (tests: `dailySeedMirror.test.ts`):
+`.github/workflows/daily-seed-mirror.yml` runs once a day at 08:10 UTC (00:10 Pacific in winter, 01:10 in summer) and on demand. `client/scripts/dailySeedMirror.mjs` (tests: `dailySeedMirror.test.ts`):
+
+**Timing.** A day's seed reveal closes at Pacific end of day plus a 2 hour grace, which is 10:00 UTC in winter and 09:00 UTC in summer. The 08:10 UTC run therefore happens BEFORE that close in both seasons: it archives each commitment ahead of its day (the point of the mirror), and a given day's revealed seed first appears in the NEXT day's run, a lag of about one day. If the owner wants same-day reveals captured too, add a second cron line later than 10:10 UTC (for example `15 10 * * *`); every run writes its own new file, so extra runs are harmless.
 
 1. GETs `https://racehorse.onrender.com/api/daily-fritz/seed-commitments`. Shape (from the route in #801): `{ ok: true, scheme: "hmac-sha256-v1", commitment_format, first_date, commitments: [{ date, commitment, seed }] }`, where `seed` is `null` until the day has ended. A 404 means the secret-seed switch is off (before the cutover): the job logs that and does nothing.
 2. Wraps it as `{ fetched_at, source, http_status, response }` and writes it to a new file `snapshots/<year>/<UTC timestamp>.json` in the archive repo through the GitHub contents API. One new file per run; it can never overwrite an earlier one.

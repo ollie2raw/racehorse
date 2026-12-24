@@ -1,5 +1,5 @@
 # Daily seed mirror (docs/ops/daily-seed-mirror.md). DRAFT until the Daily Fritz secret-seed commitments land (#801) and the owner has set the
-# archive up: once a day, shortly after Pacific midnight, fetch the public GET /api/daily-fritz/seed-commitments list and file a timestamped copy
+# archive up: once a day at 08:10 UTC, fetch the public GET /api/daily-fritz/seed-commitments list and file a timestamped copy
 # in a SEPARATE public archive repository, so the commitment's publication time is evidenced somewhere the server operator does not control.
 # Safe by construction: it never pushes to this repository, holds only contents: read here, no-ops without the secret or archive variable (the snapshot
 # is still kept as a workflow artifact), does nothing while the endpoint answers 404 (before the cutover), and never fails the run.
@@ -7,7 +7,9 @@ name: Daily seed mirror
 
 on:
   schedule:
-    # 08:10 UTC = 00:10 Pacific in winter, 01:10 in summer: always just after the Pacific day rolls over.
+    # 08:10 UTC = 00:10 Pacific in winter, 01:10 in summer. The seed reveal for a day closes at Pacific end of day + 2 h grace (10:00 UTC winter, 09:00 UTC
+    # summer), so this run is BEFORE the close in both seasons: it archives each commitment ahead of its day, and a day's revealed seed first shows up in the
+    # NEXT day's run (a one-day lag). A second run later than 10:10 UTC would capture same-day reveals; add another cron line if the owner wants it.
     - cron: '10 8 * * *'
   workflow_dispatch:
 
