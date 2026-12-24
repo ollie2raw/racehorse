@@ -1,6 +1,6 @@
 # Reports handled status: owner steps (2026-12-23)
 
-Status: **NOT APPLIED. Nothing here has been run against any real database.** Tier C. Written for the owner; I never touch the database.
+Status: **applied and verified by the owner 2026-12-23 (columns_present 2; owner-reported, not independently verified).** The steps below are kept as the record. Tier C. Written for the owner; I never touch the database.
 Design: `docs/audits/moderation-reports-handled-status-design.md` (section 5.1, M1). Statements for daily use: `docs/ops/moderation-verification-pack.md` section 4a.
 
 ## What this is, in plain language

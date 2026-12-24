@@ -290,9 +290,11 @@ Code gaps found (none is a P0 by itself; if you want any fixed, say so and it is
 5. Record: run date, build, tester, and PASS/FAIL for items 1 to 14 in the table in `production-test-accounts.md` (local note only; never
    the accounts).
 
-## 9. Owner decisions (at most three)
+## 9. Owner decisions (resolved)
 
-1. **Who reads reports and when**, and whether to set the Sentry email rule before submission (the Terms promise a 24-hour aim).
-2. **Whether to build a minimal admin view and handled-columns** (G1, G2; Tier C migration) before launch, or run manually and accept that
-   the promise is a human routine for v1.
-3. **Whether blocking should also hide a player from leaderboards** (G4), or stay as the Terms describe.
+1. **Who reads reports and when:** the owner reads `user_reports` daily (owner-reported). The Sentry email rule remains an owner step.
+2. **Handled columns and admin view:** the handled-status migration is applied (owner-verified 2026-12-23, owner-reported). No admin view is
+   built for v1; handling is a manual routine in the SQL editor (G1).
+3. **Leaderboards:** rows on the Daily Fritz and Puzzle Rush leaderboards do not link to profiles, so Report and Block are not one tap away
+   there. Adding profile links is a post-launch decision made by the owner on 2026-12-24. Hiding blocked players from leaderboards stays as
+   the Terms describe (G4).
