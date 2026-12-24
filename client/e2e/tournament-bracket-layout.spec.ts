@@ -169,7 +169,7 @@ for (const viewport of PHONES) {
 const RESULT_VIEWPORTS = [...DESKTOPS, ...PHONES, { name: '820x700', width: 820, height: 700 }] as const;
 
 // The harness schedules the next event three hours after "now", so the Next Live Event value reads "Today · 3:00 PM UTC"
-// in the afternoon and "Tomorrow · 12:30 AM UTC" (a longer line that wraps) after 21:00 UTC. A wall-clock-dependent fixture
+// in the afternoon and "Tomorrow · 1:30 AM UTC" (a longer line that wraps) after 21:00 UTC. A wall-clock-dependent fixture
 // failed main every evening on the UTC runner; both readings are pinned here so the layout is proven for each.
 const RESULT_CLOCKS = [
   { name: 'afternoon', iso: '2026-12-23T12:00:00Z' },
@@ -178,70 +178,73 @@ const RESULT_CLOCKS = [
 
 for (const viewport of RESULT_VIEWPORTS) {
   for (const clock of RESULT_CLOCKS) {
-  test.describe(`result screen at ${viewport.name}, ${clock.name}`, () => {
-    test.use({ viewport: { width: viewport.width, height: viewport.height }, timezoneId: 'UTC' });
+    test.describe(`result screen at ${viewport.name}, ${clock.name}`, () => {
+      test.use({ viewport: { width: viewport.width, height: viewport.height }, timezoneId: 'UTC' });
 
-    test('headline, records and actions are laid out, tappable and inside the window', async ({ page }) => {
-      await page.clock.setFixedTime(clock.iso);
-      await open(page, 'view=result&next=1');
-      await expect(page.getByRole('heading', { level: 1, name: 'Runner-Up' })).toBeVisible();
-      await noHorizontalOverflow(page);
+      test('headline, records and actions are laid out, tappable and inside the window', async ({ page }) => {
+        await page.clock.setFixedTime(clock.iso);
+        await open(page, 'view=result&next=1');
+        await expect(page.getByRole('heading', { level: 1, name: 'Runner-Up' })).toBeVisible();
+        await noHorizontalOverflow(page);
 
-      // The headline letters must not collide: tracking is never negative and the lines are not tighter than the type.
-      const title = await page.locator('.tr-champion-title').evaluate((el) => {
-        const style = getComputedStyle(el);
-        return { letterSpacing: parseFloat(style.letterSpacing) || 0, lineHeight: parseFloat(style.lineHeight), fontSize: parseFloat(style.fontSize) };
+        // The headline letters must not collide: tracking is never negative and the lines are not tighter than the type.
+        const title = await page.locator('.tr-champion-title').evaluate((el) => {
+          const style = getComputedStyle(el);
+          return { letterSpacing: parseFloat(style.letterSpacing) || 0, lineHeight: parseFloat(style.lineHeight), fontSize: parseFloat(style.fontSize) };
+        });
+        expect(title.letterSpacing).toBeGreaterThanOrEqual(0);
+        expect(title.lineHeight).toBeGreaterThanOrEqual(title.fontSize);
+
+        // Join (a ready match), Return and View Bracket: real buttons, 44px or more, none clipped off the right.
+        for (const name of ['Join Final', 'Return to Tournament', 'View Bracket']) {
+          const button = page.getByRole('button', { name });
+          await button.scrollIntoViewIfNeeded();
+          const box = await button.boundingBox();
+          expect(box, name).not.toBeNull();
+          expect(box!.height, `${name} height`).toBeGreaterThanOrEqual(44);
+          expect(box!.x, `${name} left`).toBeGreaterThanOrEqual(0);
+          expect(box!.x + box!.width, `${name} right`).toBeLessThanOrEqual(viewport.width + 1);
+        }
+
+        // The three records share a structure and their values sit on the same lines (side by side) or the same rows.
+        const stats = await page.evaluate(() =>
+          [...document.querySelectorAll('.tr-stat')].map((stat) => {
+            const rect = (selector: string) => stat.querySelector(selector)!.getBoundingClientRect();
+            const box = stat.getBoundingClientRect();
+            return {
+              top: box.top,
+              height: box.height,
+              labelOffset: rect('.tr-stat__label').top - box.top,
+              valueOffset: rect('.tr-stat__value').top - box.top,
+              subOffset: rect('.tr-stat__sub').top - box.top,
+            // How far the value's lines spill past its slot: a wrapped value must not run into the note line.
+            valueSpill: stat.querySelector('.tr-stat__value')!.scrollHeight - stat.querySelector('.tr-stat__value')!.clientHeight,
+            };
+          }),
+        );
+        expect(stats).toHaveLength(3);
+        for (const stat of stats) {
+          expect(Math.abs(stat.labelOffset - stats[0].labelOffset)).toBeLessThan(1);
+          expect(Math.abs(stat.valueOffset - stats[0].valueOffset)).toBeLessThan(1);
+          expect(Math.abs(stat.subOffset - stats[0].subOffset)).toBeLessThan(1);
+          expect(Math.abs(stat.height - stats[0].height)).toBeLessThan(1);
+          expect(stat.valueSpill, 'the value fits its slot').toBeLessThanOrEqual(1);
+        }
       });
-      expect(title.letterSpacing).toBeGreaterThanOrEqual(0);
-      expect(title.lineHeight).toBeGreaterThanOrEqual(title.fontSize);
 
-      // Join (a ready match), Return and View Bracket: real buttons, 44px or more, none clipped off the right.
-      for (const name of ['Join Final', 'Return to Tournament', 'View Bracket']) {
-        const button = page.getByRole('button', { name });
-        await button.scrollIntoViewIfNeeded();
-        const box = await button.boundingBox();
-        expect(box, name).not.toBeNull();
-        expect(box!.height, `${name} height`).toBeGreaterThanOrEqual(44);
-        expect(box!.x, `${name} left`).toBeGreaterThanOrEqual(0);
-        expect(box!.x + box!.width, `${name} right`).toBeLessThanOrEqual(viewport.width + 1);
-      }
-
-      // The three records share a structure and their values sit on the same lines (side by side) or the same rows.
-      const stats = await page.evaluate(() =>
-        [...document.querySelectorAll('.tr-stat')].map((stat) => {
-          const rect = (selector: string) => stat.querySelector(selector)!.getBoundingClientRect();
-          const box = stat.getBoundingClientRect();
-          return {
-            top: box.top,
-            height: box.height,
-            labelOffset: rect('.tr-stat__label').top - box.top,
-            valueOffset: rect('.tr-stat__value').top - box.top,
-            subOffset: rect('.tr-stat__sub').top - box.top,
-          };
-        }),
-      );
-      expect(stats).toHaveLength(3);
-      for (const stat of stats) {
-        expect(Math.abs(stat.labelOffset - stats[0].labelOffset)).toBeLessThan(1);
-        expect(Math.abs(stat.valueOffset - stats[0].valueOffset)).toBeLessThan(1);
-        expect(Math.abs(stat.subOffset - stats[0].subOffset)).toBeLessThan(1);
-        expect(Math.abs(stat.height - stats[0].height)).toBeLessThan(1);
-      }
-    });
-
-    test('the page does not scroll by accident', async ({ page }) => {
-      await page.clock.setFixedTime(clock.iso);
-      await open(page, 'view=result');
-      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-      const scroll = await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
-      expect(scroll).toBeLessThanOrEqual(1);
-      // Only the tallest phone content may scroll, and only inside the shell (the shell is reachable from the top).
-      const shell = await page.evaluate(() => {
-        const el = document.querySelector('.tr-shell')!;
-        return { overflow: el.scrollHeight - el.clientHeight, top: el.getBoundingClientRect().top };
+      test('the page does not scroll by accident', async ({ page }) => {
+        await page.clock.setFixedTime(clock.iso);
+        await open(page, 'view=result');
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        const scroll = await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
+        expect(scroll).toBeLessThanOrEqual(1);
+        // Only the tallest phone content may scroll, and only inside the shell (the shell is reachable from the top).
+        const shell = await page.evaluate(() => {
+          const el = document.querySelector('.tr-shell')!;
+          return { overflow: el.scrollHeight - el.clientHeight, top: el.getBoundingClientRect().top };
+        });
+        if (viewport.height >= 700) expect(shell.overflow).toBeLessThanOrEqual(1);
       });
-      if (viewport.height >= 700) expect(shell.overflow).toBeLessThanOrEqual(1);
     });
-  });
   }
 }

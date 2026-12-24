@@ -127,9 +127,9 @@
 
 .tr-stat {
   display: grid;
-  /* A fixed two-line value slot at every width: a longer value (a Fritz champion with its chip, "Tomorrow · 12:30 AM UTC")
+  /* A fixed two-line value slot at every width (2 x 1.1 x the 34px maximum value size, rounded up): a longer value (a Fritz champion with its chip, "Tomorrow · 1:30 AM UTC")
      wraps inside it instead of pushing its note line below the other records'. */
-  grid-template-rows: auto 66px 18px;
+  grid-template-rows: auto 76px 18px;
   align-content: start;
   gap: 6px;
   min-height: 118px;
