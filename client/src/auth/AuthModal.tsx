@@ -8,6 +8,7 @@ import {
   type PointerEvent,
 } from 'react';
 import { LegalLink } from '../legal/LegalLinks';
+import { trackFunnel } from '../onboardingFunnel/trackFunnel';
 import type { LegalMode } from '../legal/legalModes';
 import { PASSWORD_RESET_SENT_MESSAGE } from './authErrors';
 import './authModal.css';
@@ -131,6 +132,7 @@ export default function AuthModal({
     setNotice(null);
 
     try {
+      if (mode === 'signup') trackFunnel('onb_signup_submitted', { from_guest: !!isGuest });
       const result =
         mode === 'signin'
           ? await onSignIn(email.trim(), password)
@@ -139,6 +141,13 @@ export default function AuthModal({
       if (result.error) {
         setError(result.error);
         return;
+      }
+
+      if (mode === 'signup') {
+        trackFunnel('onb_signup_completed', {
+          from_guest: !!isGuest,
+          verification_pending: 'pendingVerification' in result && !!result.pendingVerification,
+        });
       }
 
       if ('pendingVerification' in result && result.pendingVerification) {
