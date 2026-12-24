@@ -188,7 +188,7 @@ describe('MP-INV-6 — spectate gating (MP-G3)', () => {
     const roomCode = 'PRIV1';
     createReservedRoom(roomCode); // no matchmaking / tournament markers ⇒ roomKind = 'private'
     joinRoom(roomCode, 'p1');
-    const { ack, spectate, socket } = wireSpectate('spec-1');
+    const { ack, spectate, socket } = wireSpectate('3f2b9c1e-8a44-4d52-9b0e-6a1f2c3d4e51');
 
     await spectate(roomCode, {}, ack);
 
@@ -203,7 +203,7 @@ describe('MP-INV-6 — spectate gating (MP-G3)', () => {
     getRoom(roomCode).config.spectatable = true;
     joinRoom(roomCode, 'p1');
     setRoomRoster(roomCode, [{ id: 'p1', socketId: 's', username: 'P1', userId: 'u1' }]);
-    const { ack, spectate, socket } = wireSpectate('spec-2');
+    const { ack, spectate, socket } = wireSpectate('3f2b9c1e-8a44-4d52-9b0e-6a1f2c3d4e52');
 
     await spectate(roomCode, {}, ack);
 
@@ -221,7 +221,7 @@ describe('MP-INV-6 — spectate gating (MP-G3)', () => {
     mark(getRoom(roomCode));
     joinRoom(roomCode, 'p1');
     setRoomRoster(roomCode, [{ id: 'p1', socketId: 's', username: 'P1', userId: 'u1' }]);
-    const { ack, spectate } = wireSpectate('spec-3');
+    const { ack, spectate } = wireSpectate('3f2b9c1e-8a44-4d52-9b0e-6a1f2c3d4e53');
 
     await spectate(roomCode, {}, ack);
 

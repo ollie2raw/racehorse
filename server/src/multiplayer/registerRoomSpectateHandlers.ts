@@ -13,6 +13,10 @@ import {
 import { failedRoomLookupLimiter, socketRateLimitKey } from '../rateLimit';
 import { authUnavailableAckPayload, isAuthUnavailableError } from './authUnavailableAck';
 import { roomKind } from './roomKind';
+import { emitToSpectatorSocket, isRatedSpectatorRoom, isVerifiedAccountId, spectateRoomVerifiedMode } from '../spectator/spectatorDelay';
+import { childLogger } from '../logger';
+
+const log = childLogger('spectate');
 import type { LeaveExistingSocketRoomsFn } from './registerRoomLifecycleHandlers';
 
 export type RegisterRoomSpectateHandlersParams = {
@@ -75,12 +79,20 @@ export function registerRoomSpectateHandlers(
         return cb?.({ ok: false, error: 'not_spectatable' });
       }
 
+      // L5-B: a rated game is watched by verified accounts only. A client-claimed id (no verified token) is not an identity here.
+      if (isRatedSpectatorRoom(room) && !isVerifiedAccountId(userId)) {
+        const mode = spectateRoomVerifiedMode();
+        if (mode === 'enforce') return cb?.({ ok: false, error: 'auth_required' });
+        if (mode === 'observe') log.warn({ event: 'spectate_unverified_would_refuse' }, 'spectate_unverified_would_refuse');
+      }
+
       // Socket room only — DO NOT join the game engine.
       socket.join(code);
       socket.data.roomId = code;
       socket.data.username = username;
       socket.data.userId = userId;
       socket.data.playerId = socket.id;
+      socket.data.isSpectator = true;
 
       // Send roster snapshot
       const roster = getRoomRoster(code);
@@ -89,13 +101,14 @@ export function registerRoomSpectateHandlers(
       // Send a spectator-safe snapshot to just this socket.
       if (room.state) {
         const specMasked = maskStateForRecipient(room.state, null);
-        socket.emit('state:update', {
+        // The join snapshot obeys the same delay as every later frame, so a rated spectator never gets a fresher view by rejoining.
+        emitToSpectatorSocket(socket, 'state:update', {
           state: { ...specMasked, handCounts: getHandCounts(room.state) },
           legalMoves: [],
           canDraw: false,
           eventMeta: getRoomMatchEventMeta(code),
           matchStarted: true,
-        });
+        }, room);
       }
 
       appendRoomEvent(room, {

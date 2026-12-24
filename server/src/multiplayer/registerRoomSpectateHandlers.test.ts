@@ -103,7 +103,7 @@ describe('registerRoomSpectateHandlers', () => {
       { id: 'p1', socketId: 'sock-p1', username: 'P1', userId: 'u1' },
     ]);
 
-    const { socket, handlers } = wire('spec-2');
+    const { socket, handlers } = wire('3f2b9c1e-8a44-4d52-9b0e-6a1f2c3d4e5f');
     const ack = vi.fn();
     await handlers.get('room:spectate')?.(roomCode, {}, ack);
 
@@ -127,6 +127,20 @@ describe('registerRoomSpectateHandlers', () => {
     joinRoom(roomCode, 'p1');
 
     const { socket, handlers } = wire(null);
+    const ack = vi.fn();
+    await handlers.get('room:spectate')?.(roomCode, {}, ack);
+
+    expect(ack).toHaveBeenCalledWith({ ok: false, error: 'auth_required' });
+    expect(socket.rooms.has(roomCode)).toBe(false);
+  });
+
+  it('rejects a rated-room spectator whose id is only client-claimed (not a verified account id)', async () => {
+    const roomCode = 'SPECCLAIM';
+    createReservedRoom(roomCode);
+    getRoom(roomCode).matchmakingMatchId = 'mm-claim';
+    joinRoom(roomCode, 'p1');
+
+    const { socket, handlers } = wire('guest-claimed-id');
     const ack = vi.fn();
     await handlers.get('room:spectate')?.(roomCode, {}, ack);
 

@@ -1,0 +1,112 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createReservedRoom, deleteRoom, getRoom, joinRoom, startGame } from '../rooms';
+import { broadcastStateUpdate, initRoomSession, setRoomRoster } from './roomSession';
+
+vi.mock('../supabaseUtils', () => ({ supabaseFetch: vi.fn(async () => undefined) }));
+
+const T0 = Date.UTC(2041, 5, 1, 12, 0, 0);
+const SPECTATOR_USER = '3f2b9c1e-8a44-4d52-9b0e-6a1f2c3d4e5f';
+
+type FakeSocket = { id: string; data: Record<string, unknown>; connected: boolean; rooms: Set<string>; emit: ReturnType<typeof vi.fn>; join: (c: string) => void };
+const fakeSocket = (id: string, data: Record<string, unknown>, code: string): FakeSocket => ({ id, data, connected: true, rooms: new Set([code]), emit: vi.fn(), join: vi.fn() });
+
+function makeIo(code: string, sockets: FakeSocket[]) {
+  return {
+    sockets: { sockets: new Map(sockets.map((s) => [s.id, s])), adapter: { rooms: new Map([[code, new Set(sockets.map((s) => s.id))]]) } },
+    to: () => ({ emit: vi.fn(), except: () => ({ emit: vi.fn() }) }),
+    emit: vi.fn(),
+  } as never;
+}
+
+function init(io: never) {
+  initRoomSession(io, {
+    resolveSocketIdentity: async () => ({ username: 'Guest', userId: null }),
+    normalizeUsername: (v: unknown) => (typeof v === 'string' ? v : 'Guest'),
+    normalizeUserId: (v: unknown) => (typeof v === 'string' ? v : null),
+    tryHydrateMatchmakingRoomShell: async () => 'skipped',
+    waitUntilMatchmakingRoomSocketsReady: async () => undefined,
+    onAfterMatchStarted: async () => undefined,
+    notifyRoomPlayersInGame: () => undefined,
+    maybeFinalizeTournamentMatch: () => undefined,
+    persistRoomMatchLog: async () => undefined,
+    onGameOver: () => null,
+  } as never);
+}
+
+async function liveRoom(code: string, rated: boolean, io: never) {
+  createReservedRoom(code, { winningScore: 30 });
+  joinRoom(code, 'p1');
+  joinRoom(code, 'p2');
+  setRoomRoster(code, [
+    { id: 'p1', socketId: 'sock-p1', username: 'P1', userId: 'u1' },
+    { id: 'p2', socketId: 'sock-p2', username: 'P2', userId: 'u2' },
+  ]);
+  await startGame(code, io);
+  const room = getRoom(code);
+  if (rated) room.matchmakingMatchId = 'matchmaking:1';
+  return room;
+}
+
+describe('live socket feed to spectators of a rated room is delayed', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    vi.setSystemTime(T0);
+    delete process.env.SPECTATOR_RATED_DELAY_MS;
+  });
+  afterEach(() => { ['SBD_RATED', 'SBD_PRIV'].forEach(deleteRoom); vi.useRealTimers(); delete process.env.SPECTATOR_RATED_DELAY_MS; });
+
+  async function run(code: string, rated: boolean) {
+    const player = fakeSocket('sock-p1', { playerId: 'p1' }, code);
+    const spectator = fakeSocket('sock-spec', { userId: SPECTATOR_USER, playerId: 'sock-spec', isSpectator: true }, code);
+    const io = makeIo(code, [player, spectator]);
+    init(io);
+    await liveRoom(code, rated, io);
+    broadcastStateUpdate(code);
+    return { player, spectator };
+  }
+  const events = (s: FakeSocket) => s.emit.mock.calls.map((c) => c[0] as string);
+
+  it('players get the update at once; the spectator gets it only after the delay', async () => {
+    const { player, spectator } = await run('SBD_RATED', true);
+    expect(events(player)).toContain('state:update');
+    expect(events(spectator)).not.toContain('state:update');
+    expect(events(spectator)).not.toContain('state:spectate');
+    vi.advanceTimersByTime(59_000);
+    expect(events(spectator)).not.toContain('state:update');
+    vi.advanceTimersByTime(2_000);
+    expect(events(spectator)).toContain('state:update');
+    expect(events(spectator)).toContain('state:spectate');
+  });
+
+  it('what the spectator receives, now or later, has every hand hidden and the boneyard anonymised', async () => {
+    const { spectator } = await run('SBD_RATED', true);
+    vi.advanceTimersByTime(61_000);
+    for (const call of spectator.emit.mock.calls) {
+      const state = (call[1] as { state?: { players: Record<string, { hand: unknown[] }>; boneyard: Array<{ high: number; low: number }> } }).state;
+      if (!state) continue;
+      for (const p of Object.values(state.players)) expect(p.hand).toEqual([]);
+      expect(state.boneyard.every((t) => t.high === -1 && t.low === -1)).toBe(true);
+    }
+  });
+
+  it('a socket that is not a spectator is never delayed, even when its seat is not mapped yet', async () => {
+    const code = 'SBD_RATED';
+    const unmapped = fakeSocket('sock-unmapped', { userId: SPECTATOR_USER }, code);
+    const io = makeIo(code, [unmapped]);
+    init(io);
+    await liveRoom(code, true, io);
+    broadcastStateUpdate(code);
+    expect(events(unmapped)).toContain('state:update');
+  });
+
+  it('a private room that opted in to spectators is not delayed', async () => {
+    const { spectator } = await run('SBD_PRIV', false);
+    expect(events(spectator)).toContain('state:update');
+  });
+
+  it('with the delay set to 0 a rated room is immediate again (the rollback)', async () => {
+    process.env.SPECTATOR_RATED_DELAY_MS = '0';
+    const { spectator } = await run('SBD_RATED', true);
+    expect(events(spectator)).toContain('state:update');
+  });
+});
