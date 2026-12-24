@@ -124,6 +124,7 @@ export function maskPregameDrawForRecipient(
     }),
     currentRound,
     winner,
-    remainingDeck: preGameDraw.remainingDeck,
+    // Never sent: the rest of the deck is the stock, and the stock is not public.
+    remainingDeck: null,
   };
 }
