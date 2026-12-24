@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { calculateHomeMomentum, HOME_MOMENTUM_WEIGHTS } from './homeMomentum';
 import { createHomeSourceState, type HomeCommandCenterModel, type HomeSourceStatus } from './homeTypes';
 
-const NOW = Date.parse('2026-07-10T12:00:00Z');
+// "Today" in the code under test is the LOCAL calendar day, so every instant is built from local wall-clock parts: a fixed UTC instant lands on
+// different local days in different time zones (08:00Z is the day before 12:00Z at UTC+12 and later, and again at UTC-10 and earlier).
+const at = (hour: number) => new Date(2026, 6, 10, hour, 0, 0).toISOString();
+const NOW = new Date(2026, 6, 10, 12, 0, 0).getTime();
 
 function source<T>(data: T, status?: HomeSourceStatus): ReturnType<typeof createHomeSourceState<T>>;
 function source<T = never>(data: null, status?: HomeSourceStatus): ReturnType<typeof createHomeSourceState<T>>;
@@ -76,7 +79,7 @@ describe('calculateHomeMomentum', () => {
     {
       name: 'Journey progress today warms up the player',
       input: model({
-        journey: source({ activeChapterId: 'ch2-high-line', activeChapterTitle: 'High Line', completedNodes: 2, totalNodes: 8, totalCompleted: 5, hasAnyProgress: true, lastVisitedNodeId: 'n3', updatedAt: '2026-07-10T08:00:00Z' }),
+        journey: source({ activeChapterId: 'ch2-high-line', activeChapterTitle: 'High Line', completedNodes: 2, totalNodes: 8, totalCompleted: 5, hasAnyProgress: true, lastVisitedNodeId: 'n3', updatedAt: at(8) }),
       }),
       level: 'warming_up', score: 15, progress: 23,
     },
@@ -95,7 +98,7 @@ describe('calculateHomeMomentum', () => {
       input: model({
         social: {
           presence: source([]),
-          activity: source([{ id: 'a1', userId: 'player-1', username: 'Player', type: 'win', metadata: {}, createdAt: '2026-07-10T09:00:00Z' }]),
+          activity: source([{ id: 'a1', userId: 'player-1', username: 'Player', type: 'win', metadata: {}, createdAt: at(9) }]),
           rivals: source([]),
         },
       }),
@@ -140,7 +143,7 @@ describe('calculateHomeMomentum', () => {
         fritz: source({ state: 'completed', outcome: 'win', rank: 3, currentGame: null, streak: 2, runDate: '2026-07-10' }),
         puzzle: source({ state: 'started', score: 20, runDate: '2026-07-10', nextAvailableSlotIndex: 2 }),
       }),
-      journey: source({ activeChapterId: 'ch2-high-line', activeChapterTitle: 'High Line', completedNodes: 2, totalNodes: 8, totalCompleted: 5, hasAnyProgress: true, lastVisitedNodeId: 'n3', updatedAt: '2026-07-10T08:00:00Z' }),
+      journey: source({ activeChapterId: 'ch2-high-line', activeChapterTitle: 'High Line', completedNodes: 2, totalNodes: 8, totalCompleted: 5, hasAnyProgress: true, lastVisitedNodeId: 'n3', updatedAt: at(8) }),
     }), NOW);
     expect(result.score).toEqual(
       HOME_MOMENTUM_WEIGHTS.daily_fritz_completed +
@@ -185,8 +188,8 @@ describe('calculateHomeMomentum', () => {
       social: {
         presence: source([]),
         activity: source([
-          { id: 'a2', userId: 'player-1', username: 'Player', type: 'win', metadata: {}, createdAt: '2026-07-10T10:00:00Z' },
-          { id: 'a1', userId: 'player-1', username: 'Player', type: 'tournament', metadata: {}, createdAt: '2026-07-10T09:00:00Z' },
+          { id: 'a2', userId: 'player-1', username: 'Player', type: 'win', metadata: {}, createdAt: at(10) },
+          { id: 'a1', userId: 'player-1', username: 'Player', type: 'tournament', metadata: {}, createdAt: at(9) },
         ]),
         rivals: source([]),
       },
