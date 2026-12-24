@@ -58,10 +58,10 @@ multiplayer match is not driven (its markup is reproduced); WebKit is not run (s
 
 ## Browser support
 
-`@layer` needs Safari 15.4, Chrome 99, Firefox 97. The iOS app's `IPHONEOS_DEPLOYMENT_TARGET` is 16.4
-(`client/ios/App/App.xcodeproj/project.pbxproj`, all four configurations), so every supported WKWebView has it. Web visitors on older browsers would not
-get the `StatValue` rules at all (an unknown `@layer` block is dropped), so before any wider rollout the web support floor must be stated; the pilot
-surface is the series score strip only.
+`@layer` needs Safari 15.4, Chrome 99, Firefox 97. **The web floor is Safari 15.4+ / Chrome 99+ (Firefox 97+).** The app already needs newer engines for
+`:has()`, `color-mix()` and `dvh` (for example `toast.css` uses `:has()`), so `@layer` raises no floor. The iOS app's `IPHONEOS_DEPLOYMENT_TARGET` is 16.4
+(`client/ios/App/App.xcodeproj/project.pbxproj`, all four configurations), so every supported WKWebView has it. A browser below the floor would drop the
+`@layer` block (and with it the `StatValue` rules), but it is already below what the rest of the app needs.
 
 ## Measured effect
 
@@ -74,13 +74,25 @@ code the first test fails (no layer, no order statement) and the planted-rule se
 
 ## Recommendation
 
-**Go, for a measured wider rollout after the freeze, with conditions.**
+**Go for this pilot, and go for a measured wider rollout after the freeze, on the conditions below.**
+
+Why this pilot is safe: a layer is only free where no lower-specificity unlayered rule sets the same properties on the same elements. `StatValue` never won
+an overlapping property against an unlayered rule: the only unlayered rules that touch its classes (`SeriesStrip.css`, `dossierRecord.css`) already out-rank
+it by specificity, so the layer cannot change who wins. The equivalence test therefore proves "no change" for the real stylesheets, and only the planted rule
+in the self-test exercises a genuine conflict (it shows the harness would report one).
 
 - The mechanism works under this project's toolchain (Vite dev and build, PostCSS with Tailwind v3, esbuild minify, CSS order check) with the `rh-` names.
-- It is only free for a surface whose properties no lower-specificity unlayered rule also sets. Each surface moved needs the same equivalence run; the spec's
-  flattening harness is reusable (parameterise the fixtures).
-- The big value is later: moving `index.css`/legacy globals into `rh-base` and screens into `rh-screens` so that new code stops depending on specificity
-  and `!important`. That direction inverts priorities for any file moved down, so move base/legacy rules into a layer only together with everything that
-  currently out-ranks them, or leave them unlayered (unlayered always wins, which is the safe default for legacy).
-- Before rollout: decide the web browser floor (Safari 15.4, Chrome 99), and wire the harness to a second engine (WebKit).
+- The big value is later: moving screens into `rh-screens` and legacy globals into `rh-base` so that new code stops depending on specificity and
+  `!important`. That inverts priorities for any file moved down, so move a base/legacy file into a layer only together with everything that currently
+  out-ranks it, or leave it unlayered (unlayered always wins, which is the safe default for legacy).
 - Do not touch `walnut-live.css` or the `native-landscape.css` font rules as part of a rollout without owner sign-off.
+
+### Rollout conditions (not part of this PR)
+
+1. `scripts/cssOrderCheck.mjs`: make `topLevelRules` descend into `@layer` blocks. Today a layered file's first top-level rule is the layer block, which the
+   anchor matcher cannot read, so each layered file becomes "unanchored"; with more files layered, 40 of 48 anchored would fall below the 80 percent floor.
+2. Assert that the built eager CSS starts with the layer-order statement (the pilot only observed it once in `app-core`).
+3. Add WebKit to the equivalence spec (it runs in Chromium only).
+4. The spec's first test requires every layered selector to start with `.rh-stat`; it must be changed when a second surface is layered.
+5. The spec runs against the dev server, not the minified production build. Run it (or an equivalent check) against the built CSS before widening.
+6. Parameterise the spec's fixtures per surface and repeat the equivalence run for every surface moved.
