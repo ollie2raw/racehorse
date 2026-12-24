@@ -37,6 +37,10 @@ Not pushed: local branch `feat/journey-loss-review` (Journey loss review), kept 
    `ON DELETE SET NULL`, the check wants `CASCADE` or an allow-list entry. Fix needs an approved migration or an
    allow-list entry with a reason. It is not a multiplayer defect.
 
+8. **Rated Play vs Fritz and Ghost: server authority is being added in slices** (`docs/design/rated-bot-authority.md`).
+   Slice 1 (2026-12-23) adds `RATED_BOT_POLICY_REPLAY` (default off; `observe` before `enforce`). Do not enforce until
+   the design's ordering condition holds. Operational counts are the aggregated `[rated-bot-policy] summary` log lines (one per 10 minutes or 200 games, by tier, plus a few samples).
+
 ## 3. Release and rollback
 
 - Merging to `main` auto-deploys the server on Render and the client on Vercel. A "Smoke Test: Production" workflow

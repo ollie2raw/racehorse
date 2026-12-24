@@ -5,7 +5,9 @@ import {
   createDeterministicDoubleSixDeal,
   createInitialState,
   drawUntilPlayableOrEmpty,
+  isOptimalOfficialFritzPlay,
   startNewHand,
+  type FritzTier,
   type PlacementPosition,
   type Tile,
 } from '@racehorse/game-core';
@@ -42,12 +44,33 @@ export type RankedMoveSequenceEntry = {
   score_delta?: number;
 };
 
+export type RankedBotPolicyReport = {
+  tier: FritzTier;
+  /** Bot plays compared with the official policy. */
+  checked: number;
+  /** Bot plays that were not a top-scoring official play for the tier. */
+  deviations: number;
+  /** Bot plays whose comparison threw (counted, never refused). */
+  errors: number;
+  /** Index in the submitted log of the first deviating play, or null. */
+  firstDeviationIndex: number | null;
+};
+
+export type RankedReplayOptions = {
+  /** When set, every bot play is compared with the official Fritz policy for this tier (report only; never changes ok). */
+  botPolicyTier?: FritzTier;
+  /** Test seam: replaces the official comparison. */
+  policyCheck?: typeof isOptimalOfficialFritzPlay;
+};
+
 export type RankedReplayResult =
   | {
       ok: true;
       playerScore: number;
       opponentScore: number;
       gameOver: true;
+      /** Present only when the caller asked for a bot-policy check (`botPolicyTier`). */
+      botPolicy?: RankedBotPolicyReport;
     }
   | {
       ok: false;
@@ -253,12 +276,16 @@ export function isSafeRankedMoveSequence(raw: unknown): raw is RankedMoveSequenc
 export function replayRankedMoveLog(
   snapshot: RankedDealSnapshot,
   moveLog: RankedMoveSequenceEntry[],
+  options: RankedReplayOptions = {},
 ): RankedReplayResult {
   if (!isRankedDealSnapshot(snapshot)) {
     return { ok: false, reason: 'Server deal snapshot is invalid.', entryIndex: -1 };
   }
 
   let state = openHandState(snapshot, null, 1);
+  const policy: RankedBotPolicyReport | null = options.botPolicyTier
+    ? { tier: options.botPolicyTier, checked: 0, deviations: 0, errors: 0, firstDeviationIndex: null }
+    : null;
 
   for (let i = 0; i < moveLog.length; i += 1) {
     if (i > MAX_REPLAY_STEPS) {
@@ -303,6 +330,25 @@ export function replayRankedMoveLog(
       if (!tile || !isPlacementPosition(position)) {
         return { ok: false, reason: 'Play is missing a tile or placement position.', entryIndex: i };
       }
+      if (policy && actorId === 'bot') {
+        // The policy comparison is advisory: an internal error in it must never turn into a refused game (fail open).
+        try {
+          const optimal = (options.policyCheck ?? isOptimalOfficialFritzPlay)({
+            state,
+            participantId: 'bot',
+            tier: policy.tier,
+            tile,
+            position,
+          });
+          policy.checked += 1;
+          if (!optimal) {
+            policy.deviations += 1;
+            policy.firstDeviationIndex ??= i;
+          }
+        } catch {
+          policy.errors += 1;
+        }
+      }
       state = applyMove(state, actorId, { type: 'play', tile, position }).state;
     } catch (error) {
       return {
@@ -330,5 +376,6 @@ export function replayRankedMoveLog(
     playerScore: state.players.you.score,
     opponentScore: state.players.bot.score,
     gameOver: true,
+    ...(policy ? { botPolicy: policy } : {}),
   };
 }
