@@ -2,6 +2,7 @@ import type { Response } from 'express';
 import { supabaseFetch } from '../supabaseUtils';
 import { getFriendIds } from './socialAuth';
 import { dedupeMatchRows } from '../stats/dedupeMatchRows';
+import { competitiveMatchFilter } from '../stats/matchTrust';
 import { sendServerError } from '../http/errors';
 import { fetchGuestUserIds, fetchProfilesExcludingGuests } from '../guests/guestEligibility';
 
@@ -37,7 +38,8 @@ async function countOnlineWinsByUser(userIds: string[]): Promise<Map<string, num
       room_code: string | null;
     }>>(
       `/rest/v1/matches?winner_user_id=in.(${encodeURIComponent(inClause)})` +
-      '&mode=eq.online&select=winner_user_id,loser_user_id,winner_score,loser_score,created_at,room_code',
+      '&mode=eq.online&select=winner_user_id,loser_user_id,winner_score,loser_score,created_at,room_code' +
+      competitiveMatchFilter(),
     );
     for (const row of dedupeMatchRows(rows)) {
       if (!row.winner_user_id) continue;
@@ -96,7 +98,8 @@ async function buildWeeklyLeaderboard(): Promise<WeeklyRow[]> {
     room_code: string | null;
   }>>(
     `/rest/v1/matches?mode=eq.online&created_at=gte.${encodeURIComponent(weekAgo)}` +
-    '&select=winner_user_id,loser_user_id,winner_score,loser_score,created_at,room_code&limit=10000',
+    '&select=winner_user_id,loser_user_id,winner_score,loser_score,created_at,room_code&limit=10000' +
+    competitiveMatchFilter(),
   );
   // SA-1 (HARDENING_PLAN.md §11.3): dedupe before counting, same reason as
   // countOnlineWinsByUser above — both participants' clients record one row

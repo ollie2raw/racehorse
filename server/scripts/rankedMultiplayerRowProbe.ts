@@ -364,6 +364,7 @@ async function main(): Promise<void> {
     process.stdout.write(`${JSON.stringify(rows, null, 2)}\n`);
 
     const matches = await sb<unknown[]>(
+      // matches-trust-exempt: dev probe against a test database
       `/rest/v1/matches?room_code=eq.${roomCode}&select=id,mode,room_code,winner_user_id,loser_user_id,winner_score,loser_score`,
     );
     process.stdout.write(`\n=== matches row(s) for room ===\n${JSON.stringify(matches, null, 2)}\n`);
@@ -394,6 +395,7 @@ async function main(): Promise<void> {
       // Explicit cleanup: matches.winner/loser FK is ON DELETE SET NULL, so the
       // row survives a user delete — remove it by room_code first.
       if (roomCode) {
+        // matches-trust-exempt: dev probe against a test database
         await sb(`/rest/v1/matches?room_code=eq.${roomCode}`, { method: 'DELETE' }).catch((e) =>
           process.stderr.write(`matches cleanup: ${e}\n`),
         );
@@ -406,6 +408,7 @@ async function main(): Promise<void> {
         `/rest/v1/ranked_games?player_id=in.(${userIds.join(',')})`,
       ).catch(() => []);
       const leftoverMatches = roomCode
+        // matches-trust-exempt: dev probe against a test database
         ? await sb<unknown[]>(`/rest/v1/matches?room_code=eq.${roomCode}`).catch(() => [])
         : [];
       process.stdout.write(

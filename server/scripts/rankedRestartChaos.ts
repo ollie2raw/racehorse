@@ -534,6 +534,7 @@ async function main() {
     const failedVerification = await sb<unknown[]>(
       `/rest/v1/mp_authority_events?room_code=eq.${roomCode}&event=eq.private_move_log_verification_failed&select=event`,
     );
+    // matches-trust-exempt: dev probe against a test database
     const matchesRows = await sb<unknown[]>(`/rest/v1/matches?room_code=eq.${roomCode}&select=id,winner_user_id,loser_user_id,winner_score,loser_score`);
 
     const sequences = (archive?.events ?? []).map((e) => e.sequence ?? -1);
@@ -586,6 +587,7 @@ async function main() {
     const del = (path: string) => sb(path, { method: 'DELETE' }).catch((e) => process.stderr.write(`cleanup ${path}: ${e}\n`));
     const users = `(${userIds.join(',')})`;
     if (roomCode) {
+      // matches-trust-exempt: dev probe against a test database
       await del(`/rest/v1/matches?room_code=eq.${roomCode}`);
       await del(`/rest/v1/room_match_logs?room_code=eq.${roomCode}`);
       await del(`/rest/v1/room_live_sessions?room_code=eq.${roomCode}`);
@@ -599,6 +601,7 @@ async function main() {
       ranked_games: await count(`/rest/v1/ranked_games?player_id=in.${users}&select=id`),
       profiles: await count(`/rest/v1/profiles?id=in.${users}&select=id`),
       ghost_games: await count(`/rest/v1/ghost_games?user_id=in.${users}&select=id`),
+      // matches-trust-exempt: dev probe against a test database
       matches: roomCode ? await count(`/rest/v1/matches?room_code=eq.${roomCode}&select=id`) : 0,
       room_match_logs: roomCode ? await count(`/rest/v1/room_match_logs?room_code=eq.${roomCode}&select=match_id`) : 0,
       room_live_sessions: roomCode ? await count(`/rest/v1/room_live_sessions?room_code=eq.${roomCode}&select=room_code`) : 0,
