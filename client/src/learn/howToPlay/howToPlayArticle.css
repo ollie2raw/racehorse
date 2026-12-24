@@ -326,3 +326,27 @@
     transform: none;
   }
 }
+
+/* Short landscape web screens: the seam link yields its row to the lesson window but stays a keyboard and screen-reader skip link:
+   visually hidden until focused, then it overlays the bottom edge (no layout shift). The written rules stay one scroll away. */
+@media (max-height: 480px) and (orientation: landscape) {
+  html:not(.rh-native) .rh-htp-page__jump:not(:focus-visible) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  html:not(.rh-native) .rh-htp-page__jump:focus-visible {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 5;
+    padding: 10px var(--space-md);
+    background: var(--bg-obsidian);
+  }
+}
