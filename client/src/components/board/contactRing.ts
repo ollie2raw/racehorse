@@ -5,8 +5,11 @@
 // never springy). It is its own short-lived element on <body>, like the flight copy, rather than a pseudo-element
 // on the board tile, because the board tiles carry drop-shadow filters that would put a dark halo on a ring.
 //
+// Reduced motion: no ring at all (the end state is just the landed tile).
 // Purely cosmetic: it never reads or writes game state, removes itself, and does nothing without the Web
 // Animations API (so unsupported environments and tests simply skip it).
+
+import { prefersReducedMotion } from '../../ui/motion';
 
 export interface RingFootprint {
   /** Centre of the tile on screen, in px. */
@@ -25,7 +28,7 @@ export const CONTACT_RING_GROWTH = 1.3;
 export const CONTACT_RING_OPACITY = 0.5;
 
 export function spawnContactRing(footprint: RingFootprint, rotationDeg: number): void {
-  if (typeof document === 'undefined' || footprint.width <= 0 || footprint.height <= 0) return;
+  if (typeof document === 'undefined' || footprint.width <= 0 || footprint.height <= 0 || prefersReducedMotion()) return;
   const ring = document.createElement('div');
   if (typeof ring.animate !== 'function') return;
 

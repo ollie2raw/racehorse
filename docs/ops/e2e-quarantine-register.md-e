@@ -1,0 +1,48 @@
+# E2E quarantine register (Tier A)
+
+Rule: `CLAUDE.md`, "Flaky e2e specs". A spec flaky in at least 2 of the last 20 runs is tagged `{ tag: '@quarantine' }`. The blocking
+Playwright job skips it (`grepInvert` in `client/playwright.config.ts`); the non-blocking `Playwright Quarantine` job
+(`npm run e2e:quarantine`, retries 0) runs it on pushes to main and nightly. Each entry has an owner and a 7-day expiry: fix, rewrite or
+delete before it lapses. Evidence: `docs/ops/main-ci-flake-audit-2026-12-24.md` (PR #846).
+
+## Register
+
+| Spec / test | Tagged | Expiry | Owner | Evidence | Suspected cause | Plan |
+|---|---|---|---|---|---|---|
+| `e2e/routing.spec.ts`, "the shared logo returns {path} to the current homepage without a reload", only for `/journey`, `/learn`, `/multiplayer`, `/multiplayer/private`, `/solo/fritz` (the other 7 routes keep blocking) | 2026-12-24 | 2026-12-31 | coordinator lane | flaky in 8 of the last 20 main runs; 10 of 87 overall; passed on the CI retry every time | not read from traces. The five routes are the ones with live data or sockets; the assertions on "Today's Race" and the absence of "Multiplayer Online" may race the route unmount | fix (add a trace-based root cause; part 3 of the lane if time allows) |
+<<<<<<< HEAD
+| `e2e/board-camera.spec.ts`, "board auto-fits after placement and its pan/zoom controls behave" | 2026-12-24 | 2026-12-31 | fix lane (assigned 2026-12-24) | 4 of the last 20 | FIXED, tag removed in this PR. Two causes, both test-side. (1) Zoom read after a fixed 250 ms while the zoom still glides (CI: 0.834 against > 0.845); now polled. (2) The "tile must not jump" probe measured the tile's screen position, but tiles sit at 50% of the canvas, so when the board container itself resizes (the draw to play hand dock settling just as the probe starts) every tile moves by half the height change in one frame. A diagnostic run caught it: first tile, camera transform unchanged and already settled, 26 px step, container 474 px high. That is layout, not a camera snap; no product defect found. | The probe now measures tile position relative to the container centre, so a container resize cancels while camera snaps and glides stay visible. 20/20 locally, retries 0 (the old probe failed 1 of 10 and 1 of 14). Not shown: why the container resizes at that moment (hand dock, by inference); a 52 px layout shift at draw to play is a possible polish item, not a blocker |
+=======
+| `e2e/board-camera.spec.ts`, "board auto-fits after placement and its pan/zoom controls behave" | 2026-12-24 | 2026-12-31 | fix lane (assigned 2026-12-24) | 4 of the last 20 | TWO causes. (1) FIXED here: the zoom-in check read the camera after a fixed 250 ms while the zoom still glides (CI: scale 0.834 against > 0.845); now polled. (2) OPEN, tag stays: the "placed tile must not jump between frames" assertion fails about 1 in 10 locally even unloaded (70.4 px against < 25; an older CI run saw 63 px). That may be a real camera snap on some placement (product), not test noise | Next: log which placement jumps (arm turn or re-layout) to decide: product fix (Tier B, needs a reviewer) or loosen/rewrite the probe. Delete the spec by 2026-12-31 if neither lands |
+>>>>>>> origin/main
+| `e2e/web-rack-breakpoint.spec.ts`, "web 932x430 and 932x500: a fresh 7-tile hand is fully visible" | 2026-12-24 | 2026-12-31 | coordinator lane | 2 of the last 20 (different commits); 3 of 87 | not investigated; geometry read before layout settles is the usual cause here | fix: wait for layout settle, not a sleep |
+
+Evidence run ids: the audit lists the per-run hits; the three newest green runs it cites are 51600501174, 51599578110, 51599564192.
+
+## Consequence of three at once
+
+Three quarantined specs block NEW FEATURE PRs by the repo rule (fixes still merge). That is acceptable now: no new feature lands
+before the launch freeze, so the rule costs nothing this week. Counting rule: the routing entry is one test title over five routes
+and is counted as one spec (the file). If the owner reads it as five, the block applies the same.
+
+Quarantine does not make the gate weaker for what these tests cover only in this sense: the blocking run no longer exercises them, so a
+real regression in the logo return path, the board camera fit, or the 932 px rack would show only in the non-blocking job. Watch the
+`Playwright Quarantine` run summary.
+
+## Security posture workflow (read-only finding, 2026-12-24)
+
+`Security posture` (weekly, Mondays 09:00 UTC) has failed on every scheduled run since at least 2026-11-02 (8 of 8 listed, latest
+2026-12-21). One of its four jobs fails; the other three (`posture`, `policy-manifest`, `published-artifact-freshness`) pass.
+The failing job is `cascade-delete-completeness`. It is not a missing secret and not tooling: the check reaches production, reads 38
+foreign keys to `profiles`/`auth.users` (32 cascade, 5 allow-listed) and reports one finding: `public.review_completion_jobs(user_id)`
+is `ON DELETE SET NULL`, not `CASCADE`. This is already tracked as E2 in `docs/LAUNCH_V1.md`: the fix migration
+`supabase/migrations/2026-12-17_review_completion_jobs_user_cascade.sql` is merged (#589) but not applied to production; it is an
+owner checklist item. Until it is applied (or an allow-list entry with a reason is added), the weekly check stays red. It is a
+launch-relevant item only through App Review 5.1.1(v) (account deletion removes the data): the check says a deleted account can leave
+job rows behind. No change was made to the workflow, and nothing was applied anywhere.
+
+## Not verified
+
+Causes in the table are hypotheses; no trace or log of a first-attempt failure was read. The `@quarantine` selection was verified by
+`playwright test --list` only (blocking list omits the three; `E2E_QUARANTINE=only` lists exactly 7 tests in 3 files); no spec was
+run.

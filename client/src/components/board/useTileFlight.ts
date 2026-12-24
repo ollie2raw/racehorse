@@ -28,6 +28,7 @@ import {
 } from './tileFlight';
 import { claimTileImpact, landTileImpact, panForX, setTileFlightActive } from '../../utils/tileImpact';
 import { spawnContactRing } from './contactRing';
+import { prefersReducedMotion } from '../../ui/motion';
 
 const ARRIVING = ".board-tile-wrapper[data-placement-feedback='arrive']";
 const HAND_SELECTED_TILE = '.hand-area .domino-tile[aria-pressed="true"]';
@@ -150,7 +151,7 @@ export function useTileFlight(containerRef: RefObject<HTMLElement | null>, arriv
         ghost.remove();
         wrapper.removeAttribute('data-flight');
         // The settle: the real tile arrives with a little weight.
-        if (typeof tile.animate === 'function') {
+        if (typeof tile.animate === 'function' && !prefersReducedMotion()) {
           tile.animate(
             [{ scale: 1.045 }, { scale: 1 }],
             { duration: 150, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
