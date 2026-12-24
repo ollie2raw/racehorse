@@ -20,6 +20,7 @@ import type { Tile } from '../game/types';
 import * as livePersistence from '../multiplayer/roomLivePersistence';
 import { resetRoomGameplayLocksForTests } from '../multiplayer/roomGameplayLock';
 import { initRoomSession, resetRoomSessionStoresForTests } from '../multiplayer/roomSession';
+import { setDealRandomSourceForTests } from '../multiplayer/dealRandom';
 
 export function makeIo() {
   const emit = vi.fn();
@@ -46,6 +47,7 @@ export function seeded(seed: number): () => number {
 export function installRoomHarness(): void {
   beforeEach(() => {
     vi.restoreAllMocks();
+    setDealRandomSourceForTests(null);
     resetRoomRuntimeForTests();
     resetRoomGameplayLocksForTests();
     resetRoomSessionStoresForTests();
@@ -63,13 +65,19 @@ export function installRoomHarness(): void {
     vi.spyOn(livePersistence, 'flushScheduledLiveRoomPersistence').mockResolvedValue({ flushedRoomCodes: [] });
     vi.spyOn(livePersistence, 'isLiveRoomDurablyRecoverable').mockReturnValue(true);
   });
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    setDealRandomSourceForTests(null);
+  });
 }
 
 /** Plays a whole game with the seeded policy. Returns the finished room. */
 export async function playGame(code: string, seed: number, config: Record<string, unknown> = {}): Promise<Room> {
   const rng = seeded(seed);
-  vi.spyOn(Math, 'random').mockImplementation(rng); // the dealing shuffle
+  // The live deal comes from the deal seam (the OS CSPRNG by default), so the seeded stream must be installed there: without it every game
+  // gets a fresh random deal and a failing seed no longer reproduces.
+  setDealRandomSourceForTests(rng);
+  vi.spyOn(Math, 'random').mockImplementation(rng);
   const io = makeIo();
   createReservedRoom(code, { skipPregameDraw: true, ...config });
   joinRoom(code, 'seat-a');
