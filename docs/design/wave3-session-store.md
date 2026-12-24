@@ -41,9 +41,9 @@ What is persisted today:
 - Graceful shutdown (`platform/gracefulShutdown.ts`): close admission, emit `server:shutdown`, drain work, flush all pending live sessions within a 25 s budget, close sockets, exit non-zero if incomplete.
 - Retention: a daily reaper deletes `room_live_sessions` rows untouched for 7 days, excluding rooms in memory.
 
-What is not persisted or not guaranteed:
-- Rehydration is **lazy**: a room returns to memory only when someone attaches (`ensureRoomHydrated` from `roomSocketAttach.ts`). A rated room nobody returns to is not resolved (risk 3 in the status doc).
-- Moves are acknowledged before they are durable (risk 2); the debounce window plus a crash loses the last move.
+What is held in memory or not yet guaranteed (facts about today's structure; the properties required of the design are in the next section):
+- Rehydration is **lazy**: a room returns to memory only when someone attaches (`ensureRoomHydrated` from `roomSocketAttach.ts`). Resolution of a rated room nobody returns to is tracked as risk 3 in the status doc.
+- Moves are acknowledged before the snapshot write completes (risk 2 in the status doc); the debounce window defines the current loss window.
 - Timers are in-memory: disconnect grace (30 s / 120 s), idle forfeit clock, tournament turn clocks, matchmaking seat deadlines. After a restart they are re-derived only where a recovery path exists (tournament recovery does; whether every timer is re-armed on hydrate is not verified).
 - Socket membership, per-socket seat maps and reconnect holds are in memory. Guest seats rejoin by a signed capability (`guestReconnectCapability.ts`); signed-in seats by verified account id.
 - Matchmaking queues and tombstones are in memory (abort tombstone risk 4).
@@ -53,7 +53,14 @@ How rejoin works: client reconnects, sends the join/attach for the room code, th
 
 `/health` `reviewYield.liveRooms` is the count of rooms the review scheduler sees as live (`reviewCompletion/reviewLivePlayYield.ts`); the merge rule uses it as a proxy for "a deploy would disrupt games". Whether it counts every kind of room is not verified.
 
-Conclusion: the repo already has snapshot-and-rehydrate with a write fence. The remaining gaps are (a) single-writer-at-a-time is enforced only at write time, (b) lazy hydration, (c) durability lag, (d) timers and queues, (e) deploy overlap and sleep. Designs below target those, not a from-scratch store.
+Conclusion: the repo already has snapshot-and-rehydrate with a write fence; the designs below extend it rather than start a new store.
+
+Properties the design must achieve (requirements, not a defect list):
+- At most one process serves a given room at any moment, provable from stored data, including during a deploy overlap.
+- A move is acknowledged only once durable, or the loss window is bounded, stated and tested.
+- Every timer and queue that matters (disconnect grace, idle clock, turn clocks, matchmaking deadlines and tombstones) re-arms or is re-derived when a room is hydrated.
+- Every rated room reaches a terminal state, whether or not a player returns after a restart.
+- Recovery after a cold start (restart, sleep) does not depend on a player reconnecting first.
 
 ## 4. Invariants (must hold in every design)
 
@@ -77,7 +84,7 @@ Properties: keep one process. Make planned stops lossless and fast, and make rec
 - Close the durability gap for moves in rated rooms: acknowledge only after the write (or keep the ack and surface "saving" state), behind a flag, measured for latency.
 - Deploy overlap: a new process refuses to take rooms while an older epoch is still writing them (see lease below); the older one drains and releases.
 - A separate "deploy gate" in CI or the runbook replaces the human liveRooms check: drain makes a deploy safe at any liveRooms, with the check kept as a belt-and-braces alert for the first releases.
-Free tier: the sleep problem is not solved by code; a sleeping instance is a cold start. Mitigation is the existing ping monitor or the paid plan (owner decision O4). With eager rehydrate a cold start recovers games without a player returning, which is the part code can fix.
+Free tier: the sleep problem is not solved by code; a sleeping instance is a cold start. Design A must work on the free tier: free-tier sleep is an explicit constraint, and no paid plan is assumed (owner spend-gate ruling 2026-12-24: no paid upgrades until the code is best and the product is marketing-ready). Code cannot prevent a sleep; it can make the cold start safe, because eager rehydrate recovers games without a player returning. The existing ping monitor remains the only mitigation in scope.
 Cost: low. Mostly existing pieces plus a lease row and boot sweep. Risk: moderate (touches room lifecycle).
 
 ### B. Snapshot-and-rehydrate with a database lease (multi-process ready, still free)
@@ -154,8 +161,8 @@ Each phase: one kill-switch flag, one rollback sentence, golden and rating tests
 
 1. Is lossless-on-deploy (design A) enough for the first year, or is more than one instance a real requirement (design B/C)? This decides whether leases are built at all.
 2. Rated rooms nobody returns to after a restart: resolve as abandoned after a time limit (which limit), or restore and let the idle clock decide?
-3. May a rated move be acknowledged only after it is durable, accepting added latency, or do you prefer today's faster ack with a bounded loss window?
-4. Free-tier sleep: is the always-on plan (O4) accepted by then, so design A need not solve cold starts?
+3. For rated moves, which is preferred: acknowledge only after the move is durable (added latency), or keep the fast acknowledgement with a bounded, stated loss window?
+4. Free-tier sleep is a standing constraint (no paid plan assumed). Is a cold start that recovers games within a stated time (which time) acceptable as the free-tier target?
 5. When may Wave 3 begin: the day after the freeze, or after the first App Store review result?
 
 ## 12. Not verified
