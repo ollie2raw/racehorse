@@ -47,7 +47,7 @@ async function openNativeHome(page: Page, firstGameCard: CardState) {
       if (state === 'regular') window.localStorage.setItem('rh_first_regular_game_v1', 'offered');
     } catch { /* storage blocked */ }
   }, firstGameCard);
-  await page.goto('/');
+  await page.goto(process.env.WIDE ? '/?wide=1' : '/');
   await waitForMobileVisualStability(page);
   // The native shell class is set after load (as the app does once Capacitor reports a native platform).
   // Landscape safe areas on a notched iPhone: home indicator below, camera cutout at the sides.
@@ -56,6 +56,7 @@ async function openNativeHome(page: Page, firstGameCard: CardState) {
   await page.evaluate(() => {
     const root = document.documentElement;
     root.classList.add('rh-native');
+    if (new URLSearchParams(location.search).has('wide')) { const st = document.createElement('style'); st.textContent = '*{font-family:Verdana,sans-serif}'; document.head.appendChild(st); }
     root.style.setProperty('--rh-safe-bottom', '21px');
     root.style.setProperty('--rh-safe-left', '59px');
     root.style.setProperty('--rh-safe-right', '59px');
