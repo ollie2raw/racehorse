@@ -1,14 +1,13 @@
 import type { Server, Socket } from 'socket.io';
 import { randomUUID } from 'crypto';
 import type { Room } from '../rooms';
+import type { SpectatorPublicSnapshot, SpectatorSessionSummary } from '@racehorse/game-core';
+// Shapes live in @racehorse/game-core (spectatorContracts.ts), shared with the app; do not redeclare them here.
 import { isVerifiedAccountId, spectatorDelayMs, spectatorFeedVerifiedMode } from './spectatorDelay';
 import { childLogger } from '../logger';
 const log = childLogger('spectator');
 const SPECTATOR_DISCOVERY_LIMIT = 50;
 const SPECTATOR_MOVE_FEED_LIMIT = 30;
-type SpectatorParticipant = { userId: string | null; displayName: string; avatarUrl: string | null; score: number; handCount: number; connectionStatus?: 'connected' | 'reconnecting' | 'disconnected' };
-type SpectatorPublicSnapshot = { schemaVersion: 1; sessionId: string; kind: 'multiplayer_match' | 'daily_fritz'; sequence: number; status: 'waiting' | 'active' | 'paused' | 'completed' | 'ended'; board: unknown; participants: SpectatorParticipant[]; activeParticipantIndex: number | null; consecutivePasses: number; boneyardCount: number; handNumber: number; publicMoveFeed: Array<Record<string, unknown>>; spectatorCount: number; startedAt: string; updatedAt: string; completedAt: string | null; result: { winnerDisplayName: string | null; finalScores: number[]; reason: string } | null };
-type SpectatorSessionSummary = Pick<SpectatorPublicSnapshot, 'sessionId'|'kind'|'status'|'sequence'|'participants'|'handNumber'|'spectatorCount'|'startedAt'|'updatedAt'|'completedAt'>;
 const isObject = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 const isSpectatorListRequest = (value: unknown): value is {kind?:'all'|'multiplayer_match'|'daily_fritz';limit?:number} => isObject(value) && (value.kind === undefined || ['all','multiplayer_match','daily_fritz'].includes(String(value.kind))) && (value.limit === undefined || Number.isInteger(value.limit) && Number(value.limit) > 0 && Number(value.limit) <= SPECTATOR_DISCOVERY_LIMIT);
 const isSpectatorJoinRequest = (value: unknown): value is {sessionId:string} => isObject(value) && typeof value.sessionId === 'string' && value.sessionId.length > 0;
