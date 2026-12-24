@@ -33,7 +33,7 @@ function harness(pace?: FritzPace) {
   } as unknown as DrawAnimationDeps;
   const { result } = renderHook(() => usePlayerDrawAnimation({ drawAnimation, fritzPace: pace }));
   const state = { players: { you: { hand: [{ low: 1, high: 2 }] }, bot: { hand: [{ low: 3, high: 4 }] } } } as unknown as BotMatchState;
-  return { trigger: result.current.triggerDrawStepAnimation, state, flying: () => flying };
+  return { trigger: result.current.triggerDrawStepAnimation, state, flying: () => flying, setFlyingTiles, setDrawPulseIndex: drawAnimation.setDrawPulseIndex as ReturnType<typeof vi.fn> };
 }
 
 beforeEach(() => vi.useFakeTimers());
@@ -75,5 +75,20 @@ describe('usePlayerDrawAnimation: the flying tile follows the pace, for Fritz on
     expect(h.flying()[0].ms).toBeUndefined();
     act(() => void vi.advanceTimersByTime(BOT_FLY_TILE_MS + 1));
     expect(h.flying()).toHaveLength(0);
+  });
+
+  it('under reduced motion no tile flies and nothing is left to remove, but the draw pulse still marks the new tile', () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('prefers-reduced-motion'), addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    try {
+      const h = harness('normal');
+      act(() => h.trigger('you', h.state));
+      expect(h.flying()).toHaveLength(0);
+      expect(h.setFlyingTiles).not.toHaveBeenCalled();
+      expect(h.setDrawPulseIndex).toHaveBeenCalledWith(0);
+      act(() => h.trigger('bot', h.state));
+      expect(h.flying()).toHaveLength(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

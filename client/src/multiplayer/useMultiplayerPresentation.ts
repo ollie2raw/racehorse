@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from '../ui/motion';
 import { useEffect, useRef } from 'react';
 import { getBoardTileCount } from '../match/boardSessionUtils';
 import { playTileSound, playScoreSound, playDrawSound, playYourTurnSound } from '../utils/sound';
@@ -205,6 +206,7 @@ export function useMultiplayerPresentation({
         armDrawTimer(() => {
           if (!boneyardRef.current || !handAreaRef.current) return;
           playDrawSound(isMutedRef.current);
+          if (prefersReducedMotion()) return; // reduced motion: the hand count updates, no tile flies
           const from = boneyardRef.current.getBoundingClientRect();
           const to = handAreaRef.current.getBoundingClientRect();
           const id = ++localFlyingTileIdRef.current;
@@ -233,6 +235,7 @@ export function useMultiplayerPresentation({
         armDrawTimer(() => {
           if (!boneyardRef.current || !opponentPillRef.current) return;
           playDrawSound(isMutedRef.current);
+          if (prefersReducedMotion()) return; // reduced motion: the hand count updates, no tile flies
           const from = boneyardRef.current.getBoundingClientRect();
           const to = opponentPillRef.current.getBoundingClientRect();
           const id = ++localFlyingTileIdRef.current;
