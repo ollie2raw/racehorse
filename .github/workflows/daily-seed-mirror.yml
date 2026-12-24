@@ -1,0 +1,53 @@
+# Daily seed mirror (docs/ops/daily-seed-mirror.md). DRAFT until the Daily Fritz secret-seed commitments land (#801) and the owner has set the
+# archive up: once a day, shortly after Pacific midnight, fetch the public GET /api/daily-fritz/seed-commitments list and file a timestamped copy
+# in a SEPARATE public archive repository, so the commitment's publication time is evidenced somewhere the server operator does not control.
+# Safe by construction: it never pushes to this repository, holds only contents: read here, no-ops without the secret or archive variable (the snapshot
+# is still kept as a workflow artifact), does nothing while the endpoint answers 404 (before the cutover), and never fails the run.
+name: Daily seed mirror
+
+on:
+  schedule:
+    # 08:10 UTC = 00:10 Pacific in winter, 01:10 in summer: always just after the Pacific day rolls over.
+    - cron: '10 8 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-seed-mirror
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    name: Mirror seed commitments
+    # Forks never run it (they have no archive and would only add load to the public server).
+    if: github.repository == 'ollie2raw/racehorse'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          sparse-checkout: client/scripts/dailySeedMirror.mjs
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Fetch and archive (never fails the run)
+        env:
+          SEED_URL: https://racehorse.onrender.com/api/daily-fritz/seed-commitments
+          OUT_FILE: seed-commitments-snapshot.json
+          # Repository VARIABLE (not a secret), e.g. owner/racehorse-daily-seeds. Empty: no archive push.
+          ARCHIVE_REPO: ${{ vars.DAILY_SEED_MIRROR_REPO }}
+          # Fine-grained token, contents: write on the archive repository ONLY. Empty: no archive push. Never echoed.
+          MIRROR_TOKEN: ${{ secrets.DAILY_SEED_MIRROR_TOKEN }}
+        run: node client/scripts/dailySeedMirror.mjs
+      # No-secret fallback: the snapshot as a workflow artifact (kept 90 days). Only exists when the endpoint answered with a real list.
+      - name: Keep the snapshot as an artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: seed-commitments-snapshot
+          path: seed-commitments-snapshot.json
+          retention-days: 90
+          if-no-files-found: ignore
