@@ -24,7 +24,14 @@ function makeClient(): SupabaseClient {
 
 export const supabase: SupabaseClient | null = isSupabaseConfigured ? makeClient() : null;
 
+let warnedUnconfigured = false;
+
 export function getSupabaseConfigError(): string | null {
   if (isSupabaseConfigured) return null;
-  return 'Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to enable accounts and stats.';
+  // The technical reason is for developers only; a player gets a plain sentence.
+  if (!warnedUnconfigured) {
+    warnedUnconfigured = true;
+    console.warn('[Racehorse] Accounts are off: set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.');
+  }
+  return 'Sign-in is unavailable right now.';
 }

@@ -74,3 +74,11 @@ describe('AuthModal for everyone else is unchanged', () => {
     expect(screen.getByText('Create a free account to track your stats and compete on the leaderboard.')).toBeTruthy();
   });
 });
+
+describe('AuthModal without an account service', () => {
+  it('says plainly that sign-in is unavailable and prints no configuration text', () => {
+    renderModal({ supabaseEnabled: false, supabaseConfigError: undefined });
+    expect(screen.getByText('Sign-in is unavailable right now.')).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/Supabase|VITE_/);
+  });
+});
