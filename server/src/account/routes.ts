@@ -3,6 +3,17 @@ import { supabaseFetch } from '../supabaseUtils';
 import { requireAuth } from '../social/socialAuth';
 import { childLogger } from '../logger';
 import { sendServerError } from '../http/errors';
+import {
+  accountDeleteReauthMaxAgeMs,
+  accountDeleteReauthMode,
+  beginDeletion,
+  bearerTokenFromHeader,
+  endDeletion,
+  isSignInFresh,
+  markDeleted,
+  takeDeleteAttempt,
+  wasRecentlyDeleted,
+} from './deleteGuards';
 
 const log = childLogger('account');
 
@@ -85,6 +96,42 @@ export function registerAccountRoutes(router: Router): void {
     const userId = await requireAuth(req, res);
     if (!userId) return;
 
+    // Audit lines carry an event name and an outcome only: never the user id, the username or an error text.
+    const audit = (outcome: string, extra: Record<string, unknown> = {}) =>
+      log.info({ event: 'account_delete', outcome, ...extra }, 'account_delete');
+
+    const mode = accountDeleteReauthMode();
+    if (mode !== 'off') {
+      const attempt = takeDeleteAttempt(userId);
+      if (!attempt.allowed) {
+        res.setHeader('Retry-After', String(Math.max(1, Math.ceil(attempt.retryAfterMs / 1000))));
+        audit('rate_limited');
+        res.status(429).json({ error: 'Too many attempts. Try again later.' });
+        return;
+      }
+      const fresh = isSignInFresh(bearerTokenFromHeader(req.headers?.authorization), Date.now(), accountDeleteReauthMaxAgeMs());
+      if (!fresh) {
+        if (mode === 'enforce') {
+          audit('reauth_required');
+          res.status(403).json({ error: 'reauth_required' });
+          return;
+        }
+        log.warn({ event: 'account_delete_reauth_would_refuse' }, 'account_delete_reauth_would_refuse');
+      }
+    }
+
+    // A repeat of a deletion this process already completed is a success, not a 404.
+    if (wasRecentlyDeleted(userId)) {
+      audit('already_deleted');
+      res.json({ ok: true, alreadyDeleted: true });
+      return;
+    }
+    if (!beginDeletion(userId)) {
+      audit('in_progress');
+      res.status(409).json({ error: 'Deletion already in progress.' });
+      return;
+    }
+
     const confirm = typeof req.body?.confirm === 'string' ? req.body.confirm.trim().toLowerCase() : '';
 
     try {
@@ -93,6 +140,7 @@ export function registerAccountRoutes(router: Router): void {
       );
       const username = profiles?.[0]?.username;
       if (!username) {
+        audit('not_found');
         res.status(404).json({ error: 'Account not found.' });
         return;
       }
@@ -100,6 +148,7 @@ export function registerAccountRoutes(router: Router): void {
       // Typed confirmation, checked here as well as in the UI: this is
       // irreversible and a client is not the place to enforce intent.
       if (confirm !== username.trim().toLowerCase()) {
+        audit('confirmation_mismatch');
         res.status(400).json({ error: 'Type your username exactly to confirm deletion.' });
         return;
       }
@@ -110,15 +159,18 @@ export function registerAccountRoutes(router: Router): void {
         method: 'DELETE',
       });
 
-      log.info({ userId }, 'account deleted');
+      markDeleted(userId);
+      audit('deleted');
       res.json({ ok: true });
 
       // Second pass, even if the first failed: catches a save that landed between the first call and the delete. After the
       // response, so the user never waits for it; anonymiseDeletedUserLogs never throws, the catch is belt and braces.
       void anonymiseDeletedUserLogs(userId, 'after').catch(() => undefined);
     } catch (err) {
-      log.error({ err, userId }, 'account deletion failed');
+      audit('failed', { errorName: err instanceof Error ? err.name : typeof err });
       sendServerError(res, err, 'Unable to delete your account.');
+    } finally {
+      endDeletion(userId);
     }
   });
 }
