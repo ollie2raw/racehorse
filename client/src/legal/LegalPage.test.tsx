@@ -25,6 +25,11 @@ describe('legal pages render signed out', () => {
     expect(document.title).toBe(`${heading} | Racehorse Dominoes`);
   });
 
+  it.each(['privacy', 'terms', 'support'] as const)('/%s has one main landmark', (page) => {
+    render(<LegalScreen page={page} />);
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+  });
+
   it('restores the previous document title on the way out', () => {
     document.title = 'Racehorse Dominoes | Daily Strategy Game';
     const { unmount } = render(<LegalScreen page="terms" />);

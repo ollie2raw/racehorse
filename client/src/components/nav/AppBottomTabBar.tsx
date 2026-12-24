@@ -68,7 +68,7 @@ export function AppBottomTabBar({
           const isActive = primaryArea === tab.area;
           const accent =
             APP_PRIMARY_TAB_COLORS[tab.label] || 'var(--tier-elite)';
-          const color = isActive ? accent : 'rgba(255, 255, 255, 0.45)';
+          const color = isActive ? accent : 'var(--text-dim)';
 
           return (
             <button

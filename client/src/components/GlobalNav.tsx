@@ -226,8 +226,13 @@ function GlobalNavChrome({
     const onPointerDown = (event: MouseEvent) => {
       if (!accountMenuRef.current?.contains(event.target as Node)) setAccountMenuOpen(false);
     };
+    // Keyboard and screen-reader users land on the first item, and Escape hands focus back to the button that opened the menu.
+    accountMenuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus({ preventScroll: true });
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setAccountMenuOpen(false);
+      if (event.key === 'Escape') {
+        setAccountMenuOpen(false);
+        accountMenuRef.current?.querySelector<HTMLElement>('.rh-nav-account-trigger')?.focus({ preventScroll: true });
+      }
     };
     window.addEventListener('mousedown', onPointerDown);
     window.addEventListener('keydown', onKeyDown);
@@ -257,7 +262,8 @@ function GlobalNavChrome({
   const showStats = Boolean(authUser || (!authSettled && globalNavHudCache.userId));
 
   return (
-    <nav 
+    <nav
+      aria-label="Top navigation"
       className={`rh-global-nav${contextual ? ' rh-global-nav--contextual' : ''}${accountPresentation === 'avatar' ? ' rh-global-nav--avatar' : ''} relative shrink-0 w-full z-50 h-[56px] ${compactChrome ? 'rh-nav--compact desk:h-[66px]' : 'desk:h-[78px]'}`}
       style={{
         boxSizing: 'border-box',

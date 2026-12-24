@@ -1,3 +1,4 @@
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import { Button } from './primitives';
 import { GameOverlayPortal } from './GameOverlayPortal';
 import './leaveGameModal.css';
@@ -17,14 +18,17 @@ export default function LeaveGameModal({
   copy = "Your progress in this hand will be lost. The match will be marked as abandoned and won't count toward your streak.",
   confirmLabel = 'Leave Game',
 }: Props) {
+  const ref = useDialogFocus();
   return (
     <GameOverlayPortal>
       <div
+        ref={ref}
         role="dialog"
         aria-modal="true"
         aria-label="Leave game confirmation"
         className="rh-leave-overlay"
         onClick={onCancel}
+        onKeyDown={(e) => e.key === 'Escape' && onCancel()}
       >
         <div className="rh-leave-card" onClick={(e) => e.stopPropagation()}>
           <h2 className="rh-leave-modal__title">{title}</h2>
