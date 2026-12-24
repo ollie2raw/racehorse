@@ -15,6 +15,18 @@ import {
   resetRatedBotPolicyStateForTests,
 } from '../../ghost/ratedBotPolicy';
 
+const policyFault = vi.hoisted(() => ({ throwNow: false }));
+vi.mock('@racehorse/game-core', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@racehorse/game-core')>();
+  return {
+    ...original,
+    isOptimalOfficialFritzPlay: (input: Parameters<typeof original.isOptimalOfficialFritzPlay>[0]) => {
+      if (policyFault.throwNow) throw new Error('simulated policy fault');
+      return original.isOptimalOfficialFritzPlay(input);
+    },
+  };
+});
+
 /**
  * FORGE TESTS for rated Fritz authority (docs/design/rated-bot-authority.md).
  *
@@ -228,7 +240,7 @@ describe('rated Fritz forge tests (policy replay ENFORCE)', () => {
     expect(harness.completeCalls).toHaveLength(1);
   });
 
-  it('FORGE: an oversized move log is refused before any replay work', async () => {
+  it('FORGE: an oversized move log is refused and nothing is rated', async () => {
     const snapshot = snapshotFor('forge-size-seed-1');
     const game = playRatedBotGame(snapshot, { tier: 'master', botStrategy: 'official' });
     const padded = Array.from({ length: 4001 }, (_, i) => ({ ...game.moveLog[i % game.moveLog.length]!, turn: i + 1 }));
@@ -304,5 +316,45 @@ describe('rated Fritz policy replay kill switch', () => {
       cappedAfterRefusals: 1,
     });
     expect(harness.completeCalls).toEqual([]);
+  });
+});
+
+describe('rated Fritz policy replay: failure handling', () => {
+  beforeEach(() => {
+    resetRatedBotPolicyStateForTests();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+  afterEach(() => {
+    policyFault.throwNow = false;
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  for (const mode of ['observe', 'enforce']) {
+    it(`${mode}: an internal error in the policy comparison never refuses an honest game (fails open, logged)`, async () => {
+      vi.stubEnv('RATED_BOT_POLICY_REPLAY', mode);
+      const snapshot = snapshotFor('forge-control-seed-1');
+      const game = playRatedBotGame(snapshot, { tier: 'master', botStrategy: 'official' });
+      const harness = makeHarness(snapshot);
+      policyFault.throwNow = true;
+      const response = await harness.complete(game.moveLog);
+      expect(response.status).toBe(200);
+      expect(harness.completeCalls).toHaveLength(1);
+      expect(getRatedBotPolicyCounters().policyErrors).toBe(1);
+      expect(getRatedBotPolicyCounters().refused).toBe(0);
+    });
+  }
+
+  it('only policy refusals count toward the per-match cap, not failed replays', async () => {
+    vi.stubEnv('RATED_BOT_POLICY_REPLAY', 'enforce');
+    const snapshot = snapshotFor('forge-cap-seed-1');
+    const game = playRatedBotGame(snapshot, { tier: 'master', botStrategy: 'official' });
+    const harness = makeHarness(snapshot);
+    const broken = mutateOnePlayedTile(game.moveLog);
+    for (let i = 0; i < RATED_BOT_MAX_REFUSALS_PER_MATCH + 2; i += 1) {
+      expect((await harness.complete(broken)).status).toBe(409);
+    }
+    expect((await harness.complete(game.moveLog)).status).toBe(200);
+    expect(harness.completeCalls).toHaveLength(1);
   });
 });

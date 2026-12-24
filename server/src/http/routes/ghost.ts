@@ -22,6 +22,7 @@ import { verifyPlayerMoveLog } from '../../ghost/verifier';
 import {
   RATED_BOT_MAX_REFUSALS_PER_MATCH,
   bumpRatedBotCounter,
+  markRatedBotNoTierLogged,
   officialTierForFritzOpponent,
   ratedBotPolicyMode,
   ratedBotRefusalCount,
@@ -353,6 +354,9 @@ export function registerGhostRoutes(app: Application, deps: GhostRouteDeps): voi
         // check so a resubmission stays a no-op.
         const policyMode = isFritzMatch && verifiedMatch.status === 'started' ? ratedBotPolicyMode() : 'off';
         const policyTier = policyMode === 'off' ? null : officialTierForFritzOpponent(verifiedMatch.opponentUserId);
+        if (policyMode !== 'off' && !policyTier && markRatedBotNoTierLogged(matchId)) {
+          console.warn('[rated-bot-policy] skipped: no official tier for this session', { matchId });
+        }
         if (policyTier && ratedBotRefusalCount(matchId) >= RATED_BOT_MAX_REFUSALS_PER_MATCH) {
           bumpRatedBotCounter('cappedAfterRefusals');
           res.status(409).json({ error: 'This game could not be verified.' });
@@ -363,7 +367,6 @@ export function registerGhostRoutes(app: Application, deps: GhostRouteDeps): voi
           rankedSequence,
           policyTier ? { botPolicyTier: policyTier } : {},
         );
-        if (!replayed.ok && policyTier) recordRatedBotRefusal(matchId);
         if (!replayed.ok) {
           res.status(409).json({
             error: replayed.reason,
@@ -373,6 +376,14 @@ export function registerGhostRoutes(app: Application, deps: GhostRouteDeps): voi
         }
         if (replayed.botPolicy) {
           bumpRatedBotCounter('checked');
+          if (replayed.botPolicy.errors > 0) {
+            bumpRatedBotCounter('policyErrors');
+            console.warn('[rated-bot-policy] comparison error, failing open', {
+              matchId,
+              tier: replayed.botPolicy.tier,
+              errors: replayed.botPolicy.errors,
+            });
+          }
           if (replayed.botPolicy.deviations > 0) {
             // Counts and positions only: enough to size the rollout, nothing about the match content.
             console.warn(`[rated-bot-policy] ${policyMode === 'enforce' ? 'refused' : 'would-refuse'}`, {

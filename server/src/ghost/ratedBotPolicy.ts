@@ -35,7 +35,7 @@ export function ratedBotRefusalCount(matchId: string): number {
   return refusals.get(matchId) ?? 0;
 }
 
-/** Counts a refused submission for a match. The map is bounded: the oldest entry goes first. */
+/** Counts a policy-refused submission for a match (failed replays are not counted). The map is bounded: the oldest entry goes first. */
 export function recordRatedBotRefusal(matchId: string): number {
   const next = (refusals.get(matchId) ?? 0) + 1;
   refusals.delete(matchId);
@@ -47,13 +47,23 @@ export function recordRatedBotRefusal(matchId: string): number {
   return next;
 }
 
+const noTierLogged = new Set<string>();
+/** True the first time it is called for a match (bounded), so a skipped check is logged once per match. */
+export function markRatedBotNoTierLogged(matchId: string): boolean {
+  if (noTierLogged.has(matchId)) return false;
+  if (noTierLogged.size >= MAX_TRACKED_MATCHES) noTierLogged.clear();
+  noTierLogged.add(matchId);
+  return true;
+}
+
 export type RatedBotPolicyCounters = {
   checked: number;
   wouldRefuse: number;
   refused: number;
   cappedAfterRefusals: number;
+  policyErrors: number;
 };
-const counters: RatedBotPolicyCounters = { checked: 0, wouldRefuse: 0, refused: 0, cappedAfterRefusals: 0 };
+const counters: RatedBotPolicyCounters = { checked: 0, wouldRefuse: 0, refused: 0, cappedAfterRefusals: 0, policyErrors: 0 };
 
 export function bumpRatedBotCounter(name: keyof RatedBotPolicyCounters): void {
   counters[name] += 1;
@@ -67,4 +77,6 @@ export function resetRatedBotPolicyStateForTests(): void {
   counters.wouldRefuse = 0;
   counters.refused = 0;
   counters.cappedAfterRefusals = 0;
+  counters.policyErrors = 0;
+  noTierLogged.clear();
 }

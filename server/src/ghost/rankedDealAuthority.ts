@@ -50,6 +50,8 @@ export type RankedBotPolicyReport = {
   checked: number;
   /** Bot plays that were not a top-scoring official play for the tier. */
   deviations: number;
+  /** Bot plays whose comparison threw (counted, never refused). */
+  errors: number;
   /** Index in the submitted log of the first deviating play, or null. */
   firstDeviationIndex: number | null;
 };
@@ -57,6 +59,8 @@ export type RankedBotPolicyReport = {
 export type RankedReplayOptions = {
   /** When set, every bot play is compared with the official Fritz policy for this tier (report only; never changes ok). */
   botPolicyTier?: FritzTier;
+  /** Test seam: replaces the official comparison. */
+  policyCheck?: typeof isOptimalOfficialFritzPlay;
 };
 
 export type RankedReplayResult =
@@ -280,7 +284,7 @@ export function replayRankedMoveLog(
 
   let state = openHandState(snapshot, null, 1);
   const policy: RankedBotPolicyReport | null = options.botPolicyTier
-    ? { tier: options.botPolicyTier, checked: 0, deviations: 0, firstDeviationIndex: null }
+    ? { tier: options.botPolicyTier, checked: 0, deviations: 0, errors: 0, firstDeviationIndex: null }
     : null;
 
   for (let i = 0; i < moveLog.length; i += 1) {
@@ -327,10 +331,22 @@ export function replayRankedMoveLog(
         return { ok: false, reason: 'Play is missing a tile or placement position.', entryIndex: i };
       }
       if (policy && actorId === 'bot') {
-        policy.checked += 1;
-        if (!isOptimalOfficialFritzPlay({ state, participantId: 'bot', tier: policy.tier, tile, position })) {
-          policy.deviations += 1;
-          policy.firstDeviationIndex ??= i;
+        // The policy comparison is advisory: an internal error in it must never turn into a refused game (fail open).
+        try {
+          const optimal = (options.policyCheck ?? isOptimalOfficialFritzPlay)({
+            state,
+            participantId: 'bot',
+            tier: policy.tier,
+            tile,
+            position,
+          });
+          policy.checked += 1;
+          if (!optimal) {
+            policy.deviations += 1;
+            policy.firstDeviationIndex ??= i;
+          }
+        } catch {
+          policy.errors += 1;
         }
       }
       state = applyMove(state, actorId, { type: 'play', tile, position }).state;

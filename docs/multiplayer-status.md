@@ -37,12 +37,9 @@ Not pushed: local branch `feat/journey-loss-review` (Journey loss review), kept 
    `ON DELETE SET NULL`, the check wants `CASCADE` or an allow-list entry. Fix needs an approved migration or an
    allow-list entry with a reason. It is not a multiplayer defect.
 
-8. **Rated Play vs Fritz and Ghost are not yet server-authoritative for the bot.** The server owns the deal and replays
-   every submitted game for legality, but the seed is still sent to the client and bot moves are not checked against a
-   policy. Slice 1 (2026-12-23, `RATED_BOT_POLICY_REPLAY`, default off, `observe` before `enforce`) adds the policy
-   check for Fritz; it must not be enforced until the rated client plays the policy the server checks. Plan, slices,
-   rollout and rollback: `docs/design/rated-bot-authority.md`. Trigger for the next slice: the `[rated-bot-policy]`
-   would-refuse counts from `observe`.
+8. **Rated Play vs Fritz and Ghost: server authority is being added in slices** (`docs/design/rated-bot-authority.md`).
+   Slice 1 (2026-12-23) adds `RATED_BOT_POLICY_REPLAY` (default off; `observe` before `enforce`). Do not enforce until
+   the design's ordering condition holds. Operational counts are the `[rated-bot-policy]` log lines.
 
 ## 3. Release and rollback
 

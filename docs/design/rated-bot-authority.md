@@ -12,39 +12,28 @@ A rated game against a bot is rated only if the server can show that (a) every m
 generated, and (b) every bot move is one the claimed bot would have chosen. The client must not hold information the real
 opponent would not have, and a result is applied at most once.
 
-## 2. Current flow (as found, 2026-12-23, `origin/main` d49e00a2)
+## 2. Existing building blocks
 
-| Step | Where | What happens |
+| Piece | Where | Role |
 |---|---|---|
-| Start | `server/src/http/routes/botMatches.ts` `POST /api/bot-matches/local/start`; `server/src/http/routes/ghost.ts` `POST /api/ghost/start` | Server builds a deal snapshot (`createRankedDealSnapshot`, `server/src/ghost/rankedDealAuthority.ts`) from a random server seed and stores it on `verified_single_player_matches.deal_snapshot`. The client chooses `winningScore`, `dealSize`, `matchStarter` (validated to 5..250, 7 or 14, you/bot) and, for Fritz, the tier. |
-| Start response | `rankedDealStartPayload` | **Returns the seed and the player's tiles to the client.** |
-| Play | client `useStandaloneFritzRatingSession.ts` | The client re-deals from the seed (`createDeterministicDoubleSixDeal`), so it holds the bot's hand and the boneyard order, and runs the bot locally. |
-| Bot policy | client `modules/bot-turn/botMoveResolution.ts` | Daily Fritz uses the official policy (`chooseOfficialFritzDecision`, `packages/game-core/src/fritzPolicy.ts`). Standalone rated Fritz uses `chooseBotMove` in `client/src/modules/fritz/botHeuristics.ts` (a different, much larger heuristic with tier styles, seeded lapses and wall-clock search budgets). Ghost uses `resolveGhostMove` (a recorded player style). |
-| Submit | `POST /api/ghost/complete` (`ghost.ts`) | Client sends the move log. The server replays it from the stored snapshot (`replayRankedMoveLog`): every move of both seats must be legal, the score comes from the replay (never the submitted score). No snapshot means no rating. |
-| Idempotency | `ghostCompletionLock.ts`, `completionHash`, `status` | A per-match lock serialises submissions; a completed match returns the stored result for the identical log and 409 for a different one. |
-| Limits | `index.ts`: `express.json` 2 MB, generic `/api` limiter; `isSafeRankedMoveSequence` caps the log at 4000 entries; replay step cap 4000 | There is no submission-specific limiter and a failed replay leaves the match open for another attempt. |
+| Server-owned deal | `createRankedDealSnapshot` in `server/src/ghost/rankedDealAuthority.ts`; start routes in `http/routes/botMatches.ts` and `http/routes/ghost.ts` | The deal is generated on the server and stored on `verified_single_player_matches.deal_snapshot`. |
+| Replay | `replayRankedMoveLog` | Every submitted move of both seats is replayed from the stored deal; the score comes from the replay, never from the submission. No snapshot means no rating. |
+| Idempotency | `ghostCompletionLock.ts`, `completionHash`, `status` | One completion per match; an identical resubmission returns the stored result. |
+| Limits | `index.ts` body limit and `/api` limiter; log length cap in `isSafeRankedMoveSequence` | Bounded request size and replay steps. |
+| Official policy | `packages/game-core/src/fritzPolicy.ts` | The bot policy the Daily Fritz verifier already replays. |
 
-### Gaps this document closes, in order
+## 3. Requirements this work establishes
 
-1. **Hidden information is not hidden.** The seed (hence the bot's hand and the boneyard order) is sent to the client.
-2. **Bot moves are not checked.** The replay checks legality only, so a legal line in which the bot plays badly is rated as a win
-   against the claimed tier.
-3. **No explicit state for a refused submission**, and no per-match bound on repeated failed submissions.
+1. **Hidden information is held only by the server.** The deal seed and the opponent's hidden hand are never part of a client
+   response; the client receives its own hand, the board, the boneyard count and moves as they are made. (Slice 3.)
+2. **Tier strength is defined by the policy the server replays.** The bot policy the server checks is the policy the rated client
+   plays, per tier, and a tier means what that policy makes it mean. (Slices 1 and 2; slice 1 measures how far the live client is
+   from it, in `observe`.)
+3. **Ghost authority requires a server-held style.** The ghost opponent is checked by the server holding and running its style,
+   not by policy replay. (Slice 4.)
+4. **Every refusal is explicit and bounded.** A refused submission changes nothing, and repeated refusals for one match are capped.
 
-## 3. Findings that shape the plan
-
-* **The oracle problem.** The only server-side bot policy is the official policy used by the Daily Fritz verifier. Standalone rated
-  Fritz does not play it: the live bot is the client heuristic. A policy-exact check against the official policy would therefore
-  refuse honest standalone games. The check can be written and tested now, but it can only be switched to enforce once the rated
-  client plays the policy the server checks (slice 2) or the heuristic is made server-replayable (roadmap L8).
-* **The official policy barely separates tiers.** The tier only changes one weight in the official score, so a line played for a
-  weaker tier is almost always also a top-scoring play for a stronger one. Policy replay therefore proves "the bot played its
-  scoring policy", which stops the weak-but-legal line, but it is not by itself proof of tier strength. Tier fidelity needs the
-  server-run bot (slice 3).
-* **Ghost has no policy to replay.** The ghost opponent is a recorded style of another player. It cannot be checked by policy;
-  only server authority over the deal (slice 3) applies to it.
-* **A seedless client needs a server-run bot.** If the client never learns the seed, it cannot hold the bot's hand, so the bot must
-  run on the server. That is the end state; it is not a one-PR change (client rated flow, socket/HTTP protocol, resume).
+Consequence for ordering: `enforce` is only switched on once requirement 2 holds, otherwise honest games would be refused.
 
 ## 4. Target flow
 
@@ -81,21 +70,33 @@ send the old protocol (see 8). Responses never contain `seed`.
 |---|---|---|---|
 | 1 | Design; forge tests; policy replay of bot moves behind `RATED_BOT_POLICY_REPLAY` (`off` / `observe` / `enforce`, default `off`); bounded repeated-failure cap per match; counters | S | this PR |
 | 2 | Rated standalone Fritz client plays the official policy (flagged) so enforce can be switched on; `observe` data from slice 1 decides the date. Changes bot play for rated games: needs an owner/product ruling | M | not started |
-| 3 | Server-run bot and public-state protocol; seed removed from start responses; resume from server state; version gating | L | not started |
+| 3 | Server-run bot and public-state protocol (requirement 1); resume from server state; version gating | L | not started |
 | 4 | Ghost: server-held profile style, server-run | L | not started |
 
 ## 6. Slice 1 behaviour
 
 * `RATED_BOT_POLICY_REPLAY` (registered in `server/src/envSchema.ts`): `off` (default) behaves exactly as before; `observe`
   replays bot moves against the official policy for the session tier, writes a structured log line and increments in-process
-  counters for would-refuse games, and rates as before; `enforce` refuses a game (409, no rating, match stays open) when a bot move
+  counters for would-refuse games, and rates as before. The in-process counters are for tests; operationally, "counts" means
+  grepping the `[rated-bot-policy]` log lines (`would-refuse`, `refused`, `comparison error`, `skipped`). Nothing exposes them over HTTP; `enforce` refuses a game (409, no rating, match stays open) when a bot move
   deviates from a top-scoring official play.
 * The tier is derived from the session's Fritz opponent id (the same id that selects the Glicko opponent), never from anything the
   client submits at completion.
+* The policy comparison is advisory and fails open: an internal error in it is logged (`comparison error, failing open`) and
+  counted, and never refuses a game, in `observe` and in `enforce`. Failed replays (illegal or incomplete logs) do not count toward
+  the per-match cap; only policy refusals do.
 * Only Fritz sessions are checked. Ghost sessions and Daily Fritz are untouched; the Daily verifier is unchanged.
 * In `observe` and `enforce`, at most 5 refused submissions are replayed per match (bounded in-memory map); after that the route
   answers 409 without replaying.
 * No rating constant, delta or eligibility rule changes.
+
+### Refused games and the engine
+
+* A refused game leaves the verified row `started` and its `bot_match_pending` row unresolved. It ends the way any unfinished game
+  does: the client abandon route (`/api/bot-matches/local/abandon`) marks the verified row `abandoned` and records the forfeit, or
+  the stale cleanup (`/bot-matches/cleanup-stale`, rows older than 30 minutes) resolves the pending row and records the forfeit.
+* The replay trusts no draw or pass entry: the engine draws only when no play exists and rejects a pass while a play exists or
+  the drawable boneyard is non-empty, and draw entries in the log are skipped and re-derived. Only plays are policy-checked.
 
 ## 7. Migration needs (draft only, owner applies)
 
@@ -124,7 +125,7 @@ already does for `deal_snapshot`.
 
 * In-flight games: a game started before deploy has a snapshot and completes through the old route. Slice 1 changes nothing for
   `off`. In `enforce`, an in-flight game from a client that plays the live heuristic would be refused: do not enforce until slice 2.
-* Old clients: the start response keeps `seed` until slice 3; slice 3 adds a protocol version in the request, the server answers
+* Old clients: the old start payload is kept until slice 3; slice 3 adds a protocol version in the request, the server answers
   old versions with the old payload while `RATED_BOT_LEGACY_CLIENTS` allows it, then 426.
 * Rollout: deploy with `off`; owner sets `observe`; read would-refuse counts per tier for a week; ship slice 2; owner sets
   `enforce` after reviewing the counts.
@@ -132,9 +133,8 @@ already does for `deal_snapshot`.
 
 ## 9. What is not solved
 
-* A client that plays human-optimal moves for the human seat (an engine assisting the player) is out of scope.
-* Tier strength fidelity before slice 3 (see 3).
-* Ghost bot fidelity before slice 4.
+* Assistance to the human seat is out of scope.
+* Requirements 1 and 3 until slices 3 and 4; requirement 2 until slice 2.
 * The client picks `winningScore` and `dealSize` at start; whether rated games should pin them is a rating-rule question for the
   lead, not changed here.
 * Timing and collusion signals.
