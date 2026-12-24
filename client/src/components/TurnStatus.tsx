@@ -7,7 +7,7 @@ import './turnStatus.css';
  */
 export function TurnStatus({ label, isYourTurn }: { label: string; isYourTurn: boolean }) {
   return (
-    <span className={`wl-turn-label rh-hud-turn rh-turn-status ${isYourTurn ? 'your-turn' : 'opp-turn'}`}>
+    <span role="status" className={`wl-turn-label rh-hud-turn rh-turn-status ${isYourTurn ? 'your-turn' : 'opp-turn'}`}>
       <span key={`${isYourTurn}-${label}`} className="rh-turn-status__content">{label}</span>
     </span>
   );

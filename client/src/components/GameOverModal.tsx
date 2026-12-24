@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import { GameOverlayPortal } from './GameOverlayPortal';
 import '../styles/dossierRecord.css';
 import './GameOverModal.css';
@@ -69,6 +70,7 @@ export default function GameOverModal({
   primaryAccent,
   layout = 'default',
 }: GameOverModalProps) {
+  const dialogRef = useDialogFocus(open);
   const isGuidedSplit = layout === 'guided-split';
   const resolvedPrimaryAccent = primaryAccent ?? (matchKind === 'multiplayer' ? 'blue' : 'gold');
   const accentClass = resolvedPrimaryAccent === 'blue' || matchKind === 'multiplayer' ? ' dfd--blue' : '';
@@ -144,6 +146,7 @@ export default function GameOverModal({
   return (
     <GameOverlayPortal>
       <div
+        ref={dialogRef}
         className="game-over-overlay df-result-overlay"
         role="dialog"
         aria-modal="true"

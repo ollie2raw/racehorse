@@ -92,6 +92,17 @@ for (const viewport of VIEWPORTS) {
         }
         await page.goto(route);
         await page.waitForLoadState('networkidle').catch(() => undefined);
+        // Wait for the condition the measurement needs: at least one listed control is on the page. Measuring on a fixed delay alone found none
+        // on a slow runner (a lazy route chunk or a hub skeleton still showing), on a different route each run, and passed on the retry.
+        await page.waitForFunction(
+          (selector) => Array.from(document.querySelectorAll(selector)).some((el) => {
+            const b = el.getBoundingClientRect();
+            const cs = getComputedStyle(el);
+            return b.width > 0 && b.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none';
+          }),
+          selectors.join(', '),
+          { timeout: 20_000 },
+        );
         await page.waitForTimeout(800);
         await page.mouse.move(1, 1); // hover lifts and rescales some controls and would fake overlaps
 

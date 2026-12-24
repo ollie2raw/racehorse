@@ -710,6 +710,56 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  # The six tournament journeys (client/e2e/tournament-e2e-*.spec.ts): the real client app against the e2e-only fake tournament backend
+  # (client/e2e/tournament-backend), no game server and no Supabase, so the job needs no secrets. They run in their own Playwright project
+  # (TOURNAMENT_E2E=1, see client/playwright.config.ts), which the blocking shards never select. Nightly and on demand only (owner ruling
+  # 2026-12-23), and NOT part of CI Gate: ci-gate does not list it and client/scripts/ciGate.mjs names it in NON_BLOCKING_JOBS. A failure turns
+  # this job red on the nightly run without blocking any merge. How to run them locally: docs/ops/tournament-launch-qa.md.
+  tournament-e2e:
+    name: Tournament E2E journeys (nightly, non-blocking)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      # The fake backend and the client dev server both import the game-core build; the client also imports the review-engine build.
+      - name: Build game-core
+        run: npm run build -w @racehorse/game-core
+
+      - name: Build review-engine
+        run: npm run build -w @racehorse/review-engine
+
+      - name: Install Playwright browser
+        run: npx playwright install chromium --with-deps
+
+      # `npm run e2e:tournament` sets TOURNAMENT_E2E=1: Playwright starts the fake backend (port 3277) and the client dev server (port 5277) itself.
+      - name: Tournament journeys (6 specs)
+        working-directory: client
+        run: npm run e2e:tournament -- --reporter=github,line
+
+      # Failure evidence (screenshots, traces, error context) so a CI-only failure can be diagnosed without a rerun.
+      - name: Upload Playwright failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-tournament-artifacts
+          path: client/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
   mobile-reachability:
     name: Mobile Reachability Gate
     needs: [changes]

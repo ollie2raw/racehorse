@@ -129,4 +129,21 @@ describe('GlobalNav — account menu', () => {
 
     expect(screen.queryByRole('menu')).toBeNull();
   });
+
+  it('names the top bar, so it is told apart from the bottom tab bar', () => {
+    render(<GlobalNav />);
+    expect(screen.getByRole('navigation', { name: 'Top navigation' })).toBeTruthy();
+  });
+
+  it('moves focus into the menu when it opens and returns it to the account button on Escape', () => {
+    render(<GlobalNav />);
+    const trigger = screen.getByRole('button', { name: /account menu/i });
+    trigger.focus();
+    fireEvent.click(trigger);
+    const menu = screen.getByRole('menu');
+    expect(menu.contains(document.activeElement)).toBe(true);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
 });

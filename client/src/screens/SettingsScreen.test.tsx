@@ -11,6 +11,11 @@ const { SettingsScreen } = await import('./SettingsScreen');
 const authUser = { id: 'user-1', email: 'qa@racehorse.test' } as never;
 
 describe('SettingsScreen', () => {
+  it('has one main landmark, so a screen reader can jump to the content', () => {
+    render(<SettingsScreen authUser={authUser} />);
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+  });
+
   it('names itself', () => {
     render(<SettingsScreen authUser={authUser} />);
     expect(screen.getByRole('heading', { name: 'Settings', level: 1 })).toBeTruthy();

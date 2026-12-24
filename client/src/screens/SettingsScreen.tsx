@@ -450,7 +450,7 @@ export function SettingsScreen({
         onOpenAuth={onOpenAuth}
         onSignOut={onSignOut}
       />
-      <div className="rh-settings-scroll">
+      <main className="rh-settings-scroll">
       <div className="rh-settings">
         <header className="rh-settings-head">
           <p className="rh-settings-eyebrow">Account</p>
@@ -490,7 +490,7 @@ export function SettingsScreen({
 
         <LegalSection onNavigate={onNavigate} />
       </div>
-      </div>
+      </main>
     </div>
   );
 }
