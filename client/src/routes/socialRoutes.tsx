@@ -302,6 +302,7 @@ export function LeaderboardRoute({
             setAppMode('profile');
           }}
           onClose={() => setAppMode('feed')}
+          onPlay={() => setAppMode('botSetup')}
         />
       </Suspense>
       </ErrorBoundary>
@@ -346,6 +347,7 @@ export function ProfileRoute({
           }}
           onOpenAuth={handleOpenAuthModal}
           onChallenge={() => setAppMode('multiplayer')}
+          onPlay={() => setAppMode('botSetup')}
         />
       </Suspense>
       </ErrorBoundary>
