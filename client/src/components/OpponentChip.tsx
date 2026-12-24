@@ -8,6 +8,11 @@ export type OpponentChipProps = {
   tier?: FritzTier | 'human';
 };
 
+/** The first letter or digit of the name (whole code point, so an emoji or a non-Latin letter is never split), upper-cased, else "?". */
+export function opponentChipInitial(name: string): string {
+  return (name.match(/[\p{L}\p{N}]/u)?.[0] ?? '?').toUpperCase();
+}
+
 /**
  * A small circular mark beside the opponent's score in the match HUD: the tier colour for Fritz, a neutral initial for a person.
  * Decorative by design: the opponent's name is already in the score pill's label, so this is hidden from assistive tech and adds no
@@ -16,7 +21,7 @@ export type OpponentChipProps = {
 export function OpponentChip({ name, tier }: OpponentChipProps) {
   return (
     <span className={`rh-opp-chip rh-opp-chip--${tier ?? 'human'}`} aria-hidden="true">
-      {name.trim().charAt(0).toUpperCase() || '?'}
+      {opponentChipInitial(name)}
     </span>
   );
 }

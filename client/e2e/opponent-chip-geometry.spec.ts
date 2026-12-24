@@ -16,6 +16,7 @@ const CASES: Case[] = [
   { name: 'landscape 667x375', w: 667, h: 375, native: false },
   { name: 'landscape 568x320', w: 568, h: 320, native: false },
   { name: 'native 667x375', w: 667, h: 375, native: true },
+  { name: 'portrait 390x844', w: 390, h: 844, native: false },
 ];
 
 type Rect = { x: number; y: number; w: number; h: number };
@@ -126,7 +127,7 @@ for (const c of CASES) {
       await assertChipIsQuiet(page, reading);
     });
 
-    for (const [label, name] of [['short name', 'Opponent'], ['very long name', 'A_really_extremely_long_username_that_keeps_going_2026']] as const) {
+    for (const [label, name] of [['short name', 'Opponent'], ['name Marcela', 'Marcela'], ['very long name', 'A_really_extremely_long_username_that_keeps_going_2026'], ['14-character CJK name', '\u5BF9\u624B\u540D\u5B57\u5F88\u957F\u7684\u73A9\u5BB6\u4E00\u4E8C\u4E09']] as const) {
       test(`multiplayer: ${label}, initial chip, nothing moves`, async ({ page }) => {
         await markNative(page, c.native);
         await page.setViewportSize({ width: c.w, height: c.h });
@@ -136,8 +137,13 @@ for (const c of CASES) {
         await settle(page);
         const reading = await read(page);
         logReading(`mp-${label} ${c.name}`, reading);
-        await expect(page.locator('.wl-player-pill:not(.is-you) .rh-opp-chip--human')).toHaveText(name[0].toUpperCase());
+        await expect(page.locator('.wl-player-pill:not(.is-you) .rh-opp-chip--human')).toHaveText(Array.from(name)[0].toUpperCase());
         await assertChipIsQuiet(page, reading);
+        const shortName = name === 'Opponent' || name === 'Marcela';
+        // the name is hidden only on the 568x320-class landscape phone, never in portrait or on desktop
+        const hiddenCase = c.w < 600 && c.h <= 400;
+        expect(reading.labelDisplay, 'name visibility').toBe(hiddenCase ? 'none' : 'shown');
+        if (shortName) expect(reading.labelClipped, 'a short name is not clipped').toBe(false);
         if (name.length > 20 && reading.labelDisplay !== 'none') {
           expect(reading.labelClipped, 'a long name is cut with an ellipsis, not allowed to widen the pill').toBe(true);
         }

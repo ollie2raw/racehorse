@@ -47,7 +47,7 @@ export function BotMatchLiveHudLeft({
             {ghostSubLabel ? (
               <span className="wl-player-subtitle">{formatGhostName(ghostSubLabel)}</span>
             ) : null}
-            <span className="rh-opp-name-wrap">
+            <span className={opponentChip ? 'rh-opp-name-wrap' : undefined}>
               <span className="wl-player-label rh-hud-label">{opponentLabel}</span>
             </span>
           </div>

@@ -1,4 +1,5 @@
 import type { CreateBotMatchViewModelArgs } from './createBotMatchViewModelArgs.ts';
+import { resolveOpponentChip } from '../view/utils/botMatchHudLabels.ts';
 import { buildHandRevealTileReveals } from './buildHandRevealTileReveals.ts';
 import { resolveHistoryScrubberView } from './resolveHistoryScrubberView.ts';
 import type { BotMatchScreenViewModel } from './botMatchViewModelTypes.ts';
@@ -136,7 +137,7 @@ export function assembleBotMatchViewModel(args: CreateBotMatchViewModelArgs): Bo
 
   const hud = {
     opponentLabel,
-    opponentChip: isGhostMode ? null : bootstrap.mode === 'bot' ? bootstrap.fritzTier : 'human' as const,
+    opponentChip: resolveOpponentChip(bootstrap.mode, bootstrap.fritzTier),
     ghostSubLabel: ghost.ghostSubLabel,
     botTurn,
     handActive: presentation.handActive,

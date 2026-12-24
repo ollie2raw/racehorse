@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { OpponentChip } from './OpponentChip';
+import { OpponentChip, opponentChipInitial } from './OpponentChip';
 
 describe('OpponentChip', () => {
   it.each(['rookie', 'standard', 'elite', 'master'] as const)('marks the Fritz %s tier with its tier variant and an F', (tier) => {
@@ -35,5 +35,15 @@ describe('OpponentChip', () => {
   it('falls back to a neutral mark for an empty name', () => {
     const { container } = render(<OpponentChip name="   " />);
     expect(container.querySelector('.rh-opp-chip')?.textContent).toBe('?');
+  });
+
+  it('picks a whole letter or digit, never half of a surrogate pair', () => {
+    expect(opponentChipInitial('_name')).toBe('N');
+    expect(opponentChipInitial('\u{1F3B2}dice')).toBe('D');
+    expect(opponentChipInitial('\u{1F3B2}')).toBe('?');
+    expect(opponentChipInitial('\u5BF9\u624B')).toBe('\u5BF9');
+    expect(opponentChipInitial('\u{20BB7}\u91CE')).toBe('\u{20BB7}');
+    expect(opponentChipInitial('42nd')).toBe('4');
+    expect(opponentChipInitial('')).toBe('?');
   });
 });
