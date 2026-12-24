@@ -326,3 +326,10 @@
     transform: none;
   }
 }
+
+/* Short landscape web screens: the seam link yields its row to the lesson window. The written rules stay one scroll away. */
+@media (max-height: 480px) and (orientation: landscape) {
+  html:not(.rh-native) .rh-htp-page__jump {
+    display: none;
+  }
+}
