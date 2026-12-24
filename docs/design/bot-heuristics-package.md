@@ -1,5 +1,7 @@
 # Bot heuristics package home (roadmap L8, part 3)
 
+Post-launch (P2). Not started before v1; no code lands before the Jan 1 / freeze rule; slice 5 is Tier C.
+
 Status: design only. Nothing is moved by this document. Tier A (docs). Related: `docs/design/rated-bot-authority.md` (L1, slice 3 needs a server-run bot), `docs/fritz-node-budget.md`.
 
 ## 1. Question
@@ -22,7 +24,7 @@ Where should `chooseBotMove` and what it depends on live, so that the server can
 Measured by reading the file (not by running it):
 
 * `Math.random`, `Date.now`, `localStorage`, `window`, `document`: none. Randomised choices use `createStatePrng(state, label)`, a hash of the position, so the same position gives the same draw.
-* `performance.now`: only through `searchBudget.ts` (2 reads in the heuristic file). In node mode it is read for statistics only and does not affect the move.
+* `performance.now`: 2 direct reads in `botHeuristics.ts` for the dev timing log, which do not affect moves; 3 reads in `searchBudget.ts`. In node mode they only feed statistics. In time mode the deadline read at `searchBudget.ts:77` does decide when a search stops, so it affects moves.
 * `import.meta.env`: 2 reads in `botHeuristics.ts` (`DEV`, to enable timing logs) and 1 in `searchBudget.ts` (the node-budget flag). These do not exist in a Node/CommonJS server.
 * `logger` (`client/src/utils/logger.ts`, imports `@sentry/react`): 1 call, a dev timing line. Not acceptable inside a shared package.
 * `botEngine.ts`: the real coupling. `BotMatchState`, `getLegalMoves`, `previewPlayMove`, `computeOpenEndsSum`, which pull in `gameCoreAdapter.ts`, the client's `openEndsGeometry.ts` and `tileUtils.ts`, and a type from `review/missingPipEvidenceAdapter.ts`.
@@ -50,7 +52,7 @@ packages/game-core  <-  packages/fritz-engine  <-  client (UI shell, logger, tim
 
 ## 5. Determinism
 
-* Node budget as the only budget the server uses. `NODES_PER_MS = 85` already maps a millisecond budget to a count (master endgame 90 ms is 7650 nodes, exact chain 45 ms is 3825), calibrated by `scripts/fritzNodeBudgetCalibration.ts`. The mapping must move into the package unchanged, otherwise tier strength shifts.
+* Node budget as the only budget the server uses. `NODES_PER_MS = 85` already maps a millisecond budget to a count (master endgame 90 ms is 7650 nodes, exact chain 45 ms is 3825), calibrated by `client/scripts/fritzNodeBudgetCalibration.ts`. The mapping must move into the package unchanged, otherwise tier strength shifts.
 * `VITE_FRITZ_NODE_BUDGET=0` (time mode) stays a client-only rollback and is never valid for a rated game; a rated game on the time budget cannot be replayed.
 * Seeded RNG: already position-derived. Keep it; add the optional match seed only if two identical positions in one match must differ, which today they do not.
 * No iteration over `Map`/`Set` order that depends on insertion from unseeded sources, and no floating-point accumulation that differs between engines is expected (same V8), but the golden digest below is the proof, not this reading.
@@ -67,7 +69,7 @@ packages/game-core  <-  packages/fritz-engine  <-  client (UI shell, logger, tim
 | Slice | Content | Size | Risk |
 |---|---|---|---|
 | 1 | Add the self-play golden digest against the current client engine, node mode, no code moved. | S | Low. Proves what "unchanged" means. |
-| 2 | Replace `import.meta.env` reads and `logger` in the heuristic and `searchBudget` with injected options (defaults preserve behaviour); digest unchanged. | S | Low to medium: touches 43 importers' call sites only if the signature changes, so keep defaults. |
+| 2 | Replace `import.meta.env` reads and `logger` in the heuristic and `searchBudget` with injected options (defaults preserve behaviour); digest unchanged. | S | Low to medium: touches about 40 importing files' call sites (count unverified) only if the signature changes, so keep defaults. |
 | 3 | Introduce the package-owned `BotMatchState` and engine adapter in `packages/fritz-engine`; client `botEngine.ts` becomes a thin re-export. | M | Medium: client wrappers (`gameCoreAdapter`, `openEndsGeometry`) differ in board typing; digest and `tsc -b` gate it. |
 | 4 | Move `botHeuristics.ts`, `searchBudget.ts`, `publicDrawCost.ts` into the package; leave re-export shims at the old client paths; delete the duplicate in `game-core` and `server/src/bot`. | M | Medium: bundle size and tree-shaking (client must not pull server-only code); ratchet must show zero or negative growth. |
 | 5 | Server-run bot for rated standalone Fritz (L1 slice 3) calling the package. | L | High, Tier C: rating path, needs its own kill switch and owner read. Not part of this lane. |
