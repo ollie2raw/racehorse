@@ -12,19 +12,20 @@ async function foreground(page: Page) {
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 }
 
-function localTime(minutesFromNow: number): string {
-  return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }).format(Date.now() + minutesFromNow * 60_000);
+function localTime(startIso: string): string {
+  return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }).format(Date.parse(startIso));
 }
 
 test('Live Event: local time → register (stays on the Hub) → ready (no auto-join) → Join from the banner → eliminated → History', async ({ page }) => {
-  // Start on a whole minute so the expected local time matches the card.
-  const startsInMin = 300;
-  await admin('/__e2e/reset', { live: [{ id: 'live-1', startsInMin, registeredCount: 3 }] });
+  // The expected local time comes from the start the backend scheduled, not from a second reading of the clock a second later (that one
+  // disagreed with the card whenever a minute boundary fell in between).
+  const reset = await admin('/__e2e/reset', { live: [{ id: 'live-1', startsInMin: 300, registeredCount: 3 }] });
+  const startIso = (reset.starts as Record<string, string>)['live-1']!;
   await signIn(page);
   await page.goto('/tournament');
 
   const card = page.getByRole('article', { name: /^Live Event/ });
-  await expect(card).toContainText(localTime(startsInMin).replace(/^0/, ''));
+  await expect(card).toContainText(localTime(startIso).replace(/^0/, ''));
   await expect(card).toContainText('3 registered · Fritz fills open seats');
   await card.getByRole('button', { name: 'Register' }).click();
   await expect(card).toContainText('Registered');

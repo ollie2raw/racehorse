@@ -97,7 +97,7 @@ let userId = 'e2e-player';
 let rivalName = 'rival';
 let missedTurns = 0;
 
-function reset(body: { features?: typeof features; live?: Array<{ id: string; startsInMin: number; status?: TStatus; registeredCount?: number; registered?: boolean }> }): void {
+function reset(body: { features?: typeof features; live?: Array<{ id: string; startsInMin: number; status?: TStatus; registeredCount?: number; registered?: boolean }> }): Record<string, string> {
   seq = 0;
   features = body.features ?? { tournaments: true, fritzCup: true };
   tournaments.clear(); regs.clear(); matches.clear(); rooms.clear();
@@ -107,8 +107,11 @@ function reset(body: { features?: typeof features; live?: Array<{ id: string; st
   Object.assign(realism, { fritzOpens: false, fritzMoveMs: 1_000, handDealMinMs: null, nextHandFritzOpens: false });
   // A test counts events from its own start; the log was never cleared, and it stops recording at its cap.
   socketLog.length = 0;
+  // The exact start of each seeded Live Event, handed back so a spec compares against what the backend scheduled, not against a second reading of the clock.
+  const starts: Record<string, string> = {};
   for (const live of body.live ?? []) {
     const start = Date.now() + live.startsInMin * 60_000;
+    starts[live.id] = iso(start);
     tournaments.set(live.id, {
       id: live.id, kind: 'live', status: live.status ?? 'registration_open', scheduled_start: iso(start),
       registration_open_at: iso(start - 12 * 3_600_000), registration_close_at: iso(start - 2 * 60_000),
@@ -117,6 +120,7 @@ function reset(body: { features?: typeof features; live?: Array<{ id: string; st
     });
     if (live.registered) regs.set(live.id, { status: 'registered', placement: null, seed: null });
   }
+  return starts;
 }
 
 const matchesOf = (tid: string) => [...matches.values()].filter((m) => m.tournament_id === tid).sort((a, b) => a.round - b.round || a.match_number - b.match_number);
@@ -478,7 +482,7 @@ app.use('/api', (_req, res) => { res.status(404).json({ ok: false, error: 'not_f
 
 // ── test admin ─────────────────────────────────────────────────────────────
 
-app.post('/__e2e/reset', (req, res) => { reset(req.body ?? {}); res.json({ ok: true }); });
+app.post('/__e2e/reset', (req, res) => { const starts = reset(req.body ?? {}); res.json({ ok: true, starts }); });
 /** Opt in to the real server's timing (see `realism`). */
 app.post('/__e2e/realism', (req, res) => { Object.assign(realism, req.body ?? {}); res.json({ ok: true, realism }); });
 /** End the hand in play now, as the game would (the player goes out): state:update then hand:ended. */

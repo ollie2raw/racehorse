@@ -48,6 +48,7 @@
     "preview": "vite preview",
     "e2e": "playwright test",
     "e2e:quarantine": "E2E_QUARANTINE=only playwright test",
+    "e2e:tournament": "TOURNAMENT_E2E=1 playwright test",
     "e2e:mobile-fixtures": "MOBILE_VISUAL=1 playwright test --project=chromium-mobile-visual",
     "assets:home-mobile": "node scripts/generateMobileHomeAssets.mjs",
     "e2e:reachability": "REACHABILITY=1 playwright test --project=mobile-reachability",
