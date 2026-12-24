@@ -45,6 +45,24 @@ function envMs(name: string, fallback: number): number {
   return Number.isFinite(value) && value > 0 ? value : fallback;
 }
 
+let latestWindowMaxMs: number | null = null;
+let latestWindowP99Ms: number | null = null;
+
+/** Worst event-loop delay in the most recent sampling window, or null before the first window ends. O(1). */
+export function getLatestEventLoopLagMaxMs(): number | null {
+  return latestWindowMaxMs;
+}
+
+/** 99th percentile delay in the most recent sampling window, or null before the first window ends. O(1). */
+export function getLatestEventLoopLagP99Ms(): number | null {
+  return latestWindowP99Ms;
+}
+
+export function resetEventLoopLagLatestForTests(): void {
+  latestWindowMaxMs = null;
+  latestWindowP99Ms = null;
+}
+
 export function reportEventLoopLag(window: EventLoopLagWindow): void {
   Sentry.captureMessage(`[event-loop] main thread blocked for ${Math.round(window.maxMs)}ms`, {
     level: 'error',
@@ -74,6 +92,8 @@ export function startEventLoopLagMonitor(options: EventLoopLagMonitorOptions = {
       windowMs,
     };
     histogram.reset();
+    latestWindowMaxMs = window.maxMs;
+    latestWindowP99Ms = window.p99Ms;
     if (window.maxMs < warnMs) return;
     log.warn(window, 'event loop lag');
     const now = Date.now();
