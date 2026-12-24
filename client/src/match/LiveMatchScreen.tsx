@@ -512,7 +512,7 @@ export function LiveMatchScreen({
             )}
           </div>
           {/* Screen reader live region — announces the final score after a change (polite, once per change) */}
-          <ScoreChangeAnnouncer you={myScore} opponent={opponentScore} opponentLabel={opponentName} />
+          <ScoreChangeAnnouncer you={myScore} opponent={opponentScore} opponentLabel={opponentName} enabled={Boolean(you && state.players[you] && opponentId && state.players[opponentId])} />
           {/* Screen reader live region — announces hand tile count changes (draw events) */}
           <div
             role="status"

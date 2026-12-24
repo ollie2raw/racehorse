@@ -4,6 +4,7 @@
  * It is driven by score values, never by the count-up ticks, and stays silent on mount.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { StrictMode } from 'react';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { AnimatedScore } from './AnimatedScore';
 import { ScoreChangeAnnouncer } from './ScoreChangeAnnouncer';
@@ -87,6 +88,26 @@ describe('ScoreChangeAnnouncer', () => {
       vi.advanceTimersByTime(2_000);
     });
     expect(region().textContent).toBe('');
+  });
+
+  it('is silent on mount and speaks a change once under StrictMode double effects', () => {
+    const { rerender } = render(<StrictMode><Harness you={35} opp={20} /></StrictMode>);
+    act(() => {
+      vi.advanceTimersByTime(2_000);
+    });
+    expect(region().textContent).toBe('');
+    rerender(<StrictMode><Harness you={50} opp={20} /></StrictMode>);
+    act(() => {
+      vi.advanceTimersByTime(2_000);
+    });
+    expect(region().textContent).toBe('Score update: You 50, Fritz 20. You scored 15.');
+  });
+
+  it('leaves no timer running after unmount', () => {
+    const { rerender, unmount } = render(<Harness you={1} opp={0} />);
+    rerender(<Harness you={2} opp={0} />);
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('leaves the animated number with one accessible name, the final value, so it does not repeat the announcement', () => {
