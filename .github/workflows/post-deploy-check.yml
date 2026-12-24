@@ -1,4 +1,5 @@
-# Post-deploy check (docs/ops/post-deploy-verification.md). Read-only GETs against the public production client and server, every 6 hours and on demand.
+# Post-deploy check and production smoke (docs/ops/post-deploy-verification.md, docs/ops/prod-smoke.md). Read-only requests (GET, plus two CORS OPTIONS
+# preflights) against the public production client and server, every 6 hours and on demand: one request per path, a descriptive User-Agent, no loops.
 # NOT part of CI Gate: a separate workflow that cannot block a merge. No secrets, no checkout of untrusted code, no writes anywhere.
 # A failure on main is picked up by the red-main alert (.github/workflows/red-main.yml) like the other scheduled workflows.
 # Render's free instance may be asleep: the script retries a network error once and waits up to 20 s per request, so a cold start can pass.
@@ -45,7 +46,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
-      - name: Check the public deployment (GET only)
+      - name: Check the public deployment (read-only)
         env:
           BASE_URL: ${{ inputs.base_url || 'https://playracehorse.com' }}
           SERVER_URL: ${{ inputs.server_url || 'https://racehorse.onrender.com' }}
