@@ -19,6 +19,8 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/api/**', (route) => route.continue({ headers: { ...route.request().headers(), 'cf-connecting-ip': fakeIp } }));
 });
 
+const isShortLandscape = (size: { w: number; h: number }) => size.w > size.h && size.h <= 430;
+
 async function openHome(page: Page, entry: 'card' | 'entry', size: { w: number; h: number }, native: boolean) {
   await page.addInitScript((mode) => {
     window.localStorage.setItem('hasSeenWelcome', '1');
@@ -28,7 +30,9 @@ async function openHome(page: Page, entry: 'card' | 'entry', size: { w: number; 
   await page.setViewportSize({ width: size.w, height: size.h });
   await page.goto('/');
   const link = page.getByRole('button', { name: LINK });
-  await expect(link).toBeVisible({ timeout: 20_000 });
+  // On a short landscape the link is hidden by design (no room for a third target beside the primary button).
+  if (isShortLandscape(size)) await expect(page.locator('.rh-first-game, .rh-guided-entry').first()).toBeVisible({ timeout: 20_000 });
+  else await expect(link).toBeVisible({ timeout: 20_000 });
   await page.evaluate(() => document.fonts.ready);
   if (native) await page.evaluate(() => document.documentElement.classList.add('rh-native'));
   // Measure the settled layout: wait until two consecutive readings agree (webfonts and the auth bootstrap re-flow Home).
@@ -59,6 +63,10 @@ for (const entry of ['card', 'entry'] as const) {
             expect(m.main, 'Home content scroll').toBeLessThanOrEqual(1);
           }
           expect((await line.boundingBox())!.height, 'entry line height').toBeLessThanOrEqual(native ? 110 : 64);
+        }
+        if (isShortLandscape(size)) {
+          await expect(link, 'hidden on a short landscape').toBeHidden();
+          return;
         }
         await link.scrollIntoViewIfNeeded();
         const box = (await link.boundingBox())!;
