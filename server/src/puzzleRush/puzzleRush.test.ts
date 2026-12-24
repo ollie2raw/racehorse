@@ -849,36 +849,40 @@ describe('end-of-run grading', () => {
       expect(grade.invalidatedReason).toBe('report_before_possible');
     });
 
-    it('rejects a report that arrived after the clock could still have been running', () => {
+    it('upper bound: a report past the clock allowance is invalidated only when enforced, observed (no effect) by default', () => {
       const { poolById, reported } = buildHonestRun(2);
       const truth = gradeRun({ reported, poolById, clientReportedScore: 0, runDurationSeconds: 60 });
-      // first report lands inside the clock; the second lands after base clock + bonus + grace
-      const late = PUZZLE_RUSH_CONFIG.clock.maxSeconds + PUZZLE_RUSH_CONFIG.antiCheat.durationGraceSeconds + 5;
-      const grade = gradeRun({
-        reported: withTimes(reported, [30, late]),
-        poolById,
-        clientReportedScore: truth.totalScore,
-        runDurationSeconds: late + 1,
-      });
-      expect(grade.valid).toBe(false);
-      expect(grade.invalidatedReason).toBe('report_after_clock');
+      const late = PUZZLE_RUSH_CONFIG.clock.maxSeconds + PUZZLE_RUSH_CONFIG.antiCheat.perPuzzleGraceSeconds + 5;
+      const base = { reported: withTimes(reported, [30, late]), poolById, clientReportedScore: truth.totalScore, runDurationSeconds: 60 };
+
+      const enforced = gradeRun({ ...base, perPuzzleClock: { upper: 'enforce' } });
+      expect(enforced.valid).toBe(false);
+      expect(enforced.invalidatedReason).toBe('report_after_clock');
+
+      const observed = gradeRun({ ...base, perPuzzleClock: { upper: 'observe' } });
+      expect(observed.valid).toBe(true);
+      expect(observed.clockObservation).toMatchObject({ reason: 'report_after_clock', ordinal: 2 });
+      expect(observed.clockObservation!.marginSeconds).toBeGreaterThan(0);
+
+      const off = gradeRun({ ...base, perPuzzleClock: { upper: 'off' } });
+      expect(off.valid).toBe(true);
+      expect(off.clockObservation).toBeNull();
     });
 
-    it('catches a stretched mid-run report that the whole-run check forgives', () => {
-      const { poolById, reported } = buildHonestRun(3);
+    it('upper bound allows the grace and the current puzzle own largest bonus', () => {
+      const { poolById, reported } = buildHonestRun(1);
       const truth = gradeRun({ reported, poolById, clientReportedScore: 0, runDurationSeconds: 60 });
-      const banked = truth.bankedBonusSeconds;
-      // The 2nd report lands after (base + bonus of puzzle 1 + grace) but the run total is within the whole-run allowance.
-      const t2 = PUZZLE_RUSH_CONFIG.clock.baseSeconds + truth.puzzles[0].bonusSeconds
-        + PUZZLE_RUSH_CONFIG.antiCheat.durationGraceSeconds + 2;
-      expect(t2).toBeLessThan(maxLegitimateRunSeconds(banked));
-      const grade = gradeRun({
-        reported: withTimes(reported, [5, t2, t2 + 0.5]),
-        poolById,
-        clientReportedScore: truth.totalScore,
-        runDurationSeconds: t2 + 1,
+      const edge = PUZZLE_RUSH_CONFIG.clock.baseSeconds + PUZZLE_RUSH_CONFIG.clock.maxBonusSeconds + PUZZLE_RUSH_CONFIG.antiCheat.perPuzzleGraceSeconds;
+      const atEdge = gradeRun({
+        reported: withTimes(reported, [edge]), poolById, clientReportedScore: truth.totalScore, runDurationSeconds: 60,
+        perPuzzleClock: { upper: 'enforce' },
       });
-      expect(grade.invalidatedReason).toBe('report_after_clock');
+      expect(atEdge.valid).toBe(true);
+      const past = gradeRun({
+        reported: withTimes(reported, [edge + 1]), poolById, clientReportedScore: truth.totalScore, runDurationSeconds: 60,
+        perPuzzleClock: { upper: 'enforce' },
+      });
+      expect(past.invalidatedReason).toBe('report_after_clock');
     });
 
     it('is inert when reports carry no server time or the switch is off', () => {
@@ -889,7 +893,7 @@ describe('end-of-run grading', () => {
         poolById,
         clientReportedScore: truth.totalScore,
         runDurationSeconds: 40,
-        enforcePerPuzzleClock: false,
+        perPuzzleClock: { lower: false },
       });
       expect(off.valid).toBe(true);
     });

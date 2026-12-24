@@ -7,19 +7,22 @@ realtime payloads), so the owner merges. Nothing here changes a rating rule, a s
 
 ### 1. Puzzle Rush: the server owns the clock
 
-Before: the run start (`started_at`) and the completion claim (`completion_claimed_at`) are stamped by the database, and grading already compares the
-whole-run duration with the banked clock (`run_duration_exceeded`) and a per-move floor (`run_too_fast`). The per-puzzle report rows also carry a
-database-stamped receipt time (`client_reported_at`, `default now()`), but nothing read it.
+The run start and the completion claim are stamped by the database, and grading compares the whole-run duration with the banked clock and a
+per-move floor. The per-puzzle report rows also carry a database-stamped receipt time; this item uses it.
 
-Properties now enforced at grading (existing invalidation semantics, new reasons only):
-- The server receipt time of the report for ordinal k is never earlier than the cumulative minimum time for the moves of puzzles 1..k
-  (`report_before_possible`). Network delay only makes a receipt later, so this cannot invalidate an honest run, whatever the batching or order.
-- The receipt time of ordinal k is not later than the clock that was available when it arrived: base clock plus the bonuses banked by earlier
-  puzzles, capped, plus the same grace the whole-run check uses (`report_after_clock`).
+Properties enforced at grading, using the existing invalidation semantics (new reasons only):
+- Lower bound (`report_before_possible`, enforced by default): the server receipt time of the report for ordinal k is never earlier than the
+  cumulative minimum time for the moves of puzzles 1..k. Network delay only makes a receipt later, so this cannot invalidate an honest run.
+- Upper bound (`report_after_clock`, observe by default): the receipt time of ordinal k is not later than the clock available when it arrived:
+  base clock plus earlier banked bonuses plus this puzzle's own largest bonus, capped, plus a 20 s per-puzzle grace. In observe mode the ordinal
+  and the margin in seconds are logged and nothing else happens; it is evaluated for invalidation only when the owner sets `enforce`.
 - A client-supplied time is never read. Rows without a stamp are skipped.
 
-Tests: `server/src/puzzleRush/puzzleRush.test.ts` ("server-stamped per-puzzle clock", five cases, three failing on the old code).
-Kill switch: `RUSH_PER_PUZZLE_CLOCK_ENABLED` (default on; exactly `false` restores whole-run-only judging). Rollback: set it to `false` on Render.
+Switches: `RUSH_PER_PUZZLE_CLOCK_ENABLED` (lower bound; default on; exactly `false` turns it off) and `RUSH_PER_PUZZLE_CLOCK_UPPER`
+(`off|observe|enforce`; default observe). Rollback: `RUSH_PER_PUZZLE_CLOCK_ENABLED=false` and `RUSH_PER_PUZZLE_CLOCK_UPPER=off` restore whole-run-only
+judging. Enforce is turned on only after the observed margins look clean.
+Tests: `puzzleRush.test.ts` ("server-stamped per-puzzle clock") and `puzzleRushComplete.clockWiring.test.ts` (the route maps the receipt time and
+reads both switches).
 Not changed: score, bonus seconds, solve threshold, leaderboard, official-run rule.
 
 ### 2. CSPRNG for codes, ids and live deals
@@ -42,7 +45,9 @@ reverting the commit.
 
 `maskStateForRecipient` used to copy the whole server state and then blank hands and the stock. A field added to the server state later would have
 reached every client by default. It now builds the payload from a list of public fields (config fields, players with id, score and a hand only for the
-recipient or after the hand ends, board, the stock and dead tiles as anonymous placeholders, counters). The pre-game draw payload never carries the
+recipient or after the hand ends, board, the stock and dead tiles as anonymous placeholders, counters). Wire change: `state.config` now carries only the nine game
+config fields; room-level extras (Fritz tier, tournament ids, spectatable) no longer reach clients, and no client code reads them (the only client read
+of `state.config` is `winningScore`). The pre-game draw payload never carries the
 remaining deck (it was always null in practice; it is now null by construction).
 
 Tests: `server/src/multiplayer/payloadMasking.allowlist.test.ts`: for a seat, the other seat, a spectator and an unknown seat, with poisoned server
@@ -56,7 +61,8 @@ Open: the board object is passed through by reference (it is public by design); 
 
 `server/src/identity/identityKind.ts`: `IdentityKind`, `identityKindOf`, `isAccountUserId`, a branded `AccountUserId` and `requireAccountUserId`
 (throws `GuestIdentityError`). Roster entries (`RoomPlayer`) get `identityKind`, stamped from the user id every time the roster is stored, so a caller
-cannot label a guest seat as an account. The older guest-seat test and the match-recording id check now call the shared function (same answers, one
+cannot label a guest seat as an account. Readers must test `identityKind === 'account'` or call `identityKindOf(userId)`, never `!== 'guest'`: the field is
+non-enumerable, so a spread or `structuredClone` of a seat drops it. The older guest-seat test and the match-recording id check now call the shared function (same answers, one
 definition). A seat id and an account id are both UUID-shaped; the kind is derived from the account-id check, never from the shape of a seat id.
 
 Scope kept minimal on purpose: the field is optional in the type (every constructor of a seat is stamped by `setRoomRoster`), because making it
@@ -65,27 +71,22 @@ required touches many test fixtures and the server type check needs the built ga
 by `profiles.is_guest` (`guests/guestEligibility`); they are `account` by shape here.
 Tests: `server/src/identity/identityKind.test.ts`. Kill switch: none (derived value, no behaviour change). Rollback: revert.
 
-### 5. Presence oracle and multiplayer-stats gate
+### 5. Presence and multiplayer-stats gate
 
-Found: the `presence:online` socket event answered any socket, signed in or not, for up to 200 arbitrary ids per call under only the default
-600 per minute limit; and `friend:invite` answered `recipient_unreachable` only for an offline recipient, so any room member could tell whether any
-account id was online.
-Now: `presence:online` needs an identified socket, answers only for that account's accepted friends (others are simply absent from the answer), is
-limited to 30 per minute per account across sockets (`LIMIT_PRESENCE_ONLINE_MAX`), and fails closed when the friend list cannot be read.
-`friend:invite` requires an accepted friendship and answers a non-friend exactly like an offline player.
+Properties: presence answers only for the requester's accepted friends, requires a signed-in socket, is rate limited per account (30 per minute,
+`LIMIT_PRESENCE_ONLINE_MAX`) and fails closed when the friend list cannot be read. Friend invites go only to accepted friends, and a non-friend
+is answered exactly like an offline player. Match history stays own-only.
 Existing UI is safe to enforce: every client caller sends the ids of the signed-in user's friends (friends screen, private lobby friend list,
-reachability poll at 15 s). Kill switch: `PRESENCE_ONLINE_FRIENDS_ONLY` (default on; exactly `false` restores the old unscoped answers; the rate limit
-stays). Rollback: set it to `false` on Render.
-Public ratings: `GET /api/ranking/profile/:userId` and `/api/ghost/profile/:userId` return the public rating card (rating, games played, rank, streak)
-for a registered id; there is no private-profile setting in the product today, so these stay public and need a UUID, which is not enumerable. Match
-history (`/api/ranking/history/:userId`) is already own-only. `/api/mp-stats` returns only process counters.
+reachability poll at 15 s). One visible edge: a `presence:online` sent before the socket has identified is answered `auth_required`, so online dots
+on a feed can be missing for up to one poll interval (about 15 s) after connect.
+Kill switch: `PRESENCE_ONLINE_FRIENDS_ONLY` (default on; exactly `false` restores the old answers; the rate limit stays). Rollback: set it to `false`.
 Tests: `registerPresenceHandlers.test.ts`, `registerFriendInviteHandlers.test.ts`.
 
 ## Rollout
 
 Single PR, Tier C, merged by the owner. Deploy as usual; no env change is needed (both new switches default to the safe setting).
-Watch after deploy: Sentry for `report_after_clock` or `report_before_possible` invalidations (the rate should be near zero; a spike means a false
-positive and the response is `RUSH_PER_PUZZLE_CLOCK_ENABLED=false`), and the friends screen online dots.
+Watch after deploy: `report_before_possible` invalidations (near zero expected; a spike is a false positive, response
+`RUSH_PER_PUZZLE_CLOCK_ENABLED=false`), the observe-mode log lines for the upper bound, and the friends screen online dots.
 
 ## Not verified
 

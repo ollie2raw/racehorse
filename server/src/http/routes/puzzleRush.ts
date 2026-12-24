@@ -78,6 +78,12 @@ function replyRushFailure(res: { status: (code: number) => { json: (body: unknow
   res.status(500).json({ error: prodSafeError(error, fallback) });
 }
 
+/** RUSH_PER_PUZZLE_CLOCK_UPPER: off | observe (default, unset or unrecognised) | enforce. */
+export function rushUpperClockMode(): 'off' | 'observe' | 'enforce' {
+  const raw = process.env.RUSH_PER_PUZZLE_CLOCK_UPPER;
+  return raw === 'off' || raw === 'enforce' ? raw : 'observe';
+}
+
 export function registerPuzzleRushRoutes(app: Application): void {
   /**
    * Start a run. Ships the entire puzzle set in one payload so the client never
@@ -303,8 +309,14 @@ export function registerPuzzleRushRoutes(app: Application): void {
         poolById,
         clientReportedScore: claim.run.completionClientScore ?? clientReportedScore,
         runDurationSeconds,
-        enforcePerPuzzleClock: process.env.RUSH_PER_PUZZLE_CLOCK_ENABLED !== 'false',
+        perPuzzleClock: {
+          lower: process.env.RUSH_PER_PUZZLE_CLOCK_ENABLED !== 'false',
+          upper: rushUpperClockMode(),
+        },
       });
+      if (grade.clockObservation) {
+        log.warn({ runId, ...grade.clockObservation }, 'puzzle rush report landed after the per-puzzle clock allowance (observe only)');
+      }
 
       const finalization = await finalizeRushRun({
         runId,

@@ -60,6 +60,7 @@ describe('security-relevant identifiers are not built from Math.random', () => {
   ];
   it.each(files)('%s does not use Math.random', (file) => {
     const src = readFileSync(resolve(__dirname, '..', file), 'utf8');
-    expect(src).not.toMatch(/Math\.random/);
+    const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    expect(code).not.toMatch(/Math\.random/);
   });
 });

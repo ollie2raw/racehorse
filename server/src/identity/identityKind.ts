@@ -7,6 +7,8 @@
  * is `account` by shape; it is kept off boards by `guests/guestEligibility`, which reads `profiles.is_guest`.
  */
 export type IdentityKind = 'guest' | 'account';
+// Readers: test `=== 'account'` or call identityKindOf(userId); never `!== 'guest'`. The roster field is non-enumerable and is dropped by spread
+// and structuredClone, so a copied seat reads undefined.
 
 declare const accountUserIdBrand: unique symbol;
 /** A user id that has passed the account-id check. */

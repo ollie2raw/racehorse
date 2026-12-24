@@ -42,6 +42,8 @@ export type RunGrade = {
   bankedBonusSeconds: number;
   valid: boolean;
   invalidatedReason: string | null;
+  /** Observe-mode finding (no effect on validity): the first report that landed past the upper clock allowance. */
+  clockObservation?: { reason: 'report_after_clock'; ordinal: number; marginSeconds: number } | null;
 };
 
 /**
@@ -133,8 +135,11 @@ export function gradeRun(params: {
   poolById: Map<string, PuzzlePoolEntry>;
   clientReportedScore: number;
   runDurationSeconds: number;
-  /** Kill switch for the per-puzzle server-clock checks (RUSH_PER_PUZZLE_CLOCK_ENABLED). Default on. */
-  enforcePerPuzzleClock?: boolean;
+  /**
+   * Per-puzzle server-clock switches. `lower` (default true) invalidates a report that arrived before its moves could have been played.
+   * `upper` (default 'off' here; the route passes the configured mode, default 'observe') judges a report that arrived after the clock.
+   */
+  perPuzzleClock?: { lower?: boolean; upper?: 'off' | 'observe' | 'enforce' };
   config?: PuzzleRushConfig;
 }): RunGrade {
   const config = params.config ?? PUZZLE_RUSH_CONFIG;
@@ -218,17 +223,19 @@ export function gradeRun(params: {
   const totalMovesUsed = puzzles.reduce((sum, puzzle) => sum + puzzle.movesUsed, 0);
 
   let invalidatedReason: string | null = null;
-  let perPuzzleClockViolation: string | null = null;
+  const clockMode = { lower: params.perPuzzleClock?.lower !== false, upper: params.perPuzzleClock?.upper ?? 'off' };
+  const clockFindings = clockMode.lower || clockMode.upper !== 'off'
+    ? findPerPuzzleClockViolation(puzzles, ordered, config)
+    : null;
   const clientScore = Math.max(0, Math.round(params.clientReportedScore || 0));
   if (clientScore - totalScore > config.antiCheat.scoreTolerancePoints) {
     // Only over-reporting invalidates. A client that under-reports (a dropped
     // update, a refresh) is not cheating and keeps the server's higher total.
     invalidatedReason = 'client_score_mismatch';
-  } else if (
-    params.enforcePerPuzzleClock !== false
-    && (perPuzzleClockViolation = findPerPuzzleClockViolation(puzzles, ordered, config)) !== null
-  ) {
-    invalidatedReason = perPuzzleClockViolation;
+  } else if (clockMode.lower && clockFindings?.lowerViolation) {
+    invalidatedReason = 'report_before_possible';
+  } else if (clockMode.upper === 'enforce' && clockFindings?.upperOverrunSeconds != null) {
+    invalidatedReason = 'report_after_clock';
   } else if (params.runDurationSeconds > maxLegitimateRunSeconds(bankedBonusSeconds, config)) {
     invalidatedReason = 'run_duration_exceeded';
   } else if (puzzles.some((puzzle) => puzzle.gradingError === 'unknown_puzzle')) {
@@ -244,6 +251,10 @@ export function gradeRun(params: {
     bankedBonusSeconds,
     valid: invalidatedReason === null,
     invalidatedReason,
+    clockObservation:
+      clockMode.upper === 'observe' && clockFindings?.upperOverrunSeconds != null
+        ? { reason: 'report_after_clock', ordinal: clockFindings.upperOrdinal as number, marginSeconds: clockFindings.upperOverrunSeconds }
+        : null,
   };
 }
 
@@ -253,31 +264,45 @@ export function gradeRun(params: {
  * Receipt time can only be LATER than the moment a player really submitted (network delay never makes a report early), so:
  *  - the lower bound is delay-safe: the report for ordinal k cannot have been received before the cumulative minimum time needed for the
  *    moves of puzzles 1..k, however the reports were batched or reordered in flight; and
- *  - the upper bound uses the same grace as the whole-run allowance: a report received after the clock (base plus the bonuses banked by
- *    EARLIER puzzles, capped) plus grace could not have been played while the clock was still running.
+ *  - the upper bound can be wrong for an honest player (a lost or delayed report), so it is judged generously: base clock plus the bonuses
+ *    banked by EARLIER puzzles plus this puzzle's own largest possible bonus, capped, plus `perPuzzleGraceSeconds`. It reports a margin and
+ *    only invalidates when the caller asks it to enforce.
  * Reports without a server stamp are skipped.
  */
+export type PerPuzzleClockFindings = {
+  lowerViolation: boolean;
+  /** Seconds past the upper allowance for the first late report, or null. */
+  upperOverrunSeconds: number | null;
+  upperOrdinal: number | null;
+};
+
 export function findPerPuzzleClockViolation(
   graded: GradedPuzzle[],
   reports: ReportedPuzzle[],
   config: PuzzleRushConfig = PUZZLE_RUSH_CONFIG,
-): 'report_before_possible' | 'report_after_clock' | null {
+): PerPuzzleClockFindings {
   const stampByOrdinal = new Map<number, number>();
   for (const report of reports) {
     if (typeof report.reportedAtSeconds === 'number' && Number.isFinite(report.reportedAtSeconds)) {
       if (!stampByOrdinal.has(report.ordinal)) stampByOrdinal.set(report.ordinal, report.reportedAtSeconds);
     }
   }
+  const findings: PerPuzzleClockFindings = { lowerViolation: false, upperOverrunSeconds: null, upperOrdinal: null };
   let cumulativeMinSeconds = 0;
   let bankedBefore = 0;
   for (const puzzle of [...graded].sort((a, b) => a.ordinal - b.ordinal)) {
     const stamp = stampByOrdinal.get(puzzle.ordinal);
     cumulativeMinSeconds += puzzle.movesUsed * config.antiCheat.minSecondsPerMove;
     if (stamp !== undefined && puzzle.gradingError === null) {
-      if (stamp + 1e-9 < cumulativeMinSeconds) return 'report_before_possible';
-      if (stamp > maxLegitimateRunSeconds(bankedBefore, config)) return 'report_after_clock';
+      if (stamp + 1e-9 < cumulativeMinSeconds) findings.lowerViolation = true;
+      const allowance = Math.min(config.clock.maxSeconds, config.clock.baseSeconds + bankedBefore + config.clock.maxBonusSeconds)
+        + config.antiCheat.perPuzzleGraceSeconds;
+      if (stamp > allowance && findings.upperOverrunSeconds === null) {
+        findings.upperOverrunSeconds = Math.round((stamp - allowance) * 100) / 100;
+        findings.upperOrdinal = puzzle.ordinal;
+      }
     }
     bankedBefore += Math.max(0, puzzle.bonusSeconds);
   }
-  return null;
+  return findings;
 }
