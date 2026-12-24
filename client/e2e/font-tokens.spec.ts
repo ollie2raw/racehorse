@@ -11,6 +11,7 @@ const SIZES = [
   { name: 'phone portrait', width: 390, height: 844 },
   { name: 'landscape', width: 844, height: 390 },
   { name: 'desktop', width: 1280, height: 800 },
+  { name: 'native landscape (.rh-native)', width: 844, height: 390, native: true },
 ];
 
 for (const size of SIZES) {
@@ -19,6 +20,8 @@ for (const size of SIZES) {
     const offenders: string[] = [];
     for (const route of ROUTES) {
       await page.goto(route);
+      // The native class is set AFTER goto (the app reads the platform at boot), as the native shell does.
+      if ('native' in size) await page.evaluate(() => document.documentElement.classList.add('rh-native'));
       await expect(page.locator('.app').first()).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       const found = await page.evaluate(() => {
