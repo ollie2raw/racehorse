@@ -1,8 +1,8 @@
 {
-  "total": 3575440,
+  "total": 3576817,
   "initialJs": {
-    "raw": 1246558,
-    "gzip": 379507,
+    "raw": 1246594,
+    "gzip": 379540,
     "forbidden": [
       "analyzer",
       "bot-engine",
@@ -22,8 +22,8 @@
   "chunks": {
     "ActivityFeedLobbyBridge": 33432,
     "analyzer": 106437,
-    "app-core": 574534,
-    "AppRoutes": 62793,
+    "app-core": 574570,
+    "AppRoutes": 62830,
     "bot-engine": 10390,
     "bot-guided": 112309,
     "bot-hand-lifecycle": 38350,
@@ -40,7 +40,7 @@
     "HistoricalGameReviewPortal": 25057,
     "HomeScreen": 32570,
     "LearnHome": 14572,
-    "LearnHowToPlayRacehorse": 35984,
+    "LearnHowToPlayRacehorse": 36370,
     "LegalScreen": 24879,
     "lesson-v2": 35536,
     "LiveMatchScreen": 38976,
