@@ -179,7 +179,7 @@ test.describe('browser routing', () => {
 
   test('signed out, Social offers Sign In in place of the leaderboard', async ({ page }) => {
     await page.goto('/social');
-    await expect(page.getByRole('heading', { name: 'Trending Players' })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: 'Top rated' })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText('Sign in to explore the leaderboard.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'View Leaderboard' })).toHaveCount(0);
     // The card's own button (the nav's account button is named "Sign in").
