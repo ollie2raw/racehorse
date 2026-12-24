@@ -10,6 +10,7 @@ import {
   type WeeklyLeaderboardEntry,
   type ModeLeaderboardEntry,
 } from './socialApi';
+import { Button } from '../components/primitives/Button';
 import './leaderboard.css';
 
 type Tab = 'global' | 'friends' | 'weekly' | 'mode';
@@ -19,6 +20,8 @@ interface LeaderboardScreenProps {
   user: User | null;
   onViewProfile: (username: string) => void;
   onClose: () => void;
+  /** Opens Play vs Fritz setup: the call to action on an empty board. */
+  onPlay?: () => void;
 }
 
 const MEDAL_COLORS = ['#E7B64A', '#94A3B8', '#C97B3F'] as const;
@@ -105,7 +108,7 @@ function RankedRow({
   );
 }
 
-export default function LeaderboardScreen({ user, onViewProfile, onClose }: LeaderboardScreenProps) {
+export default function LeaderboardScreen({ user, onViewProfile, onClose, onPlay }: LeaderboardScreenProps) {
   const [tab, setTab] = useState<Tab>('global');
   const [gameMode, setGameMode] = useState<GameMode>('online');
 
@@ -245,13 +248,14 @@ export default function LeaderboardScreen({ user, onViewProfile, onClose }: Lead
         {loading && <div className="rh-lb-state"><span className="rh-lb-state-text">Loading…</span></div>}
         {!loading && error && <div className="rh-lb-state"><span className="rh-lb-state-text rh-lb-error">{error}</span></div>}
         {!loading && !error && rows.length === 0 && (
-          <div className="rh-lb-state">
+          <div className="rh-lb-state" data-ui="leaderboard-empty">
             <span className="rh-lb-state-text">
               {tab === 'friends' ? 'Add friends to see your friends leaderboard.' :
                tab === 'weekly' ? 'No ranked games this week yet.' :
                tab === 'mode' ? 'No games in this mode yet.' :
                'No ranked players yet.'}
             </span>
+            {tab !== 'friends' && onPlay && <Button onClick={onPlay}>Play vs Fritz</Button>}
           </div>
         )}
         {!loading && !error && rows.length > 0 && (

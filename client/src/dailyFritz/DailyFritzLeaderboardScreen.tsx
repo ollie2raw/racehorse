@@ -553,11 +553,14 @@ export default function DailyFritzLeaderboardScreen({
                       </p>
                     ) : null}
                     {!loading && !signInRequired && !error && !friendsPending && !(filter === 'friends' && friendsFailed) && filteredRows.length === 0 ? (
-                      <div className="dfl-state">
+                      <div className="dfl-state" data-ui="dfl-empty">
                         <p style={{ margin: 0 }}>{FILTER_EMPTY_COPY[filter]}</p>
                         <p className="dfl-state__hint">
                           Complete today&apos;s Daily Fritz set to claim the first spot.
                         </p>
+                        <Button variant="tier-elite" className="dfl-state__action" onClick={goBackToDailyFritz}>
+                          Play Daily Fritz
+                        </Button>
                       </div>
                     ) : null}
                     {!loading && !signInRequired && !error
