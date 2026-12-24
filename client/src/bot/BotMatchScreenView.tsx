@@ -266,6 +266,7 @@ export function BotMatchScreenView({
             hudLeft={(
               <BotMatchLiveHudLeft
                 opponentLabel={hud.opponentLabel}
+                opponentChip={hud.opponentChip}
                 ghostSubLabel={hud.ghostSubLabel}
                 opponentPillRef={hud.opponentPillRef}
                 match={match}

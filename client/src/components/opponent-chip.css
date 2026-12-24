@@ -1,0 +1,50 @@
+/* Quiet opponent mark in the match HUD pill. Fixed size, so it never changes the pill's height; hidden-name rules live in the HUD CSS. */
+.rh-opp-chip {
+  --rh-opp-chip-size: 18px;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--rh-opp-chip-size);
+  height: var(--rh-opp-chip-size);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-pill);
+  background: var(--surface-1);
+  color: var(--text-secondary);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  user-select: none;
+  pointer-events: none;
+}
+
+.rh-opp-chip--rookie {
+  border-color: var(--tier-rookie);
+  color: var(--tier-rookie);
+}
+
+.rh-opp-chip--standard {
+  border-color: var(--tier-standard);
+  color: var(--tier-standard);
+}
+
+.rh-opp-chip--elite {
+  border-color: var(--tier-elite);
+  color: var(--tier-elite);
+}
+
+.rh-opp-chip--master {
+  border-color: var(--tier-master);
+  color: var(--tier-master);
+}
+
+/* Phone landscape and short windows: a step smaller. */
+@media (max-height: 400px) {
+  .rh-opp-chip {
+    --rh-opp-chip-size: 16px;
+    font-size: 10px;
+  }
+}

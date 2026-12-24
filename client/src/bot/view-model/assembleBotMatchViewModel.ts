@@ -136,6 +136,7 @@ export function assembleBotMatchViewModel(args: CreateBotMatchViewModelArgs): Bo
 
   const hud = {
     opponentLabel,
+    opponentChip: isGhostMode ? null : bootstrap.mode === 'bot' ? bootstrap.fritzTier : 'fritz' as const,
     ghostSubLabel: ghost.ghostSubLabel,
     botTurn,
     handActive: presentation.handActive,
