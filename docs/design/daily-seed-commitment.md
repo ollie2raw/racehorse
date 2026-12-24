@@ -60,6 +60,49 @@ ahead. Rollback: unset `DAILY_FRITZ_HMAC_SEED_FROM`. Days whose rows were genera
 fail the seed check (`challenge_mismatch`) and finish through the existing never-strand path (unverified, unranked), so roll back
 before the cutover date where possible; after it, prefer fixing forward. No data migration is needed in either direction.
 
+## 4b. Versioned scheme, key id, immutability of old days
+
+- The scheme is versioned by the seed prefix (`daily-fritz-v2-`) and by the run row's `metadata` JSON, which records `seed_scheme`
+  (`hmac-v2`) and `seed_key_id` for every secret-derived day. The key id is the first 8 hex characters of a hash of the secret that
+  produced the day; it identifies the key and does not reveal it. No migration: the field lives in the existing JSON.
+- Past days never change. Which secret a date uses is a function of the date alone (`DAILY_FRITZ_SEED_ROTATED_FROM`), so a rotation can
+  only affect dates from the rotation date. A test derives days under key A, rotates to key B and checks the same seeds and key ids.
+- Boot pre-flight (read-only): with the switch set, the server compares the seeds stored on the most recent 60 run rows with what the
+  configuration derives. Any difference (cutover set too close, rotation date moved, previous secret dropped) stops the boot with the
+  affected dates logged. If the database cannot be read at boot the check logs and continues; derivation itself still fails closed.
+- Final choice on `seedVersion` and challenge ids: not bumped. The challenge id (`daily-fritz:<date>:r<rules>:s<seed version>`) keys
+  leaderboards, attempts and published challenges; changing it for new days would split those keys for no gain, because the scheme and
+  key are already identified by the seed prefix and the run metadata. Recommendation to the owner: keep it unchanged.
+- The boot configuration check does not depend on `ENV_VALIDATION_MODE`: an unusable secret with the switch set stops the boot. The
+  public test secret is allowed only when `NODE_ENV` is exactly `test` or `development` (or under the test runner, never with
+  `NODE_ENV=production`); anything else, including `NODE_ENV` unset, fails closed. Dates must be real calendar days.
+
+## 4c. What clients receive (delivery review)
+
+- Start, today and next-hand answer for the current Pacific day only (a debug date is accepted only in a non-production fixture
+  environment). Hands are delivered one at a time by the server; the client never derives deals and no seed is in those payloads.
+- Recorded game results carried a per-game seed string, returned with the set result. For a secret-derived day that string would contain
+  the day's seed, so such a day records a plain label instead (`getDailyFritzGameResultSeed`); legacy days are unchanged. Tested.
+- The nightly warm-up creates tomorrow's row ahead of time. No app route serves a row for a date other than the current Pacific day. The
+  database's signed-in read policy on the runs and published-challenge tables is replaced by server-only access in
+  `supabase/migrations/2026-12-24_daily_fritz_runs_server_only_read.sql` (draft, owner applies; rollback under `supabase/rollbacks/`).
+- Attempt continuation: attempts are loaded by id against the attempt's own date, so an attempt that crosses Pacific midnight can still
+  advance after its seed is revealed. Required follow-up (small, product decision): refuse to advance an attempt whose date has been
+  revealed, or finish it through the existing never-strand path.
+
+## 4d. Policy version stamp and determinism of the verifier path
+
+`FRITZ_POLICY_VERSION` (`packages/game-core/src/fritzPolicy.ts`) is already stamped, with its contract text, on every published Daily
+challenge and pinned on each attempt at start; the verifier judges an attempt against the version pinned on it, and older supported
+versions stay readable. Nothing in `packages/game-core` changed, so golden digests do not move. The official policy has no wall-clock or
+random-number source (guarded by a test). Input for the L1/L8 slices: the client heuristic `chooseBotMove`
+(`client/src/modules/fritz/botHeuristics.ts`) uses `performance.now()` and search time budgets, so its choice can vary with device speed;
+that is outside the Daily verifier path and unchanged here.
+
+## 4e. External mirror
+
+External daily mirror of the commitments endpoint: yes, see `docs/ops/daily-seed-mirror.md` (lane L4).
+
 ## 5. Limits and risks
 
 - The pre-day property is evidenced by whoever records the commitments list; there is no independent timestamp authority (an external
