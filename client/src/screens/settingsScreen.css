@@ -59,7 +59,7 @@
   font-weight: 800;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.35);
+  color: var(--text-dim);
 }
 
 .rh-settings-title {
@@ -167,7 +167,7 @@
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.35);
+  color: var(--text-secondary);
 }
 
 .rh-settings-input {
@@ -234,6 +234,10 @@
   font-size: 16px;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.95);
+}
+
+.rh-settings .rh-btn {
+  min-height: var(--touch-min);
 }
 
 .rh-settings-toggle.rh-btn {

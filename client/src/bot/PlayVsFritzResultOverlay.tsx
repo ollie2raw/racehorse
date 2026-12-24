@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import { GameOverlayPortal } from '../components/GameOverlayPortal';
 import { SeriesStrip } from '../components/SeriesStrip';
 import { summariseSeries, type SeriesTally } from '../match/seriesTally';
@@ -98,6 +99,7 @@ export function PlayVsFritzResultOverlay({
   series,
   firstResult = false,
 }: PlayVsFritzResultOverlayProps) {
+  const dialogRef = useDialogFocus();
   const first = firstResult && !customActions;
   const seriesStrip = series ? <SeriesStrip tally={series} opponentLabel={opponentLabel} /> : null;
   const hasSeriesStrip = Boolean(series && summariseSeries(series, opponentLabel));
@@ -124,7 +126,7 @@ export function PlayVsFritzResultOverlay({
 
   return (
     <GameOverlayPortal>
-      <div className="game-over-overlay df-result-overlay" role="dialog" aria-label="Play vs Fritz result">
+      <div ref={dialogRef} className="game-over-overlay df-result-overlay" role="dialog" aria-modal="true" aria-label="Play vs Fritz result">
         <div className="dfd pvr-card" onClick={(event) => event.stopPropagation()}>
           <div className="dfd__body pvr-body">
             <header>
