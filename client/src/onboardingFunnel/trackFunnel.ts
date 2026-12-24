@@ -9,10 +9,13 @@
 import { track } from '../lib/analytics';
 import { ONBOARDING_FUNNEL_ON } from '../config/onboardingFunnelFeature';
 
+/** No properties at all: unlike Record<never, never>, an excess key is a compile error. */
+type NoProps = { [key: string]: never };
+
 export interface FunnelEventProps {
   onb_how_to_play_started: { step_count: number };
   onb_how_to_play_completed: { step_count: number };
-  onb_guided_match_tapped: Record<never, never>;
+  onb_guided_match_tapped: NoProps;
   onb_signup_submitted: { from_guest: boolean };
   onb_signup_completed: { from_guest: boolean; verification_pending: boolean };
 }

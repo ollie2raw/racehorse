@@ -35,6 +35,10 @@ All de-duplicated per page session inside `trackFunnel`. Properties are the comp
 | `onb_signup_submitted` | `from_guest` (boolean), `app_version` | "Create account" submitted in the auth modal |
 | `onb_signup_completed` | `from_guest`, `verification_pending` (boolean), `app_version` | the sign-up call returned without an error (before email verification if required) |
 
+Meaning of the steps: `onb_how_to_play_completed` means the player reached the final step (the progress dots can jump ahead), not that every
+step was read. De-duplication is per page load, so a retry or a revisit in the same load is not counted twice; across loads PostHog sees
+repeats, so build funnels on unique persons (the default), which counts people, not attempts.
+
 Not wired, on purpose: `welcome_shown` / `welcome_cta` (the WelcomeModal is parked, `WELCOME_MODAL_VISIBLE = false`, so there is nothing to
 measure). `return_next_day` is computed in PostHog from `session_start`, never client-side.
 
@@ -46,9 +50,18 @@ measure). `return_next_day` is computed in PostHog from `session_start`, never c
 4. Retention: first-time event `session_start`, returning event `session_start`, daily, 7 days (this is the second-day return).
 5. Version check: any of the above broken down by `app_version`.
 
+## Policy wording to ship BEFORE enabling the flag
+
+Legal copy is an owner read, so `client/src/legal/legalContent.mjs` is not edited in this PR. Proposed replacement for the "Product analytics
+(PostHog)" bullet's opening sentence:
+
+> Product analytics (PostHog): named events such as a game being opened or completed, the share button being tapped, steps in a tournament, and steps in learning to play, starting the guided match and creating an account, with details like the mode and date and the app version.
+
+Add a note beside it that the sign-up events record only that sign-up was submitted or completed, whether you were a guest, and whether
+verification was pending, never your email, username or password. After the legal edit: check `GUEST_COLLECTION_BLOCKS`, and run
+`legalReleaseGuard` and the prerender step.
+
 ## Owner decisions
 
-1. The policy lists "steps in a tournament" and games; it does not mention onboarding or sign-up steps. Either add a short phrase to
-   `legalContent.mjs` ("steps in learning to play and creating an account") before turning the flag on, or leave the flag off. The flag
-   should not be enabled in a store build until then.
+1. Approve and apply the policy wording above before turning the flag on. Until then the flag stays off, and must not be on in a store build.
 2. There is no consent control. If one is wanted (for example for the EU), it is a separate piece of work.

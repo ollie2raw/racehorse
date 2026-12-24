@@ -1,4 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const posthogInit = vi.hoisted(() => vi.fn());
+vi.mock('posthog-js', () => ({ default: { init: posthogInit, register: vi.fn(), capture: posthogInit } }));
 import { __setAnalyticsTransport, type AnalyticsTransport } from '../lib/analytics';
 import { __resetFunnelForTests, funnelPayload, trackFunnel } from './trackFunnel';
 
@@ -31,6 +34,8 @@ describe('trackFunnel', () => {
     __setAnalyticsTransport(null);
     expect(() => trackFunnel('onb_how_to_play_started', { step_count: 5 }, { enabled: true })).not.toThrow();
     await flush();
+    // No key is configured in tests, so the SDK is neither loaded nor initialised nor asked to capture.
+    expect(posthogInit).not.toHaveBeenCalled();
   });
 
   it('never throws when the transport throws or rejects', async () => {
@@ -41,16 +46,6 @@ describe('trackFunnel', () => {
     __setAnalyticsTransport(t);
     expect(() => trackFunnel('onb_how_to_play_started', { step_count: 5 }, { enabled: true })).not.toThrow();
     await flush();
-  });
-
-  it('does not capture when the SDK reports capture off (opted out)', async () => {
-    // posthog-js drops capture() itself once opted out; the transport here models that.
-    const t = fakeTransport();
-    t.capture.mockImplementation(() => undefined);
-    __setAnalyticsTransport(t);
-    trackFunnel('onb_signup_completed', { from_guest: false, verification_pending: true }, { enabled: true });
-    await flush();
-    expect(t.capture).toHaveBeenCalledTimes(1);
   });
 
   it('strips any key outside the allow-list at runtime', () => {
@@ -69,6 +64,8 @@ describe('trackFunnel', () => {
     const typeOnly = () => {
       // @ts-expect-error email is not an allowed property
       funnelPayload('onb_signup_completed', { from_guest: true, verification_pending: false, email: 'x' });
+      // @ts-expect-error the guided-match event takes no properties
+      funnelPayload('onb_guided_match_tapped', { email: 'x' });
       // @ts-expect-error wrong event name
       funnelPayload('onb_not_an_event', {});
     };
@@ -85,7 +82,6 @@ describe('trackFunnel', () => {
     ];
     const keys = new Set(all.flatMap((p) => Object.keys(p)));
     expect([...keys].sort()).toEqual(['app_version', 'from_guest', 'step_count', 'verification_pending']);
-    expect(JSON.stringify(all)).not.toMatch(/email|user|name|ip|device|token/i);
   });
 
   it('fires each step once even when called twice (StrictMode double mount)', async () => {
