@@ -46,7 +46,13 @@ export type AnalyticsEvent =
   // Guest play funnel (VITE_GUEST_PLAY_FUNNEL, off by default). Property: surface ('daily_fritz' | 'puzzle_rush'). No ids.
   | 'guest_funnel_try_tapped'
   | 'guest_funnel_invite_tapped'
-  | 'guest_funnel_return_applied';
+  | 'guest_funnel_return_applied'
+  // Onboarding funnel (VITE_ONBOARDING_FUNNEL, off by default): see onboardingFunnel/trackFunnel.ts for the allow-listed properties.
+  | 'onb_how_to_play_started'
+  | 'onb_how_to_play_completed'
+  | 'onb_guided_match_tapped'
+  | 'onb_signup_submitted'
+  | 'onb_signup_completed';
 
 export type AnalyticsProps = Record<string, string | number | boolean | null | undefined>;
 
