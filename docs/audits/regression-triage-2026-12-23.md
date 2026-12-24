@@ -47,7 +47,7 @@ Cause classes: real defect, time-dependent, load-timing, order-dependence, envir
 | 12 | server `tournamentTurnClockRaces`, `tournamentTurnClock` (3 tests) | 3 runs / n/a | 12-22 19:41 `ed9dbc11`; 19:54 `404dcfbe`; 12-23 03:36 `aadb78e9` | 12-23 03:43 | server shard retry is not configured | load-timing (real timers against a loaded runner) | fixed by #762 ("de-flake the tournament turn clock tests") |
 | 13 | server `gameActionPersistRollback.integration` "mid-hand move" (`expected 7 to be less than or equal to 6`) | 1 | 12-23 19:14, `f126db3` (an unrelated docs/SEO commit) | same | n/a | order-dependence on random input: the deal is unseeded, and the assertion assumes the actor's hand cannot grow after a move (a forced draw can) | P2, see F6; not quarantined (a unit test is a deterministic gate) |
 | 14 | server `ghostUnlockMarker` "warns once, at most once per 10 minutes" | 1 | 12-23 23:55, `bda50a08` | same | n/a | time-dependent: a fixed fake date compared with a real-clock module throttle | fixed by #790 |
-| 15 | client `GhostSetupScreenUnlock` "a request that never answers falls back after 5 s" | 1 | 12-23 20:18, `f1f278e` | same | n/a | order-dependence on timers: fake-timer test needed `act` | fix is #795 (open, not merged at the time of writing) |
+| 15 | client `GhostSetupScreenUnlock` "a request that never answers falls back after 5 s" | 1 | 12-23 20:18, `f1f278e` | same | n/a | order-dependence on timers: fake-timer test needed `act` | fixed by #795 (`06fc205b`, merged) |
 | 16 | nightly `schedule` run 51323119309 | 1 run | 12-23 11:39 | same | n/a | rows 2, 3, 4 above (shards 2, 3, 4) | resolved with them |
 
 Other scheduled workflows (read-only `gh run list`):
@@ -95,8 +95,7 @@ whose headers mention an earlier quarantine (`board-camera-ends`, `private-lobby
 | `client/vite.config.ts`: under vitest, `TZ` defaults to UTC and `LC_ALL` to `en_US.UTF-8` (a value the caller exports wins) | scan rows S1 to S3: a unit test must not depend on the machine's zone or language; CI is UTC and en-US already | Yes. `LANG=de_DE.UTF-8 npx vitest run` on the four tournament and lobby files: 9 failed, 49 passed on the old config; 58 passed on the new one. |
 | `client/src/home/homeMomentum.test.ts`: instants built from local wall-clock parts | scan row S1 | Yes. `TZ=Pacific/Kiritimati`: 3 failed, 11 passed before; 14 passed after, also at Pacific/Pago_Pago, Pacific/Auckland, America/Los_Angeles and UTC. |
 | `client/playwright.config.ts`: default `timezoneId: 'UTC'`, `locale: 'en-US'` (projects that set their own keep it) | scan row S6: browser time zone followed the laptop; CI is UTC and en-US already, so nothing changes there | No failing demonstration (no spec was found that fails only on a laptop zone). Hardening only; says so. |
-| `client/e2e/tournament-e2e-live-event.spec.ts` and the fake backend: the expected card time comes from the start the backend scheduled | scan row S5: a second clock reading disagrees with the card whenever a minute boundary falls between the two | No failing run (it needs a minute boundary inside a one-second window, a few percent of runs by arithmetic). Stated, not demonstrated. |
-| `client/e2e/tournament-e2e-card-layout.spec.ts`: three scenarios, two anchored to tomorrow's New York date | scan row S4: the card's "Today" or "Tomorrow" line changes with the hour, the same trap as #789 | The new scenarios pass on the current code (section 7); they pin the longest readings so they are exercised at every hour. No failure existed to show. |
+| (dropped) live-event spec, fake backend, card-layout spec | I had rewritten these for scan rows S4 and S5; while this PR was open #794 (`1288fb1a`, tournament readiness audit) merged the same fixes (a pinned backend clock, three pinned clocks for the card layout, a whole-minute start). The merge kept #794's version of all three files. | n/a |
 | `.github/workflows/ci.yml` job `tournament-e2e`; `client/scripts/ciGate.mjs` `NON_BLOCKING_JOBS`; `client/package.json` `e2e:tournament`; `docs/ops/tournament-launch-qa.md` | owner ruling: run the six tournament journeys nightly, not in CI Gate | Yes: `ciGate.test.ts` failed ("lists every other job of ci.yml in the gate's needs", "knows exactly the jobs ci.yml defines") with the job added and passed once it was named non-blocking. |
 
 ### The nightly tournament job
@@ -106,7 +105,7 @@ whose headers mention an earlier quarantine (`board-camera-ends`, `private-lobby
 * Steps: checkout, Node 24, `npm ci`, build game-core and review-engine, install Chromium, `npm run e2e:tournament` in `client`. No secrets: the journeys use the fake
   tournament backend (`client/e2e/tournament-backend`, port 3277) and the client dev server on port 5277, no game server and no Supabase.
 * A red journey turns this job red on the nightly run and nothing else. Failure artifacts upload for 7 days.
-* Locally: `npm run e2e:tournament --prefix client` (33 tests in 6 files); one spec: `npm run e2e:tournament --prefix client -- e2e/tournament-e2e-smoke.spec.ts`.
+* Locally: `npm run e2e:tournament --prefix client` (45 tests in 6 files); one spec: `npm run e2e:tournament --prefix client -- e2e/tournament-e2e-smoke.spec.ts`.
   See `docs/ops/tournament-launch-qa.md`.
 * The changed-spec 10x repeat on a PR runs without `TOURNAMENT_E2E`, so it lists zero tests for these six specs and passes with `--pass-with-no-tests`. These journeys were
   never exercised by any CI job before this PR.
@@ -134,9 +133,9 @@ Sweep results (client baseline, real clock, UTC: 1830 tests; one file failed, se
 |---|---|---|---|
 | S1 | `client/src/home/homeMomentum.test.ts` (fixtures at `2026-07-10T08:00:00Z`, `09:00Z`, `10:00Z` against `NOW` 12:00Z) | Time zone. The code compares the **local** calendar day; at UTC+12 and later, and at UTC-10 and earlier, 08:00Z and 12:00Z are different days, so 3 tests fail on a laptop in Auckland or Honolulu. Passes in CI (UTC). | Fixed: instants from local parts. Demonstrated failing then passing (section 5). |
 | S2 | `client/src/multiplayer/privateMatchLobbyViewModel.test.ts` (`1,500`) | Locale. The view model formats with the default locale (correct for a player); the test expects en-US. Fails with a German or French system language. | Fixed by the config default. |
-| S3 | `client/src/tournament/TournamentHubInfo.test.tsx`, `TournamentHubScreen.test.tsx`, `tournamentHubCopy.test.ts` (expected "8:00 PM EDT", "5:00 PM PDT") | Locale. 8 tests fail when the default locale uses a 24-hour clock. | Fixed by the config default. |
-| S4 | `client/e2e/tournament-e2e-card-layout.spec.ts` (`startsInMin: 300 / 480`) | Wall clock. "Today" versus "Tomorrow" depends on the hour; after about 16:00 New York time both cards say "Tomorrow", which is longer. Same class as #789. | Fixed: scenarios anchored to tomorrow's New York date. |
-| S5 | `client/e2e/tournament-e2e-live-event.spec.ts:15-28` | Wall clock. Expected time from a second `Date.now()` disagrees with the card when a minute boundary falls between. | Fixed (backend returns the start). |
+| S3 | `client/src/tournament/TournamentHubInfo.test.tsx`, `TournamentHubScreen.test.tsx`, `tournamentHubCopy.test.ts` (expected "8:00 PM EDT", "5:00 PM PDT") | Locale. 8 tests fail when the default locale uses a 24-hour clock. | Fixed by #794 (`Intl.DateTimeFormat` pinned in `src/test/setup.ts`) and by the config default here. |
+| S4 | `client/e2e/tournament-e2e-card-layout.spec.ts` (`startsInMin: 300 / 480` against the real clock) | Wall clock. "Today" versus "Tomorrow" depends on the hour. Same class as #789. | Fixed by #794 (pinned clocks). |
+| S5 | `client/e2e/tournament-e2e-live-event.spec.ts:15-28` | Wall clock. Expected time from a second `Date.now()` disagreed with the card when a minute boundary fell between. | Fixed by #794 (whole-minute pinned start). |
 | S6 | `client/playwright.config.ts` (no `timezoneId` / `locale`; the default `chromium` project follows the machine) | Time zone and locale on a laptop differ from CI. | Hardened: UTC and en-US defaults. |
 | S7 | `client/e2e/tournament-bracket-layout.spec.ts:175-176` (`2026-12-23T12:00:00Z`, `22:30:00Z` with `page.clock.setFixedTime`) | A fixed literal near today, but pinned with `setFixedTime` and a pinned zone, so it never meets the real clock. Left as is: changing the literal would make the changed-spec repeat run every viewport and clock 10x for no gain. | none |
 | S8 | `client/src/journey/journeyStageCompletionRecords.test.tsx` | Order or load dependence: failed in the 163-file concurrent sweep on the real clock (2 tests: "the unmodified fixture IS creditable", "a won lesson attempt with no proof") and **passes alone** (32 of 32). It passes in CI. Not reproduced under CI conditions; possibly the shared game-core build in this worktree layout. | Not fixed. F3. |
@@ -150,7 +149,20 @@ Sweep results (client baseline, real clock, UTC: 1830 tests; one file failed, se
 
 ## 7. Verification of this PR's own changes
 
-VERIFICATION
+All on the merged tree (this branch plus origin/main at `d49e00a2`), `--maxWorkers=3` or Playwright `--workers=1`, under the shared heavy-run lock.
+
+| Check | Result |
+|---|---|
+| `touch-targets-menus.spec.ts` 10x, `--retries=0`, after the change | **180 passed**. My first version of the change (wait on the first matching element) failed 20 of 180: two routes (`/social` native, `/daily-fritz/leaderboard` phone) have a hidden element first in DOM order. It was replaced by a wait for any visible listed control before it was committed. |
+| `home-cold-load-requests.spec.ts` 10x, `--retries=0` | 10 passed |
+| `npm run e2e:tournament` (six specs, `TOURNAMENT_E2E=1`) | 45 passed in 1.7 min, no retries |
+| `ciGate.test.ts` | 39 passed (failed first, section 5) |
+| Locale and zone sweep after the fixes: `TZ=Pacific/Pago_Pago LANG=de_DE.UTF-8`, clock 2027-03-14 01:59:30 UTC, then `TZ=Pacific/Kiritimati`, clock 2027-07-01; the `src/tournament` folder, `homeMomentum`, `privateMatchLobbyViewModel`, `ciGate` | 333 passed (30 files) |
+| `npx tsc -b --noEmit`, `tsc -p tsconfig.e2e.json --noEmit` | clean |
+| `eslint` (main config `--max-warnings 50` and `.eslintrc.hooks.json --max-warnings 0`) on `homeMomentum.test.ts` | clean |
+| `npm run check:architecture`, `check:css-ratchet`, `check:e2e-sleep-ratchet` | certified locally (INV-06b skipped in a worktree, as documented); css OK; sleeps 123 in 32 files (not raised) |
+
+Not run here: the full client and server suites (CI runs them), the CI-equivalent bundle build (no `src` runtime file changed; `homeMomentum.test.ts` is a test), stylelint (no CSS touched).
 
 ## 8. Follow-ups (priority per `docs/LAUNCH_V1.md` triage)
 
@@ -172,5 +184,5 @@ VERIFICATION
 * Green runs' logs were not read, so flakes that passed on retry inside green runs are not counted, and the state of rows 3 and 6 after their fixes is unknown beyond the last four green runs' conclusions.
 * The 23 earlier failed runs on 2026-12-22 and anything before 2026-12-22 03:47 UTC.
 * The time-zone and locale sweeps covered the files that mention dates or locales (163 client, 237 server), not the whole suites.
-* The `playwright.config.ts` zone default, the live-event spec and the backend change have no failing demonstration (stated above).
+* The `playwright.config.ts` zone and locale default has no failing demonstration (no spec was found that fails only on a laptop zone), and the two time-of-day rewrites of `touch-targets-menus` and `home-cold-load-requests` were verified passing 10x but their original race was not reproduced locally (it needs a slow runner).
 * Cause of the `web-rack-breakpoint` and `board-camera-ends` single failures, and of the single `Perf Budgets` failure.

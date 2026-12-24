@@ -13,7 +13,7 @@ and what still needs a person on a real backend / device.
 | Real-app journeys | `npm run e2e:tournament --prefix client` (same as `TOURNAMENT_E2E=1 npx playwright test` in client) | The real app against the e2e-only fake tournament backend (`client/e2e/tournament-backend/`): Fritz Cup and Live Event journeys, foreground recovery, Fritz Cup switch, landscape HUD (native + mobile web) |
 | Server | `npx vitest run` (server); `scripts/tournament-db-verify.sh` | Routes, engine, dispatch, rooms, turn clock, recovery, restart, multi-instance lease; database rules against real PostgreSQL |
 
-The real-app journeys (six specs, `client/e2e/tournament-e2e-*.spec.ts`, 33 tests) run in their own Playwright project, so the blocking shards never
+The real-app journeys (six specs, `client/e2e/tournament-e2e-*.spec.ts`, 45 tests) run in their own Playwright project, so the blocking shards never
 select them. Locally: build game-core once (`npm run build -w @racehorse/game-core`), then `npm run e2e:tournament --prefix client`; Playwright starts the
 fake backend on port 3277 and the client dev server on port 5277 itself (`reuseExistingServer` is off, so free both ports first), and no Supabase or game
 server is needed. One spec: `npm run e2e:tournament --prefix client -- e2e/tournament-e2e-smoke.spec.ts`. In CI they run as the job
