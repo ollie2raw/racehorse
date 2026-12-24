@@ -8,6 +8,10 @@ import type { MultiplayerGameShellProps } from './multiplayerGameShellTypes';
 import type { RoomAckResponse } from './roomTransport';
 import type { GameState } from '../types';
 
+const confettiBurst = vi.hoisted(() => vi.fn());
+const confettiCreate = vi.hoisted(() => vi.fn());
+vi.mock('canvas-confetti', () => ({ default: { create: confettiCreate } }));
+
 const YOU = 'p1';
 const OPP = 'p2';
 
@@ -349,5 +353,48 @@ describe('MultiplayerGameShell — history scrubber gating', () => {
     expect(
       renderWith({ tournamentMatch: { isTournament: true } as any }).routeProps.historyScrubberEnabled,
     ).toBe(false);
+  });
+});
+
+describe('MultiplayerGameShell win confetti and Reduce Motion', () => {
+  afterEach(() => {
+    resetGameSnapshot();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  async function winMatch() {
+    resetGameSnapshot();
+    confettiBurst.mockClear();
+    confettiCreate.mockReset();
+    confettiCreate.mockReturnValue(confettiBurst);
+    const shellDelegatesRef = createRef<any>();
+    const canvas = document.createElement('canvas');
+    const props = makeDefaultProps({ joinedRoomResponseRef: { current: null as any }, shellDelegatesRef});
+    render(<MultiplayerGameShell {...props} />);
+    // The match screen attaches the shell's own canvas ref; stand in for it.
+    (getGameSnapshot().routeProps.confettiCanvasRef as { current: HTMLCanvasElement | null }).current = canvas;
+    act(() => {
+      shellDelegatesRef.current?.applyJoinResponseGameState({
+        ok: true, roomCode: 'ROOM123', you: YOU,
+        players: [{ id: YOU, userId: '1' }, { id: OPP, userId: '2' }],
+        state: makeState({ sequence: 30, gameOver: true, handOver: true, winnerId: YOU }),
+      } as RoomAckResponse);
+    });
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+  }
+
+  it('bursts for a win when motion is allowed and asks the library to honour Reduce Motion too', async () => {
+    vi.stubGlobal('matchMedia', () => Object.assign(new EventTarget(), { matches: false }));
+    await winMatch();
+    expect(confettiCreate).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ disableForReducedMotion: true }));
+    expect(confettiBurst).toHaveBeenCalled();
+  });
+
+  it('shows no burst when the player asked for Reduce Motion', async () => {
+    vi.stubGlobal('matchMedia', () => Object.assign(new EventTarget(), { matches: true }));
+    await winMatch();
+    expect(confettiCreate).not.toHaveBeenCalled();
+    expect(confettiBurst).not.toHaveBeenCalled();
   });
 });
