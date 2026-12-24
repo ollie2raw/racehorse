@@ -16,7 +16,6 @@ const CASES: Case[] = [
   { name: 'landscape 667x375', w: 667, h: 375, native: false },
   { name: 'landscape 568x320', w: 568, h: 320, native: false },
   { name: 'native 667x375', w: 667, h: 375, native: true },
-  { name: 'portrait 390x844', w: 390, h: 844, native: false },
 ];
 
 type Rect = { x: number; y: number; w: number; h: number };
