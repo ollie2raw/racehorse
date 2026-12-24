@@ -8,6 +8,7 @@ vi.mock('../../ranking/ratingCutoverGate', () => ({
 }));
 
 import { registerRatingCutoverRoutes } from './ratingCutoverRoutes';
+import { mintAdminConfirmToken } from '../../platform/auth/adminGuard';
 
 type Handler = (req: unknown, res: unknown) => Promise<void>;
 
@@ -17,7 +18,7 @@ function harness() {
     get: (p: string, h: Handler) => routes.set(`GET ${p}`, h),
     post: (p: string, h: Handler) => routes.set(`POST ${p}`, h),
   } as unknown as Application);
-  return async (key: string, secret: string | undefined, body: unknown = {}) => {
+  return async (key: string, secret: string | undefined, body: unknown = {}, confirm?: string) => {
     let code = 200;
     let payload: unknown;
     const headers: Record<string, string> = {};
@@ -26,7 +27,7 @@ function harness() {
       json(v: unknown) { payload = v; return res; },
       setHeader(k: string, v: string) { headers[k] = v; },
     };
-    await routes.get(key)!({ get: (n: string) => (n.toLowerCase() === 'x-admin-secret' ? secret : undefined), body }, res);
+    await routes.get(key)!({ get: (n: string) => (n.toLowerCase() === 'x-admin-secret' ? secret : n.toLowerCase() === 'x-admin-confirm' ? confirm : undefined), body }, res);
     return { code, payload, headers };
   };
 }
@@ -75,5 +76,37 @@ describe('rating cutover operator routes', () => {
     setMock.mockRejectedValue(new Error('db down'));
     const r = await harness()('POST /api/ops/rating-cutover/quiesce', 'correct-horse-battery', { enabled: true });
     expect(r.code).toBe(503);
+  });
+});
+
+describe('rating cutover operator routes: step-up for the destructive toggle', () => {
+  const STEPUP = 'step-up-secret-0123456789abcdef0123';
+  beforeEach(() => {
+    process.env.ADMIN_SECRET = 'correct-horse-battery';
+    process.env.ADMIN_STEPUP_SECRET = STEPUP;
+    process.env.ADMIN_STEPUP_MODE = 'enforce';
+    statusMock.mockReset().mockResolvedValue({ readyForExpand: true });
+    setMock.mockReset().mockResolvedValue({});
+  });
+  afterEach(() => {
+    delete process.env.ADMIN_SECRET; delete process.env.ADMIN_STEPUP_SECRET; delete process.env.ADMIN_STEPUP_MODE;
+  });
+
+  it('refuses the toggle with the secret alone and changes nothing', async () => {
+    const r = await harness()('POST /api/ops/rating-cutover/quiesce', 'correct-horse-battery', { enabled: true });
+    expect(r.code).toBe(403);
+    expect(setMock).not.toHaveBeenCalled();
+  });
+
+  it('accepts the toggle with a token bound to this action and target, and refuses one minted for the opposite target', async () => {
+    const good = mintAdminConfirmToken('cutover.quiesce', 'true', 300, STEPUP);
+    const bad = mintAdminConfirmToken('cutover.quiesce', 'false', 300, STEPUP);
+    expect((await harness()('POST /api/ops/rating-cutover/quiesce', 'correct-horse-battery', { enabled: true }, bad)).code).toBe(403);
+    expect((await harness()('POST /api/ops/rating-cutover/quiesce', 'correct-horse-battery', { enabled: true }, good)).code).toBe(200);
+    expect(setMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the read-only status route open to the secret alone', async () => {
+    expect((await harness()('GET /api/ops/rating-cutover/status', 'correct-horse-battery')).code).toBe(200);
   });
 });

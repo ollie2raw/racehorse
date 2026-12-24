@@ -152,3 +152,10 @@ they are on was restarted at the reconnect, so they have a full 3:00).
 ## `matches` trust tiers (2026-12-23, lane L3, flag `MATCHES_TRUST_MODE`)
 
 Properties targeted: competitive surfaces count only server-written `matches` rows; client-supplied metadata is restricted to an allowlist; rows are written only by the server. The last one holds only after the two draft migrations are applied (they are not applied; owner applies). Rows from the `/api/stats/record-match` route are tiered `self_reported`. Default `observe` changes nothing and logs one aggregated summary line per 5 minutes. In `enforce`, client metadata is restricted on write and the competitive reads (per-mode and weekly boards, friends board, public profile record and recent games, rivals, the streak next to a rating) count only server-written rows. Under `enforce`, registered-vs-guest games, and bot and practice entries in public recent games, drop out of those surfaces, and the per-mode bot board counts nothing until lane L1 writes server rows. Owner order: pre-check, close-insert migration, trust-tier migration, observe window, then `enforce`. Rollback: set `MATCHES_TRUST_MODE=off` or `observe` and restart; no data changes. Audit: `docs/audits/matches-trust-audit-2026-12-23.md`; design, runbook and slices: `docs/design/matches-trust-tier-2026-12-23.md`.
+
+## Admin gate, rated spectator delay, deletion step-up (2026-12-24, lane L5)
+
+Design, flags, rollback and owner steps: `docs/design/l5-admin-spectator-deletion.md`. Operator routes share one gate with a step-up token for
+destructive actions (`ADMIN_STEPUP_MODE`, default observe) and audit lines. Spectators of a rated (non-private) room see the game
+`SPECTATOR_RATED_DELAY_MS` behind (default 60 s, 0 = off) and `room:spectate` needs a verified account id (`SPECTATE_ROOM_VERIFIED_MODE`, default enforce).
+Account deletion checks for a recent sign-in, throttles (when enforcing) and writes a PII-free audit line (`ACCOUNT_DELETE_REAUTH_MODE`, default observe).

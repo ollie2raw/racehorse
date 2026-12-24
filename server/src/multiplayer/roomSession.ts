@@ -1,3 +1,4 @@
+import { emitToSpectatorSocket, endSpectating, recordSpectatorFrame } from '../spectator/spectatorDelay';
 import { processTimeout, cancelProcessTimeout } from '../platform/processLifecycle';
 import { childLogger } from '../logger';
 const log = childLogger('room-session');
@@ -225,6 +226,7 @@ export function getSocketForSeat(roomCode: string, seatId: string): string | nul
 
 export function ensureSocketDataSeat(socket: Socket, playerSeatId: string): void {
   socket.data.playerId = playerSeatId;
+  endSpectating(socket);
 }
 
 export function resolveActorSeatId(roomCode: string, socket: Socket): string {
@@ -920,7 +922,7 @@ export function broadcastStateUpdate(roomCode: string): void {
 
       const maskedState = maskStateForRecipient(room.state, recipientPlayerId);
       const broadcastHandCounts = getHandCounts(room.state);
-      socket.emit('state:update', {
+      const stateUpdatePayload = {
         state: { ...maskedState, handCounts: broadcastHandCounts },
         legalMoves,
         canDraw,
@@ -942,7 +944,10 @@ export function broadcastStateUpdate(roomCode: string): void {
           : {}),
         ...(pendingAutoPasses ? { recentAutoPasses: pendingAutoPasses } : {}),
         ...(tournamentFields ?? {}),
-      });
+      };
+      // A seated player gets the live update. Anyone else (a spectator) gets it behind the rated-game delay.
+      if (isPlayer) socket.emit('state:update', stateUpdatePayload);
+      else emitToSpectatorSocket(socket, 'state:update', stateUpdatePayload, room);
 
       if (
         room.state.handOver &&
@@ -984,6 +989,7 @@ export function broadcastStateUpdate(roomCode: string): void {
         : {}),
       ...(pendingAutoPasses ? { recentAutoPasses: pendingAutoPasses } : {}),
     };
+    recordSpectatorFrame(room.code, spectatorPayload, room);
     const currentRoomSockets = io.sockets.adapter.rooms.get(room.code);
     if (currentRoomSockets) {
       for (const connectionId of currentRoomSockets) {
@@ -995,7 +1001,7 @@ export function broadcastStateUpdate(roomCode: string): void {
             ? recipient.data.playerId
             : getSeatIdForSocket(room.code, connectionId);
         if (playerSeatId && room.state.playerIds.includes(playerSeatId)) continue;
-        recipient.emit('state:spectate', spectatorPayload);
+        emitToSpectatorSocket(recipient, 'state:spectate', spectatorPayload, room);
       }
     }
   }
