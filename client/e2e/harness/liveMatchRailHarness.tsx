@@ -131,7 +131,7 @@ function Harness() {
   const myScore = Number(q.get('score') ?? 15);
   const props: LiveMatchScreenProps = {
     shell: { visible: true, state, flyingTiles: [], scoreToast: null },
-    identity: { you: ME, opponentId: OPP, opponentName: 'Opponent', myName: 'You', players: [{ id: ME, username: 'me', userId: 'u-me' }, { id: OPP, username: 'Opponent', userId: null }] },
+    identity: { you: ME, opponentId: OPP, opponentName: q.get('oppname') ?? 'Opponent', myName: 'You', players: [{ id: ME, username: 'me', userId: 'u-me' }, { id: OPP, username: q.get('oppname') ?? 'Opponent', userId: null }] },
     hud: {
       myScore, opponentScore: 20, opponentTileCount: state.players[OPP].hand.length, isMyTurn: q.get('turn') === 'me', isHandActive: true,
       hudScorePulse: {}, hudRightLabel: 'You', hudRightScore: myScore, hudRightScorePulse: false, boneyardCount: state.boneyard.length, openEndsSum: 10, winTarget: 30,
