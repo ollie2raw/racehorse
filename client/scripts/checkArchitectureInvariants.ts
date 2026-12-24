@@ -1686,7 +1686,9 @@ function checkReviewEngineNodeImportBoundary(): void {
 //
 // The three trees share code only through packages/* (built or aliased), never by reaching into a sibling's src/. A server file that
 // imports client source ships client code (and its browser assumptions) into the server build; a client file that imports server
-// source does the reverse. Type-only imports are erased and therefore ignored; test files are exempt (server tests import client
+// source does the reverse. Type-only imports are erased and therefore ignored; test files are exempt (test-support helpers such as
+// server/src/testing are deliberately NOT exempt: they are non-test source today and cross nothing, and a helper that needs client
+// code should say so on the allowlist) (server tests import client
 // source on purpose, see the client/server test boundary). Existing exceptions are listed below, each with a reason and a removal plan.
 // ---------------------------------------------------------------------------
 
@@ -1707,12 +1709,35 @@ function DEVTOOLS_ENTRY(): { reason: string; removal: string } {
 
 const CROSS_BOUNDARY_TARGET = /(?:^|\/)(client|server)\/(?:src|dist|scripts)\b/;
 
-/** Value-level specifiers of a file: static `import`/`export from`, dynamic `import()` and `require()`. Comments are ignored. */
+/**
+ * Value-level specifiers of a file: static `import`/`export from`, dynamic `import()` and `require()`. Comments are ignored.
+ * Erased forms are not runtime imports: `import type`, a brace list whose every member is `type`-prefixed
+ * (`import { type A, type B } from`), and type-position `import('x').Y` / `typeof import('x')`.
+ */
 function runtimeSpecifiers(source: string): string[] {
-  const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  let code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  // Drop `import|export { type A, type B } from '...'` (all members inline-type): the compiler erases the whole statement.
+  code = code.replace(/\b(?:import|export)\s*\{([^}]*)\}\s*from\s*['"][^'"]+['"]/g, (whole, members: string) => {
+    const parts = members.split(',').map((m) => m.trim()).filter(Boolean);
+    return parts.length > 0 && parts.every((m) => /^type\s/.test(m)) ? '' : whole;
+  });
   const out = staticImportSpecifiers(code);
-  for (const m of code.matchAll(/(?:\bimport|\brequire)\s*\(\s*['"]([^'"]+)['"]\s*\)/g)) out.push(m[1]!);
+  for (const m of code.matchAll(/(?:\bimport|\brequire)\s*\(\s*['"]([^'"]+)['"]\s*\)/g)) {
+    const before = code.slice(0, m.index).trimEnd();
+    const after = code.slice(m.index! + m[0].length);
+    if (m[0].startsWith('import')) {
+      if (/\btypeof$/.test(before)) continue; // typeof import('x')
+      const member = /^\s*\.\s*[\w$]+\s*(\(?)/.exec(after); // import('x').Y is a type; import('x').then( is a call
+      if (member && member[1] !== '(') continue;
+    }
+    out.push(m[1]!);
+  }
   return out;
+}
+
+/** Allowlist entries whose file no longer exists. (Only non-existence is checked, not whether the file still crosses.) */
+export function findStaleAllowlistEntries(allowlist: Record<string, unknown>, exists: (file: string) => boolean): string[] {
+  return Object.keys(allowlist).filter((file) => !exists(file));
 }
 
 /**
@@ -1726,8 +1751,9 @@ export function findCrossBoundaryImport(relativePath: string, source: string): s
   if (/\.(test|spec)\.tsx?$/.test(file) || /\.(behaviorTests|invariantTests)\.tsx?$/.test(file)) return null;
   if (Object.prototype.hasOwnProperty.call(CROSS_BOUNDARY_ALLOWLIST, file)) return null;
   for (const spec of runtimeSpecifiers(source)) {
-    if (!spec.startsWith('.')) continue;
-    const target = path.posix.normalize(path.posix.join(path.posix.dirname(file), spec));
+    // Relative paths are resolved against the file; a bare `client/src/...` or `server/src/...` alias is taken as written.
+    if (!spec.startsWith('.') && !/^(client|server)\//.test(spec)) continue;
+    const target = spec.startsWith('.') ? path.posix.normalize(path.posix.join(path.posix.dirname(file), spec)) : spec;
     const hit = CROSS_BOUNDARY_TARGET.exec(target);
     if (!hit) continue;
     const other = hit[1]!;
@@ -1749,10 +1775,9 @@ function checkCrossBoundaryImports(): void {
       if (violation) errors.push(violation);
     }
   }
-  // An allowlist entry for a file that no longer exists (or no longer crosses) is stale and must be removed.
-  for (const file of Object.keys(CROSS_BOUNDARY_ALLOWLIST)) {
-    const abs = path.join(REPO_ROOT, file);
-    if (!fs.existsSync(abs)) errors.push(`CROSS_BOUNDARY_ALLOWLIST lists ${file}, which no longer exists; remove the entry.`);
+  // An allowlist entry for a file that no longer exists is stale and must be removed.
+  for (const file of findStaleAllowlistEntries(CROSS_BOUNDARY_ALLOWLIST, (f) => fs.existsSync(path.join(REPO_ROOT, f)))) {
+    errors.push(`CROSS_BOUNDARY_ALLOWLIST lists ${file}, which no longer exists; remove the entry.`);
   }
   addResult({
     id: 'INV-23',
