@@ -22,6 +22,7 @@ import { verifyPlayerMoveLog } from '../../ghost/verifier';
 import {
   RATED_BOT_MAX_REFUSALS_PER_MATCH,
   bumpRatedBotCounter,
+  noteRatedBotGame,
   markRatedBotNoTierLogged,
   officialTierForFritzOpponent,
   ratedBotPolicyMode,
@@ -374,32 +375,23 @@ export function registerGhostRoutes(app: Application, deps: GhostRouteDeps): voi
           });
           return;
         }
-        if (replayed.botPolicy) {
-          bumpRatedBotCounter('checked');
-          if (replayed.botPolicy.errors > 0) {
-            bumpRatedBotCounter('policyErrors');
-            console.warn('[rated-bot-policy] comparison error, failing open', {
-              matchId,
-              tier: replayed.botPolicy.tier,
-              errors: replayed.botPolicy.errors,
-            });
-          }
-          if (replayed.botPolicy.deviations > 0) {
-            // Counts and positions only: enough to size the rollout, nothing about the match content.
-            console.warn(`[rated-bot-policy] ${policyMode === 'enforce' ? 'refused' : 'would-refuse'}`, {
-              matchId,
-              tier: replayed.botPolicy.tier,
-              botPlays: replayed.botPolicy.checked,
-              deviations: replayed.botPolicy.deviations,
-              firstDeviationIndex: replayed.botPolicy.firstDeviationIndex,
-            });
-            if (policyMode === 'enforce') {
-              bumpRatedBotCounter('refused');
-              recordRatedBotRefusal(matchId);
-              res.status(409).json({ error: 'This game could not be verified.' });
-              return;
-            }
-            bumpRatedBotCounter('wouldRefuse');
+        if (replayed.botPolicy && (policyMode === 'observe' || policyMode === 'enforce')) {
+          const report = replayed.botPolicy;
+          // Aggregated: one summary line per window plus a few sampled lines (ratedBotPolicy.ts). An internal error in
+          // the comparison fails open: it is counted and never refuses a game.
+          noteRatedBotGame({
+            matchId,
+            tier: report.tier,
+            mode: policyMode,
+            botPlays: report.checked,
+            deviations: report.deviations,
+            errors: report.errors,
+            firstDeviationIndex: report.firstDeviationIndex,
+          });
+          if (report.deviations > 0 && policyMode === 'enforce') {
+            recordRatedBotRefusal(matchId);
+            res.status(409).json({ error: 'This game could not be verified.' });
+            return;
           }
         }
         scoredFinal = replayed.playerScore;

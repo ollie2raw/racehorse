@@ -77,8 +77,11 @@ send the old protocol (see 8). Responses never contain `seed`.
 
 * `RATED_BOT_POLICY_REPLAY` (registered in `server/src/envSchema.ts`): `off` (default) behaves exactly as before; `observe`
   replays bot moves against the official policy for the session tier, writes a structured log line and increments in-process
-  counters for would-refuse games, and rates as before. The in-process counters are for tests; operationally, "counts" means
-  grepping the `[rated-bot-policy]` log lines (`would-refuse`, `refused`, `comparison error`, `skipped`). Nothing exposes them over HTTP; `enforce` refuses a game (409, no rating, match stays open) when a bot move
+  counters for would-refuse games, and rates as before. Operationally "counts" means the aggregated summary lines: games are counted in process and ONE `[rated-bot-policy] summary` line
+  is written per 10 minutes or 200 games (games checked, would-refuse, refused, errors, by tier), plus at most 5 sampled per-game
+  `sample` lines per window (1 in 50 deviating games), because most standalone games differ from the official policy by design.
+  The window is checked when a game is noted, so a quiet period writes nothing until the next game. The counters are also
+  exported for tests; nothing exposes them over HTTP; `enforce` refuses a game (409, no rating, match stays open) when a bot move
   deviates from a top-scoring official play.
 * The tier is derived from the session's Fritz opponent id (the same id that selects the Glicko opponent), never from anything the
   client submits at completion.
@@ -120,6 +123,18 @@ alter table public.verified_single_player_matches
 
 The server must tolerate both schemas (old and new processes overlap during a deploy), as `persistentDealSnapshotColumnAvailable`
 already does for `deal_snapshot`.
+
+### Trust marker contract (with the matches trust-tier work, PR #802)
+
+Rows that become authoritative through this path must carry the same marker as the server's other authoritative `matches` writes
+(`server_authoritative`, or `server_verified_replay` for a game accepted through replay), so competitive surfaces count them and a
+self-reported row never does. This slice writes no `matches` row; the slice that does must write the marker with the row.
+
+### Exposure property
+
+No public endpoint (leaderboards, profiles, reviews, ghost profiles) reveals a rated game's deal seed or either hand; saved games
+and verified-match rows are readable only by their owner. Slice 3 additionally requires that a player cannot read the server-held
+deal of a game in progress through any direct row access.
 
 ## 8. Compatibility, rollout, rollback
 

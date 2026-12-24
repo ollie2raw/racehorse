@@ -71,7 +71,108 @@ export function bumpRatedBotCounter(name: keyof RatedBotPolicyCounters): void {
 export function getRatedBotPolicyCounters(): Readonly<RatedBotPolicyCounters> {
   return { ...counters };
 }
+// ── Aggregated observability ──────────────────────────────────────────────────
+// Most standalone games differ from the official policy by design, so a log line per game is too noisy. Games are
+// counted in process; ONE summary line is emitted per window (time or event count), plus a small sample of per-game
+// lines. The window is checked when a game is noted (no timer), so a quiet period emits nothing until the next game.
+
+export const RATED_BOT_SUMMARY_WINDOW_MS = 10 * 60_000;
+export const RATED_BOT_SUMMARY_MAX_EVENTS = 200;
+export const RATED_BOT_SAMPLE_EVERY = 50;
+export const RATED_BOT_MAX_SAMPLES_PER_WINDOW = 5;
+
+type TierWindow = { checked: number; wouldRefuse: number; refused: number; errors: number };
+let nowMs: () => number = () => Date.now();
+let windowStart: number | null = null;
+let windowEvents = 0;
+let windowSamples = 0;
+let deviatingSeen = 0;
+let byTier = new Map<string, TierWindow>();
+
+/** Test seam: inject the clock. */
+export function setRatedBotClockForTests(clock: (() => number) | null): void {
+  nowMs = clock ?? (() => Date.now());
+}
+
+export type RatedBotGameObservation = {
+  matchId: string;
+  tier: string;
+  mode: 'observe' | 'enforce';
+  botPlays: number;
+  deviations: number;
+  errors: number;
+  firstDeviationIndex: number | null;
+};
+
+/** Emits the summary line for the current window and starts a new one. Returns true when a line was written. */
+export function flushRatedBotSummary(): boolean {
+  if (windowEvents === 0) return false;
+  const tiers: Record<string, TierWindow> = {};
+  for (const [tier, w] of byTier) tiers[tier] = { ...w };
+  const total = [...byTier.values()].reduce(
+    (a, w) => ({
+      checked: a.checked + w.checked,
+      wouldRefuse: a.wouldRefuse + w.wouldRefuse,
+      refused: a.refused + w.refused,
+      errors: a.errors + w.errors,
+    }),
+    { checked: 0, wouldRefuse: 0, refused: 0, errors: 0 },
+  );
+  console.warn('[rated-bot-policy] summary', {
+    windowStart: windowStart === null ? null : new Date(windowStart).toISOString(),
+    windowEnd: new Date(nowMs()).toISOString(),
+    ...total,
+    byTier: tiers,
+  });
+  windowStart = nowMs();
+  windowEvents = 0;
+  windowSamples = 0;
+  byTier = new Map();
+  return true;
+}
+
+/** Counts one checked game, samples a per-game line for a few deviating games, and flushes a due window. */
+export function noteRatedBotGame(game: RatedBotGameObservation): void {
+  const now = nowMs();
+  if (windowStart === null) windowStart = now;
+  const refused = game.mode === 'enforce' && game.deviations > 0;
+  const wouldRefuse = game.mode === 'observe' && game.deviations > 0;
+  counters.checked += 1;
+  if (refused) counters.refused += 1;
+  if (wouldRefuse) counters.wouldRefuse += 1;
+  if (game.errors > 0) counters.policyErrors += 1;
+  const tier = byTier.get(game.tier) ?? { checked: 0, wouldRefuse: 0, refused: 0, errors: 0 };
+  tier.checked += 1;
+  if (refused) tier.refused += 1;
+  if (wouldRefuse) tier.wouldRefuse += 1;
+  if (game.errors > 0) tier.errors += 1;
+  byTier.set(game.tier, tier);
+  windowEvents += 1;
+  if (game.deviations > 0) {
+    deviatingSeen += 1;
+    if ((deviatingSeen - 1) % RATED_BOT_SAMPLE_EVERY === 0 && windowSamples < RATED_BOT_MAX_SAMPLES_PER_WINDOW) {
+      windowSamples += 1;
+      console.warn(`[rated-bot-policy] sample ${refused ? 'refused' : 'would-refuse'}`, {
+        matchId: game.matchId,
+        tier: game.tier,
+        botPlays: game.botPlays,
+        deviations: game.deviations,
+        firstDeviationIndex: game.firstDeviationIndex,
+      });
+    }
+  }
+  if (now - (windowStart ?? now) >= RATED_BOT_SUMMARY_WINDOW_MS || windowEvents >= RATED_BOT_SUMMARY_MAX_EVENTS) {
+    flushRatedBotSummary();
+  }
+}
+
 export function resetRatedBotPolicyStateForTests(): void {
+  windowStart = null;
+  windowEvents = 0;
+  windowSamples = 0;
+  deviatingSeen = 0;
+  byTier = new Map();
+  nowMs = () => Date.now();
   refusals.clear();
   counters.checked = 0;
   counters.wouldRefuse = 0;

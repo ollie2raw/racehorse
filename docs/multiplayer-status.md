@@ -39,7 +39,7 @@ Not pushed: local branch `feat/journey-loss-review` (Journey loss review), kept 
 
 8. **Rated Play vs Fritz and Ghost: server authority is being added in slices** (`docs/design/rated-bot-authority.md`).
    Slice 1 (2026-12-23) adds `RATED_BOT_POLICY_REPLAY` (default off; `observe` before `enforce`). Do not enforce until
-   the design's ordering condition holds. Operational counts are the `[rated-bot-policy]` log lines.
+   the design's ordering condition holds. Operational counts are the aggregated `[rated-bot-policy] summary` log lines (one per 10 minutes or 200 games, by tier, plus a few samples).
 
 ## 3. Release and rollback
 
