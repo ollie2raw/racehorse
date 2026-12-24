@@ -14,7 +14,7 @@ What it does: when a watched workflow finishes on `main` (a push, the nightly sc
 | green | Comments and closes that issue. |
 | pull request, other branch, cancelled, skipped | Ignored. |
 
-Watched workflows (`on.workflow_run.workflows` in the file, names must match exactly): `CI`, `Production smoke (nightly)`, `Rules property (nightly)`, `Daily Fritz Authority Soak`.
+Watched workflows (`on.workflow_run.workflows` in the file, names must match exactly): `CI`, `Production smoke (nightly)`, `Rules property (nightly)`, `Daily Fritz Authority Soak`, `Post-deploy check`.
 Not watched on purpose: `Security posture` (fails weekly for a known reason, triage F5) and the synthetic health check (it runs every 15 minutes and would comment 96 times a day; see section 2).
 
 Permissions: `contents: read`, `actions: read` (list the failed jobs), `issues: write`. No secrets are used by the issue part. It is a separate workflow, not a CI Gate input, so it can never block a merge.
@@ -36,7 +36,7 @@ To add a workflow to the watch list: add its exact `name:` to `workflows:` in `r
 | Synthetic production health check (PR #676, `Synthetic health check (production)`) | Held until the four secrets exist | GitHub emails watchers of the repo when a scheduled run fails | OWNER_ACTIONS rows 6 and 16(d): add `SYNTHETIC_SUPABASE_URL`, `SYNTHETIC_SUPABASE_ANON_KEY`, `SYNTHETIC_EMAIL`, `SYNTHETIC_PASSWORD`, then merge #676. |
 | Public endpoint read | `/health`, `/healthz`, `/ready`, and the daily endpoint expecting 401 are checked by hand after each code merge (`CLAUDE.md`, definition of done 7) | The lead | None. |
 
-Follow-up once #676 has merged and run cleanly for a week: add `Synthetic health check (production)` to the red-main watch list ONLY together with a rule that comments are throttled (otherwise one outage writes 96 comments a day), or let GitHub's own failed-run email stand for it.
+Follow-up once #676 has merged and run cleanly for a week: add `Synthetic health check (production)` to the red-main watch list (the 6-hourly `Post-deploy check` is already watched: at most 4 comments a day) ONLY together with a rule that comments are throttled (otherwise one outage writes 96 comments a day), or let GitHub's own failed-run email stand for it.
 
 ## 3. Errors inside the running app
 

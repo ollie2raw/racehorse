@@ -16,7 +16,7 @@ import {
 } from '../ghost/rankedDealAuthority';
 import type { GhostMoveLogEntry } from '../ghost/service';
 
-function tileKey(tile: Tile): string {
+export function tileKey(tile: Tile): string {
   return `${Math.min(tile.low, tile.high)}|${Math.max(tile.low, tile.high)}`;
 }
 
@@ -43,7 +43,7 @@ function starterId(snapshot: RankedDealSnapshot, handNumber: number): 'you' | 'b
       : 'you';
 }
 
-function buildHandState(
+export function buildHandState(
   snapshot: RankedDealSnapshot,
   previous: GameState | null,
   handNumber: number,
