@@ -1,4 +1,5 @@
 import React from 'react';
+import { Button } from './primitives';
 
 export function RotatePhoneIcon({ style }: { style?: React.CSSProperties }) {
   return (
@@ -25,7 +26,18 @@ export function RotatePhoneIcon({ style }: { style?: React.CSSProperties }) {
   );
 }
 
-export function RotateOverlay() {
+/** Back through real history when there is some; a direct load has none, so re-resolve Home through the route listener. */
+function leaveRotateGate() {
+  if (window.history.length > 1) {
+    window.history.back();
+    return;
+  }
+  window.history.replaceState(window.history.state, '', '/');
+  window.dispatchEvent(new PopStateEvent('popstate'));
+}
+
+/** `onExit` replaces the default history exit where leaving needs a confirmation (a bot match). `showExit={false}` hides it. */
+export function RotateOverlay({ showExit = true, onExit }: { showExit?: boolean; onExit?: () => void }) {
   return (
     <div className="rotate-phone-overlay">
       <div className="rotate-phone-content">
@@ -36,6 +48,12 @@ export function RotateOverlay() {
         <p className="rotate-text">
           Racehorse is best played in landscape so the board and hand fit properly.
         </p>
+        {/* A phone with rotation locked can never leave this screen otherwise. */}
+        {showExit && (
+          <Button variant="ghost" onClick={onExit ?? leaveRotateGate}>
+            Go back
+          </Button>
+        )}
       </div>
     </div>
   );
