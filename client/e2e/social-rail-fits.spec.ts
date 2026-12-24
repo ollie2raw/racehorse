@@ -1,5 +1,5 @@
 /**
- * Polish batch 5, P2-7 (docs/POLISH_AUDIT_2026-12.md): the Social screen's right-hand column ("Online Now", "Trending Players",
+ * Polish batch 5, P2-7 (docs/POLISH_AUDIT_2026-12.md): the Social screen's right-hand column ("Online Now", "Top rated",
  * "Recent Highlights") was cut off at the bottom at 667x375 and 844x390: the Highlights card started near the bottom and only its
  * icons showed, with the names, values and labels below the fold and no cue that the column scrolls.
  *
@@ -77,7 +77,7 @@ async function readHighlights(page: Page) {
 
 for (const size of SIZES) {
   test.describe(`social right column at ${size.w}x${size.h}`, () => {
-    test('signed out: Online Now, Trending Players and Recent Highlights are all fully visible at rest', async ({ page }) => {
+    test('signed out: Online Now, Top rated and Recent Highlights are all fully visible at rest', async ({ page }) => {
       await open(page, size, false);
       const r = await readHighlights(page);
       expect(r.card.top, 'Highlights card top is inside the column').toBeGreaterThanOrEqual(r.rail.top - 0.5);
