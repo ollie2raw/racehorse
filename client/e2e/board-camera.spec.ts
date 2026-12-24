@@ -116,8 +116,7 @@ async function placeTiles(page: Page, target: number): Promise<number> {
 
 test.describe.configure({ retries: process.env.CI ? 2 : 1 });
 
-// Quarantined 2026-12-24 (owner: fix lane, expires 2026-12-31): the zoom race is fixed; the frame-jump assertion still fails about 1 in 10. See docs/ops/e2e-quarantine-register.md.
-test('board auto-fits after placement and its pan/zoom controls behave', { tag: '@quarantine' }, async ({ page }) => {
+test('board auto-fits after placement and its pan/zoom controls behave', async ({ page }) => {
   test.setTimeout(240_000);
   const pageErrors: string[] = [];
   page.on('pageerror', (e) => pageErrors.push(e.message));
@@ -139,7 +138,11 @@ test('board auto-fits after placement and its pan/zoom controls behave', { tag: 
       const el = probe.key ? document.querySelector<HTMLElement>(`.board-tile-wrapper[data-layout-key="${probe.key}"]`) : null;
       if (el) {
         const r = el.getBoundingClientRect();
-        const c: [number, number] = [r.left + r.width / 2, r.top + r.height / 2];
+        // Relative to the board container's centre: tiles sit at 50% of the canvas, so when the container itself resizes (the draw -> play
+        // hand dock settling right as this probe starts) every tile moves by half the height change in ONE frame (26 px for a 52 px change
+        // in the diagnostic run, camera transform unchanged). That is layout, not the camera; the camera's own snaps and glides stay visible.
+        const cr = document.querySelector<HTMLElement>('.board-container')!.getBoundingClientRect();
+        const c: [number, number] = [r.left + r.width / 2 - (cr.left + cr.width / 2), r.top + r.height / 2 - (cr.top + cr.height / 2)];
         // Per 16.7 ms of wall-clock time for a STALLED frame (never scaled up for two samples closer than a frame), not per sampled frame: on a loaded runner rAF callbacks arrive 50-150 ms apart and a legitimate
         // spring then moves the tile several times further between two samples (76 px seen under load) without ever snapping.
         const now = performance.now();
