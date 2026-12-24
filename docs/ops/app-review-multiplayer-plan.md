@@ -26,10 +26,10 @@ Store Review Guidelines**.
 3. **The 90 s timeout screen's "Play Fritz instead" button is NOT the unrated practice game.** It only navigates to the normal Fritz
    setup (`MatchmakingScreen.tsx`, `props.onNavigate?.('botSetup')`), and a signed-in Fritz game can be rated
    (`docs/quick-match-fritz-backfill-design.md` section 2). The review notes must not call it "unrated".
-4. **A second device does not make multiplayer unattended.** Quick Match needs both accounts searching at the same moment; a friend
-   challenge expires after 60 s and needs a human tap on the other side; a private room code is created per room and must be given to
-   the other player. So "keep B signed in" means **someone attends device B during the review window** (section 2.4). Plan for that, or
-   use the fallback wording in section 3.
+4. **A second device does not make multiplayer unattended.** A friend challenge from a lobby expires after 60 s and needs a human tap on the other
+   side; a private room code is created per room and must be given to the other player. Quick Match needs both accounts searching at the same moment
+   and moves the demo accounts' ratings. Owner ruling 2026-12-24: the reviewer is steered to the **unrated private lobby only**, and **the owner
+   personally tends device B** during the review window (section 2.4).
 
 ## 1. The plan: what the reviewer can do alone, what needs a second player
 
@@ -51,9 +51,8 @@ physical iPhone yet** (device pass starts 2027-01-11 per `docs/LAUNCH_V1.md`).
 
 | Flow | Entry (verified in code) | What B must do |
 |---|---|---|
-| Quick Match (ranked 1v1, first to 60, 7-tile, untimed) | Home > Multiplayer, "Find Match" (`MatchmakingScreen.tsx`) | Be searching in Quick Match at the same time (2.4) |
-| Friend challenge | Social > Friends > "Invite" or "Challenge" next to a friend (`FriendsScreen.tsx`, `friend:invite`) | Be online, app in the foreground, tap accept within 60 s (`FRIEND_CHALLENGE_EXPIRY_MS`) |
-| Private lobby by code | Multiplayer lobby: "Create lobby" tab (shows a Room code, "Copy invite link") and "Join lobby" tab ("ROOM CODE" field) (`PrivateMatchLobbyControlPanel.tsx`) | Create the lobby and tell A the code, or join the code A made. Unrated ("No Rating Impact" in the join panel) |
+| **Private lobby (the reviewer path)** | Multiplayer lobby: "Create lobby" tab (shows a Room code, "Copy invite link") and "Join lobby" tab ("ROOM CODE" field) (`PrivateMatchLobbyControlPanel.tsx`) | Accept the in-app invite A sends from the lobby ("Invite a friend" in the host's Create lobby panel, `friend:invite`, valid 60 s, `FRIEND_CHALLENGE_EXPIRY_MS`; lists online friends only), or join with the room code A reads out. Unrated ("No Rating Impact" in the join panel) |
+| Quick Match (ranked) and a challenge from Social > Friends | Home > Multiplayer > "Find Match"; Friends screen | **Not a reviewer path** (decision below). Listed only so nobody is surprised by a reviewer who tries it |
 | In-match emotes, Report in a live match | Live match | A live match, so B |
 
 ### 1.3 What a lone reviewer sees in Quick Match today (verified in code)
@@ -70,12 +69,11 @@ physical iPhone yet** (device pass starts 2027-01-11 per `docs/LAUNCH_V1.md`).
 4. If a pairing is offered, both players must seat within 30 s (`OFFER_SEAT_DEADLINE_MS`, `ticketBook.ts`) or the offer is aborted and the other
    player is re-queued. **A reviewer who sits on the match-found screen can strand B.**
 
-### 1.4 Rated side effects (state it, do not hide it)
+### 1.4 Why the notes do not send the reviewer to Quick Match
 
-Quick Match is ranked. A demo-account game writes a rating row on A and B like any other (the demo accounts' ratings move; nothing else is
-affected). Idle forfeit applies to rated Quick Match rooms (`IDLE_FORFEIT_ENABLED`: warning at 2:00, forfeit at 3:00 of inaction per
-`envSchema.ts`): **device B must make its moves**, or A is awarded a forfeit win and B takes the loss. The owner decides whether that is
-acceptable; the private lobby path avoids rating effects entirely.
+Ranked Quick Match needs both accounts searching at the same moment and writes a rating row on each demo account. Idle forfeit applies to rated
+Quick Match rooms (`IDLE_FORFEIT_ENABLED`: warning at 2:00, forfeit at 3:00 of inaction per `envSchema.ts`). The private lobby is unrated ("No Rating
+Impact" in the join panel, per `PrivateMatchLobbyControlPanel.tsx`) and needs no simultaneous-search timing, so it is the only path in the notes.
 
 ## 2. Second-demo-device recipe (owner)
 
@@ -99,8 +97,8 @@ acceptable; the private lobby path avoids rating effects entirely.
    exceptions: none); Wi-Fi on and stable, Wi-Fi Assist or cellular as fallback; background app refresh is irrelevant because the app must stay
    **foreground**; notifications are not requested by the app (no permission prompts per the readiness doc, not re-checked).
 5. Keep it on its charger, screen up, brightness low, the app open on the Multiplayer screen, display name visible.
-6. The Quick Match socket is only live while the app is foreground; an iOS lock, an incoming call or a Control Centre pull can drop it. Test
-   "lock and unlock then Find Match" once (not verified).
+6. The lobby and invite socket is only live while the app is foreground; an iOS lock, an incoming call or a Control Centre pull can drop it. Test
+   "lock and unlock, then open the lobby" once (not verified).
 
 ### 2.3 The free-tier Render server (guideline 2.1 risk)
 
@@ -124,20 +122,21 @@ Free mitigations only. Owner ruling 2026-12-24 (spend gate): no paid upgrades un
 5. Not covered: Render's exact idle timeout (from memory about 15 minutes on the free plan: **not verified, confirm in the Render dashboard**),
    and any instance restart mid-review (a restart drops live matches; the app reconnects but an in-flight match may need re-joining).
 
-### 2.4 During the review window: who does what on device B
+### 2.4 During the review window: the owner tends device B (decided)
 
 Apple gives no review time slot (**not verified**: confirm in App Store Connect whether the review window is announced; the usual experience
-is "within about 24-48 hours"), so "attended" means a stated stretch of hours, not a minute. Recommended:
+is "within about 24-48 hours"). Owner ruling 2026-12-24: **the owner personally tends device B during the review window.** No hours are promised beyond
+"during the review window". Practical consequences:
 
-1. **Quick Match path (primary, no code):** B sits on Multiplayer > "Find Match". When the search ends ("No opponent found") tap "Search again"
-   so B is searching almost continuously. A searcher is matched as soon as the two overlap and the rating windows allow (A's window is "any"
-   from 60 s; two new accounts with the default rating match at once, **not verified**). When a match-found overlay appears on B, **seat and
-   play**: tap through, then make moves inside the 2-minute idle warning.
-2. **Friend challenge path (secondary):** if A taps Invite or Challenge on B, B sees an invite card; accept inside 60 s.
-3. **Private lobby (tertiary, only with contact):** needs a code exchanged live; only if the reviewer writes to the owner (see section 3 fallback).
-4. B plays a few moves, then **may resign** to end the game quickly. A resignation or forfeit in a rated room is a normal rated loss for B
-   (verified rule: rated forfeits are completed by `ratedForfeitCompletion.ts`; effect on demo ratings is acceptable per section 1.4).
-5. Never block, report or delete A from B, and never use A or B for the moderation checks (`production-test-accounts.md`).
+1. Device B is on its charger, awake (Auto-Lock Never), signed in as account B, with the app **foregrounded** on the Multiplayer screen.
+2. The owner is reachable at the contact in the notes (phone and mailbox checked, Resolution Center watched) and keeps the phone to hand.
+3. Warm-up 30 minutes before each attended block (section 2.3); `/healthz` re-checked while attended.
+4. **Reviewer path (unrated private lobby):** the reviewer opens Multiplayer, creates a lobby ("Create lobby") and taps "Invite a friend" next to account B
+   (already a friend, shown only while B is online). B shows an invite card; the owner **accepts within 60 s**, both seat, and the match starts. If the
+   invite is missed or expires, the reviewer can read the room code to the owner (phone or Resolution Center) and the owner enters it under "Join lobby"
+   on B. Not verified on devices: the invite card on B, and whether the lobby needs a "Start" tap from the host (read the lobby state during the pass).
+5. B plays a few moves, then may resign to end the game. A private lobby game is unrated, so this moves no rating (per the join panel; confirm in the device pass).
+6. Never block, report or delete A from B, and never use A or B for the moderation checks (`production-test-accounts.md`).
 
 ## 3. Exact text for App Store Connect (placeholders only)
 
@@ -158,7 +157,7 @@ a PR, a chat or a screenshot. Replace each `<TOKEN>` there.
 
 Account B is **never** entered in App Store Connect and its credentials are never given to Apple.
 
-### 3.2 "Notes" field (paste after replacing tokens; measured 2,761 characters with the tokens left in, limit 4,000; re-measure after replacing tokens)
+### 3.2 "Notes" field (paste after replacing tokens; not re-measured after the 2026-12-24 rewrite (re-measure; the previous text was 2,761), limit 4,000; re-measure after replacing tokens)
 
 ```
 Racehorse Dominoes is a strategy dominoes game. iPhone, landscape only, internet required. Sign-in is email and password only (no third-party sign-in), so Sign in with Apple does not apply. No in-app purchases, no ads, no device permissions requested.
@@ -175,10 +174,11 @@ WHAT TO TRY (one device is enough)
 6. Social: activity feed, friends, leaderboards, a player profile.
 
 HOW TO TEST MULTIPLAYER (needs a second player)
-Online play is 1v1 between two people. We keep a second demo account (display name <DEMO_ACCOUNT_B_DISPLAY_NAME>, already your friend) signed in on a second device during the review period.
-Option 1 (recommended): Home > Multiplayer > Find Match. Our second device is searching at the same time, so you are normally matched within about a minute. When the "Match found" screen appears, please stay on it; the match starts once both players are seated. First to 60 points; the game is untimed.
-Option 2: Social > Friends > Invite (or Challenge) next to <DEMO_ACCOUNT_B_DISPLAY_NAME>. The invite stays open for 60 seconds.
-If you see "No opponent found" after 90 seconds, tap Search again. If you still cannot reach a second player, everything listed above works with one device. Please contact <SUPPORT_CONTACT_EMAIL> or reply in Resolution Center and we will join a private room with you right away (Multiplayer > Join lobby, enter the room code we send). Note: the "Play Fritz instead" button on that screen opens a normal practice game against the engine, not a human match.
+Online play is 1v1 between two people. We keep a second demo account (display name <DEMO_ACCOUNT_B_DISPLAY_NAME>, already your friend) signed in on a second device that we are tending during the review period. Please use an unrated private room:
+1. Home > Multiplayer > Create lobby.
+2. Tap Invite a friend, then Invite next to <DEMO_ACCOUNT_B_DISPLAY_NAME>. The invite stays open for 60 seconds; our second device accepts it and the game starts. First to 60 points; the game is untimed and does not change any rating.
+3. If the invite is not accepted in time, tap Invite again, or read us the room code shown in the lobby (Contact: <SUPPORT_CONTACT_EMAIL> or Resolution Center) and we will join it with the second account (Join lobby, enter the code).
+Please do not use Quick Match for this: ranked matches need two people searching at the same moment, and if you try it you may see "No opponent found" after 90 seconds. Everything in WHAT TO TRY above works with one device. If you still cannot reach a second player, please contact <SUPPORT_CONTACT_EMAIL> or reply in Resolution Center and we will join a private room with you right away.
 
 USER SAFETY (Guideline 1.2)
 There is no free-text chat; players communicate only with preset emotes. Report and Block are on every other player's profile (Social > a player); during a live match a player can be reported. Reports use four fixed reasons and contain no typed text.
@@ -193,9 +193,7 @@ PRIVACY
 Policy: https://playracehorse.com/privacy. App Privacy answers match the privacy manifest in the build.
 ```
 
-Claims in this block to confirm before pasting: "stays awake" (true only while the monitor and warm-up routine hold); "matched within about a minute" (depends
-on B searching, not verified on devices); "we will join a private room right away" (owner to confirm the staffing promise; delete the sentence if
-nobody will watch the mailbox and Resolution Center); the Report/Block, no-chat and preset-emote statements carry the same "not walked on a device"
+Claims in this block to confirm before pasting: "stays awake" (true only while the monitor and warm-up routine hold); "our second device accepts it" (true only while the owner tends device B); "we will join a private room right away" (kept: the owner is tending during the review window); the Report/Block, no-chat and preset-emote statements carry the same "not walked on a device"
 caveat as `app-review-notes.md` section 5.
 
 ### 3.3 Fallback when device B is unavailable
@@ -220,12 +218,12 @@ State what is true and do not promise more:
 - [ ] Moderation reachable: Report and Block work on iOS (14-item live check has no recorded run; run it first), the mailbox that receives reports
       is attended, and a named owner acts inside the stated 24 h (`LAUNCH_V1.md` R3).
 - [ ] Both A and B have completed first-run, played a few games, and have a populated Home, Social and rating screen.
-- [ ] A and B are friends; A can see B and the Invite/Challenge button works with B foregrounded on device B.
+- [ ] A and B are friends; A's lobby "Invite a friend" list shows B while B is foregrounded and online.
 - [ ] Device B: build installed, signed in as B, charged and on power, Auto-Lock Never, Low Power Mode off, Do Not Disturb on, stable network,
       app on Multiplayer. Remember a restart or iOS update that removes the sign-in (re-check on the day).
 - [ ] Fresh-install sign-in for A tested the day before and on submission day; password reset only if needed, App Store Connect updated.
 - [ ] `/healthz` returns 200 in under 2 s; `/ping` monitor on; Supabase project not paused; privacy, terms and support pages 200.
-- [ ] A two-device Quick Match and a friend challenge have each been played once between a real iPhone (A) and device B before submitting.
+- [ ] A two-device unrated private-lobby game (invite from the lobby, and the room-code fallback) has been played once between a real iPhone (A) and device B before submitting.
 - [ ] Support mailbox and contact phone checked; contact fields entered in App Store Connect only.
 - [ ] Who watches during the window is named: the owner on device B; Sentry (free plan, email alerts, `docs/ops/sentry-alerting-setup.md`) and
       `/healthz` uptime alert (`LAUNCH_DAY_RUNBOOK.md` section 5) go to the owner's phone; if both alerts and device B depend on one person, say so (single point of failure).
@@ -236,7 +234,7 @@ State what is true and do not promise more:
 | When | Step |
 |---|---|
 | By 2027-01-17 | Create A, B, C; play history; friend A-B; device B prepared (2.2) |
-| 2027-01-11 to 2027-01-17 | Device pass includes the two-device Quick Match and friend challenge (also proves the plan) |
+| 2027-01-11 to 2027-01-17 | Device pass includes the two-device private-lobby game, invite and code fallback (also proves the plan) |
 | Day before submission | Fresh-install sign-in for A and B; checklist 4.1 ticked; `/healthz` fast |
 | Submission day | Enter credentials and notes in App Store Connect only; sign-in re-test; start the `/ping` monitor check |
 | Review window (unknown length, not verified) | 30 minutes before each attended block: warm-up routine (2.3); device B on Multiplayer, searching; Sentry and uptime alerts on |
@@ -244,14 +242,14 @@ State what is true and do not promise more:
 
 ## 5. Risks and what this plan does NOT cover
 
-1. **Attendance is the plan.** If nobody tends device B when the reviewer searches, the reviewer sees "No opponent found" after 90 s. That is a
-   possible 2.1 finding. The notes' one-device fallback and the contact line reduce it but do not remove it.
+1. **Attendance is the plan.** The owner tends device B during the review window. If B is asleep, backgrounded or signed out when the reviewer invites it, the
+   invite expires after 60 s. The notes' code fallback, the one-device fallback and the contact line reduce this but do not remove it.
 2. **Cold server.** A first-open delay of 30-60 s is acceptable only if the reviewer waits; the notes ask for it, the monitor and warm-up make it rarer.
    Not measured on production for this plan; not covered: a Render restart or a Supabase pause during review.
 3. **A reviewer stranding B.** An unseated match offer aborts after 30 s and re-queues B (verified); a reviewer who walks away mid-match leaves B waiting
    until forfeit rules (idle forfeit at 3:00) end the room.
-4. **Rating writes on demo accounts**, and a rated forfeit loss on B if B does not move (1.4). Acceptable for demo accounts; not acceptable for real ones.
-5. **No second-device proof yet.** Cross-client (web B, iOS A) pairing and "lock then Find Match" are unverified; the only evidence that counts is the
+4. **A reviewer who tries Quick Match anyway** sees "Looking for opponent…" and, after 90 s, "No opponent found" (section 1.3), and a ranked game would move the demo ratings. The notes tell the reviewer not to use it; not a blocker by itself, but it is the likeliest 2.1 question.
+5. **No second-device proof yet.** Cross-client (web B, iOS A) pairing and "lock then reopen the lobby" are unverified; the only evidence that counts is the
    two-iPhone pass in the device-pass window.
 6. **Post-submission option only, NOT chosen:** a review-build fallback opponent (turn on `VITE_ENABLE_QUICKMATCH_FRITZ_OFFER` for the review build, or a
    server-side back-fill). Any change to what a rated queue does is **Tier C** (owner reads, never auto-merged) and changes the tested artefact after
@@ -260,14 +258,14 @@ State what is true and do not promise more:
    (read the current guidelines before submission), anything on a physical device, Render and Supabase dashboard settings, and whether notes can be edited
    mid-review. Resolution Center replies are the only channel assumed for a live private-room code (not verified).
 
-## Owner decisions still open (two)
-
-1. **Who tends device B, and for how many hours per day**, and whether to promise "we will join a private room right away" in the notes (3.2) or delete that
-   sentence. Without an attended device B, Quick Match for the reviewer will time out.
-2. **Accept the rated side effect** (Quick Match with B writes demo ratings and a rated forfeit if B stops moving) or steer the notes to the unrated private-lobby path only.
-
 ## Decided (owner rulings, 2026-12-24)
 
 - The second demo device is the chosen multiplayer path for the lone reviewer (no code change).
+- The reviewer is steered to the **unrated private lobby only**; Quick Match is not a reviewer path (kept only as the risk note in section 5).
+- **The owner personally tends device B during the review window** (on power, awake, signed in as B, app foregrounded, owner reachable, warm-up 30 minutes before). No hours promise beyond that. The notes keep "we will join a private room right away".
 - Server wake policy: the existing `/ping` monitor plus the manual warm-up (free only); no paid option is on the table.
 - Web browser floor: Safari 15.4+ and Chrome 99+ (relevant if web is used as account B).
+
+## Owner decisions still open
+
+None from this plan. (Confirm the contact wording in section 3.1, marked "owner to confirm".)
