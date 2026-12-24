@@ -17,6 +17,7 @@ import {
   assessDailyPuzzleGenerationHealth,
   type DailyPuzzleGenerationHealthSnapshot,
 } from './dailyPuzzleGenerationHealth';
+import { getLatestEventLoopLagMaxMs, getLatestEventLoopLagP99Ms } from './eventLoopLagMonitor';
 import { gameCoreReadyReport } from '../gameCoreConsistency';
 
 const READY_REQUIRED_ENV_VARS = ['SUPABASE_URL', 'SUPABASE_SERVICE_KEY'] as const;
@@ -218,6 +219,21 @@ export function registerHealthRoutes(deps: HealthRouteDeps): void {
     };
   };
 
+  /** Counts and sizes only (no ids, addresses or room codes), all O(1) reads, so a soak can be followed with GET requests. */
+  const getProcessCounts = () => {
+    const mem = process.memoryUsage();
+    const toMb = (bytes: number) => Math.round((bytes / (1024 * 1024)) * 10) / 10;
+    const lagMs = getLatestEventLoopLagMaxMs();
+    const lagP99Ms = getLatestEventLoopLagP99Ms();
+    return {
+      rssMb: toMb(mem.rss),
+      heapUsedMb: toMb(mem.heapUsed),
+      uptimeSeconds: Math.round(process.uptime()),
+      ...(lagMs === null ? {} : { eventLoopLagMs: Math.round(lagMs) }),
+      ...(lagP99Ms === null ? {} : { eventLoopLagP99Ms: Math.round(lagP99Ms) }),
+    };
+  };
+
   app.get('/health', (req, res) => {
     if (!admit(req, res)) return;
     res.json({
@@ -237,6 +253,8 @@ export function registerHealthRoutes(deps: HealthRouteDeps): void {
       reviewSweepStatus: getReviewSweepStatus(),
       // Whether review is paused for live play right now, why, and the counters (claims deferred, decisions held, starvation slices).
       reviewYield: getReviewYieldStatus(),
+      process: getProcessCounts(),
+      sockets: { connected: io.sockets.sockets.size },
     });
   });
 

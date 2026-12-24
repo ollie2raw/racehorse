@@ -274,6 +274,37 @@ describe('GET /health — reviewSweep', () => {
   });
 });
 
+describe('GET /health: process and socket counts for soak reads', () => {
+  const PREVIOUS_KEYS = [
+    'ok', 'release', 'nodeEnv', 'uptimeSeconds', 'reviewSweep', 'reviewBoundedExact', 'reviewCutHonesty',
+    'liveSessionLogEntries', 'reviewSweepStatus', 'reviewYield',
+  ];
+
+  it('adds process memory and connected-socket counts and keeps every previous key', async () => {
+    const request = makeHarness({ io: { sockets: { sockets: { size: 7 } } } as unknown as HealthRouteDeps['io'] });
+    const { body } = await request('GET', '/health');
+    for (const key of PREVIOUS_KEYS) expect(body).toHaveProperty(key);
+    expect(Object.keys(body).sort()).toEqual([...PREVIOUS_KEYS, 'process', 'sockets'].sort());
+    const proc = body.process as Record<string, unknown>;
+    expect(typeof proc.rssMb).toBe('number');
+    expect(typeof proc.heapUsedMb).toBe('number');
+    expect(Number.isInteger(proc.uptimeSeconds)).toBe(true);
+    expect(Math.round((proc.rssMb as number) * 10) / 10).toBe(proc.rssMb);
+    expect(Math.round((proc.heapUsedMb as number) * 10) / 10).toBe(proc.heapUsedMb);
+    expect(proc.rssMb as number).toBeGreaterThan(0);
+    expect(body.sockets).toEqual({ connected: 7 });
+  });
+
+  it('carries only counts: no identifiers in any new key', async () => {
+    const { body } = await makeHarness()('GET', '/health');
+    const text = JSON.stringify({ process: body.process, sockets: body.sockets }).toLowerCase();
+    for (const forbidden of ['userid', 'user_id', 'socketid', 'roomcode', 'ip', 'email', 'token']) {
+      expect(text).not.toContain(forbidden);
+    }
+    expect(Object.keys(body.sockets as object)).toEqual(['connected']);
+  });
+});
+
 describe('GET /ready — the writer epoch', () => {
   const ALL_BACKOFF_MS = WRITER_EPOCH_BOOT_BACKOFF_MS.reduce((a, b) => a + b, 0);
   const epochRpc = (impl: () => Promise<unknown>) =>
