@@ -59,4 +59,15 @@ describe('spawnContactRing', () => {
     spawnContactRing({ cx: 0, cy: 0, width: 10, height: 20 }, 0);
     expect(document.querySelectorAll('.tile-contact-ring')).toHaveLength(0);
   });
+
+  it('draws nothing and never calls animate() when the user asks for reduced motion', () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('prefers-reduced-motion'), addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    try {
+      spawnContactRing({ cx: 200, cy: 100, width: 60, height: 120 }, 90);
+      expect(animate).not.toHaveBeenCalled();
+      expect(document.querySelectorAll('.tile-contact-ring')).toHaveLength(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
