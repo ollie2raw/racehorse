@@ -6,7 +6,7 @@ One command, read-only, no credential. It automates the "health checks once per 
 node client/scripts/postDeployCheck.mjs [--base-url <client>] [--server-url <server>] [--expect-sha <commit>] [--expect-server-sha <commit>]
 ```
 
-Defaults: client `https://playracehorse.com`, server `https://racehorse.onrender.com`. It sends GET requests only, writes nothing, needs no dependency, prints a PASS / FAIL / SKIP table and exits 1 if any row is FAIL (2 on a bad argument). In GitHub Actions it also appends the table to the job summary.
+Defaults: client `https://playracehorse.com`, server `https://racehorse.onrender.com`. It sends read-only requests (GET, plus two CORS `OPTIONS` preflights, one request per path, a descriptive User-Agent), writes nothing, needs no dependency, prints a PASS / FAIL / SKIP table and exits 1 if any row is FAIL (2 on a bad argument). In GitHub Actions it also appends the table to the job summary.
 
 ## What it checks
 
@@ -23,6 +23,7 @@ Defaults: client `https://playracehorse.com`, server `https://racehorse.onrender
 | client commit (only with `--expect-sha`) | the commit string is inside a script asset (the build bakes `VITE_APP_VERSION`, see `client/scripts/appVersion.mjs`) | the live client is the commit you merged, not the previous one |
 | security headers and CSP | `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, HSTS, `Permissions-Policy`, and a CSP with `default-src 'self'`, `frame-ancestors 'none'` and no `unsafe-inline`/`unsafe-eval` in `script-src` | the headers `vercel.json` sets are actually served (`client/public/_headers` is not read by Vercel; `vercel.json` is the source) |
 | public pages | `/privacy`, `/terms`, `/support` answer 200 | App Review links |
+| more rows (full-loop smoke) | uptime and process fields, five signed-out 401s, seed-commitments shape, CORS preflight, Socket.IO engine handshake, bundle names the API origin | see `docs/ops/prod-smoke.md` |
 | `robots.txt`, `sitemap.xml` | 200 and the right kind of file (not the SPA fallback) | prerender output shipped |
 
 It does NOT sign in, play a game, or touch the database. The Daily Fritz and multiplayer smoke tests stay separate (`smoke-test.yml`).

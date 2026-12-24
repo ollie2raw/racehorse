@@ -16,6 +16,18 @@ export const DEFAULT_CLIENT_URL = 'https://playracehorse.com';
 export const DEFAULT_SERVER_URL = 'https://racehorse.onrender.com';
 const MAX_ASSETS = 60;
 const MAX_BODY_BYTES = 8 * 1024 * 1024;
+/** Says who is calling, so an operator reading server logs can tell this check from a person. */
+export const USER_AGENT = 'racehorse-post-deploy-check/2 (GitHub Actions; read-only; one request per path)';
+/** The two browser origins the CORS rows use: the real site (must be allowed) and a reserved-name origin nobody owns (must not be). */
+export const CORS_ALLOWED_PROBE_ORIGIN = 'https://playracehorse.com';
+export const CORS_DENIED_PROBE_ORIGIN = 'https://smoke-check.invalid';
+const PROTECTED_ROUTES = [
+  ['daily endpoint signed out is 401', '/api/daily-fritz/today'],
+  ['daily history signed out is 401', '/api/daily-fritz/history'],
+  ['ghost progress signed out is 401', '/api/ghost/unlock-progress'],
+  ['journey progress signed out is 401', '/api/progress/journey'],
+  ['game reviews signed out is 401', '/api/game-reviews/recent'],
+];
 
 const trimSlash = (u) => u.replace(/\/+$/, '');
 
@@ -63,12 +75,12 @@ export function formatTable(results) {
   return lines.join('\n');
 }
 
-/** GET with a timeout, one retry on a network error (a sleeping free-tier server). Never throws. */
-async function get(fetchImpl, url, { timeoutMs, retries }) {
+/** One request (GET unless told otherwise) with a timeout, one retry on a network error (a sleeping free-tier server). Never throws. */
+async function get(fetchImpl, url, { timeoutMs, retries, method = 'GET', headers = {} }) {
   let lastErr = 'no attempt';
   for (let attempt = 0; attempt <= retries; attempt += 1) {
     try {
-      const res = await fetchImpl(url, { method: 'GET', redirect: 'follow', signal: AbortSignal.timeout(timeoutMs) });
+      const res = await fetchImpl(url, { method, headers: { 'user-agent': USER_AGENT, ...headers }, redirect: 'follow', signal: AbortSignal.timeout(timeoutMs) });
       const buf = await res.arrayBuffer();
       const text = buf.byteLength <= MAX_BODY_BYTES ? new TextDecoder().decode(buf) : '';
       return { ok: true, status: res.status, headers: res.headers, text };
@@ -136,7 +148,7 @@ const shaMatches = (actual, expected) => {
 export async function runChecks({ fetchImpl = globalThis.fetch, serverUrl = DEFAULT_SERVER_URL, clientUrl = DEFAULT_CLIENT_URL, expectSha, expectServerSha, timeoutMs = 20000, retries = 1 } = {}) {
   const req = { timeoutMs, retries };
   const results = [];
-  const g = (url) => get(fetchImpl, url, req);
+  const g = (url, extra) => get(fetchImpl, url, { ...req, ...extra });
 
   // Server
   const health = await g(`${serverUrl}/health`);
@@ -148,7 +160,10 @@ export async function runChecks({ fetchImpl = globalThis.fetch, serverUrl = DEFA
     serverRelease = body?.release;
     if (health.status !== 200 || !body || body.ok !== true) results.push(row('server /health', 'FAIL', `status ${health.status}, ok=${body?.ok}`));
     else if (typeof liveRooms !== 'number') results.push(row('server /health', 'FAIL', 'reviewYield.liveRooms missing'));
-    else results.push(row('server /health', 'PASS', `release=${String(serverRelease).slice(0, 12)} liveRooms=${liveRooms}`));
+    else if (typeof body.release !== 'string' || body.release.length === 0) results.push(row('server /health', 'FAIL', 'release missing'));
+    else if (!Number.isFinite(body.uptimeSeconds) || body.uptimeSeconds < 0) results.push(row('server /health', 'FAIL', 'uptimeSeconds missing'));
+    else if (!body.process || typeof body.process !== 'object' || !Number.isFinite(body.process.rssMb)) results.push(row('server /health', 'FAIL', 'process fields missing'));
+    else results.push(row('server /health', 'PASS', `release=${String(serverRelease).slice(0, 12)} uptime=${body.uptimeSeconds}s liveRooms=${liveRooms} rssMb=${body.process.rssMb}`));
   }
   if (expectServerSha) {
     results.push(
@@ -162,21 +177,51 @@ export async function runChecks({ fetchImpl = globalThis.fetch, serverUrl = DEFA
   if (!healthz.ok) results.push(netFail('server /healthz', healthz));
   else {
     const body = parseJson(healthz.text);
-    results.push(healthz.status === 200 && body?.status === 'ok' && body?.db === 'ok' ? row('server /healthz', 'PASS', 'db ok') : row('server /healthz', 'FAIL', `status ${healthz.status}, body status=${body?.status}`));
+    if (healthz.status !== 200 || body?.status !== 'ok' || body?.db !== 'ok') results.push(row('server /healthz', 'FAIL', `status ${healthz.status}, body status=${body?.status}`));
+    else if (typeof body.release !== 'string' || body.release.length === 0 || !Number.isFinite(body.uptimeSeconds)) results.push(row('server /healthz', 'FAIL', 'release or uptimeSeconds missing'));
+    else results.push(row('server /healthz', 'PASS', `db ok, uptime=${body.uptimeSeconds}s`));
   }
 
   const ready = await g(`${serverUrl}/ready`);
   if (!ready.ok) results.push(netFail('server /ready', ready));
   else results.push(ready.status === 200 ? row('server /ready', 'PASS', '200') : row('server /ready', 'FAIL', `status ${ready.status}`));
 
-  for (const [name, path] of [
-    ['daily endpoint signed out is 401', '/api/daily-fritz/today'],
-    ['ghost progress signed out is 401', '/api/ghost/unlock-progress'],
-  ]) {
+  for (const [name, path] of PROTECTED_ROUTES) {
     const r = await g(`${serverUrl}${path}`);
     if (!r.ok) results.push(netFail(name, r));
     else results.push(r.status === 401 ? row(name, 'PASS', '401') : row(name, 'FAIL', `expected 401, got ${r.status}`));
   }
+
+  // Public seed-commitments endpoint: 200 with the documented shape, or 404 while the secret-seed switch is off. Anything else is a failure.
+  const seeds = await g(`${serverUrl}/api/daily-fritz/seed-commitments`);
+  if (!seeds.ok) results.push(netFail('daily seed commitments shape', seeds));
+  else if (seeds.status === 404) results.push(row('daily seed commitments shape', 'PASS', '404 (secret-seed switch off)'));
+  else {
+    const body = parseJson(seeds.text);
+    const list = body?.commitments;
+    const entryOk = (e) => e && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && /^[0-9a-f]{64}$/.test(e.commitment) && (e.seed === null || typeof e.seed === 'string');
+    if (seeds.status !== 200 || body?.ok !== true || typeof body.scheme !== 'string') results.push(row('daily seed commitments shape', 'FAIL', `status ${seeds.status}, ok=${body?.ok}`));
+    else if (!Array.isArray(list) || list.length === 0 || !list.every(entryOk)) results.push(row('daily seed commitments shape', 'FAIL', 'commitments missing or malformed'));
+    else results.push(row('daily seed commitments shape', 'PASS', `${list.length} entries, scheme ${body.scheme}`));
+  }
+
+  // CORS preflight for the app origin (allowed, echoed) and for a stranger (not echoed).
+  const preflight = (origin) => g(`${serverUrl}/api/daily-fritz/today`, { method: 'OPTIONS', headers: { origin, 'access-control-request-method': 'GET', 'access-control-request-headers': 'authorization,content-type' } });
+  const corsOk = await preflight(CORS_ALLOWED_PROBE_ORIGIN);
+  if (!corsOk.ok) results.push(netFail('CORS preflight for the app origin', corsOk));
+  else if (corsOk.status >= 400 || corsOk.headers.get('access-control-allow-origin') !== CORS_ALLOWED_PROBE_ORIGIN) results.push(row('CORS preflight for the app origin', 'FAIL', `status ${corsOk.status}, allow-origin=${corsOk.headers.get('access-control-allow-origin')}`));
+  else results.push(row('CORS preflight for the app origin', 'PASS', corsOk.headers.get('access-control-allow-origin')));
+  const corsNo = await preflight(CORS_DENIED_PROBE_ORIGIN);
+  if (!corsNo.ok) results.push(netFail('CORS preflight refuses a stranger', corsNo));
+  else {
+    const echoed = corsNo.headers.get('access-control-allow-origin');
+    results.push(echoed && echoed !== 'null' ? row('CORS preflight refuses a stranger', 'FAIL', `allow-origin=${echoed}`) : row('CORS preflight refuses a stranger', 'PASS', 'origin not echoed'));
+  }
+
+  // Realtime transport: the Socket.IO engine handshake over polling (one GET). It opens no room, no seat and no match.
+  const engine = await g(`${serverUrl}/socket.io/?EIO=4&transport=polling`);
+  if (!engine.ok) results.push(netFail('realtime engine handshake', engine));
+  else results.push(engine.status === 200 && /^0\{.*"sid"/.test(engine.text) ? row('realtime engine handshake', 'PASS', 'open packet received') : row('realtime engine handshake', 'FAIL', `status ${engine.status}, no open packet`));
 
   // Client
   const index = await g(`${clientUrl}/`);
@@ -198,6 +243,15 @@ export async function runChecks({ fetchImpl = globalThis.fetch, serverUrl = DEFA
     else if (bad.length) results.push(row(assetName, 'FAIL', `not 200: ${bad.join(', ')}`));
     else results.push(row(assetName, 'PASS', `${assetPaths.length} assets`));
 
+    const apiName = 'client bundle names the API origin';
+    const scriptTexts = [...assetBodies.entries()].filter(([p]) => p.endsWith('.js')).map(([, t]) => t);
+    const apiHost = new URL(serverUrl).host;
+    results.push(
+      scriptTexts.some((t) => t.includes(apiHost))
+        ? row(apiName, 'PASS', apiHost)
+        : row(apiName, 'FAIL', `${apiHost} not found in ${scriptTexts.length} script assets (wrong or missing VITE_SERVER_URL?)`),
+    );
+
     const shaName = 'client commit matches --expect-sha';
     if (!expectSha) results.push(row(shaName, 'SKIP', 'no --expect-sha given'));
     else {
@@ -210,6 +264,7 @@ export async function runChecks({ fetchImpl = globalThis.fetch, serverUrl = DEFA
     results.push(problems.length ? row('client security headers and CSP', 'FAIL', problems.join('; ')) : row('client security headers and CSP', 'PASS', 'headers and CSP as vercel.json sets them'));
   } else {
     results.push(row('client assets (modulepreload, stylesheet, script)', 'FAIL', 'index.html not available'));
+    results.push(row('client bundle names the API origin', 'FAIL', 'index.html not available'));
     results.push(row('client commit matches --expect-sha', expectSha ? 'FAIL' : 'SKIP', 'index.html not available'));
     results.push(row('client security headers and CSP', 'FAIL', 'index.html not available'));
   }
