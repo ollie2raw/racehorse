@@ -17,7 +17,10 @@ const LIMITS = {
   // outboxes, the record builder and the API calls live in the main bundle (App flushes them on load). The games
   // archive and the review-from-record screen are separate lazy routes and must NOT be imported by the match path.
   'BotMatchScreen': 272_000,
-  'index': 700_000,          // main bundle
+  'index': 700_000,          // entry script (about 1 kB now: the app lives in app-core, see vite.config.ts manualChunks)
+  // The always-loaded application chunk: every module the entry reaches through static imports. 574.4 kB measured 2026-12-23
+  // (it was inside 'index', at 611.8 kB with the third-party code); the third-party code is now vendor-core.
+  'app-core': 600_000,
   'lesson-v2': 1_400_000,    // huge lessonV2 chunk
 };
 

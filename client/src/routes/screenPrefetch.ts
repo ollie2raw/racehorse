@@ -45,6 +45,8 @@ export function prefetchScreen(screen: PrefetchScreen): void {
   SCREENS[screen].preload().catch(() => undefined);
 }
 
+const MATCH_PREFETCH_DELAY_MS = 3000;
+
 function whenIdle(run: () => void): () => void {
   if (typeof window.requestIdleCallback === 'function') {
     const id = window.requestIdleCallback(run, { timeout: 4000 });
@@ -61,11 +63,19 @@ function whenIdle(run: () => void): () => void {
 export function useScreenPrefetch(appMode: AppMode): void {
   useEffect(() => {
     if (appMode === 'home') {
-      return whenIdle(() => {
+      let matchTimer: number | undefined;
+      const cancelIdle = whenIdle(() => {
         prefetchScreen('hub');
         prefetchScreen('playVsFritz');
         prefetchScreen('dailyFritz');
+        // The match screen and the engine behind it are no longer part of the entry bundle, so warm them here too, but a few seconds
+        // later: fetched inside the first-paint window the ~100 kB gzip competes with the largest paint on a slow phone.
+        matchTimer = window.setTimeout(() => prefetchScreen('botMatch'), MATCH_PREFETCH_DELAY_MS);
       });
+      return () => {
+        cancelIdle();
+        window.clearTimeout(matchTimer);
+      };
     }
     if (appMode === 'dailyFritz') {
       return whenIdle(() => prefetchScreen('botMatch'));
