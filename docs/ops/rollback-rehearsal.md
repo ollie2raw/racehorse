@@ -1,6 +1,6 @@
 # Rollback runbook and rehearsal (launch gate: "rollback rehearsed")
 
-Owner-run unless a step says otherwise. Nothing here is automated, and nothing in this file has been run against production. Every menu name is "verify on the day": dashboards change. After any rollback run `node client/scripts/postDeployCheck.mjs --expect-sha <commit you rolled back TO>` (`docs/ops/post-deploy-verification.md`).
+Owner-run unless a step says otherwise. **No paid spend before the spend gate** (owner ruling 2026-12-24): every step here has a free path, and the paid ones are marked deferred. Nothing here is automated, and nothing in this file has been run against production. Every menu name is "verify on the day": dashboards change. After any rollback run `node client/scripts/postDeployCheck.mjs --expect-sha <commit you rolled back TO>` (`docs/ops/post-deploy-verification.md`).
 
 ## Order of preference (fastest and safest first)
 1. **A server flag** (Render environment variable, one restart): seconds to minutes, no code moves, works for web and iOS alike.
@@ -72,17 +72,20 @@ Rehearse without production risk. Record evidence in a dated note (screenshots g
 |---|---|---|---|---|---|
 | R1 | Web rollback rehearsal on a PREVIEW deployment: push a throwaway branch (git deployments are limited to `main` in `vercel.json`, so use `vercel deploy` from the owner's CLI or a manual preview, verify), then promote or redeploy an older preview to the preview alias | Owner | The alias serves the older commit; the page loads; no production domain touched | Both deployment URLs and commits; the check output with `--base-url <preview>` | |
 | R2 | Read the Vercel rollback screen on production WITHOUT clicking: confirm the previous production deployment is listed and promotable | Owner | A previous good deployment exists and shows its commit | Screenshot of the list | |
-| R3 | Server rollback on a throwaway Render service, ONLY if the staging plan is approved (`docs/ops/staging-measurement-plan.md`, US$25 ceiling): deploy two commits, roll back one, check `/health` `release` | Owner | `release` equals the older commit; `liveRooms` 0 before | `/health` output before and after | |
+| R3 | **DEFERRED to the spend gate (owner ruling 2026-12-24).** Server rollback on a throwaway Render service, ONLY if the staging plan is approved (`docs/ops/staging-measurement-plan.md`, US$25 ceiling): deploy two commits, roll back one, check `/health` `release` | Owner | `release` equals the older commit; `liveRooms` 0 before | `/health` output before and after | |
 | R4 | Read Render's deploy history on production WITHOUT clicking: confirm Rollback is offered for the previous deploy | Owner | Previous deploy listed | Screenshot | |
 | R5 | `liveRooms` rule drill: read `/health` three times over a day, note when it is 0 | Lead | A quiet window is identified and written down | Three readings with times | |
-| R6 | Flag rollback on the throwaway staging service (or the dev server): set `LIVE_SESSION_LOG_ENTRIES=true`, restart, play one match, delete the variable, restart, finish a match | Owner | Match continues after each restart; two ranked rows | `rankedRestartChaos` output (local stack) or the manual note | |
+| R6 | Flag rollback on a LOCAL server against the local stack (free; the hosted staging service is deferred to the spend gate): set `LIVE_SESSION_LOG_ENTRIES=true`, restart, play one match, delete the variable, restart, finish a match | Owner | Match continues after each restart; two ranked rows | `rankedRestartChaos` output (local stack) or the manual note | |
 | R7 | VITE flag rollback on a preview: build with a flag, redeploy without it | Owner | The behaviour is gone only after the redeploy | Two preview URLs | |
 | R8 | Migration rollback on a LOCAL stack or throwaway Supabase project: apply a migration, run its file from `supabase/rollbacks/`, run the verify query | Owner or lead (local only) | Verify query returns the value in the file header | Query output | |
 | R9 | `server/scripts/verifyMigrationsApplyClean.sh` against a loopback PostgreSQL (needs local PostgreSQL; it refuses anything else) to confirm migrations apply from scratch and the posture check reports 0 hard failures | Lead | Exit 0 | Output tail | |
 | R10 | iOS: open App Store Connect, read where Phased Release, Expedited Review and Remove from Sale live (no changes) | Owner | The three controls found | Screenshot of each location | |
 | R11 | After R1 to R8: run `postDeployCheck.mjs` against production once, expecting all PASS | Lead | PASS table, exit 0 | The table | |
 
-The launch gate row "rollback rehearsed" is satisfied when R1, R2, R4, R6 and R8 have evidence and R3 is either done or recorded as "skipped, staging not approved".
+The launch gate row "rollback rehearsed" is satisfied when R1, R2, R4, R6 and R8 have evidence and R3 is recorded as "deferred to the spend gate (owner ruling 2026-12-24)". Free path first: R1, R2, R4 to R11 need no paid service (preview deployment, local stack, read-only dashboard looks).
 
 ## Not verified
 No step above was run. Menu names, Apple's rules and Render's rollback semantics are from memory of the vendor tools: read each on the day. Flags marked "integrity branch" were not on `main` when this was written.
+
+## Spend gate
+Paid items are deferred until the code is best and the product is marketing-ready (owner ruling 2026-12-24): a throwaway staging Render service and Supabase project (US$25 ceiling, `docs/ops/staging-measurement-plan.md`) and R3. Larger hosting plans are listed once, in `docs/ops/hosting-cost-plan.md`, as post-marketing-ready decisions. Nothing in this runbook requires them.

@@ -35,5 +35,7 @@ Production Render service, production Supabase project, production Vercel deploy
 ## Not verified here
 Prices, plan limits, menu names, whether Render's free or starter plan sleeps or limits connections the same way as your production plan (read it), and whether the harness numbers over the internet are comparable to the loopback numbers (they are not: expect more latency).
 
+**Status: deferred to the spend gate (owner ruling 2026-12-24).** Nothing in this plan is to be created until the product is marketing-ready.
+
 ## Smoke and recovery drills on the same staging service
 Once the staging service is up, run the one-page smoke first (`docs/ops/staging-smoke.md`, which reuses `client/scripts/postDeployCheck.mjs`), then the load runs above. The scenarios and pass criteria are in `docs/ops/chaos-soak-design.md`; the server rollback rehearsal (R3) is in `docs/ops/rollback-rehearsal.md`. They add no cost beyond the ceiling above and no new infrastructure.

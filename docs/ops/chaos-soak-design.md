@@ -18,26 +18,23 @@ Scope: what to break, how to know it held, and what can be run where. Nothing he
 ## Metrics to read
 - `GET /health` (public): `release`, `uptimeSeconds` (a drop to near 0 is a restart), `reviewSweep`, `liveSessionLogEntries`, `reviewSweepStatus` (last tick, error code, missing functions), `reviewYield` (`liveRooms`, why review is paused, counters).
 - `GET /healthz` (`db: ok` or 503 `db_unavailable`) and `/ready` (persistence probes).
-- Not in `/health` today: RSS, connected sockets, event loop lag. Read RSS from the Render Metrics tab (staging) or from the loadtest runner's per-second series (local); event loop lag from the `event-loop` log lines, the runner series, and Sentry alerts.
-- Supabase dashboard (staging): API request size, database CPU, connections.
-Owner decision (cheap, optional, product code so outside this lane): publish `process.memoryUsage().rss` and `connectedSockets` on `/health` so the soak can be read with GETs only.
+- Not in `/health` today: RSS, connected sockets, event loop lag. **Approved (owner, 2026-12-24): `/health` will expose memory (RSS) and connected-socket counts, as fields to be added by PR <TBD>.** Proposed names: `rssMb`, `connectedSockets`, and event loop lag from the existing monitor (`server/src/platform/health/eventLoopLagMonitor.ts`, which already computes max, p99 and mean per window), for example `eventLoopLagP99Ms` and `eventLoopLagMaxMs`; the server lane decides the final names. Until then read RSS from the loadtest runner's per-second series (local); event loop lag from the `event-loop` log lines, the runner series, and Sentry alerts.
+- Local stack: the counting gateway's request and byte counters. (Hosted Supabase dashboard readings are deferred to the spend gate.)
 
 ## Scenarios, with pass criteria
 | # | Scenario | How | Pass criteria | Where |
 |---|---|---|---|---|
-| C1 | Socket storm: N sockets connect at once, then all drop | `runner.ts --players 800` (local); `socketSmoke` waves | No process exit; event loop lag p99 under the alert threshold in `eventLoopLagMonitor.ts` after warm-up; reconnecting clients re-seated; `/ping` answers throughout | Local now; staging for network realism |
+| C1 | Socket storm: N sockets connect at once, then all drop | `runner.ts --players 800` (local); `socketSmoke` waves | No process exit; event loop lag p99 under the alert threshold in `eventLoopLagMonitor.ts` after warm-up; reconnecting clients re-seated; `/ping` answers throughout | Local now (staging deferred to the spend gate) |
 | C2 | Reconnect storm: kill the server, all clients reconnect together | `runner.ts --restart sigterm` and `rankedRestartChaos.ts` | Every room rehydrates; recovered state equals the last state a client saw; ranked rows exactly once (two per game); "Room not found." acks die down within 60 s (`docs/S1_ENABLE_AND_ROLLBACK.md` trigger) | Local |
 | C3 | Server restart with live rooms (SIGTERM drain and SIGKILL) | `rankedRestartChaos.ts` and `terminalCompletionHardRestart.ts`, each with S1 off then on, and flipped across the restart | As C2, plus archive events contiguous 1..N and no `private_move_log_verification_failed` event | Local (already passing on 2026-12-21); repeat after any persistence merge |
 | C4 | Database slow or unavailable | Local stack: stop PostgREST or add latency in the counting gateway for 30 s during a run | `/healthz` goes 503 `db_unavailable` and recovers within one probe window after the database returns; no unbounded request queue; in-flight games survive in memory and persist after recovery; no duplicate rated rows | Local; hosted DB is NOT faulted (no Supabase pause on any hosted project) |
-| C5 | Event loop lag | `reviewOutageScenario.ts <job.json> worker` versus `inline`; review sweep on under load | `/ping` p99 within budget with the worker path; `reviewYield` shows review yielding to live rooms (`liveRooms`, `event_loop_lag` reason) | Local; staging with the sweep on |
-| C6 | Memory growth over N hours at the S1-on profile | `runner.ts` at 800 players, S1 on, 6 h then 24 h, forced GC readings between levels | RSS flat after warm-up (growth under a stated slope, say 5 MiB per hour, owner to confirm); no restart; heap does not climb across levels. Known: S1 costs +19% RSS at 800 and +45 to 57% at 1,600; Render free memory is 512 MiB, so the instance size decides the answer | Local for the shape; staging on the production plan for the real limit |
+| C5 | Event loop lag | `reviewOutageScenario.ts <job.json> worker` versus `inline`; review sweep on under load | `/ping` p99 within budget with the worker path; `reviewYield` shows review yielding to live rooms (`liveRooms`, `event_loop_lag` reason) | Local with the sweep on |
+| C6 | Memory growth over N hours at the S1-on profile | `runner.ts` at 800 players, S1 on, 6 h then 24 h, forced GC readings between levels | RSS flat after warm-up, growth under 5 MiB per hour (threshold approved by the owner 2026-12-24); no restart; heap does not climb across levels. Known: S1 costs +19% RSS at 800 and +45 to 57% at 1,600; Render free memory is 512 MiB, so the instance size decides the answer | Local for the shape; the real-limit run on the production plan is deferred to the spend gate |
 | C7 | Soak of protocol scenarios | `soak:mp-private-authority` with `SMOKE_REPEAT=50` | All waves green | Local; also runnable in a CI-sized job without hosted data |
-| C8 | Daily Fritz spike at tournament-like load | `dfSpike.ts` at 100 to 600 starters | The first breaking point (between 300 and 400 in the 2026-12 measurement) has not moved earlier | Local; staging per the measurement plan |
+| C8 | Daily Fritz spike at tournament-like load | `dfSpike.ts` at 100 to 600 starters | The first breaking point (between 300 and 400 in the 2026-12 measurement) has not moved earlier | Local (hosted staging deferred to the spend gate) |
 
-## What needs approval
-- Anything on a hosted project: the staging plan only (`docs/ops/staging-measurement-plan.md`: throwaway Supabase project plus a Render service on the production plan, US$25 ceiling, deleted within 24 hours). The harness needs a `--base-url` and a real service key instead of the counting gateway; that change is NOT made yet and is the first step of staging work.
-- Production: no chaos, ever. Production only gets the read-only GETs of `postDeployCheck`.
-- Review the dev Supabase project's data and cost before using it for a soak (`docs/ops/dev-supabase-project.md`).
+## Spend gate (owner ruling 2026-12-24)
+No paid spend until the code is best and the product is marketing-ready. Everything above runs free on the local stack or a local server. Deferred to the spend gate: the throwaway Supabase project plus Render service of `docs/ops/staging-measurement-plan.md` (US$25 ceiling; the harness would first need a `--base-url` and a real service key, a change not made yet), any larger Render or Supabase plan, and paid Sentry tiers. Production: no chaos, ever; it only gets the read-only GETs of `postDeployCheck`. Review the dev Supabase project's data and cost before using it for any soak (`docs/ops/dev-supabase-project.md`).
 
 ## Schedule proposal
 | Cadence | What | Where | Blocking? |
@@ -45,9 +42,9 @@ Owner decision (cheap, optional, product code so outside this lane): publish `pr
 | Every 6 h | `postDeployCheck` against production (exists: `post-deploy-check.yml`) | GitHub Actions | No (red-main alert) |
 | Nightly | `soak:mp-private-authority` short wave and the Daily Fritz authority soak | A CI job with an in-job server and the DEV project (the latter exists, manual today) | No; not in CI Gate; red-main on failure |
 | Weekly (owner machine, quiet disk) | C2 and C3 with S1 off and on; C5 | Local stack | No; results noted in `docs/CAPACITY_2026-12.md` style |
-| Before launch day, once | C1, C6 (6 h), C8 | Local; staging if approved | Gate row: read and record |
+| Before launch day, once | C1, C6 (6 h), C8 | Local | Gate row: read and record |
 | After any persistence, room or review change | C3 | Local | Reviewer asks for the output |
 Heavy local runs: take the heavy lock, keep 3 GiB free, one build at a time (`CLAUDE.md`).
 
 ## Not verified
-No scenario was run for this document. Thresholds marked "owner to confirm" are proposals. The statement that `/health` lacks RSS and lag was read from `registerHealthRoutes.ts` on `main`.
+No scenario was run for this document. The 5 MiB per hour threshold is owner-approved; other thresholds are proposals. The statement that `/health` lacks RSS and lag was read from `registerHealthRoutes.ts` on `main`.
