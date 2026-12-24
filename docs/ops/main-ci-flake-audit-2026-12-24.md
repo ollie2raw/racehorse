@@ -24,7 +24,7 @@ Snapshot time: 2026-12-24 about 15:55 UTC. Counts move as the queue drains.
 
 | Period (UTC) | Completed runs | Result | Verdict |
 |---|---|---|---|
-| 12-22 23:52 to 12-23 23:55 | 51 | all failure | Real, deterministic failures (see section 3), not flakes. 49 of 51 had hard Playwright failures; the tight-screens geometry spec failed in 44 of them. A docs-only commit inside this stretch was red too because every push to main runs the full suite, so red was inherited from the code underneath. |
+| 12-22 23:52 to 12-23 23:55 | 51 | all failure | Real, deterministic failures (see section 3), not flakes. 50 of 51 had hard Playwright failures; the tight-screens geometry spec failed in 45 of them. A docs-only commit inside this stretch was red too because every push to main runs the full suite, so red was inherited from the code underneath. |
 | 12-24 00:12 onward | 22 | all success | Green since the first run after the fixes landed; the last hard e2e failure was 12-23 21:04. |
 | 12-24 04:41 to 05:34 | 14 | cancelled | Superseded or cancelled while queued or mid-shard. The workflow does not cancel main runs itself (section 6), so these were cancelled from outside it. Who cancelled them: not verified. They carry no verdict and are ignored. |
 | 12-24 14:03 to 15:49 | 13 | queued or running | No verdict yet. |
@@ -47,7 +47,7 @@ lane the lead gives the spec to.
 | `e2e/web-rack-breakpoint.spec.ts:84` "web 932x430 and 932x500: a fresh 7-tile hand is fully visible" | 2 | 0 / 3 | yes | flaky (2 runs in the window, different commits) | **Quarantine tag (rule met at the minimum), fix within 7 days** | client e2e lane (unassigned) |
 | `e2e/compact-touch-targets.spec.ts:225` "every count from 14 downward lays out correctly" | 1 | 0 / 5 | yes | flaky, improving (last seen 12-24 01:44) | none; watch (second hit in the window quarantines it) | none yet |
 | `e2e/home-cold-load-requests.spec.ts:10` "cold signed-in Home makes no social requests..." | 1 | 1 / 5 | yes | flaky, improving (last seen 12-24 01:33); one hard failure on 12-23 01:11 | none; watch | none yet |
-| `e2e/tight-screens-geometry.spec.ts` (Daily Fritz and Puzzle Rush hubs, guided first card, at 667x375, 844x390, 932x430) | 1 | 44 / 34 | mixed | **real** defects during the red stretch (footer overlap, controls clipped, guided-card timeouts), none hard-failing since 12-23 21:03; the one flaky hit in the window is the 844x390 Daily Fritz hub | none for the fixed defects; watch the 844x390 hub case | none yet |
+| `e2e/tight-screens-geometry.spec.ts` (Daily Fritz and Puzzle Rush hubs, guided first card, at 667x375, 844x390, 932x430) | 1 | 45 / 34 | mixed | **real** defects during the red stretch (footer overlap, controls clipped, guided-card timeouts), none hard-failing since 12-23 21:03; the one flaky hit in the window is the 844x390 Daily Fritz hub | none for the fixed defects; watch the 844x390 hub case | none yet |
 | `e2e/home-visual-conformance.spec.ts` | 0 | 25 / 0 | n/a | real, fixed (all failures 12-22 23:52 to 12-23 15:34) | none | none |
 | `e2e/home-native-first-game-layout.spec.ts` | 0 | 8 / 0 | n/a | real, fixed (12-23 03:36 to 15:34) | none | none |
 | `e2e/tournament-bracket-layout.spec.ts:175` (result screen at 1288x800 and 1440x900) | 0 | 2 / 0 | n/a | real (deterministic 36 px offset), fixed after 12-23 21:04 | none | none |
@@ -94,7 +94,7 @@ Which runs count right now:
 
 - Most recent completed, non-cancelled, green, attempt 1, three different commits: `67bf4fe` (run 51600501174), `0e67a9d`
   (51599578110), `2b77b6e` (51599564192). Behind them: `b267dfc`, `a66dee9`, `d8cb8b3`, `6ca2a38`, then the 12-24 nightly and
-  push on `827b7d8`, `7f42962`, `34ffac1`, `1d66c1b` and so on: 20 green runs in a row with no failed run in between since
+  push on `827b7d8`, `7f42962`, `34ffac1`, `1d66c1b` and so on: 22 green runs in a row (the last 20 are the window) with no failed run in between since
   12-24 00:12 (14 cancelled runs sit between 05:34 and 06:11 and are ignored by definition).
 - By the letter of the definition above the gate is met on completed history. The strict reading, that the three newest commits on
   main must be the three green runs, is NOT yet met: 13 newer runs (down to head `8b61167`) are still queued or running, none
