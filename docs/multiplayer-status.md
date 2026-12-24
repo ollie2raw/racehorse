@@ -4,6 +4,15 @@ Written 2026-12-15 at `main` = `5f92fd78`. Read this before touching multiplayer
 persistence. It records what is merged, what is still risky, and how to check health. It deliberately contains no
 step-by-step detail on how any gap could be abused.
 
+
+## 0. Daily Fritz secret seed (L2 INTEGRITY-B, Tier C, owner merges)
+
+The Daily seed was the public string `daily-fritz-<date>`, so any day's deals could be computed in advance. Behind
+`DAILY_FRITZ_HMAC_SEED_FROM` (unset = off = unchanged behaviour) dates from the cutover use an HMAC of a server-only secret, a
+commitment per day is published at `GET /api/daily-fritz/seed-commitments` and the seed is revealed only after the Pacific day ends.
+The verifier is unchanged. Design, cutover and rollback: `docs/design/daily-seed-commitment.md`; owner steps (secret, cutover date):
+`docs/ops/daily-seed-owner-steps.md`. Default off until the owner sets the secret and the date.
+
 ## 1. What shipped, and where
 
 | PR | What | Notes |

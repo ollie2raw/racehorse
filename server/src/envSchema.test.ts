@@ -280,3 +280,12 @@ describe('the boot check', () => {
     expect(envValidationMode({ ENV_VALIDATION_MODE: 'enforce' })).toBe('enforce');
   });
 });
+
+describe('Daily Fritz secret seed settings', () => {
+  it('flags a production switch with no usable secret, and stays quiet with the switch off', () => {
+    const base = { SUPABASE_URL: 'https://x.supabase.co', SUPABASE_SERVICE_KEY: 'k' };
+    const bad = checkEnvironment({ ...base, DAILY_FRITZ_HMAC_SEED_FROM: '2098-03-10' }, true);
+    expect(bad.some((i) => i.name === 'DAILY_FRITZ_SEED_SECRET' && i.level === 'error')).toBe(true);
+    expect(checkEnvironment({ ...base }, true).some((i) => i.name === 'DAILY_FRITZ_SEED_SECRET')).toBe(false);
+  });
+});

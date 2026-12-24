@@ -1,4 +1,5 @@
 import type { Application } from 'express';
+import { computeSeedCommitment } from '../../dailyFritzSeedCommitment';
 import {
   generateDailyFritzRun,
   getDailyFritzSeed,
@@ -291,7 +292,11 @@ export function registerDailyFritzAdminRoutes(app: Application): void {
         publishedAt: saved.generatedAt,
       }));
     }
-    res.json({ ok: true, run_date: saved.runDate, seed: getDailyFritzSeed(saved.runDate) });
+    const savedSeed = getDailyFritzSeed(saved.runDate);
+    // A secret-derived seed is not returned (it would reveal a day ahead of time); the commitment is returned instead.
+    res.json(savedSeed.startsWith('daily-fritz-v2-')
+      ? { ok: true, run_date: saved.runDate, seed_commitment: computeSeedCommitment(saved.runDate, savedSeed) }
+      : { ok: true, run_date: saved.runDate, seed: savedSeed });
   } catch (error) {
     capture500(error, { route: 'generate' });
     res.status(500).json({

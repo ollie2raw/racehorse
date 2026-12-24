@@ -1,5 +1,6 @@
 import { createHash } from 'crypto';
 import type { Tile } from './game/types';
+import { deriveDailyFritzSeed, getDailySeedConfig } from './dailyFritzSeedCommitment';
 import {
   createDeterministicDoubleSixDeal,
   createDeterministicRandom,
@@ -73,7 +74,7 @@ function cloneTile(tile: Tile): Tile {
 
 
 export function getDailyFritzSeed(runDate: string): string {
-  return `daily-fritz-${runDate}`;
+  return deriveDailyFritzSeed(runDate, getDailySeedConfig());
 }
 
 export function getDailyFritzGameSeed(runDate: string, gameNumber: DailyFritzSetGameNumber): string {
