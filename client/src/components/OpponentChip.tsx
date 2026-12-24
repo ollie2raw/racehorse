@@ -10,8 +10,7 @@ export type OpponentChipProps = {
 
 /** One display character for the chip: the first letter or digit of the name, upper-cased, or "?" for an empty name. */
 export function opponentChipInitial(name: string): string {
-  const first = Array.from(name.trim())[0];
-  return first ? first.toLocaleUpperCase() : '?';
+  return name.trim().charAt(0).toUpperCase() || '?';
 }
 
 /**
@@ -20,9 +19,8 @@ export function opponentChipInitial(name: string): string {
  * announcement.
  */
 export function OpponentChip({ name, tier }: OpponentChipProps) {
-  const variant = tier ?? 'human';
   return (
-    <span className={`rh-opp-chip rh-opp-chip--${variant}`} aria-hidden="true">
+    <span className={`rh-opp-chip rh-opp-chip--${tier ?? 'human'}`} aria-hidden="true">
       {tier ? 'F' : opponentChipInitial(name)}
     </span>
   );
