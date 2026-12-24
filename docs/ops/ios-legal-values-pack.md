@@ -47,7 +47,7 @@ VITE_LEGAL_POSTHOG_LOCATION=discarded
 | `VITE_LEGAL_SUPPORT_EMAIL` | `support@playracehorse.com` | ready as a value; needs-owner that it receives mail | Shown on all three pages. App Review checks it works: [support-and-smtp-runbook.md](app-store-candidate/support-and-smtp-runbook.md) |
 | `VITE_LEGAL_MINIMUM_AGE` | `13` | ready | Same on `/privacy` and `/terms`; matches the store-listing and age-rating docs |
 | `VITE_LEGAL_POLICY_EFFECTIVE_DATE` | `2026-10-14` | ready | Keep equal to the website so app and web say the same. If the policy text changes before release (for example guest play on), the date must be updated on web and iOS together |
-| `VITE_LEGAL_POSTHOG_LOCATION` | `discarded` | **confirm after owner finishes** | This is what the live policy says today. It is true only once the owner has finished turning on PostHog's IP discard / GeoIP handling and has verified a fresh event carries no `$geoip_*` properties ([m1-posthog-sentry-settings.md](app-store-candidate/m1-posthog-sentry-settings.md)). Do not build with `discarded` before that: the guard cannot tell. If the setting cannot be confirmed, the truthful value is `derived` and the web policy must change with it ([posthog-location-decision.md](app-store-candidate/posthog-location-decision.md)) |
+| `VITE_LEGAL_POSTHOG_LOCATION` | `discarded` | ready (owner-reported 2026-12-23) | The owner confirmed on 2026-12-23 that PostHog IP discard is on, GeoIP is paused and Sentry IP prevention is on; Coarse Location was dropped in #764. Re-check before each release. This is what the live policy says today. It is true only while the owner has finished turning on PostHog's IP discard / GeoIP handling and has verified a fresh event carries no `$geoip_*` properties ([m1-posthog-sentry-settings.md](app-store-candidate/m1-posthog-sentry-settings.md)). Do not build with `discarded` before that: the guard cannot tell. If the setting cannot be confirmed, the truthful value is `derived` and the web policy must change with it ([posthog-location-decision.md](app-store-candidate/posthog-location-decision.md)) |
 
 To check the file without a build, run the guard from the `client` folder with the env file present: `node scripts/legalReleaseGuard.mjs ios`. Not run here.
 
@@ -80,9 +80,8 @@ Expected rating 4+. A 4+ rating with a 13+ account policy is allowed. Not verifi
 
 ## 4. True unknowns
 
-- UNKNOWN (needs owner): whether PostHog IP discard / GeoIP is finished and verified, which decides `discarded` versus `derived` and
-  the Coarse Location manifest and App Privacy answer. The repo cannot read PostHog settings.
-- UNKNOWN (needs owner): whether `support@playracehorse.com` receives mail today. Not testable from here.
+- RESOLVED 2026-12-23 (owner-reported): PostHog IP discard on, GeoIP paused, Sentry IP prevention on, so `discarded` is correct and Coarse Location is not declared (#764). The repo cannot read PostHog settings: re-check before each release.
+- RESOLVED 2026-12-24 (owner-confirmed): the support mailbox receives mail. Not testable from the repo.
 - UNKNOWN: Apple's current age-rating questionnaire wording.
 
 ## 5. Owner decisions (three)
@@ -91,4 +90,4 @@ Expected rating 4+. A 4+ rating with a 13+ account policy is allowed. Not verifi
    `VITE_LEGAL_LEGAL_ENTITY_NAME` and update the website value to match.
 2. Confirm User-Generated Content = No stands if the on-screen wording counts usernames (it is the owner ruling; the fallback in the
    older docs was Yes).
-3. Set `VITE_LEGAL_POSTHOG_LOCATION` to `discarded` only after the PostHog work is finished and checked; otherwise `derived`.
+3. RESOLVED 2026-12-23 (owner-reported): `discarded` is correct because the PostHog and Sentry settings were confirmed; use `derived` only if a setting is ever turned off.
