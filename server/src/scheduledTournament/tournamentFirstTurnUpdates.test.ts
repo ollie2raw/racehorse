@@ -8,6 +8,7 @@
  * Real: dispatchTournamentMatch, the tournament attach handler, match start, rooms, roster, Fritz scheduling, the turn clock and
  * broadcastStateUpdate. Faked: `supabaseFetch` and the scheduled-tournament row reads and writes, as in tournamentStarter.test.ts.
  */
+import { setDealRandomSourceForTests } from '../multiplayer/dealRandom';
 import { createHash } from 'node:crypto';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -270,8 +271,8 @@ function mulberry32(seed: number) {
   };
 }
 let randomSpy: ReturnType<typeof vi.spyOn>;
-beforeEach(() => { randomSpy = vi.spyOn(Math, 'random').mockImplementation(mulberry32(DEAL_SEED)); });
-afterEach(() => { randomSpy.mockRestore(); });
+beforeEach(() => { randomSpy = vi.spyOn(Math, 'random').mockImplementation(mulberry32(DEAL_SEED)); setDealRandomSourceForTests(mulberry32(DEAL_SEED)); });
+afterEach(() => { randomSpy.mockRestore(); setDealRandomSourceForTests(null); });
 
 /** The human attaches with a socket that is a member of the room, so broadcasts reach it. */
 async function attachLive(userId: string, matchId: string) {
@@ -322,6 +323,7 @@ describe('the human\'s first turn in a tournament match against Fritz', () => {
     // Seed 5 deals this human a hand with no double and no tile whose sum scores, so the opening rule leaves only a draw. This is the rule working,
     // not a missing move: the client has to show the draw, not a hand of dimmed tiles with nothing to tap.
     randomSpy.mockImplementation(mulberry32(5));
+    setDealRandomSourceForTests(mulberry32(5));
     seedMatch(P1_STARTS, U1, BOT_B);
     await dispatchTournamentMatch(liveIo, P1_STARTS);
     const roomCode = db.matches.get(P1_STARTS)!.room_code;

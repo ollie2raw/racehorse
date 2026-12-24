@@ -115,6 +115,8 @@ export type PuzzleRushConfig = {
      * below what a fast human averages, so it only ever catches the impossible.
      */
     minSecondsPerMove: number;
+    /** Grace for the per-puzzle upper clock bound, wider than the whole-run grace because a single late report is easier to mistake for cheating. */
+    perPuzzleGraceSeconds: number;
   };
 
   leaderboard: {
@@ -198,6 +200,7 @@ export const PUZZLE_RUSH_CONFIG: PuzzleRushConfig = {
     durationGraceSeconds: 10,
     maxRunWallClockSeconds: 1800,
     minSecondsPerMove: 0.15,
+    perPuzzleGraceSeconds: 20,
   },
 
   leaderboard: {
