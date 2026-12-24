@@ -65,15 +65,23 @@ for (const entry of ['card', 'entry'] as const) {
         }
         await link.scrollIntoViewIfNeeded();
         const box = (await link.boundingBox())!;
-        // In the card's sentence on a short landscape the link is a text link: its 44px target is its hit area, so hit-test 20px above and below.
+        // In the card's sentence on a short landscape the link is a text link: its 44px target is its hit area (stretched upward over the sentence).
         const inline = await link.evaluate((el) => el.classList.contains('rh-first-game__howto--inline'));
         if (inline) {
-          const reachesAround = await link.evaluate((el) => {
-            const r = el.getBoundingClientRect();
+          // Scan down the link's first line, 1px at a time: the run of points that reach the link must be at least 44px tall.
+          const run = await link.evaluate((el) => {
+            const r = el.getClientRects()[0];
             const x = r.left + Math.min(r.width / 2, 8);
-            return [-20, 20].map((dy) => { const hit = document.elementFromPoint(x, r.top + r.height / 2 + dy); return Boolean(hit && el.contains(hit)); });
+            let best = 0;
+            let cur = 0;
+            for (let y = r.top - 50; y < r.bottom + 30; y += 1) {
+              const hit = document.elementFromPoint(x, y);
+              cur = hit && el.contains(hit) ? cur + 1 : 0;
+              best = Math.max(best, cur);
+            }
+            return best;
           });
-          expect(reachesAround, 'hit area reaches 20px above and below the text').toEqual([true, true]);
+          expect(run, 'hit area height').toBeGreaterThanOrEqual(44);
         } else {
           expect(box.height, 'target height').toBeGreaterThanOrEqual(44);
         }

@@ -95,11 +95,12 @@
   vertical-align: baseline;
 }
 
-/* The line stays one row tall, so the 44px target is the link's own hit area stretched above and below the text. */
+/* The line stays one row tall, so the 44px target is the link's own hit area, stretched upward over the sentence above it
+   (below the link is the card's edge and the daily cards, which sit on top). */
 .rh-first-game__howto--inline::after {
   content: '';
   position: absolute;
-  inset: -14px -6px;
+  inset: -32px -6px -2px;
 }
 
 @media (min-width: 769px) and (min-height: 600px) {
