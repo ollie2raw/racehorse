@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from '../ui/motion';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { GameState, Tile } from '../types';
 import { wrapSocketHandler } from './socketGuards';
@@ -404,7 +405,7 @@ export function useRoomSocketSync(inputParams: UseRoomSocketSyncParams) {
                 const targetEl: HandTileTarget = isMe
                   ? scope.dom.handAreaRef.current
                   : scope.dom.opponentPillRef.current;
-                if (targetEl) {
+                if (targetEl && !prefersReducedMotion()) {
                   const to = targetEl.getBoundingClientRect();
                   const id = ++scope.dom.flyingTileIdRef.current;
                   scope.ui.setFlyingTiles((prev) => [

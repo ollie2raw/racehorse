@@ -116,7 +116,7 @@ async function placeTiles(page: Page, target: number): Promise<number> {
 
 test.describe.configure({ retries: process.env.CI ? 2 : 1 });
 
-// Quarantined 2026-12-24 (owner: coordinator lane, expires 2026-12-31): flaky in 4 of the last 20 main runs. See docs/ops/e2e-quarantine-register.md.
+// Quarantined 2026-12-24 (owner: fix lane, expires 2026-12-31): the zoom race is fixed; the frame-jump assertion still fails about 1 in 10. See docs/ops/e2e-quarantine-register.md.
 test('board auto-fits after placement and its pan/zoom controls behave', { tag: '@quarantine' }, async ({ page }) => {
   test.setTimeout(240_000);
   const pageErrors: string[] = [];
@@ -201,16 +201,14 @@ test('board auto-fits after placement and its pan/zoom controls behave', { tag: 
 
   // ── 3. Zoom tray: the +/- buttons change scale ──
   const base = await readCamera(page);
+  // The zoom glides to its target: a fixed 250 ms read caught it mid-flight on a loaded CI runner (scale 0.834 against > 0.845). Poll the
+  // camera until it arrives.
   await page.getByRole('button', { name: 'Zoom in' }).click();
-  await page.waitForTimeout(250);
-  const zoomedIn = await readCamera(page);
-  expect(zoomedIn.scale).toBeGreaterThan(base.scale * 1.1);
+  await expect.poll(async () => (await readCamera(page)).scale, { timeout: 10_000 }).toBeGreaterThan(base.scale * 1.1);
 
   await page.getByRole('button', { name: 'Zoom out' }).click();
   await page.getByRole('button', { name: 'Zoom out' }).click();
-  await page.waitForTimeout(250);
-  const zoomedOut = await readCamera(page);
-  expect(zoomedOut.scale).toBeLessThan(base.scale);
+  await expect.poll(async () => (await readCamera(page)).scale, { timeout: 10_000 }).toBeLessThan(base.scale);
 
   // ── 4. Double-click re-fits: the camera returns to the fitted position ──
   await page.locator('.board-container').dblclick({ position: { x: box.width * 0.5, y: box.height * 0.5 } });

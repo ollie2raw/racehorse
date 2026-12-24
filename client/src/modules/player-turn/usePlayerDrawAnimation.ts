@@ -3,6 +3,7 @@ import { BOT_FLY_TILE_MS, resolveBotFlyTileMs, type FritzPace } from '../bot-tur
 import { logDailyFritzHandBreadcrumb } from '../match/hand-lifecycle/handLifecycleRules.ts';
 import { logLayoutDebug } from '../../match/layoutDebug.ts';
 import type { BotMatchState, BotPlayerId } from '../match/runtime/botEngine.ts';
+import { prefersReducedMotion } from '../../ui/motion.ts';
 import type { DrawAnimationDeps } from './types.ts';
 
 type UsePlayerDrawAnimationArgs = {
@@ -33,6 +34,9 @@ export function usePlayerDrawAnimation({ drawAnimation, fritzPace = 'normal' }: 
         setTimeout(() => setDrawPulseIndex((prev) => (prev === pulseIndex ? null : prev)), 420);
       }
     }
+
+    // Reduced motion: the tile is simply in the hand (the pulse above is the only cue); no overlay is queued or removed.
+    if (prefersReducedMotion()) return;
 
     const boneyardEl = boneyardRef.current ?? guidedBoneyardAnchorRef.current;
     const targetEl =

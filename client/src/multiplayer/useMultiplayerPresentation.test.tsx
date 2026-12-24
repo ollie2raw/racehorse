@@ -346,3 +346,51 @@ describe('useMultiplayerPresentation — draw animation survives the authoritati
     expect(setFlyingTiles).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('useMultiplayerPresentation draw flights', () => {
+  const rect = () => ({ left: 0, top: 0, width: 10, height: 10 }) as DOMRect;
+  const refEl = () => ({ current: { getBoundingClientRect: rect } }) as any;
+
+  function drawParams(setFlyingTiles: any, oppCount: number) {
+    return {
+      you: YOU,
+      isMutedRef: { current: true } as any,
+      opponentName: 'OpponentName',
+      players: [
+        { id: YOU, username: 'You', userId: '1' },
+        { id: OPP, username: 'OpponentName', userId: '2' },
+      ] as RoomPlayer[],
+      myHand: [] as Tile[],
+      opponentTileCount: oppCount,
+      drawSequenceActive: false,
+      boneyardCount: 0,
+      showScoreLikeToast: vi.fn(),
+      showScoreToast: vi.fn(),
+      setFlyingTiles,
+      boneyardRef: refEl(),
+      handAreaRef: refEl(),
+      opponentPillRef: refEl(),
+      state: makeState(),
+      recentAutoPasses: [],
+    };
+  }
+
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+  it('flies a tile for an opponent draw normally, and queues none under reduced motion', () => {
+    vi.useFakeTimers();
+    const normal = vi.fn();
+    const a = renderHook((p) => useMultiplayerPresentation(p), { initialProps: drawParams(normal, 7) });
+    a.rerender(drawParams(normal, 8));
+    vi.advanceTimersByTime(500);
+    expect(normal).toHaveBeenCalled();
+    a.unmount();
+
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('prefers-reduced-motion'), addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    const reduced = vi.fn();
+    const b = renderHook((p) => useMultiplayerPresentation(p), { initialProps: drawParams(reduced, 7) });
+    b.rerender(drawParams(reduced, 8));
+    vi.advanceTimersByTime(500);
+    expect(reduced).not.toHaveBeenCalled();
+  });
+});
