@@ -1,3 +1,4 @@
+import { authorizeAdmin } from '../../platform/auth/adminGuard';
 import { withRatingCompletion, isRatingCutoverQuiescedError } from '../../ranking/ratingCutoverGate';
 import type { Application, Request } from 'express';
 import { setPublicShortCache } from './cacheControl';
@@ -191,10 +192,7 @@ export function registerRankingRoutes(app: Application, deps: RankingRouteDeps):
     const userId = typeof req.params.userId === 'string' ? req.params.userId.trim() : '';
     // AU-6 (HARDENING_PLAN §6.3 / §13.1.6): header-only, matching the
     // already-hardened daily-fritz admin routes.
-    if (!isAdminSecret(req.get('x-admin-secret'))) {
-      res.status(401).json({ error: 'Unauthorized' });
-      return;
-    }
+    if (!authorizeAdmin(req, res, { action: 'ranking.process', target: userId, sensitiveTarget: true, destructive: true, isAdminSecretFn: isAdminSecret })) return;
 
     if (!userId) {
       res.status(400).json({ error: 'userId is required.' });

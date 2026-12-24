@@ -1,3 +1,4 @@
+import { secureCode, secureToken } from '../security/secureRandom';
 export type TournamentStatus = 'lobby' | 'running' | 'complete';
 
 export type TournamentPlayer = {
@@ -44,11 +45,11 @@ export type Tournament = {
 };
 
 export function makeCode(len = 4): string {
-  return Math.random().toString(36).slice(2, 2 + len).toUpperCase();
+  return secureCode('0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ', len);
 }
 
 export function makeId(prefix: string): string {
-  return `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  return `${prefix}-${Date.now()}-${secureToken(8)}`;
 }
 
 export function initStandings(players: TournamentPlayer[]): Record<string, Standing> {

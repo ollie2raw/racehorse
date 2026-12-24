@@ -4,7 +4,7 @@ import {
   generateDailyFritzRun,
   getDailyFritzSeed,
 } from '../../dailyFritz';
-import { isAdminSecret } from '../../platform/auth/adminSecret';
+import { authorizeAdmin } from '../../platform/auth/adminGuard';
 import { getAuthenticatedUserId } from '../../platform/auth/supabaseAuth';
 import { supabaseFetch } from '../../supabaseUtils';
 import { setPrivateShortCache } from './cacheControl';
@@ -104,11 +104,7 @@ export function registerDailyFritzAdminRoutes(app: Application): void {
   // AU-6 (HARDENING_PLAN §6.3): header-only. The admin UI already sends the
   // secret exclusively via `x-admin-secret`; accepting it as a `?admin_key=`
   // query param leaked it into access logs, browser history, and Referer.
-  const suppliedAdminSecret = req.get('x-admin-secret');
-  if (!isAdminSecret(suppliedAdminSecret)) {
-    res.status(401).json({ error: 'Unauthorized' });
-    return;
-  }
+  if (!authorizeAdmin(req, res, { action: 'daily.metrics' })) return;
   let persistedMetrics: Awaited<ReturnType<typeof listDailyFritzPersistedMetrics>> | null = null;
   try {
     persistedMetrics = await listDailyFritzPersistedMetrics();
@@ -127,11 +123,7 @@ export function registerDailyFritzAdminRoutes(app: Application): void {
 
   app.get('/api/daily-fritz/health', async (req, res) => {
     // AU-6 (HARDENING_PLAN §6.3): header-only — see /metrics above.
-    const suppliedAdminSecret = req.get('x-admin-secret');
-    if (!isAdminSecret(suppliedAdminSecret)) {
-      res.status(401).json({ error: 'Unauthorized' });
-      return;
-    }
+    if (!authorizeAdmin(req, res, { action: 'daily.health' })) return;
     const requestedRunDate = typeof req.query.run_date === 'string' ? req.query.run_date.trim() : '';
     const runDate = /^\d{4}-\d{2}-\d{2}$/.test(requestedRunDate)
       ? requestedRunDate
@@ -166,11 +158,7 @@ export function registerDailyFritzAdminRoutes(app: Application): void {
 
   app.get('/api/daily-fritz/events/:attemptId', async (req, res) => {
   // AU-6 (HARDENING_PLAN §6.3): header-only — see /metrics above.
-  const suppliedAdminSecret = req.get('x-admin-secret');
-  if (!isAdminSecret(suppliedAdminSecret)) {
-    res.status(401).json({ error: 'Unauthorized' });
-    return;
-  }
+  if (!authorizeAdmin(req, res, { action: 'daily.events', target: req.params.attemptId, sensitiveTarget: true })) return;
   try {
     const events = await listDailyFritzEvents(req.params.attemptId, Number(req.query.limit ?? 200));
     res.json({ ok: true, attempt_id: req.params.attemptId, events });
@@ -218,10 +206,7 @@ export function registerDailyFritzAdminRoutes(app: Application): void {
   // AU-6 (HARDENING_PLAN §6.3 / §13.1.6): header-only, matching /metrics,
   // /health, and /events above — a body-param secret was the one remaining
   // inconsistency across this file's admin routes.
-  if (!isAdminSecret(req.get('x-admin-secret'))) {
-    res.status(403).json({ error: 'Forbidden' });
-    return;
-  }
+  if (!authorizeAdmin(req, res, { action: 'daily.generate', target: typeof req.body?.run_date === 'string' ? req.body.run_date.trim() : '', destructive: true, deniedStatus: 403 })) return;
   const runDate = typeof req.body?.run_date === 'string' ? req.body.run_date.trim() : '';
   const fritzTier = normalizeDailyFritzTier(req.body?.fritz_tier);
   const dealSize = Number(req.body?.deal_size) === 14 ? 14 : Number(req.body?.deal_size) === 7 ? 7 : null;
@@ -307,10 +292,7 @@ export function registerDailyFritzAdminRoutes(app: Application): void {
 
   app.post('/api/daily-fritz/invalidate', async (req, res) => {
   // AU-6 (HARDENING_PLAN §6.3 / §13.1.6): header-only, same as /generate above.
-  if (!isAdminSecret(req.get('x-admin-secret'))) {
-    res.status(403).json({ error: 'Forbidden' });
-    return;
-  }
+  if (!authorizeAdmin(req, res, { action: 'daily.invalidate', target: typeof req.body?.run_date === 'string' ? req.body.run_date.trim() : '', destructive: true, deniedStatus: 403 })) return;
   const runDate = typeof req.body?.run_date === 'string' ? req.body.run_date.trim() : '';
   const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
   if (!/^\d{4}-\d{2}-\d{2}$/.test(runDate)) {
@@ -361,10 +343,7 @@ export function registerDailyFritzAdminRoutes(app: Application): void {
 
   app.post('/api/daily-fritz/reset-attempt', async (req, res) => {
   // AU-6 (HARDENING_PLAN §6.3 / §13.1.6): header-only, same as /generate above.
-  if (!isAdminSecret(req.get('x-admin-secret'))) {
-    res.status(403).json({ error: 'Forbidden' });
-    return;
-  }
+  if (!authorizeAdmin(req, res, { action: 'daily.reset_attempt', target: `${typeof req.body?.run_date === 'string' ? req.body.run_date.trim() : ''}:${typeof req.body?.user_id === 'string' ? req.body.user_id.trim() : ''}`, sensitiveTarget: true, destructive: true, deniedStatus: 403 })) return;
   const runDate = typeof req.body?.run_date === 'string' ? req.body.run_date.trim() : '';
   const userId = typeof req.body?.user_id === 'string' ? req.body.user_id.trim() : '';
   const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';

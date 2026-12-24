@@ -5,6 +5,9 @@
 #
 #   sh scripts/simulatorShots.sh [--set 6.9in|6.3in|6.5in] [--date YYYY-MM-DD] [--out DIR] [--only NN] [--flatten] [--dry-run] [--list]
 #
+# Relation to docs/ops/app-store-candidate/scripts/capture-store-screenshots.sh (2026-12-20): that script is the older single-size capture
+# (6.9in only, takes --app to install a build, writes wherever --out says). This one adds the three sets, the dated default folder outside the
+# repo, the in-repo refusal and an alpha check; it does not install a build. Prefer this one.
 # READ-ONLY toward the repo: it reads nothing from it and refuses an --out inside it. PNGs go to ~/Documents/Racehorse-Store-Shots/<date>/<set>/
 # by default. Never commit them (the repo is public; the shots show account data). No credential is read, asked for or written: the owner
 # signs in by hand in the Simulator with a test account.
@@ -38,10 +41,16 @@ if [ "$LIST" = "1" ]; then
 fi
 
 [ -n "$OUT" ] || OUT="$HOME/Documents/Racehorse-Store-Shots/$DATE/$SET"
-# Refuse to write inside a git checkout: screenshots must stay out of the public repo.
+# Refuse to write inside a git checkout: screenshots must stay out of the public repo. No git needed: resolve the nearest existing
+# folder physically (so `..` and symlinks cannot hide a repo) and look for a .git entry in it or any parent. Any doubt refuses.
+case "$OUT" in *..*) echo "refusing: --out must not contain '..'" >&2; exit 2;; esac
 case "$OUT" in /*) ABS="$OUT";; *) ABS="$(pwd)/$OUT";; esac
 PARENT="$ABS"; while [ ! -d "$PARENT" ]; do PARENT="$(dirname "$PARENT")"; done
-if git -C "$PARENT" rev-parse --show-toplevel >/dev/null 2>&1; then echo "refusing: $ABS is inside a git checkout; pick a folder outside the repo" >&2; exit 2; fi
+PHYS="$(cd -P "$PARENT" 2>/dev/null && pwd -P)" || { echo "refusing: cannot resolve $PARENT" >&2; exit 2; }
+D="$PHYS"; while :; do
+  if [ -e "$D/.git" ]; then echo "refusing: $ABS is inside a git checkout ($D); pick a folder outside the repo" >&2; exit 2; fi
+  [ "$D" = "/" ] && break; D="$(dirname "$D")"
+done
 
 run() { if [ "$DRY" = "1" ]; then echo "+ $*"; else "$@"; fi; }
 

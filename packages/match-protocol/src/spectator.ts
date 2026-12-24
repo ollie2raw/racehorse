@@ -1,15 +1,12 @@
+import type { SpectatorJoinRequest, SpectatorListRequest, SpectatorPublicSnapshot } from '@racehorse/game-core';
+export type {
+  SpectatorSessionKind, SpectatorStatus, SpectatorParticipantSummary, SpectatorMoveFeedEntry, SpectatorPublicResult,
+  SpectatorPublicSnapshot, SpectatorSessionSummary, SpectatorListRequest, SpectatorJoinRequest,
+  SpectatorListAck, SpectatorJoinAck, SpectatorClientToServerEvents, SpectatorServerToClientEvents,
+} from '@racehorse/game-core';
 export const SPECTATOR_SCHEMA_VERSION = 1 as const;
 export const SPECTATOR_MOVE_FEED_LIMIT = 30;
 export const SPECTATOR_DISCOVERY_LIMIT = 50;
-export type SpectatorSessionKind = 'multiplayer_match' | 'daily_fritz';
-export type SpectatorStatus = 'waiting' | 'active' | 'paused' | 'completed' | 'ended';
-export type SpectatorParticipantSummary = { userId: string | null; displayName: string; avatarUrl: string | null; score: number; handCount: number; connectionStatus?: 'connected' | 'reconnecting' | 'disconnected' };
-export type SpectatorMoveFeedEntry = { id: string; sequence: number; timestamp: string; participantName: string | null; kind: 'played' | 'drew' | 'passed' | 'hand_ended' | 'score_awarded' | 'completed' | 'broadcast_started' | 'broadcast_ended'; tile?: { low: number; high: number }; position?: string; message: string };
-export type SpectatorPublicResult = { winnerDisplayName: string | null; finalScores: number[]; reason: string };
-export type SpectatorPublicSnapshot = { schemaVersion: 1; sessionId: string; kind: SpectatorSessionKind; sequence: number; status: SpectatorStatus; board: unknown; participants: SpectatorParticipantSummary[]; activeParticipantIndex: number | null; consecutivePasses: number; boneyardCount: number; handNumber: number; publicMoveFeed: SpectatorMoveFeedEntry[]; spectatorCount: number; startedAt: string; updatedAt: string; completedAt: string | null; result: SpectatorPublicResult | null };
-export type SpectatorSessionSummary = Pick<SpectatorPublicSnapshot, 'sessionId' | 'kind' | 'status' | 'sequence' | 'participants' | 'handNumber' | 'spectatorCount' | 'startedAt' | 'updatedAt' | 'completedAt'>;
-export type SpectatorListRequest = { kind?: SpectatorSessionKind | 'all'; limit?: number };
-export type SpectatorJoinRequest = { sessionId: string };
 export type DailyFritzBroadcastStart = { runId: string; snapshot: Omit<SpectatorPublicSnapshot, 'schemaVersion' | 'sessionId' | 'kind' | 'spectatorCount'> };
 export type DailyFritzBroadcastUpdate = { sessionId: string; sequence: number; snapshot: Omit<SpectatorPublicSnapshot, 'schemaVersion' | 'sessionId' | 'kind' | 'spectatorCount'> };
 
