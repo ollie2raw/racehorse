@@ -30,6 +30,11 @@ async function markNative(page: Page, native: boolean) {
   });
 }
 
+/** WIDE_FONT=1 swaps every face for a wide system font: CI's fonts are wider than a developer machine's, and the chip must not rely on slack. */
+async function maybeWide(page: Page) {
+  if (process.env.WIDE_FONT) await page.addStyleTag({ content: '*{font-family:Verdana,"DejaVu Sans",sans-serif}' });
+}
+
 async function read(page: Page): Promise<Reading> {
   return page.evaluate(() => {
     const rect = (el: Element | null): Rect | null => {
@@ -112,6 +117,7 @@ for (const c of CASES) {
       await go.click();
       await expect(page.locator('.bot-match-screen, .game-screen')).toBeVisible({ timeout: 20_000 });
       await expect(page.locator('.wl-player-pill:not(.is-you)').first()).toBeVisible({ timeout: 20_000 });
+      await maybeWide(page);
       await settle(page);
       const reading = await read(page);
       logReading(`fritz ${c.name}`, reading);
@@ -125,6 +131,7 @@ for (const c of CASES) {
         await page.setViewportSize({ width: c.w, height: c.h });
         await page.goto(`/e2e/harness/live-match-rail.html?oppname=${encodeURIComponent(name)}`);
         await page.locator('[data-ui="hud"]').first().waitFor({ state: 'visible' });
+        await maybeWide(page);
         await settle(page);
         const reading = await read(page);
         logReading(`mp-${label} ${c.name}`, reading);
