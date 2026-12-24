@@ -121,12 +121,10 @@
     line-height: 1.1;
   }
 
-  /* The secondary link gives up width first: a narrow, small-type target (still 44px tall) that wraps inside its box, so the
-     welcome line stays one row beside its longer button label. */
-  .rh-first-game__actions > .rh-first-game__howto {
-    flex: 0 1 104px;
-    padding-inline: 6px;
-    font-size: 12px;
-    letter-spacing: 0;
+  /* No room for a third target on a short screen: the line must stay one row with its primary button, and CI's wider
+     fallback fonts wrapped it into a taller card that crushed the daily cards. The link stays in portrait and on desktop. */
+  .rh-first-game__actions > .rh-first-game__howto,
+  .rh-guided-entry > .rh-first-game__howto {
+    display: none;
   }
 }
