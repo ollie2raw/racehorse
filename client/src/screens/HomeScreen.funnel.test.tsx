@@ -31,7 +31,7 @@ function homeModel(over: Record<string, unknown> = {}) {
   };
 }
 
-function mount(props: { onStartGuidedGame?: () => void; onStartRegularGame?: () => void; setAppMode?: (m: never) => void } = {}) {
+function mount(props: { onStartGuidedGame?: () => void; onStartRegularGame?: () => void; onOpenHowToPlay?: () => void; setAppMode?: (m: never) => void } = {}) {
   const setAppMode = props.setAppMode ?? vi.fn();
   render(
     <RacehorseHomeScreen
@@ -39,6 +39,7 @@ function mount(props: { onStartGuidedGame?: () => void; onStartRegularGame?: () 
       tournament={{} as AppRoutesTournamentProps['tournament']}
       onStartGuidedGame={props.onStartGuidedGame}
       onStartRegularGame={props.onStartRegularGame}
+      onOpenHowToPlay={props.onOpenHowToPlay}
     />,
   );
   return { setAppMode };
@@ -70,6 +71,24 @@ describe('signed-out Home funnel', () => {
     expect(onStartGuidedGame).toHaveBeenCalledTimes(1);
     // still there afterwards
     expect(screen.getByRole('button', { name: ENTRY })).toBeTruthy();
+  });
+
+  it('offers "or read How to Play first" beside the permanent entry, and it opens How to Play without starting the match', () => {
+    window.localStorage.setItem(FIRST_GAME_CARD_KEY, '1');
+    const onStartGuidedGame = vi.fn();
+    const onOpenHowToPlay = vi.fn();
+    mount({ onStartGuidedGame, onOpenHowToPlay });
+    fireEvent.click(screen.getByRole('button', { name: 'or read How to Play first' }));
+    expect(onOpenHowToPlay).toHaveBeenCalledTimes(1);
+    expect(onStartGuidedGame).not.toHaveBeenCalled();
+    // The entry stays: reading the rules is not a way out of the funnel.
+    expect(screen.getByRole('button', { name: ENTRY })).toBeTruthy();
+  });
+
+  it('shows no How to Play link when Home has nowhere to send it', () => {
+    window.localStorage.setItem(FIRST_GAME_CARD_KEY, '1');
+    mount({ onStartGuidedGame: vi.fn() });
+    expect(screen.queryByRole('button', { name: 'or read How to Play first' })).toBeNull();
   });
 
   it('does not duplicate the entry while the first-game card is showing', () => {

@@ -126,6 +126,10 @@ export function HomeRoute({
           onSignOut={handleSignOut}
           tournament={tournamentProps.tournament}
           onStartGuidedGame={startGuidedGame}
+          onOpenHowToPlay={() => {
+            learn.setLearnHowToPlayOpen(true);
+            setAppMode('learn');
+          }}
           onStartRegularGame={() => startRegularGameVsFritz({ auth, learn, botMatch, setAppMode })}
         />
       </Suspense>

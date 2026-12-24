@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FIRST_GAME_CARD_KEY } from '../home/firstGameCardPolicy';
 import { getFirstRegularGameState } from '../home/firstRegularGamePolicy';
@@ -33,7 +33,7 @@ function homeModel(over: Record<string, unknown> = {}) {
   };
 }
 
-function mount(props: { guided?: () => void; regular?: () => void; setAppMode?: (m: never) => void } = {}) {
+function mount(props: { guided?: () => void; regular?: () => void; howTo?: () => void; setAppMode?: (m: never) => void } = {}) {
   const setAppMode = props.setAppMode ?? vi.fn();
   render(
     <RacehorseHomeScreen
@@ -41,6 +41,7 @@ function mount(props: { guided?: () => void; regular?: () => void; setAppMode?: 
       tournament={{} as AppRoutesTournamentProps['tournament']}
       onStartGuidedGame={props.guided}
       onStartRegularGame={props.regular}
+      onOpenHowToPlay={props.howTo}
     />,
   );
   return { setAppMode };
@@ -65,6 +66,17 @@ describe('Home new-account welcome card', () => {
     expect(welcome()).not.toBeNull();
     expect(oldCard()).toBeNull();
     expect(screen.getByRole('button', { name: 'Play your guided first match' })).toBeTruthy();
+  });
+
+  it('the guided welcome step carries "or read How to Play first"; it opens How to Play and keeps the step on offer', () => {
+    const guided = vi.fn();
+    const howTo = vi.fn();
+    mount({ guided, regular: vi.fn(), howTo });
+    fireEvent.click(within(welcome()!).getByRole('button', { name: 'or read How to Play first' }));
+    expect(howTo).toHaveBeenCalledTimes(1);
+    expect(guided).not.toHaveBeenCalled();
+    expect(welcome()).not.toBeNull();
+    expect(window.localStorage.getItem(KEY)).toBeNull();
   });
 
   it('tapping the step starts it, persists per user, arms the first regular game, and never returns', () => {

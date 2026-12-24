@@ -66,6 +66,18 @@
   white-space: normal;
 }
 
+/* The secondary link is quiet beside the neon button: body face, sentence case, dim text. Still a full 44px target (rule above). */
+.rh-first-game__howto {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
 @media (min-width: 769px) and (min-height: 600px) {
   .rh-first-game,
   .rh-guided-entry {
