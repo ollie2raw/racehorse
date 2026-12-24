@@ -209,7 +209,7 @@ export default function AuthModal({
         </p>
 
         {!supabaseEnabled && (
-          <p className="auth-inline-error">{supabaseConfigError ?? 'Supabase not configured.'}</p>
+          <p className="auth-inline-error">{supabaseConfigError ?? 'Sign-in is unavailable right now.'}</p>
         )}
 
         {mode === 'verify' ? (
