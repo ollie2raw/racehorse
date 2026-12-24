@@ -1,8 +1,8 @@
 {
-  "total": 3581056,
+  "total": 3581766,
   "initialJs": {
-    "raw": 1248674,
-    "gzip": 380396,
+    "raw": 1248891,
+    "gzip": 380505,
     "forbidden": [
       "analyzer",
       "bot-engine",
@@ -22,13 +22,13 @@
   "chunks": {
     "ActivityFeedLobbyBridge": 33672,
     "analyzer": 106437,
-    "app-core": 576650,
-    "AppRoutes": 62966,
+    "app-core": 576867,
+    "AppRoutes": 63027,
     "bot-engine": 10390,
     "bot-guided": 112309,
     "bot-hand-lifecycle": 38350,
     "bot-heuristics": 24796,
-    "BotMatchScreen": 264588,
+    "BotMatchScreen": 264612,
     "DailyFritzFinalResultOverlay": 10202,
     "DailyFritzLeaderboardRoute": 21079,
     "DailyFritzScreen": 54695,
@@ -38,7 +38,7 @@
     "GuidedMatchRecorderScreen": 36046,
     "GuidedMatchSourceEditor": 11230,
     "HistoricalGameReviewPortal": 25057,
-    "HomeScreen": 32580,
+    "HomeScreen": 32988,
     "LearnHome": 14572,
     "LearnHowToPlayRacehorse": 36370,
     "LegalScreen": 24880,
