@@ -13,7 +13,7 @@ import {
 import { failedRoomLookupLimiter, socketRateLimitKey } from '../rateLimit';
 import { authUnavailableAckPayload, isAuthUnavailableError } from './authUnavailableAck';
 import { roomKind } from './roomKind';
-import { beginSpectating, emitToSpectatorSocket, frameForJoiningSpectator, isRatedSpectatorRoom, isVerifiedAccountId, spectateRoomVerifiedMode } from '../spectator/spectatorDelay';
+import { beginSpectating, emitToSpectatorSocket, endSpectating, sendJoinFramesToSpectator, isRatedSpectatorRoom, isVerifiedAccountId, spectateRoomVerifiedMode } from '../spectator/spectatorDelay';
 import { childLogger } from '../logger';
 
 const log = childLogger('spectate');
@@ -29,6 +29,9 @@ export function registerRoomSpectateHandlers(
   params: RegisterRoomSpectateHandlersParams,
 ): void {
   const { handlerDeps, leaveExistingSocketRooms } = params;
+
+  // A closed connection drops every frame still waiting out the delay.
+  socket.on('disconnect', () => endSpectating(socket));
 
   socket.on('room:spectate', async (argCode: unknown, arg2?: unknown, arg3?: unknown) => {
     const cb = (
@@ -79,7 +82,7 @@ export function registerRoomSpectateHandlers(
         return cb?.({ ok: false, error: 'not_spectatable' });
       }
 
-      // L5-B: a rated game is watched by verified accounts only. A client-claimed id (no verified token) is not an identity here.
+      // L5-B: a rated game is watched by verified accounts only.
       if (isRatedSpectatorRoom(room) && !isVerifiedAccountId(userId)) {
         const mode = spectateRoomVerifiedMode();
         if (mode === 'enforce') return cb?.({ ok: false, error: 'auth_required' });
@@ -103,10 +106,8 @@ export function registerRoomSpectateHandlers(
         const specMasked = maskStateForRecipient(room.state, null);
         // The join snapshot obeys the same delay as every later frame: a rated spectator is shown the newest recorded frame that is at
         // least the delay old (the earliest one while the game is younger), so rejoining never shows a fresher view and never shows an empty board.
-        const joinFrame = isRatedSpectatorRoom(room) ? frameForJoiningSpectator(code, room.matchId) : null;
-        if (joinFrame) {
-          socket.emit('state:update', { ...(joinFrame as object), legalMoves: [], canDraw: false, matchStarted: true });
-        } else {
+        const sentFromRing = isRatedSpectatorRoom(room) && sendJoinFramesToSpectator(socket, code, room.matchId, room);
+        if (!sentFromRing) {
           emitToSpectatorSocket(socket, 'state:update', {
             state: { ...specMasked, handCounts: getHandCounts(room.state) },
             legalMoves: [],

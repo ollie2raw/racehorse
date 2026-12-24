@@ -111,7 +111,7 @@ describe('live socket feed to spectators of a rated room is delayed', () => {
   });
 });
 
-import { beginSpectating, emitToSpectatorSocket, endSpectating, frameForJoiningSpectator, recordSpectatorFrame, resetSpectatorFramesForTests } from '../spectator/spectatorDelay';
+import { beginSpectating, clearSpectatorFrames, emitToSpectatorSocket, endSpectating, frameForJoiningSpectator, recordSpectatorFrame, resetSpectatorFramesForTests, sendJoinFramesToSpectator } from '../spectator/spectatorDelay';
 
 describe('delayed frames follow the socket: leave, switch, cap, and the join snapshot', () => {
   const ratedRoom = (code: string) => ({ code, matchmakingMatchId: 'mm', matchId: `match-${code}`, config: {} }) as never;
@@ -181,5 +181,81 @@ describe('delayed frames follow the socket: leave, switch, cap, and the join sna
     expect(frameForJoiningSpectator('ROOMJ', 'match-ROOMJ', T0 + 100_000)).toEqual({ tag: 'second' });
     expect(frameForJoiningSpectator('ROOMJ', 'match-ROOMJ', T0 + 160_000)).toEqual({ tag: 'third' });
     expect(frameForJoiningSpectator('ROOMJ', 'another-match', T0 + 160_000)).toBeNull();
+  });
+
+  describe('a spectator who joins mid-window', () => {
+    const room = () => ratedRoom('ROOMJ');
+    const updates = (s: FakeSocket) => s.emit.mock.calls.map((c) => (c[1] as { tag?: string }).tag);
+    function seed() {
+      recordSpectatorFrame('ROOMJ', { tag: 'old', state: { gameOver: false } }, room(), T0 - 90_000);
+      recordSpectatorFrame('ROOMJ', { tag: 'mid', state: { gameOver: false } }, room(), T0 - 20_000);
+      recordSpectatorFrame('ROOMJ', { tag: 'over', state: { gameOver: true } }, room(), T0 - 5_000);
+    }
+
+    it('gets the old frame now, then each newer frame when it turns the delay old, ending with the game-over frame', () => {
+      seed();
+      const s = spectatorOf('ROOMJ');
+      expect(sendJoinFramesToSpectator(s, 'ROOMJ', 'match-ROOMJ', room())).toBe(true);
+      expect(updates(s)).toEqual(['old']);
+      vi.advanceTimersByTime(39_000);
+      expect(updates(s)).toEqual(['old']);
+      vi.advanceTimersByTime(2_000); // mid is 20 s old now + 41 s = 61 s
+      expect(updates(s)).toEqual(['old', 'mid']);
+      vi.advanceTimersByTime(40_000);
+      expect(updates(s)).toEqual(['old', 'mid', 'over']);
+    });
+
+    it('join then leave cancels every scheduled frame', () => {
+      seed();
+      const s = spectatorOf('ROOMJ');
+      sendJoinFramesToSpectator(s, 'ROOMJ', 'match-ROOMJ', room());
+      s.rooms.delete('ROOMJ');
+      endSpectating(s);
+      vi.advanceTimersByTime(120_000);
+      expect(updates(s)).toEqual(['old']);
+    });
+
+    it('join twice delivers each frame once', () => {
+      seed();
+      const s = spectatorOf('ROOMJ');
+      sendJoinFramesToSpectator(s, 'ROOMJ', 'match-ROOMJ', room());
+      beginSpectating(s, 'ROOMJ');
+      sendJoinFramesToSpectator(s, 'ROOMJ', 'match-ROOMJ', room());
+      vi.advanceTimersByTime(120_000);
+      expect(updates(s)).toEqual(['old', 'old', 'mid', 'over']);
+    });
+
+    it('a seated player who spectated earlier gets nothing delayed after sitting down (seat path ends spectating)', () => {
+      seed();
+      const s = spectatorOf('ROOMJ');
+      sendJoinFramesToSpectator(s, 'ROOMJ', 'match-ROOMJ', room());
+      endSpectating(s); // what ensureSocketDataSeat does
+      vi.advanceTimersByTime(120_000);
+      expect(updates(s)).toEqual(['old']);
+      expect(s.data.isSpectator).toBe(false);
+    });
+
+    it('a disconnected socket receives nothing', () => {
+      seed();
+      const s = spectatorOf('ROOMJ');
+      sendJoinFramesToSpectator(s, 'ROOMJ', 'match-ROOMJ', room());
+      s.connected = false;
+      vi.advanceTimersByTime(120_000);
+      expect(updates(s)).toEqual(['old']);
+    });
+
+    it('a recorded frame does not change when the live state it was built from changes later', () => {
+      const live = { board: { tiles: [1] } };
+      recordSpectatorFrame('ROOMJ', { tag: 'x', state: live }, room(), T0 - 90_000);
+      live.board.tiles.push(2);
+      const frame = frameForJoiningSpectator('ROOMJ', 'match-ROOMJ', T0) as { state: typeof live };
+      expect(frame.state.board.tiles).toEqual([1]);
+    });
+
+    it('deleting the room drops its frames', () => {
+      seed();
+      clearSpectatorFrames('ROOMJ');
+      expect(frameForJoiningSpectator('ROOMJ', 'match-ROOMJ', T0)).toBeNull();
+    });
   });
 });

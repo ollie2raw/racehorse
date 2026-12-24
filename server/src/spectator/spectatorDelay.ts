@@ -10,7 +10,7 @@ import { roomKind } from '../multiplayer/roomKind';
  */
 export const DEFAULT_SPECTATOR_DELAY_MS = 60_000;
 export const MAX_SPECTATOR_DELAY_MS = 600_000;
-/** Pending delayed frames kept per spectator socket; past it the oldest-scheduled keep their place and new ones are skipped (the next update carries the full state). */
+/** Pending delayed frames kept per spectator socket; past it the oldest non-final pending frame is dropped, so the newest frame and a finished game are never lost. */
 const MAX_PENDING_FRAMES_PER_SOCKET = 200;
 
 export function spectatorDelayMs(): number {
@@ -69,6 +69,10 @@ export function emitToSpectatorSocket(socket: SpectatorSocketLike, event: string
     socket.emit(event, payload);
     return;
   }
+  scheduleSpectatorFrame(socket, event, payload, room, delay);
+}
+
+function scheduleSpectatorFrame(socket: SpectatorSocketLike, event: string, payload: unknown, room: RoomLike, delayMs: number): void {
   const data = (socket.data ??= {});
   const gen = typeof data.spectateGen === 'number' ? data.spectateGen : 0;
   let pending = data.spectatorPending as PendingState | undefined;
@@ -90,7 +94,7 @@ export function emitToSpectatorSocket(socket: SpectatorSocketLike, event: string
     if ((typeof data.spectateGen === 'number' ? data.spectateGen : 0) !== gen || data.isSpectator !== true) return;
     if (room.code && socket.rooms && !socket.rooms.has(room.code)) return;
     socket.emit(event, payload);
-  }, delay);
+  }, Math.max(0, delayMs));
   (frame.timer as { unref?: () => void }).unref?.();
   pending.frames.push(frame);
 }
@@ -116,14 +120,34 @@ export function recordSpectatorFrame(roomCode: string, payload: unknown, room: R
     ring = [];
     frameRing.set(roomCode, ring);
   }
-  ring.push({ at: now, matchId: room.matchId ?? '', payload });
+  // Cloned: the payload shares sub-objects with the live game state, and a stored frame must never change after the fact.
+  ring.push({ at: now, matchId: room.matchId ?? '', payload: structuredClone(payload) });
   if (ring.length > FRAMES_PER_ROOM) ring.shift();
 }
 
-/** The frame a joining spectator may see now, or null when none was recorded. */
+/**
+ * What a joining spectator is sent: the newest recorded frame that is at least the delay old (or the earliest while the game is younger),
+ * immediately, plus every later recorded frame scheduled to arrive when it turns the delay old. A finished game's last frame is among them.
+ * Returns false when no frame was recorded for this match (the caller falls back to the delayed current state).
+ */
+export function sendJoinFramesToSpectator(socket: SpectatorSocketLike, roomCode: string, matchId: string | undefined, room: RoomLike, now = Date.now()): boolean {
+  const delay = spectatorDelayMs();
+  if (delay <= 0) return false;
+  const ring = (frameRing.get(roomCode) ?? []).filter((f) => f.matchId === (matchId ?? ''));
+  if (ring.length === 0) return false;
+  const cutoff = now - delay;
+  let current = 0;
+  for (let i = ring.length - 1; i >= 0; i -= 1) if (ring[i].at <= cutoff) { current = i; break; }
+  socket.emit('state:update', { ...(ring[current].payload as object), legalMoves: [], canDraw: false, matchStarted: true });
+  for (let i = current + 1; i < ring.length; i += 1) {
+    scheduleSpectatorFrame(socket, 'state:update', { ...(ring[i].payload as object), legalMoves: [], canDraw: false, matchStarted: true }, room, ring[i].at + delay - now);
+  }
+  return true;
+}
+
+/** The frame a joining spectator may see now, or null when none was recorded (kept for tests and callers that only need the immediate frame). */
 export function frameForJoiningSpectator(roomCode: string, matchId: string | undefined, now = Date.now()): unknown | null {
   if (spectatorDelayMs() <= 0) return null;
-  // Only frames of this match: a room code can be reused by a later match.
   const ring = (frameRing.get(roomCode) ?? []).filter((f) => f.matchId === (matchId ?? ''));
   if (ring.length === 0) return null;
   const cutoff = now - spectatorDelayMs();
@@ -131,10 +155,13 @@ export function frameForJoiningSpectator(roomCode: string, matchId: string | und
   return ring[0].payload;
 }
 
+/** The room is gone: its recorded frames go with it. */
+export function clearSpectatorFrames(roomCode: string): void { frameRing.delete(roomCode); }
+
 export function resetSpectatorFramesForTests(): void { frameRing.clear(); }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-/** A verified account id is a UUID; client-claimed legacy ids are not. */
+/** A verified account id is a UUID. */
 export const isVerifiedAccountId = (value: unknown): value is string => typeof value === 'string' && UUID_RE.test(value);
 
 export type VerifiedMode = 'off' | 'observe' | 'enforce';
@@ -144,5 +171,5 @@ function modeFrom(raw: string | undefined, fallback: VerifiedMode): VerifiedMode
 }
 /** room:spectate: default enforce (the client already sends its token). */
 export const spectateRoomVerifiedMode = (): VerifiedMode => modeFrom(process.env.SPECTATE_ROOM_VERIFIED_MODE, 'enforce');
-/** spectator:join: default observe (the Live Now screen does not send identity yet). */
+/** spectator:join: default observe. */
 export const spectatorFeedVerifiedMode = (): VerifiedMode => modeFrom(process.env.SPECTATOR_FEED_VERIFIED_MODE, 'observe');

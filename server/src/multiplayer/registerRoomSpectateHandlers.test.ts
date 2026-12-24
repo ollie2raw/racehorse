@@ -155,6 +155,18 @@ describe('registerRoomSpectateHandlers', () => {
     resetSpectatorFramesForTests();
   });
 
+  it('a disconnect ends the spectating session', async () => {
+    const roomCode = 'SPECDISC';
+    createReservedRoom(roomCode);
+    getRoom(roomCode).matchmakingMatchId = 'mm-disc';
+    joinRoom(roomCode, 'p1');
+    const { socket, handlers } = wire('3f2b9c1e-8a44-4d52-9b0e-6a1f2c3d4e5f');
+    await handlers.get('room:spectate')?.(roomCode, {}, vi.fn());
+    expect(socket.data.isSpectator).toBe(true);
+    handlers.get('disconnect')?.();
+    expect(socket.data.isSpectator).toBe(false);
+  });
+
   it('rejects a rated-room spectator whose id is only client-claimed (not a verified account id)', async () => {
     const roomCode = 'SPECCLAIM';
     createReservedRoom(roomCode);

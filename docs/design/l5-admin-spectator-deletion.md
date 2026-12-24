@@ -29,15 +29,14 @@ counts, then flips to enforce. Some enforcement needs a client change first (see
 6. Every attempt leaves an audit record: when, which action, a target reference (hashed when it is a person), outcome and final status. No secrets.
 
 ### Routes under the gate (`server/src/platform/auth/adminGuard.ts`)
-Read-only (secret only): `GET /api/ops/rating-cutover/status`, `GET /api/daily-fritz/metrics`, `/health`, `/events/:attemptId`.
-Destructive (secret plus step-up): `POST /api/ops/rating-cutover/quiesce`, `POST /api/ranking/process/:userId`, `POST /bot-matches/cleanup-stale`,
-`POST /api/daily-fritz/generate`, `/invalidate`, `/reset-attempt`.
+Read-only operator routes need the secret alone. Destructive operator routes also need the step-up token. Each route declares its action name and
+target in one place (the gate call at the top of its handler).
 
 ### Step-up token
 `x-admin-confirm: <expiresAtSec>.<hex hmac>` where the HMAC (SHA-256, key `ADMIN_STEPUP_SECRET`) covers
-`rh-admin-confirm-v1|<action>|<target>|<expiresAtSec>`. The expiry must be in the future and at most 15 minutes ahead. The target is the thing acted
-on: `true`/`false` for quiesce; the user id for ranking process; the run date for generate and invalidate; `<run date>:<user id>` for reset-attempt;
-`-` when there is none. The operator mints it on their own machine; `mintAdminConfirmToken` in `adminGuard.ts` is the reference. The token is not single-use; it is bound to one action on one target for at most 15 minutes.
+`rh-admin-confirm-v1|<action>|<target>|<expiresAtSec>`. The expiry must be in the future and at most 15 minutes ahead. The target is the thing acted on, as the route declares it. The operator mints the
+token on their own machine; `mintAdminConfirmToken` in `adminGuard.ts` is the reference. The token is not single-use; it is bound to one action on
+one target for at most 15 minutes.
 
 ### Audit
 Structured log lines (`context: admin-audit`, `event: admin_action`): `authorized`, `denied_secret`, `denied_stepup`, `stepup_would_refuse`, `completed` with status.
@@ -57,8 +56,11 @@ fail-closed without a step-up secret, observe and off, audit lines carry no secr
 2. The delay covers the board-state feeds: the live socket feed (`state:update`, `state:spectate`), the snapshot sent when a spectator joins
    (the newest recorded frame that is at least the delay old, so there is no empty board and rejoining never shows a fresher view), and the
    discovery/session feed. Room-wide lifecycle notices are not part of the board-state feed.
-   Delayed frames follow the socket: leaving or switching rooms cancels them, and at the bounded queue the oldest non-final frame is dropped, never the newest or a finished game.
-3. Spectators of a rated game are verified accounts. A client-claimed id is not an identity.
+   A spectator who joins mid-window is sent the older frame at once and every later recorded frame when it turns the delay old (a finished game's last frame included).
+   Recorded frames are copies, so a stored frame never changes after the fact; they are small (about 0.5 KB at the deal, a few KB mid-game), bounded to
+   40 per room and 200 rooms, and dropped when the room is deleted.
+   Delayed frames follow the socket: leaving, switching rooms or disconnecting cancels them, and at the bounded queue the oldest non-final frame is dropped, never the newest or a finished game.
+3. Spectators of a rated game are verified accounts.
 4. A spectator never receives hidden information: no hand, no boneyard tiles, no seat or reconnect tokens, no seeds.
 5. A seated player is never delayed.
 
