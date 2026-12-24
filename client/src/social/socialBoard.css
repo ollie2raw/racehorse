@@ -575,7 +575,7 @@
 
 /*
  * Polish batch 5 (docs/POLISH_AUDIT_2026-12.md P2-7): in the installed app held sideways the right-hand column has about 295 to 350px
- * of height, and the three always-present cards (Online Now, Trending Players, Recent Highlights) took about 400px, so Recent
+ * of height, and the three always-present cards (Online Now, Top rated, Recent Highlights) took about 400px, so Recent
  * Highlights showed only its icons. Tighter padding and gaps, and 11px labels in a single short row of tiles, bring the three to about
  * 280px. The column still scrolls (it holds a fourth card, and more rows once signed in).
  */

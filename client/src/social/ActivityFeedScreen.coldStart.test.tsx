@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * Cold start: a brand-new product has an empty feed and a one-player leaderboard. The empty feed must invite play with a
- * single call to action, and the "Trending Players" rail must never show a rating change that was not measured.
+ * single call to action, and the "Top rated" rail must never show a rating change that was not measured.
  */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -69,7 +69,7 @@ describe('Social feed cold start', () => {
     expect(block.textContent ?? '').not.toMatch(/online|right now|live/i);
   });
 
-  it('Trending Players shows the measured rating and no invented rating change', async () => {
+  it('Top rated shows the measured rating and no invented rating change', async () => {
     renderScreen();
     fetchGlobalLeaderboard.mockResolvedValue({
       leaderboard: [{ global_rank: 1, username: 'only_one', glicko_rating: 1234, provisional: false, ranked_games_played: 3, is_self: false }],
@@ -78,6 +78,8 @@ describe('Social feed cold start', () => {
     });
     cleanup();
     render(<ActivityFeedScreen user={user} onViewProfile={vi.fn()} onClose={vi.fn()} onNavigate={vi.fn()} />);
+    expect(await screen.findByRole('heading', { name: 'Top rated' })).toBeInTheDocument();
+    expect(screen.queryByText('Trending Players')).toBeNull();
     const row = await screen.findByText('only_one');
     await waitFor(() => expect(row.closest('button')).toHaveTextContent('1,234 rating'));
     expect(row.closest('button')?.textContent ?? '').not.toMatch(/\+\d/);
