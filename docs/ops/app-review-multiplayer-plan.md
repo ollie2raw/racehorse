@@ -158,7 +158,7 @@ a PR, a chat or a screenshot. Replace each `<TOKEN>` there.
 
 Account B is **never** entered in App Store Connect and its credentials are never given to Apple.
 
-### 3.2 "Notes" field (paste after replacing tokens; about 3,100 characters, limit 4,000 per `app-review-notes.md` section 6, re-measure after editing)
+### 3.2 "Notes" field (paste after replacing tokens; measured 2,761 characters with the tokens left in, limit 4,000; re-measure after replacing tokens)
 
 ```
 Racehorse Dominoes is a strategy dominoes game. iPhone, landscape only, internet required. Sign-in is email and password only (no third-party sign-in), so Sign in with Apple does not apply. No in-app purchases, no ads, no device permissions requested.
