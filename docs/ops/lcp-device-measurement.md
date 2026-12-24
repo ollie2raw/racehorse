@@ -38,7 +38,7 @@ between the last measurement and the freeze would show first as a Tier 1 or ratc
 |---|---|---|
 | Lab harness `client/scripts/perf/transitionHarness.mjs` (`--mode load --profile phone`) with `analyzeTransitions.mjs` | yes (`PerformanceObserver` `largest-contentful-paint`, prints `lcp`, `lcpEl`, `lcpUrl`) | Chromium with CDP throttling. This is the source of the 4.05 to 4.10 s figure family. Also `loadDetail.mjs`, `earlySummary.mjs`, `viewTransitions.mjs` read the same field |
 | RUM beacon (`client/src/rum/`, `docs/ops/rum-beacon.md`) | **no** | Its metric list is navigation and match timings plus `inp`; no `lcp` field exists, and a grep of `client/src` finds no LCP observer in the RUM code. Do not use it for this |
-| Lighthouse | not in this repo | `ci.yml` mentions it only in comments; no config or script was found. Do not cite a Lighthouse score as a repo fact |
+| Lighthouse CI | yes, report only | A `Lighthouse CI` step in `.github/workflows/ci.yml` (`@lhci/cli`, one run on `client/dist`, desktop-style defaults, thresholds are `warn` and the step ends in `|| true`) uploads to temporary public storage. It never fails a build and is not the throttled phone profile, so it is not the lab figure; do not cite it as a gate |
 
 ## Getting the device number
 
