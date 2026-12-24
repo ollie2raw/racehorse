@@ -86,7 +86,7 @@ describe('metadata allowlist', () => {
 });
 
 describe('recordUserMatch: self-reported metadata is restricted to the allowlist', () => {
-  function forgedInput() {
+  function selfReportInput() {
     return {
       authenticatedUserId: AUTH_USER,
       mode: 'online' as const,
@@ -110,7 +110,7 @@ describe('recordUserMatch: self-reported metadata is restricted to the allowlist
   it('enforce: reserved and unknown keys are stripped before the insert', async () => {
     withMode('enforce');
     supabaseFetchMock.mockResolvedValueOnce([]).mockResolvedValueOnce(undefined);
-    const result = await recordUserMatch(forgedInput());
+    const result = await recordUserMatch(selfReportInput());
     expect(result.ok).toBe(true);
     const metadata = insertedMetadata();
     expect(metadata).not.toHaveProperty('unlistedKey');
@@ -122,7 +122,7 @@ describe('recordUserMatch: self-reported metadata is restricted to the allowlist
   it('observe (the default): the row is unchanged, so the rollout can measure first', async () => {
     withMode('observe');
     supabaseFetchMock.mockResolvedValueOnce([]).mockResolvedValueOnce(undefined);
-    await recordUserMatch(forgedInput());
+    await recordUserMatch(selfReportInput());
     expect(insertedMetadata()).toHaveProperty('unlistedKey', 'v');
   });
 });
@@ -148,6 +148,24 @@ describe('competitive surfaces exclude self-reported rows when enforcing', () =>
     supabaseFetchMock.mockResolvedValueOnce([]);
     await getAutoRivals('u1');
     expect(matchesPaths()[0]).not.toContain('roomMatchId');
+  });
+});
+
+describe('the validated opponentType is the server\'s value', () => {
+  it('metadata cannot override it, in observe or enforce', async () => {
+    for (const mode of ['observe', 'enforce']) {
+      withMode(mode);
+      supabaseFetchMock.mockReset();
+      supabaseFetchMock.mockResolvedValueOnce([]).mockResolvedValueOnce(undefined);
+      await recordUserMatch({
+        authenticatedUserId: AUTH_USER, mode: 'online', opponentType: 'guest', winnerUserId: AUTH_USER, loserUserId: null,
+        winnerScore: 1, loserScore: 0, moveCount: null, roomCode: 'ABC123',
+        metadata: { opponentType: 'online', winnerSocketId: 'p1', loserSocketId: 'p2' },
+      });
+      const call = supabaseFetchMock.mock.calls.find(([path]) => String(path) === '/rest/v1/matches');
+      const stored = (JSON.parse(String((call![1] as { body: string }).body)) as { metadata: Record<string, unknown> }).metadata;
+      expect(stored.opponentType).toBe('guest');
+    }
   });
 });
 
@@ -246,8 +264,8 @@ describe('every competitive surface applies the filter when enforcing', () => {
 });
 
 describe('structural guard: every reader of matches is trust-aware', () => {
-  const serverRoot = join(__dirname, '..');
-  const repoRoot = join(serverRoot, '..', '..');
+  const serverRoot = join(__dirname, '..', '..');
+  const repoRoot = join(serverRoot, '..');
 
   function walk(dir: string, out: string[] = []): string[] {
     for (const name of readdirSync(dir)) {
@@ -258,13 +276,38 @@ describe('structural guard: every reader of matches is trust-aware', () => {
     }
     return out;
   }
-  const count = (src: string, needle: string) => src.split(needle).length - 1;
 
-  it('per server file: matches queries <= filter applications + marked exemptions', () => {
-    const offenders = walk(serverRoot)
-      .map((f) => ({ rel: relative(serverRoot, f).replace(/\\/g, '/'), src: readFileSync(f, 'utf8') }))
-      .filter(({ src }) => src.includes('/rest/v1/matches'))
-      .filter(({ src }) => count(src, '/rest/v1/matches') > count(src, 'competitiveMatchFilter()') + count(src, 'matches-trust-exempt'))
+  /** Lines (1-based) that name the matches REST path, outside comments. */
+  function matchesQueryLines(lines: string[]): number[] {
+    return lines.flatMap((line, i) => (line.includes('/rest/v1/matches') && !/^\s*(\/\/|\*|\/\*)/.test(line) ? [i] : []));
+  }
+
+  // Line-anchored: each query line needs the filter within its statement (the next 6 lines) or an exemption comment in the 3 lines
+  // above it (or on it). A file-level mention does not count.
+  it('every matches query in server code and server scripts applies the filter or carries its own exemption', () => {
+    const offenders: string[] = [];
+    for (const dir of [join(serverRoot, 'src'), join(serverRoot, 'scripts')]) {
+      for (const f of walk(dir)) {
+        const lines = readFileSync(f, 'utf8').split('\n');
+        for (const i of matchesQueryLines(lines)) {
+          const filtered = lines.slice(i, i + 7).some((l) => l.includes('competitiveMatchFilter()'));
+          const exempt = lines.slice(Math.max(0, i - 3), i + 1).some((l) => l.includes('matches-trust-exempt'));
+          if (!filtered && !exempt) offenders.push(`${relative(serverRoot, f)}:${i + 1}`);
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it('per file, queries do not outnumber filter applications plus exemptions', () => {
+    const offenders = [...walk(join(serverRoot, 'src')), ...walk(join(serverRoot, 'scripts'))]
+      .map((f) => ({ rel: relative(serverRoot, f), lines: readFileSync(f, 'utf8').split('\n') }))
+      .filter(({ lines }) => matchesQueryLines(lines).length > 0)
+      .filter(({ lines }) => {
+        const n = matchesQueryLines(lines).length;
+        const covered = lines.filter((l) => l.includes('competitiveMatchFilter()') || l.includes('matches-trust-exempt')).length;
+        return n > covered;
+      })
       .map(({ rel }) => rel);
     expect(offenders).toEqual([]);
   });

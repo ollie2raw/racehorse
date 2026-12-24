@@ -101,15 +101,15 @@ game-over writer sets against the field the filter requires.
 
 ## 8. Owner runbook
 
-Order matters: the filter is only as strong as the guarantee that clients cannot set the field.
+Order matters: the filter is only as strong as the guarantee that clients cannot set the server field.
 
-1. Run the read-only pre-check in the header of `2026-12-23_matches_trust_tier.sql`. All counts must be zero (twins list empty); otherwise stop.
+1. Run the read-only pre-check in the header of `2026-12-23_matches_trust_tier.sql`. `marked_one_sided` and `marked_no_room` must be zero; `marked_rooms_with_several_rows` must be zero or reviewed by hand; the twins list must be empty. Otherwise stop.
 2. Read the live policy: `select policyname, cmd, qual, with_check from pg_policies where tablename='matches';` and keep the output (the rollback restores the 2026-09-05 text).
-3. Apply `2026-12-23_matches_close_client_insert.sql`. Verify: the same `pg_policies` query shows only `matches_select_participant`. Immediately merge the prepared follow-up that removes the policy from `schema.sql` and `policy-manifest.json`; confirm the policy-manifest CI job is green.
+3. Apply `2026-12-23_matches_close_client_insert.sql`. Verify: the same `pg_policies` query shows only `matches_select_participant`. Then merge the draft follow-up PR #809 (it removes the policy from `schema.sql` and `policy-manifest.json`). Merge it ONLY after this step: the `Check RLS policy manifest against prod` job (`.github/workflows/security-posture.yml`) diffs the live policies against the manifest, so merging earlier would fail that job until the policy is dropped. `Migrations Apply Clean` is unaffected either way (it applies `schema.sql` first and then the migrations, so the close-insert migration drops what `schema.sql` creates). Confirm the manifest job is green after the merge.
 4. Apply `2026-12-23_matches_trust_tier.sql` (validate runs as its own statement). Verify: `select trust_tier, count(*) from public.matches group by 1;` and that `server_authoritative` equals the marked count from the pre-check.
-5. Deploy with `MATCHES_TRUST_MODE` unset or `observe`. Observe window (owner ruling: yes): watch the aggregated summary log lines; a non-zero key count from the real client means the allowlist is too tight.
-6. Run the guest-game count query in section 5, decide on slice 6.
-7. Set `MATCHES_TRUST_MODE=enforce`. Rollback: `observe` or `off`, restart.
+5. Deploy with `MATCHES_TRUST_MODE` unset or `observe` (owner ruling: the observe window is required). Verify: the server log shows the summary line `self-reported match metadata outside the allowlist (summary)` at most once per 5 minutes; a non-zero key count from the real client means the allowlist is too tight, so fix it before step 7. The weekly board is unchanged in this mode.
+6. Size the guest effect with `select count(*) from matches where mode='online' and (winner_user_id is null or loser_user_id is null);` and decide on slice 6.
+7. RE-RUN the pre-check immediately before flipping (rows written during observe can carry the field; `marked_one_sided` and `marked_no_room` must still be zero). Then set `MATCHES_TRUST_MODE=enforce` and restart. Verify with read-only requests: `GET /api/social/leaderboard?filter=weekly` (signed in) returns only players with server-written wins, and the count of rows with `trust_tier = 'self_reported'` no longer changes a board's totals. Rollback: set `MATCHES_TRUST_MODE=observe` and restart; no data changes.
 
 ## 9. Owner decisions
 

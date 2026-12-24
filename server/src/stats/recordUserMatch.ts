@@ -149,9 +149,10 @@ export function validateRecordUserMatchInput(
   }
 
   // Client metadata is restricted to an allowlist (matchTrust.ts). Pure here; the caller records the count.
+  // The validated opponentType is applied last so caller metadata can never replace it.
   const { metadata, stripped: strippedMetadataKeys } = allowlistMetadata({
-    opponentType: input.opponentType,
     ...(extraMetadata ?? {}),
+    opponentType: input.opponentType,
   });
 
   let idempotency: ValidatedRecordUserMatchPayload['idempotency'];
@@ -200,10 +201,9 @@ async function hasExistingGuestMatch(idempotency: NonNullable<ValidatedRecordUse
  * `stats/recordPublicMatch.ts`'s `recordPublicOnlineMatch` already wrote from
  * the real, server-triggered game-over event — the same room_code and both
  * participant ids, and specifically a row carrying `metadata.roomMatchId`
- * (the marker only that authoritative writer ever sets; a self-report never
- * does). Reproduced live before this existed: an authenticated user could
- * POST an entirely fabricated win against a real other registered user with
- * no such row required at all.
+ * (the server-set field only that authoritative writer sets; a self-report
+ * never carries it). Property: a registered-vs-registered online result is
+ * recorded only when the server's own row for that game exists.
  *
  * Deliberately scoped to the both-ids-populated case only. `MultiplayerGameShell.tsx`'s
  * own client-side guard (`if (winnerUserId && loserUserId) return;`) means a

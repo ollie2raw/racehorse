@@ -437,6 +437,7 @@ async function main() {
     fs.rmSync('/private/tmp/lifecycle-response-hold', { force: true });
     await killHard(child);
     if (roomCode) {
+      // matches-trust-exempt: dev probe against a test database
       await sb(`/rest/v1/matches?room_code=eq.${roomCode}`, { method: 'DELETE' }).catch(() => {});
     }
     await Promise.all(userIds.map(deleteUser));

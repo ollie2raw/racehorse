@@ -6,8 +6,9 @@
 -- (2026-09-01_gameover_sideeffect_idempotency.sql) and by the server read filter: a row is server_authoritative when
 -- (metadata->>'roomMatchId') is not null. (Do not use `metadata ? 'roomMatchId'`: it is also true for a JSON null.)
 --
--- PRE-CHECK (read only, owner runs first). All three counts must be zero before anything is applied; if not, stop and tell the
--- engineering lead (the backfill would promote rows the game-over path did not write):
+-- PRE-CHECK (read only, owner runs first). marked_one_sided and marked_no_room must be zero, and marked_rooms_with_several_rows must be
+-- zero or reviewed by hand (a room code can be reused by a later game); if not, stop and tell the engineering lead (the backfill would
+-- promote rows the game-over path did not write):
 --   select
 --     count(*) filter (where (metadata->>'roomMatchId') is not null and (winner_user_id is null or loser_user_id is null)) as marked_one_sided,
 --     count(*) filter (where (metadata->>'roomMatchId') is not null and room_code is null)                                  as marked_no_room,
