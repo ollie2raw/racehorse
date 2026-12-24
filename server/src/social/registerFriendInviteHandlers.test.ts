@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-const { blockStatusMock } = vi.hoisted(() => ({ blockStatusMock: vi.fn() }));
+const { blockStatusMock, friendIdsMock } = vi.hoisted(() => ({ blockStatusMock: vi.fn(), friendIdsMock: vi.fn() }));
 vi.mock('../moderation/blockStore', () => ({ blockStatus: blockStatusMock }));
+vi.mock('./socialAuth', () => ({ getFriendIds: friendIdsMock }));
 
 import { createRoom, resetRoomRuntimeForTests } from '../rooms';
 import { resetRoomSessionStoresForTests, setRoomRoster } from '../multiplayer/roomSession';
@@ -62,6 +63,7 @@ describe('registerFriendInviteHandlers', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     blockStatusMock.mockResolvedValue('clear');
+    friendIdsMock.mockResolvedValue([USER_A, USER_B, USER_C]);
     resetRoomRuntimeForTests();
     resetRoomSessionStoresForTests();
   });
@@ -178,6 +180,56 @@ describe('registerFriendInviteHandlers', () => {
       'utf8',
     );
     expect(clientSource).toContain(`FRIEND_CHALLENGE_MATCH_SUMMARY = '${FRIEND_INVITE_MATCH_SUMMARY}'`);
+  });
+
+  it('answers a non-friend exactly like an offline player, so an invite cannot be used to probe who is online', async () => {
+    const room = createRoom('seat-host');
+    const { socket, handlers } = makeSocket(USER_A, 'Alice');
+    setRoomRoster(room.code, [{ id: 'seat-host', socketId: socket.id, username: 'Alice', userId: USER_A }]);
+    const { io, delivered } = makeIo();
+    const socketsByUserId = new Map([[USER_B, new Set(['sock-target'])]]);
+    friendIdsMock.mockResolvedValue([USER_C]);
+
+    registerFriendInviteHandlers(io, socket, socketsByUserId, deps);
+
+    const online = vi.fn();
+    await handlers.get('friend:invite')?.({ toUserId: USER_B, roomCode: room.code, inviteId: 'i1' }, online);
+    const offline = vi.fn();
+    await handlers.get('friend:invite')?.({ toUserId: USER_C, roomCode: room.code, inviteId: 'i2' }, offline);
+
+    expect(online).toHaveBeenCalledWith({ ok: false, error: 'recipient_unreachable' });
+    expect(offline).toHaveBeenCalledWith({ ok: false, error: 'recipient_unreachable' });
+    expect(delivered.size).toBe(0);
+  });
+
+  it('fails closed when the friend list cannot be read', async () => {
+    const room = createRoom('seat-host');
+    const { socket, handlers } = makeSocket(USER_A, 'Alice');
+    setRoomRoster(room.code, [{ id: 'seat-host', socketId: socket.id, username: 'Alice', userId: USER_A }]);
+    const { io, delivered } = makeIo();
+    registerFriendInviteHandlers(io, socket, new Map([[USER_B, new Set(['sock-target'])]]), deps);
+    friendIdsMock.mockRejectedValue(new Error('db down'));
+    const ack = vi.fn();
+    await handlers.get('friend:invite')?.({ toUserId: USER_B, roomCode: room.code, inviteId: 'i3' }, ack);
+    expect(ack).toHaveBeenCalledWith({ ok: false, error: 'invite_unavailable' });
+    expect(delivered.size).toBe(0);
+  });
+
+  it('PRESENCE_ONLINE_FRIENDS_ONLY=false skips the friendship check (rollback)', async () => {
+    vi.stubEnv('PRESENCE_ONLINE_FRIENDS_ONLY', 'false');
+    try {
+      const room = createRoom('seat-host');
+      const { socket, handlers } = makeSocket(USER_A, 'Alice');
+      setRoomRoster(room.code, [{ id: 'seat-host', socketId: socket.id, username: 'Alice', userId: USER_A }]);
+      const { io } = makeIo();
+      friendIdsMock.mockResolvedValue([]);
+      registerFriendInviteHandlers(io, socket, new Map([[USER_B, new Set(['sock-target'])]]), deps);
+      const ack = vi.fn();
+      await handlers.get('friend:invite')?.({ toUserId: USER_B, roomCode: room.code, inviteId: 'i4' }, ack);
+      expect(ack).toHaveBeenCalledWith(expect.objectContaining({ ok: true, delivered: true }));
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('does not deliver an invite across a block, answering like an unreachable friend', async () => {

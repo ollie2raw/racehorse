@@ -2,6 +2,7 @@ import type { Server, Socket } from 'socket.io';
 import { getRoom } from '../rooms';
 import { getRoomRoster } from '../multiplayer/roomSession';
 import { blockStatus } from '../moderation/blockStore';
+import { getFriendIds } from './socialAuth';
 
 type AckFn = (payload: unknown) => void;
 
@@ -90,6 +91,22 @@ export function registerFriendInviteHandlers(
     if (!toUserId) {
       cb?.({ ok: false, error: 'invalid_target' });
       return;
+    }
+
+    // An invite goes only to an accepted friend. A non-friend is answered exactly like an offline player, so the answer cannot be used to
+    // ask whether an arbitrary account is online. PRESENCE_ONLINE_FRIENDS_ONLY=false turns the check off.
+    if (process.env.PRESENCE_ONLINE_FRIENDS_ONLY !== 'false') {
+      let friends: string[];
+      try {
+        friends = await getFriendIds(inviterUserId!);
+      } catch {
+        cb?.({ ok: false, error: 'invite_unavailable' });
+        return;
+      }
+      if (!friends.includes(toUserId)) {
+        cb?.({ ok: false, error: 'recipient_unreachable' });
+        return;
+      }
     }
 
     const targetSockets = socketsByUserId.get(toUserId);
