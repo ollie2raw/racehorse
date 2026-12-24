@@ -82,4 +82,19 @@ describe('Social feed cold start', () => {
     await waitFor(() => expect(row.closest('button')).toHaveTextContent('1,234 rating'));
     expect(row.closest('button')?.textContent ?? '').not.toMatch(/\+\d/);
   });
+
+  it('a failed leaderboard fetch says so and never claims the board is empty', async () => {
+    fetchGlobalLeaderboard.mockResolvedValueOnce({ leaderboard: [], self: null, error: 'boom' });
+    render(<ActivityFeedScreen user={user} onViewProfile={vi.fn()} onClose={vi.fn()} onNavigate={vi.fn()} />);
+    expect(await screen.findByText(/Couldn.t load the leaderboard/)).toBeInTheDocument();
+    expect(screen.queryByText('No ranked players yet.')).toBeNull();
+  });
+
+  it('the Mentions filter does not offer Play vs Fritz (its copy is about mentions)', async () => {
+    renderScreen();
+    await screen.findByText('No activity yet');
+    fireEvent.click(screen.getByRole('tab', { name: 'Mentions' }));
+    expect(await screen.findByText(/Mentions will show up here/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Play vs Fritz' })).toBeNull();
+  });
 });

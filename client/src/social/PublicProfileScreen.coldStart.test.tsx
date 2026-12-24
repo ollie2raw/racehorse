@@ -17,7 +17,8 @@ function fresh(isCurrentUser: boolean): PlayerIdentityModel {
   return {
     ...base,
     subject: { ...base.subject, userId: 'p-1', username: 'Newcomer', isCurrentUser, friendshipStatus: isCurrentUser ? 'self' : 'none' },
-    sourceStatus: { ...base.sourceStatus, public_profile: 'ready' },
+    competitive: { ...base.competitive, rankedGames: 0 },
+    sourceStatus: { ...base.sourceStatus, public_profile: 'ready', personal_insights: isCurrentUser ? 'ready' : 'unavailable' },
   };
 }
 const user = { id: 'viewer' } as User;
@@ -40,5 +41,17 @@ describe('Public profile cold start', () => {
     render(<PublicProfileScreen {...base} onPlay={vi.fn()} />);
     expect(screen.getByText('Newcomer has no rated games yet.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Play vs Fritz' })).toBeNull();
+  });
+
+  it('does not claim "no rated games" while the games count is unknown or your own stats are still loading', () => {
+    const unknown = fresh(false);
+    identityState.current = { model: { ...unknown, competitive: { ...unknown.competitive, rankedGames: null } }, loading: false, error: null };
+    const { unmount } = render(<PublicProfileScreen {...base} onPlay={vi.fn()} />);
+    expect(screen.queryByText(/no rated games yet/)).toBeNull();
+    unmount();
+    const own = fresh(true);
+    identityState.current = { model: { ...own, sourceStatus: { ...own.sourceStatus, personal_insights: 'loading' } }, loading: false, error: null };
+    render(<PublicProfileScreen {...base} onPlay={vi.fn()} />);
+    expect(screen.queryByText('No rated games yet.')).toBeNull();
   });
 });

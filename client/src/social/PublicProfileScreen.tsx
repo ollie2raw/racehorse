@@ -1,4 +1,3 @@
-import { Button } from '../components/primitives/Button';
 import { useCallback, useEffect, useState } from 'react';
 import { rememberReturnPath, safeReturnPath } from '../auth/returnPath';
 import type { User } from '@supabase/supabase-js';
@@ -15,6 +14,7 @@ import { PlayerRecentForm } from '../identity/components/PlayerRecentForm';
 import { PlayerRelationshipCard } from '../identity/components/PlayerRelationshipCard';
 import { PlayerSafetyActions } from '../moderation/PlayerSafetyActions';
 import './publicProfile.css';
+import { Button } from '../components/primitives/Button';
 
 interface PublicProfileScreenProps {
   username: string;
@@ -85,7 +85,8 @@ export default function PublicProfileScreen({ username, user, onClose, showToast
 
   const featuredRelationship = model.identitySignals.featured.some((signal) => signal.domain === 'rivalry');
   const c = model.competitive;
-  const noRatedGames = !c.rankedGames && c.recentMatches.length === 0;
+  const noRatedGames = c.rankedGames === 0 && c.recentMatches.length === 0
+    && (!model.subject.isCurrentUser || model.sourceStatus.personal_insights === 'ready');
   const remainingMilestones = selectNonDuplicateMilestones(model.identitySignals.featured, model.milestones);
 
   return (
@@ -122,7 +123,7 @@ export default function PublicProfileScreen({ username, user, onClose, showToast
           {noRatedGames ? (
             <div className="rh-pp-empty">
               <p>{model.subject.isCurrentUser ? 'No rated games yet.' : `${model.subject.username ?? username} has no rated games yet.`}</p>
-              {model.subject.isCurrentUser && onPlay && <Button onClick={onPlay}>Play vs Fritz</Button>}
+              {model.subject.isCurrentUser && onPlay && <Button variant="tier-elite" onClick={onPlay}>Play vs Fritz</Button>}
             </div>
           ) : <PlayerCompetitiveSummary competitive={model.competitive} />}
           <div className="rh-pp-detail">

@@ -10,7 +10,7 @@ Evidence is by code read plus component tests and the Playwright spec `client/e2
 
 | # | Surface | 0 rows | 1 row | Few rows | Problem | Class | Action |
 |---|---|---|---|---|---|---|---|
-| 1 | Social, "Trending Players" rail | Blank card body (signed in) | Row shown with a rating change | Same | The rating change (`+22`, `+18`, `+12`) was a hard-coded string by position, not a measured value. Invented numbers on a public surface. The empty card had no text at all | P0 (fake number) | Fixed: removed the change, rating only; empty state reads "No ranked players yet." The card title is unchanged (pinned by `routing.spec.ts`); calling a top-3 by rating "Trending" is a naming question, queued |
+| 1 | Social, "Trending Players" rail | Blank card body (signed in) | Row shown with a rating change | Same | The rating change (`+22`, `+18`, `+12`) was a hard-coded string by position, not a measured value. Invented numbers on a public surface. The empty card had no text at all | P0 (fake number) | Fixed: removed the change, rating only; empty state reads "No ranked players yet." The card title is unchanged. Renaming it ("Top Players" or "Top Rated", since it lists the top 3 by rating, not movement) is a **P2 follow-up**: the heading is pinned by `e2e/routing.spec.ts:182`, the title of `e2e/social-rail-fits.spec.ts:80`, `socialBoard.css` and docs. The card now has distinct loading (blank), failed ("Couldn't load the leaderboard.") and empty states |
 | 2 | Social, activity feed | "No activity yet" with an Add Friends button | Fine | Fine | The only button sent a new player to a friends list they do not have; nothing pointed at playing | P1 | Fixed: one button, Play vs Fritz (`botSetup`). Copy states only what is true |
 | 3 | Leaderboard (Global, Weekly, By Mode) | One grey line, no action | Fine | Fine | Dead end on the board that most invites competition | P1 | Fixed: the line stays, plus one Play vs Fritz button. The Friends tab keeps its instruction with no button (Play there would compete with it) |
 | 4 | Daily Fritz leaderboard | Text plus a hint, no action | Fine | Fine | The hint says to finish the set but there is no way to start it from here | P1 | Fixed: one Play Daily Fritz button (opens Daily Fritz). No strength words (pinned by test) |
@@ -33,6 +33,12 @@ Evidence is by code read plus component tests and the Playwright spec `client/e2
 ## What changed
 
 Small, in place edits to existing markup, using the `<Button>` primitive and existing tokens (no new component, no new font, no gradient, no `!important`). Rows 1 and 2 are in `ActivityFeedScreen.tsx`; row 3 in `LeaderboardScreen.tsx`; rows 4 and 5 in the Daily Fritz and Puzzle Rush leaderboard screens; rows 6 and 7 in `PublicProfileScreen.tsx`. `LeaderboardRoute` and `ProfileRoute` pass the new optional `onPlay` handler. The dead `.rh-sf-ranked-delta` CSS went with the invented number.
+
+## Code-read confirmations
+
+- Play vs Fritz setup (`botSetup`, `BotSetupRoute`) has no sign-in gate and calls `ensureGuestSession`, so the button works signed out (LAUNCH_V1 row for Single Player: a guest can play Play vs Fritz).
+- Puzzle Rush leaderboard `onBack` is `setPhase('intro')` in `PuzzleRushScreen`: it lands on the Puzzle Rush start screen, which holds the Start button.
+- The Daily Fritz empty-board button is hidden once today's set is finished; the Mentions feed filter shows no Play button.
 
 ## Server follow-ups (Tier C, not built)
 

@@ -25,4 +25,11 @@ describe('Daily Fritz leaderboard cold start', () => {
     expect(onNavigate).toHaveBeenCalledWith('dailyFritz');
     expect(state.querySelectorAll('button')).toHaveLength(1);
   });
+
+  it('once you have finished today’s set, the empty board does not tell you to play it', async () => {
+    const today = { ok: true, run_date: '2026-10-12', attempt_status: 'completed', set_result: { setWinner: 'player', games: [], gamesPlayed: 0 }, leaderboard_preview: [] } as never;
+    render(<DailyFritzLeaderboardScreen user={{ id: 'u' } as never} runDate="2026-10-12" initialToday={today} onBack={vi.fn()} onNavigate={vi.fn()} />);
+    const state = (await screen.findByText('No runs on the board yet.')).closest('[data-ui="dfl-empty"]') as HTMLElement;
+    expect(state.querySelector('button')).toBeNull();
+  });
 });

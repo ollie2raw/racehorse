@@ -204,6 +204,13 @@ export default function LeaderboardScreen({ user, onViewProfile, onClose, onPlay
     }));
   })();
 
+  // "Loaded" comes from data, not from the loading flag (which is false before the first fetch starts).
+  const tabLoaded = tab === 'global' ? globalData !== null
+    : tab === 'friends' ? friendsData !== null
+    : tab === 'weekly' ? weeklyData !== null
+    : modeData[gameMode] !== undefined;
+  const showLoading = Boolean(user) && !tabLoaded && !error;
+
   const selfRow: GenericRow | undefined = rows.find((r) => r.is_self);
 
   return (
@@ -245,9 +252,9 @@ export default function LeaderboardScreen({ user, onViewProfile, onClose, onPlay
       )}
 
       <div className="rh-lb-content">
-        {loading && <div className="rh-lb-state"><span className="rh-lb-state-text">Loading…</span></div>}
+        {showLoading && <div className="rh-lb-state"><span className="rh-lb-state-text">Loading…</span></div>}
         {!loading && error && <div className="rh-lb-state"><span className="rh-lb-state-text rh-lb-error">{error}</span></div>}
-        {!loading && !error && rows.length === 0 && (
+        {!loading && !error && tabLoaded && rows.length === 0 && (
           <div className="rh-lb-state" data-ui="leaderboard-empty">
             <span className="rh-lb-state-text">
               {tab === 'friends' ? 'Add friends to see your friends leaderboard.' :
@@ -255,7 +262,7 @@ export default function LeaderboardScreen({ user, onViewProfile, onClose, onPlay
                tab === 'mode' ? 'No games in this mode yet.' :
                'No ranked players yet.'}
             </span>
-            {tab !== 'friends' && onPlay && <Button onClick={onPlay}>Play vs Fritz</Button>}
+            {tab !== 'friends' && onPlay && <Button variant="tier-elite" onClick={onPlay}>Play vs Fritz</Button>}
           </div>
         )}
         {!loading && !error && rows.length > 0 && (

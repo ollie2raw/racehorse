@@ -558,9 +558,11 @@ export default function DailyFritzLeaderboardScreen({
                         <p className="dfl-state__hint">
                           Complete today&apos;s Daily Fritz set to claim the first spot.
                         </p>
-                        <Button variant="tier-elite" className="dfl-state__action" onClick={goBackToDailyFritz}>
-                          Play Daily Fritz
-                        </Button>
+                        {hasCompletedSetToday ? null : (
+                          <Button variant="tier-elite" className="dfl-state__action" onClick={goBackToDailyFritz}>
+                            Play Daily Fritz
+                          </Button>
+                        )}
                       </div>
                     ) : null}
                     {!loading && !signInRequired && !error
