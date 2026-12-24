@@ -1,5 +1,6 @@
 import { supabaseFetch } from '../supabaseUtils';
 import { dedupeMatchRows } from '../stats/dedupeMatchRows';
+import { competitiveMatchFilter } from '../stats/matchTrust';
 
 export interface RivalEntry {
   userId: string;
@@ -27,7 +28,8 @@ export async function getAutoRivals(userId: string): Promise<RivalEntry[]> {
       `?or=(winner_user_id.eq.${enc},loser_user_id.eq.${enc})` +
       `&created_at=gte.${encodeURIComponent(since)}` +
       `&mode=eq.online` +
-      `&select=winner_user_id,loser_user_id,winner_score,loser_score,room_code,created_at`,
+      `&select=winner_user_id,loser_user_id,winner_score,loser_score,room_code,created_at` +
+      competitiveMatchFilter(),
     ),
   );
 

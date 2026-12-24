@@ -2,6 +2,7 @@ import type { Router } from 'express';
 import { FRITZ_ELITE_ID, FRITZ_ROOKIE_ID, FRITZ_STANDARD_ID, FRITZ_MASTER_ID, FRITZ_GRANDMASTER_ID } from '../ranking/glicko2';
 import { supabaseFetch } from '../supabaseUtils';
 import { dedupeMatchRows } from '../stats/dedupeMatchRows';
+import { competitiveMatchFilter } from '../stats/matchTrust';
 import { requireAuth } from './socialAuth';
 import { getPresence } from './presenceRegistry';
 import { getPacificDateKey } from '../shared/pacificDate';
@@ -48,7 +49,7 @@ export function registerSocialProfileRoutes(socialRouter: Router): void {
           winner_score: number | null; loser_score: number | null; room_code: string | null;
         }>>(
           `/rest/v1/matches?or=(winner_user_id.eq.${enc},loser_user_id.eq.${enc})` +
-          `&mode=eq.online&select=winner_user_id,loser_user_id,winner_score,loser_score,room_code,created_at`,
+          `&mode=eq.online&select=winner_user_id,loser_user_id,winner_score,loser_score,room_code,created_at${competitiveMatchFilter()}`,
         ),
       );
       const wins = matchRows.filter((m) => m.winner_user_id === targetId).length;
@@ -64,7 +65,7 @@ export function registerSocialProfileRoutes(socialRouter: Router): void {
         }>>(
           `/rest/v1/matches?or=(winner_user_id.eq.${enc},loser_user_id.eq.${enc})` +
           `&order=created_at.desc&limit=20` +
-          `&select=winner_user_id,loser_user_id,winner_score,loser_score,mode,created_at,room_code`,
+          `&select=winner_user_id,loser_user_id,winner_score,loser_score,mode,created_at,room_code${competitiveMatchFilter()}`,
         ),
       ).slice(0, 10);
       const opponentIds = [...new Set(

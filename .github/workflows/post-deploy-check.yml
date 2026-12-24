@@ -1,0 +1,56 @@
+# Post-deploy check (docs/ops/post-deploy-verification.md). Read-only GETs against the public production client and server, every 6 hours and on demand.
+# NOT part of CI Gate: a separate workflow that cannot block a merge. No secrets, no checkout of untrusted code, no writes anywhere.
+# A failure on main is picked up by the red-main alert (.github/workflows/red-main.yml) like the other scheduled workflows.
+# Render's free instance may be asleep: the script retries a network error once and waits up to 20 s per request, so a cold start can pass.
+name: Post-deploy check
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: Client URL (default production)
+        required: false
+        default: 'https://playracehorse.com'
+        type: string
+      server_url:
+        description: Server URL (default production)
+        required: false
+        default: 'https://racehorse.onrender.com'
+        type: string
+      expect_sha:
+        description: Optional commit the live client must carry
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: post-deploy-check
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Post-deploy check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          sparse-checkout: client/scripts/postDeployCheck.mjs
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Check the public deployment (GET only)
+        env:
+          BASE_URL: ${{ inputs.base_url || 'https://playracehorse.com' }}
+          SERVER_URL: ${{ inputs.server_url || 'https://racehorse.onrender.com' }}
+          EXPECT_SHA: ${{ inputs.expect_sha }}
+        run: |
+          args=(--base-url "$BASE_URL" --server-url "$SERVER_URL")
+          if [ -n "$EXPECT_SHA" ]; then args+=(--expect-sha "$EXPECT_SHA"); fi
+          node client/scripts/postDeployCheck.mjs "${args[@]}"

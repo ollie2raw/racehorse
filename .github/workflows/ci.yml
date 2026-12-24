@@ -639,6 +639,55 @@ jobs:
           # The repeat job is skipped on a push (no PR diff); anything else but success is a failure.
           if [ "$REPEAT" != "success" ] && [ "$REPEAT" != "skipped" ]; then echo "The changed-spec repeat run did not pass."; exit 1; fi
 
+  # REPORT-ONLY: what share of the executable client source lines this pull request changed are run by the related tests (target 80%). Outside CI Gate
+  # (not in ci-gate needs, listed in NON_BLOCKING_JOBS in client/scripts/ciGate.mjs): it can neither block nor fail a merge. Posts to the job summary only,
+  # no pull-request comment. To make it blocking later, see docs/ci-diff-coverage.md.
+  diff-coverage:
+    name: Diff coverage (report-only)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build game-core
+        run: npm run build -w @racehorse/game-core
+
+      - name: Build review-engine
+        run: npm run build -w @racehorse/review-engine
+
+      - name: Related tests with coverage of the changed files, then the summary
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
+        run: |
+          set +e
+          base="$(git merge-base "$BASE_REF" HEAD)"
+          mapfile -t files < <(node client/scripts/diffCoverage.mjs files --base "$base")
+          if [ "${#files[@]}" -eq 0 ] || [ -z "${files[0]}" ]; then
+            printf '### Diff coverage (report-only)\n\nNo client source files changed, nothing to measure.\n' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          includes=()
+          for f in "${files[@]}"; do includes+=("--coverage.include=${f#client/}"); done
+          (cd client && npx vitest run --changed "$base" --passWithNoTests --coverage --coverage.reporter=lcov \
+            --coverage.reportsDirectory=coverage-diff --coverage.thresholds.lines=0 --coverage.thresholds.statements=0 \
+            --coverage.thresholds.branches=0 --coverage.thresholds.functions=0 "${includes[@]}")
+          node client/scripts/diffCoverage.mjs report --base "$base" --lcov client/coverage-diff/lcov.info >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+
   e2e-quarantine:
     name: Playwright Quarantine (non-blocking)
     needs: [changes]

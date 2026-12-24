@@ -14,11 +14,13 @@ export async function recordPublicOnlineMatch(input: {
     // `matches_room_match_id_uidx` on ((metadata->>'roomMatchId')) plus
     // `resolution=ignore-duplicates` below is what makes this safe under the
     // game-over persist retry (MP-G4).
+    // matches-trust-exempt: idempotency probe
     const existing = await supabaseFetch<Array<{ id: string }>>(
       `/rest/v1/matches?metadata->>roomMatchId=eq.${roomMatchIdEnc}&select=id&limit=1`,
     );
     if (existing.length > 0) return;
 
+    // matches-trust-exempt: writer
     await supabaseFetch('/rest/v1/matches', {
       method: 'POST',
       headers: { Prefer: 'return=minimal,resolution=ignore-duplicates' },

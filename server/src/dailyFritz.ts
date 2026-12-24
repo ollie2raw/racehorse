@@ -1,5 +1,6 @@
 import { createHash } from 'crypto';
 import type { Tile } from './game/types';
+import { deriveDailyFritzSeed, getDailySeedConfig, getDailySeedKeyId } from './dailyFritzSeedCommitment';
 import {
   createDeterministicDoubleSixDeal,
   createDeterministicRandom,
@@ -73,7 +74,16 @@ function cloneTile(tile: Tile): Tile {
 
 
 export function getDailyFritzSeed(runDate: string): string {
-  return `daily-fritz-${runDate}`;
+  return deriveDailyFritzSeed(runDate, getDailySeedConfig());
+}
+
+/**
+ * What a recorded game result carries as its `seed` field, which is returned to the client with the set result. For a secret-derived day it must
+ * not contain the day's seed, so it is a plain label; legacy days keep the exact game seed.
+ */
+export function getDailyFritzGameResultSeed(runDate: string, gameNumber: DailyFritzSetGameNumber): string {
+  const gameSeed = getDailyFritzGameSeed(runDate, gameNumber);
+  return getDailyFritzSeed(runDate).startsWith('daily-fritz-v2-') ? `daily-fritz-game:${runDate}:${gameNumber}` : gameSeed;
 }
 
 export function getDailyFritzGameSeed(runDate: string, gameNumber: DailyFritzSetGameNumber): string {
@@ -327,6 +337,9 @@ export function generateDailyFritzRun(
     metadata: {
       version: 2,
       format: 'best_of_3',
+      ...(getDailySeedKeyId(runDate, getDailySeedConfig())
+        ? { seed_scheme: 'hmac-v2', seed_key_id: getDailySeedKeyId(runDate, getDailySeedConfig()) }
+        : {}),
       game_seeds: [1, 2, 3].map((gameNumber) =>
         getDailyFritzGameSeed(runDate, gameNumber as DailyFritzSetGameNumber),
       ),
