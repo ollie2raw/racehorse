@@ -19,8 +19,7 @@ from memory or older repo docs; nothing here was run in Xcode or App Store Conne
 - [ ] **Accept any banner agreements** at developer.apple.com/account and in App Store Connect > Business. A free app needs no tax or
       bank details. The **Paid Apps Agreement** is only for paid apps and in-app purchases; Racehorse has none (`docs/LAUNCH_V1.md` R8),
       so leave it. [Apple, unverified]
-- [ ] **A Mac with the repo**, clean tree on the commit to ship: `git status` clean, then `npm ci` at the repo root. Node as in the
-      repo. [repo: `testflight-candidate.md` step 1]
+- [ ] **A Mac with the repo**, clean tree on the commit to ship: `git status` clean, then `npm ci` at the repo root. Node 24 (`.nvmrc`; install it with nvm or fnm if `node --version` says otherwise). [repo: `testflight-candidate.md` step 1]
 - [ ] **Xcode**: a release (not beta) Xcode new enough for Apple's current upload rule. The last Xcode recorded in the repo is 27.x
       (`apple-handoff.md`, `LAUNCH_V1.md` section 5). Confirm in Xcode > About Xcode that it is not a beta: App Store Connect rejects
       beta-SDK uploads. [Apple, unverified: the exact minimum Xcode/SDK for 2027 uploads; check developer.apple.com/news/upcoming-requirements]
@@ -108,6 +107,8 @@ that test). Leave `VITE_RUM_SAMPLE_RATE` unset. The guard refuses debug switches
 `ios-values-guide.md`]
 
 ### 5b. Build and sync
+
+**Use Node 24** (the version CI runs; `.nvmrc` says 24). Check `node --version` starts with `v24` before `npm ci`. The Mac used for both dry runs has only Node 25.4, so the owner should install Node 24 (nvm or fnm) before the real archive; a Node 24 build has not been run.
 
 ```sh
 npm --prefix /path/to/repo/client run build:ios
@@ -282,7 +283,7 @@ outside the repo and was deleted afterwards. Public repo: variable names only; n
 | Size | archive 24 MB; `App.app` 16 MB, of which `public/` (the web bundle) 15 MB in 253 files; binary arm64 only; `Frameworks/` holds Capacitor and Cordova |
 | `Info.plist` as packaged | `CFBundleIdentifier` `com.racehorse.dominoes`; version `1.0`, build `1`; display name `Racehorse`; `MinimumOSVersion` 16.4; `UIDeviceFamily` [1] (iPhone); `UIRequiredDeviceCapabilities` arm64; `ITSAppUsesNonExemptEncryption` false; orientations landscape left and right only; no `NS*UsageDescription` keys, no `NSAppTransportSecurity`, no `UIBackgroundModes`. A `UISupportedInterfaceOrientations~ipad` key (landscape only) is also present; harmless for an iPhone-only target |
 | Entitlements | The `.app` is "not signed at all", so there are none to read: an unsigned build proves the absence of a repo `.entitlements` file only, not what Xcode will embed when signing |
-| Privacy manifest as packaged | `PrivacyInfo.xcprivacy` present in `App.app`: UserDefaults with reason `CA92.1`; collected types email address, user ID, gameplay content, other user content, product interaction (all linked, none tracking); no location type |
+| Privacy manifest as packaged | `PrivacyInfo.xcprivacy` present in `App.app`: UserDefaults with reason `CA92.1`; collected types email address, user ID, gameplay content, other user content, product interaction (all linked, none tracking); no location type. **Superseded: `main` now declares eight types** (crash data, performance data and other diagnostic data added), see dry-run 2 below |
 | Web bundle vs the ratchet | **Not the same build.** `checkBundleRatchet.mjs` (baseline from the CI-equivalent `npm run build`) reports growth on this iOS-mode build: `BotMatchScreen` 258.4 to 271.1 kB and a new 263.2 kB chunk `module`. The `--mode ios` build differs from the CI build, and this machine used an older shared install, so this is not evidence of a regression; it is also not evidence of a match. Not verified: the cause |
 | Dev or local URLs in the bundle | `capacitor.config.json` in the app has no `server` and no `url`, `loggingBehavior` is `none`; no LAN address (`192.168.`, `10.0.0.`) and no tunnel host in `public/`. `localhost` and `127.0.0.1` occur only as library defaults and runtime hostname checks (the Supabase client default `http://localhost:9999`, a `new URL("http://localhost")` base, and hostname comparisons in app code); no bundled request is aimed at them. Checked by pattern search; the minified code was not read line by line |
 
@@ -294,6 +295,49 @@ reverted in the dry-run tree and not committed.
 **Not verified (not run):** signing and any `DEVELOPMENT_TEAM`; Validate App; Distribute or upload; TestFlight processing; the Xcode
 Privacy Report; entitlements of a signed build; launching the app; the native share sheet compile in an archive (its plugin was absent);
 a device build with a provisioning profile; `npm ci` from a clean clone; the owner's real key values; the cause of the ratchet growth.
+
+## Dry-run 2 evidence 2026-12-25
+
+The first-upload path was re-run on `origin/main` `0661faab` (2026-12-25) as the owner would, from a **throwaway clone of the public
+remote** (`git clone --no-local`, detached at that commit, nothing shared with any other checkout) with a fresh `npm ci`. No Apple account,
+signing identity, upload or login was used. The clone, its install, the copied `client/.env.ios`, derived data and the archive were all
+deleted afterwards. Variable names only; no value was read out or recorded.
+
+| Step | Result |
+|---|---|
+| Tools | Xcode 27.2 (27B52). **Node 25.4.0, not 24**: Node 24 is not installed on this Mac (no nvm, fnm, volta or n) and no runtime was installed for this run. `.nvmrc` on `main` now says 24 |
+| 1. `npm ci` (root) | exit 0, 903 packages added, 42 s; 4 `npm warn` lines (all `deprecated`: `inflight`, `rimraf`, `glob`, `eslint`); the audit line reports 19 vulnerabilities (not triaged here) |
+| 2. Workspace builds | `game-core` and `review-engine` `tsc` builds both exit 0 (about 1 s for game-core). `build:ios` does not build them itself; `tsc -b` in the client resolved them after this step |
+| 3. `check:ios-preupload` | With the owner's git-ignored `client/.env.ios` copied in (15 names set, including the 11 required): **24 of 24 lines PASS, exit 0**: version, build, bundle id, 8 `Info.plist` lines, 4 privacy-manifest lines, 5 no-dev-configuration lines, `env-names` (11), `legal-release-guard`, `ios-release-guard`. Whether the values are final production values was not checked |
+| 4. `build:ios` | exit 0 in 39 s. Legal guard and env guard OK (production server, tournaments false); `tsc -b`; `vite build --mode ios` 5153 modules; prerender of 22 routes; bundle guard: **181 files scanned, production origins only, no service-role key** |
+| 4b. Chunks | `BotMatchScreen` 278,103 B (278.10 kB in Vite's units, 271.6 KiB), against 277,574 B in the clean-install check of 2026-12-24 (+529 B, `main` moved). **A chunk named `module` is present: 269,559 B, one file, imported by `app-core`; its first bytes are the PostHog browser library (`browser-common`).** The 2026-12-24 growth check expected none, see "Found" below |
+| 5. Plugins and `Package.swift` | `cap sync ios` ran as the last step of `build:ios` and listed **four** plugins: `@capacitor/haptics@8.0.2`, `@capacitor/preferences@8.0.1`, `@capacitor/share@8.0.4`, `@racehorse/capacitor-keychain-storage@0.1.0`. `git status --short` in the clone printed **nothing**, so `client/ios/App/CapApp-SPM/Package.swift` has no diff (it still names `CapacitorShare`). `cap sync` was not run a second time |
+| 6. Archive | `xcodebuild archive -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO`, run from `client/ios/App`: `** ARCHIVE SUCCEEDED **` in 22 s (own derived-data and package folders, so the packages resolved fresh). One non-fatal warning: App Intents metadata extraction skipped (no AppIntents dependency) |
+| 6b. Size | archive 24 MB, `App.app` 16 MB, of which `public/` 15 MB; `Frameworks/` holds Capacitor and Cordova |
+| 6c. `Info.plist` as packaged | id `com.racehorse.dominoes`; version `1.0`, build `1`; display name `Racehorse`; `MinimumOSVersion` 16.4; `UIDeviceFamily` [1]; `ITSAppUsesNonExemptEncryption` false; orientations landscape left and right only; no `NS*UsageDescription`, no `NSAppTransportSecurity`, no `UIBackgroundModes` |
+| 6d. Privacy manifest as packaged | tracking false; UserDefaults with `CA92.1`; **eight** collected types, all linked and none tracking: email address, user ID, gameplay content, other user content, product interaction, crash data, performance data, other diagnostic data |
+| 6e. Native share plugin | `SharePlugin.swift` was compiled for arm64 (`CapacitorShare.build` under the Release archive intermediates) and `capacitor.config.json` in the app lists `SharePlugin` in `packageClassList` beside Haptics, Preferences and KeychainStorage. This is the first Release-configuration compile of it |
+| 6f. Dev or local URLs | `capacitor.config.json` has no `server` or `url` and `loggingBehavior` is `none`. No LAN address and no tunnel host in `public/`. `http://localhost` (twice) and `http://localhost:9999` occur in the web bundle; the second is the Supabase client default seen in the earlier dry run. Pattern search only, minified code not read |
+| 7. Cleanup | clone, outputs, copied `.env.ios` and derived data deleted; free disk back to 10 GiB |
+
+**Found.**
+1. **The `module` chunk is real on a clean install, and it is PostHog.** The 2026-12-24 growth check built with inert values (no
+   `VITE_POSTHOG_KEY`) and saw no such chunk; this run used the owner's real names and values and a clean `npm ci`, and the chunk appears.
+   So it was not stale-install drift. A likely reason is that the key switches PostHog on, so it is bundled; that cause was not tested. The
+   advice in `ios-bundle-growth-check-2026-12-24.md` ("if a `module` chunk appears, stop") is wrong for a real-keys build: a `module` chunk of about 270 kB (the PostHog browser library) is expected, and `BotMatchScreen` at about 278 kB (271.6 KiB) is the current expected figure. Do not stop for either.
+   Real-keys iOS sizes (about 278 kB `BotMatchScreen`, a
+   270 kB `module` chunk) are the numbers to compare against next time.
+2. **A clean `npm ci` fixes the share-plugin loss.** With a fresh install `cap sync` found four plugins and `Package.swift` was
+   unchanged, as section 5b says it should be.
+3. The dry-run 1 table above says **five** collected data types; the manifest on `main` now declares **eight**
+   (crash data, performance data and other diagnostic data were added). The Privacy Report compare in 5c step 3 should expect eight.
+4. `.nvmrc` on `main` is 24 (the submission-day runbook section 6.2 said 20; corrected in this PR). Section 5b of this page now says "Node 24"
+   explicitly; this Mac cannot run it yet.
+
+**Not verified (not run):** signing and any `DEVELOPMENT_TEAM`; Validate App; Distribute or upload; TestFlight processing; the Xcode
+Privacy Report and the entitlements of a signed build; launching or installing the app on a simulator or a real device (the unsigned app
+cannot hold a session); a build under Node 24; whether the owner's values are the final production ones; whether the `module` chunk is
+the PostHog library only because a key is present; the 19 `npm audit` findings.
 
 ## Not verified
 

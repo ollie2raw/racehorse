@@ -153,10 +153,8 @@ node --version                               # must start with v24
 npm --prefix <RELEASE_DIR> ci
 ```
 
-**Node version: three sources disagree.** CI uses Node `24` (`.github/workflows/ci.yml`), the owner's runbook for this task says Node 24,
-the repo's `.nvmrc` says `20`, and the 2026-12-24 dry run used Node 25.4.0 (`testflight-first-build.md` dry-run table). Use **24** for the
-release archive (the version CI runs). The `.nvmrc` value is a docs/tooling inconsistency to correct in a separate Tier A PR, not in the
-freeze. [repo]. `npm ci` from a clean clone has **never been run** for this project's iOS path (dry-run "not verified" list).
+**Node version.** CI uses Node `24` (`.github/workflows/ci.yml`) and `.nvmrc` on `main` says `24` (root and `server`; it said `20` earlier, so older copies of this page disagree). The two dry runs used Node 25.4.0, the only version on the build Mac. Use **24** for the
+release archive (the version CI runs); install it with nvm or fnm first. [repo]. `npm ci` from a clean clone has **never been run** for this project's iOS path (dry-run "not verified" list).
 
 Copy the git-ignored `client/.env.ios` into `<RELEASE_DIR>/client/` from the owner's private storage. Never commit it, never paste it.
 
@@ -495,7 +493,7 @@ After any rollback: `node client/scripts/postDeployCheck.mjs --expect-sha <commi
   Resolution Center behaviour, release and phased-release behaviour, and the guideline texts (all **[Apple, confirm in App Store Connect]**).
 - That `npm ci` from a clean clone, `check:ios-preupload` against the owner's real `client/.env.ios`, `build:ios` with real keys, a signed
   archive, Validate App and an upload work. None has ever run (dry run used dummy keys and an unsigned archive).
-- The Node version for the archive: `.nvmrc` says 20, CI says 24, the dry run used 25.4.0.
+- The Node version for the archive: `.nvmrc` and CI say 24, the dry run used 25.4.0.
 - That `CI Gate` is the required check on `main` today, and the `CI` workflow name used in section 5's `gh` command.
 - That the bundle ratchet passes on the release commit, and the iOS-mode build difference (growth reported in the dry run) has a known cause.
 - The values in `client/.env.ios`, the PostHog and Sentry dashboard settings, the Supabase and Render state, the free-instance wake time.
