@@ -16,7 +16,7 @@
   },
   "src/bot/botMatch.css": {
     "important": 59,
-    "hex": 30,
+    "hex": 28,
     "gradient": 7
   },
   "src/components/GameOverModal.css": {
@@ -85,8 +85,8 @@
     "gradient": 0
   },
   "src/dailyFritz/dailyFritz.css": {
-    "important": 14,
-    "hex": 44,
+    "important": 13,
+    "hex": 42,
     "gradient": 28
   },
   "src/dailyFritz/dailyFritzLeaderboardBoard.css": {
@@ -201,7 +201,7 @@
   },
   "src/live/liveNow.css": {
     "important": 2,
-    "hex": 16,
+    "hex": 15,
     "gradient": 0
   },
   "src/match/gameLayoutLayers.css": {
@@ -221,7 +221,7 @@
   },
   "src/match/match-live-theme.css": {
     "important": 234,
-    "hex": 28,
+    "hex": 23,
     "gradient": 15
   },
   "src/match/preGameDraw/preGameDraw.css": {
@@ -232,7 +232,7 @@
   "src/matchmaking/matchFoundOverlay.css": {
     "important": 0,
     "hex": 1,
-    "gradient": 10
+    "gradient": 8
   },
   "src/matchmaking/matchmakingScreen.css": {
     "important": 11,
@@ -266,7 +266,7 @@
   },
   "src/practice/noBrainerLab.css": {
     "important": 64,
-    "hex": 37,
+    "hex": 36,
     "gradient": 21
   },
   "src/premium-theme.css": {
@@ -336,7 +336,7 @@
   },
   "src/styles/_pvf-layout.css": {
     "important": 63,
-    "hex": 17,
+    "hex": 14,
     "gradient": 7
   },
   "src/styles/board/board-hand-dock.css": {
@@ -361,7 +361,7 @@
   },
   "src/styles/board/skins/racehorse-matte.css": {
     "important": 83,
-    "hex": 18,
+    "hex": 15,
     "gradient": 14
   },
   "src/styles/buttons.css": {
@@ -411,7 +411,7 @@
   },
   "src/styles/match-hud-polish.css": {
     "important": 6,
-    "hex": 12,
+    "hex": 11,
     "gradient": 0
   },
   "src/styles/match-in-game.css": {
@@ -447,11 +447,6 @@
   "src/styles/rh-glow-underline.css": {
     "important": 0,
     "hex": 5,
-    "gradient": 0
-  },
-  "src/styles/rh-soon-pill.css": {
-    "important": 0,
-    "hex": 1,
     "gradient": 0
   },
   "src/styles/rotate-overlay.css": {

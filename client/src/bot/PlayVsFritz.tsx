@@ -100,10 +100,10 @@ const IconDomino14 = ({ color = "rgba(255,255,255,0.85)", size = 32 }: { color?:
 
 /* ---- Data ---- */
 const TIER_COLORS: Record<FritzTier, string> = {
-  rookie: "#4ADE80",   // Rookie Green
-  standard: "#3B82F6", // Standard Blue
-  elite: "#E7B64A",    // Elite Gold
-  master: "#A855F7",   // Master Purple
+  rookie: "var(--tier-rookie)",       // Rookie Green
+  standard: "var(--pvf-tier-standard)", // Standard Blue
+  elite: "var(--tier-elite)",        // Elite Gold
+  master: "var(--pvf-tier-master)",     // Master Purple
 };
 
 type TierIconProps = { size?: number; color?: string };
@@ -291,7 +291,7 @@ export default function PlayVsFritz({
                   onClick={() => selectDifficulty(id)}
                   style={{ 
                     borderColor: difficulty === id ? dynamicColor : undefined,
-                    boxShadow: difficulty === id ? `0 0 20px ${dynamicColor}22` : undefined
+                    boxShadow: difficulty === id ? `0 0 20px color-mix(in srgb, ${dynamicColor} 13.333%, transparent)` : undefined
                   }}
                 >
                   {difficulty === id && (
@@ -344,7 +344,7 @@ export default function PlayVsFritz({
                   onClick={() => setDealSize(id)}
                   style={{ 
                     borderColor: dealSize === id ? dynamicColor : undefined,
-                    boxShadow: dealSize === id ? `inset 0 0 20px ${dynamicColor}11` : undefined
+                    boxShadow: dealSize === id ? `inset 0 0 20px color-mix(in srgb, ${dynamicColor} 6.667%, transparent)` : undefined
                   }}
                 >
                   {dealSize === id && (
@@ -409,8 +409,8 @@ export default function PlayVsFritz({
                 onStart({ difficulty, dealSize });
               }}
               style={{ 
-                background: `linear-gradient(180deg, ${dynamicColor} 0%, ${dynamicColor}CC 100%)`,
-                boxShadow: `0 0 32px ${dynamicColor}33, inset 0 1px 0 rgba(255,255,255,0.4)`
+                background: `linear-gradient(180deg, ${dynamicColor} 0%, color-mix(in srgb, ${dynamicColor} 80%, transparent) 100%)`,
+                boxShadow: `0 0 32px color-mix(in srgb, ${dynamicColor} 20%, transparent), inset 0 1px 0 rgba(255,255,255,0.4)`
               }}
             >
               <span>Start Match</span>

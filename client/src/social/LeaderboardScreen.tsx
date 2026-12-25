@@ -24,7 +24,7 @@ interface LeaderboardScreenProps {
   onPlay?: () => void;
 }
 
-const MEDAL_COLORS = ['#E7B64A', '#94A3B8', '#C97B3F'] as const;
+const MEDAL_COLORS = ['var(--tier-elite)', '#94A3B8', '#C97B3F'] as const;
 const GAME_MODES: { id: GameMode; label: string }[] = [
   { id: 'online', label: 'Ranked' },
   { id: 'bot', label: 'vs Bot' },

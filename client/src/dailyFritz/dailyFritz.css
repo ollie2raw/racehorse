@@ -628,7 +628,7 @@
     180deg,
     rgba(4, 7, 12, 0.82) 0%,
     rgba(4, 7, 12, 0.94) 36%,
-    #04070c 100%
+    var(--bg-obsidian) 100%
   );
   border-top: 1px solid rgba(255, 255, 255, 0.04);
   /* Upward shadow only — outward shadows bleed past rounded hero clips */
@@ -3001,7 +3001,7 @@
   background:
     linear-gradient(
       180deg,
-      #04070c 0%,
+      var(--bg-obsidian) 0%,
       rgba(4, 7, 12, 0.92) 6%,
       rgba(4, 7, 12, 0.55) 16%,
       rgba(4, 7, 12, 0.12) 32%,
