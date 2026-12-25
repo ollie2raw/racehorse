@@ -67,6 +67,7 @@ Update this table from `gh pr list --state open`.
 - Freeze and cuts: no NEW flag-off features after Jan 1; pre-launch cuts: tournaments, retention, monetization, Wave 3 (design only), item 10 (post-freeze); after the 2x window drop to 2 author lanes.
 
 ## Rulings 2026-12-24 (evening and night; never re-ask)
+- **Spectating ruling (2026-12-25):** post-launch, friends-only, opt-in, NO delay; spectators see board, scores and tile counts, never hands; a player may opt in to reveal their own hand to friends; no public Live; hidden in v1; docs only for now: `docs/design/spectating-post-launch.md`. The 60 s rated-spectate delay from #819 is dormant legacy to be redesigned then.
 - Lone App Review reviewer: UNRATED PRIVATE LOBBY only; the owner tends the second demo device during the review window (demo accounts A and B must be friends: the server now rejects non-friend invites). Manual release after approval. Docs-only PRs and one-line build-number commits may merge during the freeze without resetting 'main green x3'.
 - Wave 3 (session store) starts only after the first App Review result; lossless-on-deploy (design A) is enough. Web floor Safari 15.4+/Chrome 99+; the CSS layers pilot (#835) is merged, wider rollout only post-freeze, one surface at a time.
 - #844 legal wording approved, cookie sentence kept; merge only after the Vercel legal-name fix; effective date = ship date set in Vercel + `client/.env.ios` at the same release; funnel stays off.
