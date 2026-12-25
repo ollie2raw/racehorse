@@ -31,6 +31,7 @@ import {
   winnerDisplayLabel,
 } from '../components/handOver/handOverCopy';
 import TileRack from '../components/TileRack';
+import { OpponentChip } from '../components/OpponentChip';
 import { useTileDrag } from '../components/handDrag/useTileDrag';
 import GameOverModal from '../components/GameOverModal';
 import { PreGameTileDrawBoard } from './preGameDraw/PreGameTileDrawBoard';
@@ -627,7 +628,10 @@ export function LiveMatchScreen({
                     aria-label="Open score track"
                   >
                     <div className="wl-pill-top">
-                      <span className="wl-player-label rh-hud-label">{opponentName}</span>
+                      <OpponentChip name={opponentName || 'Opponent'} />
+                      <span className="rh-opp-name-wrap">
+                        <span className="wl-player-label rh-hud-label">{opponentName}</span>
+                      </span>
                       {tournamentOpponent?.badgeLabel ? (
                         <span className="tmh-fritz-chip">{tournamentOpponent.badgeLabel}</span>
                       ) : null}
