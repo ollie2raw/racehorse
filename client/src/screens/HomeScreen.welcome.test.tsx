@@ -72,7 +72,9 @@ describe('Home new-account welcome card', () => {
     const guided = vi.fn();
     const howTo = vi.fn();
     mount({ guided, regular: vi.fn(), howTo });
-    fireEvent.click(within(welcome()!).getByRole('button', { name: 'or read How to Play first' }));
+    const links = within(welcome()!).getAllByRole('button', { name: 'or read How to Play first' });
+    expect(links).toHaveLength(2); // actions row + inline in the sentence (CSS shows one)
+    fireEvent.click(links[1]);
     expect(howTo).toHaveBeenCalledTimes(1);
     expect(guided).not.toHaveBeenCalled();
     expect(welcome()).not.toBeNull();

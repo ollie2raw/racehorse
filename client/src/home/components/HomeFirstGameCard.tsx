@@ -13,9 +13,9 @@ type CardCopy = readonly [string, string, string, string];
 export const HOW_TO_PLAY_LINK_LABEL = 'or read How to Play first';
 
 /** The slim secondary route to the rules for a player who would rather read first. Rendered only where a guided match is offered. */
-export function HowToPlayLink({ onOpen }: { onOpen: () => void }) {
+export function HowToPlayLink({ onOpen, inline = false }: { onOpen: () => void; inline?: boolean }) {
   return (
-    <Button variant="ghost" className="rh-first-game__howto" onClick={onOpen}>
+    <Button variant="ghost" className={inline ? 'rh-first-game__howto rh-first-game__howto--inline' : 'rh-first-game__howto'} onClick={onOpen}>
       {HOW_TO_PLAY_LINK_LABEL}
     </Button>
   );
@@ -36,7 +36,11 @@ export function FirstGameCard({
   return (
     <div className="rh-first-game" role="region" aria-label={region}>
       <h2 className="rh-first-game__kicker">{kicker}</h2>
-      <p className="rh-first-game__text">{text}</p>
+      <p className="rh-first-game__text">
+        {text}
+        {/* Short landscapes have no room for a third target: the link runs on from the sentence there (CSS shows one copy of the two). */}
+        {onHowToPlay && <HowToPlayLink inline onOpen={onHowToPlay} />}
+      </p>
       <div className="rh-first-game__actions">
         <Button variant="tier-rookie" onClick={onStart}>
           {cta}
