@@ -32,6 +32,8 @@
     background: transparent;
     box-shadow: none;
     text-align: start;
+    /* The bar's own 14px inset is the left edge: no extra button padding, so a wrapped label starts flush with it. */
+    padding-inline: 0 8px;
   }
 }
 

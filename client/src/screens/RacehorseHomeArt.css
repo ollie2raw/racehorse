@@ -776,18 +776,6 @@
   overflow: hidden;
 }
 
-/* Tablet widths: a 127px column cannot hold the title, so the two cards stack and each gets the full width. */
-@media (min-width: 769px) and (max-width: 1023px) and (min-height: 600px) {
-  .home-main .home-daily-grid {
-    grid-template-columns: minmax(0, 1fr);
-    grid-auto-rows: auto;
-  }
-
-  .home-main .home-daily-grid > section {
-    min-height: 250px;
-  }
-}
-
 /* ── Desktop layer ──────────────────────────────────────────────── */
 @media (min-width: 769px) and (min-height: 600px) {
   /* Text and art never share pixels: the text column is a share of the card's content width, and the art starts where that
@@ -889,6 +877,22 @@
 
   .today-home .home-daily-grid > section {
     padding-block: clamp(14px, 3vh, 32px);
+  }
+}
+
+/* Tablet widths: a 127px column cannot hold the title, so the two cards stack: a real vertical stack (rows size to their cards, the
+   grid no longer holds the desktop single-row height), each card at least 250px tall. Placed after the desktop grid rule on purpose. */
+@media (min-width: 769px) and (max-width: 1023px) and (min-height: 600px) {
+  .today-home .home-main > .home-daily-grid {
+    flex: 0 0 auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-rows: auto;
+    min-height: 0;
+  }
+
+  .today-home .home-main > .home-daily-grid > section {
+    min-height: 250px;
   }
 }
 
