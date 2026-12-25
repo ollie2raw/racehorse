@@ -22,8 +22,8 @@ works with one account. Plan:
 
 | Account | Handle (suggested; check free at sign-up) | Used for |
 |---|---|---|
-| A (given to App Review) | `racehorse_review` | Every single-player screen, Daily Fritz, Puzzle Rush, Learn, Social, Settings, report/block |
-| B (never given out) | `racehorse_review_b` | The owner keeps it signed in on a second device (or the website in a private window) during review, so the reviewer can reach it by room code or Quick Match |
+| A (given to App Review) | `review_demo_a` | Every single-player screen, Daily Fritz, Puzzle Rush, Learn, Social, Settings, report/block |
+| B (never given out) | `review_demo_b` | The owner keeps it signed in on a second device (or the website in a private window) during review, so the reviewer can reach it by room code or Quick Match |
 | C (throw-away, **not** given out) | created by the owner | To test Delete account without destroying A (reviewers do press it) |
 
 Rules for the accounts:
@@ -66,7 +66,7 @@ WHAT TO TRY (one device is enough)
 6. Social: activity feed, friends, leaderboards, a player profile.
 
 MULTIPLAYER (needs two people)
-Quick Match and private rooms need a second player. We will keep a second account (racehorse_review_b) signed in during review. Multiplayer > Private > create a room and send the code, or use Quick Match while it is online. If you would rather not, everything above works alone.
+Quick Match and private rooms need a second player. We will keep a second account (review_demo_b) signed in during review. Multiplayer > Private > create a room and send the code, or use Quick Match while it is online. If you would rather not, everything above works alone.
 
 USER SAFETY (Guideline 1.2)
 There is no free-text chat; players communicate only with preset emotes. Report and Block are on every other player's profile (Social > a player); during a live match a player can be reported. Reports use four fixed reasons and contain no typed text.

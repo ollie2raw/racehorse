@@ -9,11 +9,11 @@ moderation migrations and code are live in production
 
 | | Suggested handle | Email | Notes |
 |---|---|---|---|
-| A | `racehorse_test_a` | `<owner-controlled address A>` | Reporter / blocker |
-| B | `racehorse_test_b` | `<owner-controlled address B>` | Reported / blocked |
+| A | `qa_mod_a` | `<owner-controlled address A>` | Reporter / blocker |
+| B | `qa_mod_b` | `<owner-controlled address B>` | Reported / blocked |
 
 - Check the handles are free first (signup shows "taken"; pick
-  `racehorse_qa_a` / `_b` or similar if so). Handles must pass the username
+  `qa_mod_a_2` / `_b_2` or similar if so). Handles must pass the username
   policy.
 - Emails must be inboxes the owner controls (plus-addressing on the owner's
   mailbox is fine if the provider supports it). Never a reviewer's or a
@@ -32,7 +32,7 @@ Harassment / abusive behavior, Cheating, Other.
 
 | # | Check | How | Expected | Result (PASS/FAIL, notes) |
 |---|---|---|---|---|
-| 1 | A reports B | A → B's profile (`/players/racehorse_test_b`) → Report | Report submits; confirmation shown | |
+| 1 | A reports B | A → B's profile (`/players/qa_mod_b`) → Report | Report submits; confirmation shown | |
 | 2 | Fixed categories | Same dialog | Exactly the four categories above | |
 | 3 | No free text | Same dialog | No text field anywhere in the report flow | |
 | 4 | A blocks B | B's profile → Block → confirm (first make A and B friends, and have a pending invite path ready for 6–7) | Block confirmed | |
@@ -45,7 +45,7 @@ Harassment / abusive behavior, Cheating, Other.
 | 11 | B hidden from A's activity feed | B finishes a game; A opens Social | B's activity doesn't appear for A | |
 | 12 | Unblock restores | A → B's profile → Unblock; repeat 6 and 8 | Friend request allowed; Quick Match can pair | |
 | 13 | Profile controls | Any profile that isn't your own | Block and Report visible; absent on your own profile | |
-| 14 | In-match Report | During a live match, the in-match reactions/menu → Report opponent | Same four categories, no text, submits | |
+| 14 | In-match Report | During a live match, the in-match reactions menu (Open reactions) → the link "Report <username>" | Same four categories, no text, submits | |
 
 Run date: ______  Build / web release: ______  Tester: ______
 

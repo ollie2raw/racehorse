@@ -3989,7 +3989,7 @@
 
   /* The strip needs the room these take; the daily cards must keep their Play button on screen. The card only shows to
      a brand-new player: no streak and no days completed, so the strip holds nothing to act on (signed out it is a sign-in
-     prompt, and Daily Fritz's own button already says Sign in to play). */
+     prompt, and the header already carries the one Sign In). */
   .rh-native .today-home .home-main:has(.rh-first-game) .home-subtitle,
   .rh-native .today-home .home-main:has(.rh-first-game) .streak-strip {
     display: none;

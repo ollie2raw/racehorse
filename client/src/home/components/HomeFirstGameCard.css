@@ -14,15 +14,27 @@
   box-shadow: 0 0 14px rgba(var(--tier-rookie-rgb), 0.18);
 }
 
-/* The signed-out entry is its own action: the neon button is the line, so the wrapper draws nothing. */
-.rh-guided-entry {
-  padding: 0;
-  border: 0;
-  box-shadow: none;
-}
-
+/* The signed-out entry is the same bar as the first-game card (portrait and desktop): the neon button takes the row and the rules link
+   sits inside the same bar, not floating beside it. Short landscapes draw it without the frame (see that block). */
 .rh-guided-entry > * {
   flex: 1 1 auto;
+}
+
+.rh-guided-entry > .rh-first-game__howto {
+  flex: 0 1 auto;
+}
+
+/* Inside the bar the label is the action, not a second framed button: one frame, like the first-game card. */
+@media (orientation: portrait), (min-height: 431px) {
+  .rh-guided-entry > .rh-btn--tier-rookie {
+    justify-content: flex-start;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    text-align: start;
+    /* The bar's own 14px inset is the left edge: no extra button padding, so a wrapped label starts flush with it. */
+    padding-inline: 0 8px;
+  }
 }
 
 /* The kicker repeats the region label: kept for screen readers, not drawn, so the entry stays one line of copy. */
@@ -121,6 +133,12 @@
     flex-wrap: nowrap;
     margin: 4px 16px 0;
     padding-block: 2px;
+  }
+
+  .rh-guided-entry {
+    padding: 0;
+    border: 0;
+    box-shadow: none;
   }
 
   .rh-first-game__text {

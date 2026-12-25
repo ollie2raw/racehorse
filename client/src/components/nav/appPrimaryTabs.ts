@@ -65,22 +65,22 @@ export function getAppPrimaryTabs(tournamentsEnabled = isTournamentsEnabled()): 
 
 export const APP_PRIMARY_TABS: AppPrimaryTab[] = getAppPrimaryTabs();
 
-export const APP_PRIMARY_TAB_COLORS: Record<string, string> = {
-  'Single Player': '#9B6CFF',
-  Multiplayer: '#3FA7FF',
-  Learn: '#19D8A2',
-  Tournament: '#F5A524',
-  Social: '#0ea5e9',
-};
+/**
+ * One restrained nav palette. Destinations are neutral until active, and the
+ * one active destination takes one accent. Gold and blue belong to the Daily
+ * Fritz and Puzzle Rush cards, not to the navigation.
+ */
+export const NAV_ACTIVE_ACCENT = 'var(--tier-standard)';
+export const NAV_IDLE_COLOR = 'var(--text-secondary)';
 
 /**
- * The nav accent each mode registers once its (lazy) screen mounts — see the
- * `activeColor` each screen passes to GlobalNav. The shell uses it before
- * that, so the active tab never flashes the section default (Single Player's
- * purple) while Daily Fritz / Puzzle Rush load. Keep in sync with the screens.
+ * The accent each mode registers once its (lazy) screen mounts (the
+ * `activeColor` each screen passes to GlobalNav), used for the brand ring and
+ * rating star. The shell uses it before the screen mounts so they never flash
+ * the default. The tabs themselves ignore it: see NAV_ACTIVE_ACCENT.
  */
 export const MODE_NAV_ACCENT: Partial<Record<AppMode, string>> = {
-  singlePlayerHub: '#9B6CFF',
+  singlePlayerHub: 'var(--tier-master)',
   dailyFritz: 'var(--tier-elite)',
   dailyFritzLeaderboard: 'var(--tier-elite)',
   puzzleRush: 'var(--tier-standard)',

@@ -39,8 +39,8 @@ and spectating are off in the iOS build.
 | Surface where another player's username appears | Report path | Check on the run |
 |---|---|---|
 | Public profile (`/players/<name>`) | Report and Block on the profile (hidden on your own) | Pack items 1 to 3a, 13 |
-| Social search, friends list, activity feed, Social leaderboard | Each opens the profile, where Report and Block are | A opens B's profile from each of the four entry points; record that Report and Block are reachable |
-| Live match | Reactions menu, Report opponent (real signed-in opponents only; not Fritz, guests or bots) | Pack item 14 |
+| Find Players (Friends screen), activity feed, Social leaderboard (there is no search field) | Each opens the profile, where Report and Block are | A opens B's profile from each of the four entry points; record that Report and Block are reachable |
+| Live match | Reactions menu (Open reactions), the link "Report <username>" (real signed-in opponents only; not Fritz, guests or bots) | Pack item 14 |
 | Daily Fritz leaderboard and Puzzle Rush leaderboard | Rows show a username and have no link to the profile. Report is reachable by finding the player through Social search | Record "no direct link" as observed; see owner decision 1 |
 | Emotes (preset only) | Nothing typed can be sent; abuse is reported through the match Report | Confirm no text field exists in the reactions menu |
 
@@ -92,7 +92,7 @@ test account, try these, one at a time, and record the message shown:
 | `officialtest` | Reserved prefix | Same |
 | `shitake_fan` | A misspelled mushroom that contains a listed profanity term; shows the rule is substring-based | "That username isn't allowed. Try another one." |
 | `ab` | Too short | The syntax message |
-| `racehorse_qa_c` (if free) | Control: must be accepted | Account created |
+| `qa_filter_ok` (if free) | Control: must be accepted | Account created |
 
 Then confirm there is no other free-text surface: reactions menu (six presets), friend search (only searches), report dialog (four
 choices). Status: not verified. The lists live in `client/src/auth/usernamePolicy.ts`; a client test diffs them against the migration

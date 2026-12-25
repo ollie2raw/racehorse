@@ -145,9 +145,10 @@ describe('Home Daily Fritz card states', () => {
     expect(card.getByText('Checking today…')).toBeTruthy();
   });
 
-  it('signed out: Sign in to play, with no "Not played yet today"', () => {
+  it('signed out: Play (no sign-in ask on the card), with no "Not played yet today"', () => {
     const card = mount(src(null, 'unavailable'), { kind: 'guest', userId: null, displayName: null });
-    expect(card.getByRole('button', { name: /Sign in to play/ })).toBeTruthy();
+    expect(card.getByRole('button', { name: /^Play/ })).toBeTruthy();
+    expect(card.queryByRole('button', { name: /Sign in/i })).toBeNull();
     expect(card.queryByText('Not played yet today')).toBeNull();
   });
 

@@ -199,7 +199,7 @@ Plan and rules: [app-store-candidate/app-review-notes.md](app-store-candidate/ap
    password; email sign-in is the only method). The server and Supabase are the production ones, so there is nothing to do in the
    Supabase dashboard; do not create users there or touch the database.
 2. Create three accounts with inboxes you control (alias addresses on your own domain are fine; never a personal or reviewer address).
-   Suggested handles (check they are free): A `racehorse_review` (given to App Review), B `racehorse_review_b` (never given out),
+   Suggested handles (check they are free): A `review_demo_a` (given to App Review), B `review_demo_b` (never given out),
    C a throwaway (for testing Delete account). Confirm each email if the sign-up asks.
 3. Use a password manager for every password. Never type one into the repo, a chat, an issue or a PR.
 4. Play a few games on A first (a Fritz game, Daily Fritz game 1, one Puzzle Rush run) so Home, Social and ratings are not empty.

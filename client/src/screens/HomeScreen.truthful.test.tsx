@@ -76,12 +76,12 @@ describe('Home Puzzle Rush card', () => {
     expect(card.getByRole('button', { name: /Play|Continue/ })).toBeTruthy();
   });
 
-  it('for a signed-out visitor (puzzle source unavailable) never claims a finished run and still offers Sign in to play', () => {
+  it('for a signed-out visitor (puzzle source unavailable) never claims a finished run and still offers Play', () => {
     authUser = null;
     model = homeModel(src(null, 'unavailable'), { identity: { kind: 'guest', userId: null, displayName: null } });
     mount();
     expect(screen.queryByRole('region', { name: 'Puzzle Rush completed results' })).toBeNull();
-    expect(within(puzzleCard()).getByRole('button', { name: /Sign in to play|Play|Continue/ })).toBeTruthy();
+    expect(within(puzzleCard()).getByRole('button', { name: /^Play|Continue/ })).toBeTruthy();
   });
 
   it('for a signed-out visitor shows no personal status line at all (parity with Daily Fritz)', () => {
@@ -91,6 +91,7 @@ describe('Home Puzzle Rush card', () => {
     const card = within(puzzleCard());
     expect(card.queryByText('Not played yet today')).toBeNull();
     expect(card.queryByText('Status unavailable')).toBeNull();
-    expect(card.getByRole('button', { name: /Sign in to play/ })).toBeTruthy();
+    expect(card.getByRole('button', { name: /^Play/ })).toBeTruthy();
+    expect(card.queryByRole('button', { name: /Sign in/i })).toBeNull();
   });
 });

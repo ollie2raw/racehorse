@@ -54,8 +54,8 @@ yours to approve; engineering does not do either on its own). Wait for the deplo
 
 ## Part 4: the 14-item live moderation check
 
-Use `docs/ops/app-store-candidate/production-test-accounts.md`. Two throwaway accounts you control (handles `racehorse_test_a` and
-`racehorse_test_b` or similar; passwords only in your password manager). Two devices, or one phone plus the website in a private window.
+Use `docs/ops/app-store-candidate/production-test-accounts.md`. Two throwaway accounts you control (handles `qa_mod_a` and
+`qa_mod_b` or similar; passwords only in your password manager). Two devices, or one phone plus the website in a private window.
 
 | # | Do | Verify |
 |---|---|---|
