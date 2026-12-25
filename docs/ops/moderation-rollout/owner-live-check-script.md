@@ -38,7 +38,7 @@ File: `docs/ops/moderation-rollout/owner-verification-kit.sql`. The SQL editor o
 
 ## Part 2: the 14-item live check (about 45 minutes)
 **Set up once**
-- Two accounts with two inboxes you control: **A** `racehorse_test_a` (the reporter and blocker) and **B** `racehorse_test_b`. If a handle is taken, use `racehorse_qa_a` / `_b`.
+- Two accounts with two inboxes you control: **A** `qa_mod_a` (the reporter and blocker) and **B** `qa_mod_b`. If a handle is taken, use `qa_mod_a_2` / `_b_2`.
   Passwords go in your password manager only, never in chat or the repo. Do not use the App Review demo account.
 - Phone 1 signed in as A, phone 2 (or a private browser window at playracehorse.com) signed in as B. A third account is needed only for item 10; if you have none, skip it and say so.
 - Wake the server first: open `https://racehorse.onrender.com/healthz` in a browser; wait until it answers `200`.
@@ -48,7 +48,7 @@ File: `docs/ops/moderation-rollout/owner-verification-kit.sql`. The SQL editor o
 
 | # | Do this | Expect | If different |
 |---|---|---|---|
-| 1 | On A: open B's profile (Social, search `racehorse_test_b`, or `/players/racehorse_test_b`). Tap **Report**. | A report dialog opens. | FAIL: no Report button on someone else's profile. |
+| 1 | On A: open B's profile (Social, Find Players, or `/players/qa_mod_b`). Tap **Report**. | A report dialog opens. | FAIL: no Report button on someone else's profile. |
 | 2 | Look at the list in the dialog. | Exactly four choices: Inappropriate username, Harassment / abusive behavior, Cheating, Other. | FAIL: any other list. |
 | 3 | Look for any place to type text. | None. | FAIL: a text box. |
 | 3a | Choose **Harassment / abusive behavior** and submit. | A confirmation is shown. Submitting again (same category) is accepted quietly and makes no second report. | FAIL: an error. |
@@ -62,7 +62,7 @@ File: `docs/ops/moderation-rollout/owner-verification-kit.sql`. The SQL editor o
 | 11 | On B: finish any game (Play vs Fritz is enough). On A: open Social. | B's game does not appear in A's feed. | FAIL: it appears. |
 | 12 | On A: B's profile, **Unblock**. Repeat 6 and 8. | The friend request is allowed; Quick Match can pair them. | FAIL: still refused. |
 | 13 | Open any player's profile that is not your own, then your own. | Block and Report are visible on others, absent on your own. | FAIL: either wrong. |
-| 14 | In a live match against another account, open the in-match menu: Report opponent. | The same four choices, no text, it submits. | FAIL: any difference. |
+| 14 | In a live match against another account, open the in-match reactions menu (Open reactions): the link "Report <username>". | The same four choices, no text, it submits. | FAIL: any difference. |
 
 **Paste back to me:** the 14 results as one line each, for example `6 PASS`, `9 FAIL: B could join, saw the board`, plus the date and build.
 

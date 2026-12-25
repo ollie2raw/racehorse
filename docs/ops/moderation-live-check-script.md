@@ -23,8 +23,7 @@ Placeholders used below: `<DEMO_ACCOUNT_A_EMAIL>`, `<DEMO_ACCOUNT_B_EMAIL>`, `<D
 
 **Accounts.** Create A and B through the app (website or TestFlight build), email and password, an inbox you control for each. Choose
 handles that pass the username policy: lowercase letters, numbers and underscores, at least 3 characters, and **not** starting with
-`racehorse`, `admin`, `moderator` or `official` (those prefixes are reserved, see section 5). For example `qa_mod_a_<4 digits>` and
-`qa_mod_b_<4 digits>`. Write the handles in your password manager, not in the repo.
+`racehorse`, `admin`, `moderator` or `official` (those prefixes are reserved, see section 5). Use `qa_mod_a` and `qa_mod_b` (section 0a). Write the handles in your password manager, not in the repo.
 
 **Devices.** Phone 1 signed in as A. Phone 2, or the website in a private window, signed in as B. Wake the server first: open
 `<server URL>/healthz` until it returns 200 (`docs/ops/app-store-candidate/app-review-notes.md` section 3).
@@ -42,6 +41,37 @@ limit 1;
 
 **Run order.** Sections are numbered by topic. Run them in this order: 1, 2, 3, 8 (read, optional mark), 4, 5, 8 (read again), 9,
 10 (cleanup, record). Section 8 is read before 5 because deleting B removes the reports about B (section 11, note 6).
+
+## 0a. Demo and review account handles (what the username policy accepts)
+
+Read from `client/src/auth/usernamePolicy.ts` and `supabase/migrations/2026-10-12_username_policy.sql` (the two lists are kept equal by
+`usernamePolicy.test.ts`). The sign-up form lowercases and trims the handle first; the checks then run in this order and the first hit wins:
+
+1. **Reserved exact words:** admin, administrator, admins, mod, mods, moderator, moderators, support, help, helpdesk, staff, team, official,
+   system, sysadmin, root, owner, developer, dev, security, abuse, postmaster, webmaster, noreply, no_reply, racehorse, racehorse_support,
+   racehorse_team, racehorse_official, racehorse_admin, playracehorse, fritz, fritz_bot, fritzbot, fritz_ai, fritzai, fritz_official,
+   player, guest, anonymous, unknown, null, undefined, deleted, deleted_user.
+2. **Reserved prefixes** (the handle may not start with): `racehorse`, `admin`, `moderator`, `official`.
+3. **Prohibited terms** (slurs and profanity, matched anywhere in the handle; slurs also with underscores removed). Not listed here.
+4. **Syntax:** only `a-z`, `0-9` and `_`, at least 3 characters. No upper case after lowercasing, no `-`, `.`, `@` or spaces. There is no upper length
+   limit in the policy functions (not verified elsewhere).
+
+Allowed: any handle that passes all four, for example `review_demo_a`. Checked with the policy function itself (copied to a scratch file and run
+read-only, not in the app):
+
+| Candidate | Result | Why |
+|---|---|---|
+| `review_demo_a`, `review_demo_b`, `review_demo_c` | accepted | lowercase, digits and underscores, 13 characters, no reserved word or prefix, no listed term |
+| `qa_mod_a`, `qa_mod_b`, `qa_mod_c`, `qa_mod_a_2`, `qa_mod_b_2`, `qa_filter_ok` | accepted | `mod` is only reserved as the whole word or `moderator` prefix; `qa_` is not a reserved prefix |
+| `racehorse_test_a`, `racehorse_qa_a`, `racehorse_review`, `racehorse_review_b` (the old suggestions) | **rejected: reserved** | prefix `racehorse` |
+| `adminqa1`, `officialtest` | rejected: reserved | prefixes `admin`, `official` |
+| `shitake_fan` | rejected: not allowed | contains a listed term |
+| `ab`, `Review_Demo_A` typed raw, `review-demo-a` | rejected: syntax | too short, upper case (the form lowercases it first, so it would be accepted as `review_demo_a`), hyphen |
+
+**Convention.** App Review accounts: A `review_demo_a` (given to App Review), B `review_demo_b` (never given out), throw-away C
+`review_demo_c` (to test Delete account). Moderation-check accounts (this script): A `qa_mod_a`, B `qa_mod_b`, optional C `qa_mod_c`;
+if a handle is taken, add `_2`. Control name for section 4.5: `qa_filter_ok`. The two groups never share an account. Handles are names
+only; passwords and emails stay in the password manager.
 
 ## 1. A and B become friends
 
@@ -130,7 +160,7 @@ account**. The username field placeholder is "your_username".
 | 4.2 | `officialtest` | Reserved prefix `official` | That username is reserved. Try another one. | |
 | 4.3 | `shitake_fan` | A mushroom fan; contains a listed profanity term, proving the match is by substring | That username isn't allowed. Try another one. (the apostrophe in the app is a typographic one) | |
 | 4.4 | `ab` | Too short | Username must be at least 3 characters and use lowercase letters, numbers, and underscores only. | |
-| 4.5 | `qa_filter_ok_<4 digits>` (control, optional) | Must be accepted. It creates a third account C, deleted at cleanup | Account created | |
+| 4.5 | `qa_filter_ok` (control, optional) | Must be accepted. It creates a third account C, deleted at cleanup | Account created | |
 
 Rename path (as A): account menu (the button labelled **Account menu**, top right), **Settings**, section **Handle**, field
 **Username**, type each of 4.1 to 4.4, tap **Save username**. Expected: the same message under the field and the handle stays
@@ -308,9 +338,8 @@ Do not delete rows by hand.
 **Notes on differences from the older pages (code at the base commit):**
 
 1. There is no player search; "Social, search" in the older pages means **Find Players** (the Friends screen) or a profile link.
-2. The older pages suggest handles `racehorse_test_a`, `racehorse_qa_a` and `racehorse_qa_c`. The `racehorse` prefix is reserved by the
-   username policy (client and database), so sign-up refuses these. Use other handles (section 0). The review handle `racehorse_review`
-   would also be refused by sign-up; if it was made another way, say so in the review notes.
+2. The older pages suggested handles starting with `racehorse`; the policy refuses that prefix. They were replaced with the convention in
+   section 0a in the same PR.
 3. The in-match report control is the link **Report `<handle>`** inside the reactions popover (**Open reactions**), not a button labelled
    "Report opponent".
 4. The Friends screen adds a friend straight by username (a database insert), so the refusal text comes from the database trigger

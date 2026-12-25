@@ -56,12 +56,12 @@ Passwords are never in the repo: they live **in the owner's password manager** (
 
 | Account | Handle (suggested; check it is free at sign-up) | Use | Source |
 |---|---|---|---|
-| A | `racehorse_test_a` | phone 1, everything signed in | `production-test-accounts.md:12` |
-| B | `racehorse_test_b` | phone 2, every two-phone flow | `production-test-accounts.md:13` |
+| A | `qa_mod_a` | phone 1, everything signed in | `production-test-accounts.md:12` |
+| B | `qa_mod_b` | phone 2, every two-phone flow | `production-test-accounts.md:13` |
 | C | throw-away, created during flow 10 or 11 | sign up, password reset, **Delete account**. Never delete A or B | `app-review-notes.md:27` |
 
 Rules from the repo:
-- The App Review demo accounts (`racehorse_review`, `racehorse_review_b`, `app-review-notes.md:25-26`) must **not** be the moderation-test
+- The App Review demo accounts (`review_demo_a`, `review_demo_b`, `app-review-notes.md:25-26`) must **not** be the moderation-test
   accounts, because a blocked or reported demo account breaks the reviewer's flow (`app-review-notes.md:35-36`). Use the `_test_` pair for this
   device pass and create the `_review` pair separately.
 - Emails must be inboxes the owner controls, never a stranger's (`production-test-accounts.md:18-20`). Accounts are created by signing up in the
