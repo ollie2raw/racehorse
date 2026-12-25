@@ -32,7 +32,7 @@ export default function JourneyComingSoonScreen({
       </div>
 
       <div className="home-shell relative mx-auto flex min-h-0 w-full flex-1 flex-col">
-        <GlobalNav currentMode="journey" activeColor="#C77DFF" onNavigate={onNavigate} onOpenAuth={onOpenAuth} onSignOut={onSignOut} />
+        <GlobalNav currentMode="journey" activeColor="var(--tier-master)" onNavigate={onNavigate} onOpenAuth={onOpenAuth} onSignOut={onSignOut} />
 
         <main className="relative z-10 flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
           <GlassCard className="max-w-[480px] px-10 py-12">

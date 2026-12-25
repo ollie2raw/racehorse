@@ -37,8 +37,8 @@ describe('getHomeFritzCardState', () => {
   const derive = (over: { identity?: HomeIdentity; status?: HomeSourceStatus; stale?: boolean; data?: DailyFritzModel | null; guestPlayEnabled?: boolean } = {}) =>
     getHomeFritzCardState({ identity: authed, status: 'ready', stale: false, data: fritz(), todayPacificKey: TODAY, guestPlayEnabled: false, ...over });
 
-  it('signed out says Sign in to play, or Play as guest when guest play is on', () => {
-    expect(derive({ identity: guest, status: 'unavailable', data: null })).toEqual({ kind: 'signedOut', ctaLabel: 'Sign in to play' });
+  it('signed out says Play (the header owns Sign In), or Play as guest when guest play is on', () => {
+    expect(derive({ identity: guest, status: 'unavailable', data: null })).toEqual({ kind: 'signedOut', ctaLabel: 'Play' });
     expect(derive({ identity: guest, status: 'unavailable', data: null, guestPlayEnabled: true })).toEqual({ kind: 'signedOut', ctaLabel: 'Play as guest' });
   });
 

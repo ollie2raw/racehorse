@@ -47,6 +47,18 @@
   opacity: 0.75;
 }
 
+/* Active is marked by shape as well as hue (WCAG 1.4.1): a 2px bar on the tab's top edge in the accent token. */
+.rh-bottom-tab.is-active::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 22%;
+  right: 22%;
+  height: 2px;
+  border-radius: 0 0 2px 2px;
+  background: var(--rh-tab-color, var(--tier-standard));
+}
+
 .rh-bottom-tab.is-active .rh-bottom-tab__icon {
   filter: drop-shadow(0 0 6px color-mix(in srgb, var(--rh-tab-color, var(--tier-elite)) 55%, transparent));
 }

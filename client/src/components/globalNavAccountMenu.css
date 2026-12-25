@@ -70,6 +70,18 @@
   display: none;
 }
 
+/* Signed out, on a phone too: the arrow alone is not a visible ask, so "Sign In" is drawn beside it. The header is the one explicit
+   sign-in ask on Home. The label is the same text as the desktop one; the chevron stays hidden (there is no menu to open). */
+.rh-nav-account-trigger--signin {
+  gap: 0.5rem;
+  padding-inline: 2px 4px;
+}
+
+.rh-nav-account-trigger--signin .rh-nav-account-name {
+  display: block;
+  white-space: nowrap;
+}
+
 .rh-nav-account-menu {
   position: absolute;
   top: calc(100% + 10px);
