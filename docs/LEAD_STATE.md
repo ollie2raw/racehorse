@@ -2,7 +2,7 @@
 
 Owner actions: see `docs/OWNER_ACTIONS.md` (one page, exact clicks).
 
-Last updated: 2026-12-24 night Pacific (run AC: accessibility, 6-pip, flake and home-spec fixes merged; main red incident from 12-24 resolved; home variant A and baseline queue in flight). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
+Last updated: 2026-12-25 midday Pacific (run AD: opponent chip, tokenisation, How to Play inline link and Node 24 workflow merged; 6-pip change REVERTED by owner order; home variant A in review). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
 
 ## Product in three lines
 Racehorse is a premium, competitive dominoes game: race the Fritz bot to 60, ranked multiplayer, a Daily Fritz challenge and Puzzle Rush, free to play (solo needs no account).
@@ -26,9 +26,7 @@ Update this table from `gh pr list --state open`.
 | #676 | synthetic production health check | A | HELD until the owner adds the four secrets |
 | #809 | `schema.sql`/policy manifest for the #802 close-insert migration | C | DRAFT: merge only after the owner applies that migration |
 | #844 | Privacy Policy wording matches the code (legal copy) | B | HELD: wording approved by the owner, merge only after the Vercel legal-name fix; effective date = ship date in Vercel and `client/.env.ios` (same release); funnel flag stays OFF |
-| #861 | MP score toast on the shared chip + confetti respects Reduce Motion | B | CI running after its BASELINE; merges before #862 |
-| #862 | opponent name + quiet avatar chip in the match HUD | B | review fixes done; waits for #861 then re-measures its BASELINE; independent re-review before merge |
-| (lanes) | home variant A build; How to Play link inline in landscape | B | authors running |
+| #866 | Home variant A (neutral nav, one sign-in ask, hidden signed-out streak strip, visible 'Sign In' on phone, guided bar, tablet stacking) | B | review fixes pushed; full CI dispatch + refreshed screenshots pending; owner sees screenshots before merge |
 
 ## Launch gate (status 2026-12-24; evidence in `docs/ops/launch-gate-audit-2026-12-24.md`)
 | Gate | Status |
@@ -54,8 +52,8 @@ Update this table from `gh pr list --state open`.
 | Wave 2 L8 contracts | #821 #823 #824 merged (spectator contract types, INV-23 import rule, bot-heuristics package design, post-launch) |
 | Polish A/B/C | #811 #815 #820 #822 #827 #828 merged (iOS build excludes the Journey screen: -300 kB JS; root font fix; Simulator screenshot prep) |
 | Launch-gate prep | #829 #830 #831 #832 merged; #833 Wave 3 session-store design merged (design only, post-freeze) |
-| Merged 2026-12-24 (night) | #835 #836 #838-#843 #845-#860 #863 (CSS layers pilot, How to Play link (since hidden in short landscape by #859), rollback rehearsal, recording kit, reviewer plan, bundle growth check, privacy cross-check, a11y/LCP kit, flake audit + register + 3 flake fixes, reduced-motion JS gates (#851), score announcements (#852), 6-pip fix (#860), main-red fixes #857 #858 #859, home redesign audit (#863)) |
-| Running | #861/#862 finish, home variant A build, How to Play inline landscape; flake author idle (quarantine count back to 0 after #850/#853/#856) |
+| Merged 2026-12-24 night to 2026-12-25 | #835 #836 #838-#843 #845-#860 #861 #862 #863 #864 #865 #867 #870 (CSS layers pilot, How to Play link (hidden in short landscape by #859, shown inline in landscape by #867), rollback rehearsal, recording kit, reviewer plan, bundle growth check, privacy cross-check, a11y/LCP kit, flake audit + register + 3 flake fixes, reduced-motion JS gates, score announcements, main-red fixes #857 #858 #859, home redesign audit, MP score chip + confetti Reduce Motion, opponent chip, tokenisation (#870), LEAD_STATE/.nvmrc 24, gen-puzzles Node 24 (#865)). **#860 (6-pip) was REVERTED by #868** (owner order 2026-12-25: the new 6 looked wrong). |
+| Running | home variant A (#866) finish + review; TestFlight dry run 2 (clean clone, 4 Capacitor plugins). Next after #866: Home heading tokens adoption, home B moves (guided line below the cards, wider Fritz card). Quarantine register: 0 specs quarantined (routing, board-camera, rack all FIXED). |
 | Not before freeze | tournaments, retention, monetization, Wave 3 build (L9-L12), item 10 (Play vs Fritz practice hints), RUM beacon v2, bot-heuristics package build, asset diet |
 
 ## Rulings 2026-12-24 (never re-ask)
@@ -73,7 +71,7 @@ Update this table from `gh pr list --state open`.
 - Wave 3 (session store) starts only after the first App Review result; lossless-on-deploy (design A) is enough. Web floor Safari 15.4+/Chrome 99+; the CSS layers pilot (#835) is merged, wider rollout only post-freeze, one surface at a time.
 - #844 legal wording approved, cookie sentence kept; merge only after the Vercel legal-name fix; effective date = ship date set in Vercel + `client/.env.ios` at the same release; funnel stays off.
 - E2 cascade migration (`review_completion_jobs`) applied by the owner and verified 2026-12-24 via a dispatch of the weekly Security posture workflow (cascade job succeeded). The no-move multiplayer record derivation edge case (a seat that never moves in a hand: record not saved) = P2 post-launch (Tier C).
-- Design: 6-pip layout fixed (#860, columns at 1/3 and 2/3, equal gaps; opt-in visual baselines stay committed); win confetti stays but respects Reduce Motion; MP score toast moves to the shared chip (no bounce); opponent name + quiet avatar chip yes (name hidden at landscape <=760 px wide accepted); How to Play link: inline landscape follow-up (the link is hidden in iPhone landscape until it ships). HOME: variant A now (neutral nav palette with one blue accent for the active destination only, gold/blue on the Daily and Puzzle cards only, hide the signed-out streak strip, one sign-in ask in the header, desktop text column capped, no gradients on Home chrome), B's moves later (guided line below the cards, wider Fritz card). Audit and mock screenshots: `docs/audits/home-visual-redesign-2026-12-24.md`.
+- Design: the 6-pip equal-gap layout (#860) was REVERTED by the owner on 2026-12-25 (#868): the OLD layout is live, do not redo it without showing the owner candidate crops first; win confetti stays but respects Reduce Motion; MP score toast moves to the shared chip (no bounce); opponent name + quiet avatar chip yes (name hidden at landscape <=760 px wide accepted); How to Play link: inline landscape follow-up (the link is hidden in iPhone landscape until it ships). HOME: variant A now (neutral nav palette with one blue accent for the active destination only, gold/blue on the Daily and Puzzle cards only, hide the signed-out streak strip, one sign-in ask in the header, desktop text column capped, no gradients on Home chrome), B's moves later (guided line below the cards, wider Fritz card). Audit and mock screenshots: `docs/audits/home-visual-redesign-2026-12-24.md`.
 - Main red incident 2026-12-24 (full Playwright shards run only on main): caused by #836 (a third button in the welcome card) and #827 (Outfit font exposed a 1 px clip on the Solo hub description) plus a server test that assumed seeded deals (#826's crypto deals); fixed by #859, #857 and #858. Lesson: any change touching Home/Solo/Learn layout or fonts must run the home-*, tight-screens and native layout specs locally x10 with a wide fallback font before merge, because PRs run only Playwright shard 1.
 
 ## Lessons (2026-12-24 run)
