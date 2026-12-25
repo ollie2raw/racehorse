@@ -347,7 +347,7 @@ changing signing settings in Xcode.
 
 - A build with no signature (the dry-run archives use `CODE_SIGNING_ALLOWED=NO`) or an ad hoc build without the entitlement has no
   Keychain access by design. The app then keeps the session in memory for that launch only: the user is signed out after a restart,
-  nothing is written to Preferences, and one warning is logged per launch. This is a fallback, not a supported way to ship.
+  nothing is written to Preferences, and one warning is logged per launch. This is a fallback, not a supported way to ship. Only the first Keychain call of a launch can trigger it, so a transient -34018 on that first call also falls back for the launch, while one after a successful call surfaces as an error. Sign-out still attempts the Keychain delete; a leftover legacy Preferences copy from an old install is not touched in this mode.
 - A device or TestFlight build signed with the team profile gets its `application-identifier` from the provisioning profile, and the
   default access group needs no extra capability in the Apple developer portal (expected, not yet confirmed on a real build).
 - Owner step: in Xcode, Signing & Capabilities for the App target, confirm the Keychain entitlement appears, then confirm on a

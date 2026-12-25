@@ -262,6 +262,33 @@ describe('Keychain missing entitlement (-34018): unsigned / mis-signed builds', 
     expect(JSON.stringify(warns)).toMatch(/keychain-missing-entitlement/);
   });
 
+  it('concurrent first calls produce one warning', async () => {
+    breakKeychain(secure);
+    const app = launch();
+    await Promise.all([app.getItem(SESSION_KEY), app.getItem(VERIFIER_KEY), app.setItem(SESSION_KEY, sessionOf('A'))]);
+    expect(spies[2]!.mock.calls).toHaveLength(1);
+  });
+
+  it('a -34018 AFTER a successful keychain call propagates and does not downgrade the process', async () => {
+    const app = launch();
+    await app.setItem(SESSION_KEY, sessionOf('A'));          // keychain works
+    breakKeychain(secure);
+    await expect(app.getItem(SESSION_KEY)).rejects.toThrow('-34018');
+    await expect(app.setItem(SESSION_KEY, sessionOf('B'))).rejects.toThrow('-34018');
+    expect(spies[2]!.mock.calls).toHaveLength(0);
+  });
+
+  it('in memory mode, removeItem still attempts the keychain delete (best effort) so sign-out sticks', async () => {
+    breakKeychain(secure);
+    const app = launch();
+    await app.getItem(SESSION_KEY);                           // degrades
+    let removes = 0;
+    secure.remove = async () => { removes += 1; throw new Error('Keychain delete failed (-34018)'); };
+    await expect(app.removeItem(SESSION_KEY)).resolves.toBeUndefined();
+    expect(removes).toBeGreaterThan(0);
+    expect(await app.getItem(SESSION_KEY)).toBeNull();
+  });
+
   it('other keychain errors still propagate (locked device is retryable, not a degrade)', async () => {
     secure.get = async () => { throw new Error('Keychain read failed (-25308)'); };
     await expect(launch().getItem(SESSION_KEY)).rejects.toThrow('-25308');

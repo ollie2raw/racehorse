@@ -50,15 +50,22 @@ export function createNativeAuthStorage(secure: KeyValueStore, legacy: LegacySto
   let degraded = false;
   const memory = new Map<string, string>();
 
-  async function guarded<T>(op: () => Promise<T>, inMemory: () => T): Promise<T> {
+  /** True once any Keychain operation of this process succeeded: from then on -34018 is transient, never a downgrade. */
+  let keychainEverWorked = false;
+
+  async function guarded<T>(op: () => Promise<T>, inMemory: () => T | Promise<T>): Promise<T> {
     if (degraded) return inMemory();
     try {
-      return await op();
+      const result = await op();
+      keychainEverWorked = true;
+      return result;
     } catch (error) {
-      if (!isMissingEntitlementError(error)) throw error;
-      degraded = true;
-      // One structured line per process; no key, value or token in it.
-      console.warn('[auth-storage] keychain-missing-entitlement: session kept in memory for this launch only');
+      if (keychainEverWorked || !isMissingEntitlementError(error)) throw error;
+      if (!degraded) {
+        degraded = true;
+        // One structured line per process; no key, value or token in it.
+        console.warn('[auth-storage] keychain-missing-entitlement: session kept in memory for this launch only');
+      }
       return inMemory();
     }
   }
@@ -105,7 +112,11 @@ export function createNativeAuthStorage(secure: KeyValueStore, legacy: LegacySto
   return {
     getItem: (key: string) => guarded(() => getSecure(key), () => memory.get(key) ?? null),
     setItem: (key: string, value: string) => guarded(() => setSecure(key, value), () => void memory.set(key, value)),
-    removeItem: (key: string) => guarded(() => removeSecure(key), () => void memory.delete(key)),
+    removeItem: (key: string) => guarded(() => removeSecure(key), async () => {
+      memory.delete(key);
+      // Best effort, so a sign-out still sticks if the Keychain turns out to work. A legacy Preferences copy is left as is.
+      await secure.remove({ key }).catch(() => undefined);
+    }),
   };
 
   async function getSecure(key: string): Promise<string | null> {

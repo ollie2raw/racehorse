@@ -151,3 +151,29 @@ describe('Release build hygiene (what a TestFlight build must not carry)', () =>
     expect(config.appId).toBe('com.racehorse.dominoes');
   });
 });
+
+describe('iOS project file integrity (entitlements + privacy manifest)', () => {
+  it('defines every 24-hex object ID exactly once', () => {
+    const defs = [...pbxproj.matchAll(/^\t\t([0-9A-F]{24}) \/\* .*? \*\/ = \{/gm)].map((m) => m[1]);
+    expect(defs.length).toBeGreaterThan(10);
+    const dupes = defs.filter((id, i) => defs.indexOf(id) !== i);
+    expect(dupes).toEqual([]);
+  });
+
+  it('keeps the privacy manifest in the Resources build phase', () => {
+    const resources = pbxproj.match(/\/\* Begin PBXResourcesBuildPhase section \*\/([\s\S]*?)\/\* End PBXResourcesBuildPhase section \*\//)?.[1] ?? '';
+    expect(resources).toMatch(/PrivacyInfo\.xcprivacy in Resources/);
+    const buildFile = pbxproj.match(/([0-9A-F]{24}) \/\* PrivacyInfo\.xcprivacy in Resources \*\/ = \{isa = PBXBuildFile; fileRef = ([0-9A-F]{24})/);
+    expect(buildFile).not.toBeNull();
+    expect(pbxproj).toMatch(new RegExp(`${buildFile![2]} /\\* PrivacyInfo\\.xcprivacy \\*/ = \\{isa = PBXFileReference`));
+  });
+
+  it('has App.entitlements in the App group and signs both configurations with it', () => {
+    const ref = pbxproj.match(/([0-9A-F]{24}) \/\* App\.entitlements \*\/ = \{isa = PBXFileReference/)?.[1];
+    expect(ref).toBeDefined();
+    const group = pbxproj.match(/\/\* App \*\/ = \{\s*isa = PBXGroup;\s*children = \(([\s\S]*?)\);/)?.[1] ?? '';
+    expect(group).toContain(`${ref} /* App.entitlements */`);
+    expect(pbxproj.match(/CODE_SIGN_ENTITLEMENTS = App\/App\.entitlements;/g)).toHaveLength(2);
+    expect(read('../ios/App/App/App.entitlements')).toContain('keychain-access-groups');
+  });
+});
