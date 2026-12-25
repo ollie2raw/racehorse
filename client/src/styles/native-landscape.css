@@ -2364,7 +2364,7 @@
     }
   }
 
-  /* Every short-landscape iPhone (667x375 .. 932x430): the board is only ~170-220px tall, and with 28px buttons on a 44px pitch
+  /* Every short-landscape iPhone (667x375 .. 956x440): the board is only ~170-220px tall, and with 28px buttons on a 44px pitch
      (four buttons, ~170px) a vertical rail under the chips ran 22px past the bottom of the board at 844x390 and cut off the home
      button. Lay it out as a row in the bottom-right corner instead (~160x36), clear of the chips and the play area. */
   @media (max-height: 440px) {

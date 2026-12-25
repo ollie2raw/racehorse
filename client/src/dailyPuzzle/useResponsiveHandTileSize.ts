@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { SHORT_LANDSCAPE_MAX_HEIGHT } from '../../config/responsivePolicy.js';
 
 export type ResponsiveHandTileSize = {
   handTileSize: number;
@@ -14,7 +15,7 @@ export function computeResponsiveHandTileSize(
   const isLandscape = innerWidth > innerHeight;
   const isMobileWidth = innerWidth <= 900;
   // Phone landscape (short viewport): split past 8, like every match hand.
-  const isShortLandscape = isLandscape && innerHeight <= 430;
+  const isShortLandscape = isLandscape && innerHeight <= SHORT_LANDSCAPE_MAX_HEIGHT;
   const forceTwoRows = (!isLandscape && isMobileWidth && tileCount > 7) || (isShortLandscape && tileCount > 8);
   const maxTileSize = 56;
   const containerWidth = innerWidth - 40;

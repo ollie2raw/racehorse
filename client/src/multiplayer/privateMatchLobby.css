@@ -2593,7 +2593,7 @@
 
 /* Not on phones or short landscape, where the card sizes to its content (the stage was 272px and pushed the lobby panel below the
    fold). Scoping the rule out is what lets the phone reset below go: it only existed to undo these. */
-@media (min-width: 769px) and (orientation: portrait), (min-width: 769px) and (min-height: 431px) {
+@media (min-width: 769px) and (orientation: portrait), (min-width: 769px) and (min-height: 441px) {
   .multiplayer-hub .pml-room-stage .pml-matchup > .pml-duel-card {
     align-self: center !important;
     height: 260px !important;

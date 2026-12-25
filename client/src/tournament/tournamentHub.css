@@ -653,7 +653,7 @@
    nested scroll inside `.th-panel-body`. The same holds for any landscape window narrower than 1100px and taller than a phone
    (977x700 and tablets turned sideways): the column stack is taller than the shell there too, and the cards were squeezed
    to a sliver inside the panel. Short landscape (phones) keeps its own two-pane layout below. */
-@media (orientation: portrait), (max-width: 1100px) and (min-height: 431px) {
+@media (orientation: portrait), (max-width: 1100px) and (min-height: 441px) {
   .th-shell {
     overflow-y: auto;
     overflow-x: hidden;
@@ -1241,7 +1241,7 @@
    the extras. Appended last on purpose so it wins over the older rules above without !important. */
 
 /* The unboxed panel: wide screens, and portrait. (Short landscape keeps its boxed, fitted panel.) */
-@media (min-width: 1101px) and (min-height: 431px), (orientation: portrait) {
+@media (min-width: 1101px) and (min-height: 441px), (orientation: portrait) {
   .th-panel {
     padding: 0;
     background: transparent;
@@ -1251,7 +1251,7 @@
   }
 }
 
-@media (min-width: 1101px) and (min-height: 431px) {
+@media (min-width: 1101px) and (min-height: 441px) {
   .th-layout {
     overflow-y: auto;
     scrollbar-width: none;
@@ -1556,7 +1556,7 @@
 }
 
 /* Shorter wide screens (a 720p laptop): a little tighter, so all four steps fit without scrolling. */
-@media (min-width: 1101px) and (min-height: 431px) and (max-height: 800px) {
+@media (min-width: 1101px) and (min-height: 441px) and (max-height: 800px) {
   .th-how {
     margin-top: 6px;
   }

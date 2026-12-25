@@ -8,7 +8,6 @@ import react from '@vitejs/plugin-react';
 import { resolveAppVersion } from './scripts/appVersion.mjs';
 // @ts-expect-error — build script module, not part of the app's TS program.
 import { localServerMeta } from './scripts/serverFreshness.mjs';
-// @ts-expect-error — shared build-time JavaScript policy, as in PostCSS/Tailwind config.
 import { WIDE_SHELL_QUERY } from './config/responsivePolicy.js';
 
 // Unit tests see the same time zone and locale on every machine. The CI runner is UTC with the default (en-US) locale; a developer's laptop is

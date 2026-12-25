@@ -11,10 +11,13 @@ import { expect, test, type Page } from '@playwright/test';
 const SIZES = [{ w: 956, h: 440 }, { w: 932, h: 430 }] as const;
 const INSET = { left: 62, right: 62, bottom: 21 };
 
-async function open(page: Page, size: { w: number; h: number }, route: string) {
+test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     try { window.localStorage.setItem('hasSeenWelcome', '1'); } catch { /* storage blocked */ }
   });
+});
+
+async function open(page: Page, size: { w: number; h: number }, route: string) {
   await page.setViewportSize({ width: size.w, height: size.h });
   await page.goto(route);
   // The native class is set after navigation, as main.tsx does inside Capacitor.
@@ -56,11 +59,11 @@ for (const size of SIZES) {
       for (const route of ['/', '/solo', '/learn', '/settings']) {
         await open(page, size, route);
         const g = await page.evaluate(() => {
-          const logo = document.querySelector('.rh-global-nav .rh-nav-brand img, .rh-global-nav .rh-nav-brand')!.getBoundingClientRect();
+          const logo = document.querySelector('.rh-global-nav .rh-nav-brand img')!.getBoundingClientRect();
           const nav = document.querySelector('.rh-global-nav')!.getBoundingClientRect();
           return { top: logo.top, bottom: logo.bottom, navTop: nav.top, navBottom: nav.bottom, vh: innerHeight };
         });
-        expect(g.top, `${route} logo top`).toBeGreaterThanOrEqual(0);
+        expect(g.top, `${route} logo top`).toBeGreaterThanOrEqual(Math.max(0, g.navTop));
         expect(g.bottom, `${route} logo in viewport`).toBeLessThanOrEqual(g.vh);
       }
     });
@@ -105,3 +108,67 @@ for (const size of SIZES) {
     });
   });
 }
+
+// Plain web (no `rh-native`) at 956x440: the short-landscape band now reaches 440px, so the screens that pair a
+// short-landscape rule with a "taller than short" complement must not both apply, or neither.
+test.describe('956x440 plain web (no installed-app shell)', () => {
+  const size = { w: 956, h: 440 };
+  async function openWeb(page: Page, route: string) {
+    await page.setViewportSize({ width: size.w, height: size.h });
+    await page.goto(route);
+  }
+
+  test('Solo cards: text boxes do not overlap or get cut', async ({ page }) => {
+    await openWeb(page, '/solo');
+    await page.locator('.sp-solo-mode-card').first().waitFor({ state: 'visible' });
+    const bad = await page.evaluate(() => {
+      const out: string[] = [];
+      for (const card of Array.from(document.querySelectorAll('.sp-solo-mode-card'))) {
+        const texts = Array.from(card.querySelectorAll('*')).filter((e) => {
+          const r = e.getBoundingClientRect();
+          return r.width > 2 && r.height > 2 && getComputedStyle(e).visibility !== 'hidden' && Array.from(e.childNodes).some((n) => n.nodeType === 3 && (n.textContent ?? '').trim());
+        });
+        for (let i = 0; i < texts.length; i += 1) for (let j = i + 1; j < texts.length; j += 1) {
+          const a = texts[i]!.getBoundingClientRect(); const b = texts[j]!.getBoundingClientRect();
+          if (texts[i]!.contains(texts[j]!) || texts[j]!.contains(texts[i]!)) continue;
+          if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 3 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 3) out.push(`${texts[i]!.className} x ${texts[j]!.className}`);
+        }
+        for (const e of texts) if (e.scrollWidth > e.clientWidth + 1 && /(hidden|clip)/.test(getComputedStyle(e).overflowX)) out.push(`cut:${e.className}`);
+      }
+      return out;
+    });
+    expect(bad).toEqual([]);
+  });
+
+  test('private lobby: Waiting for opponent and Leave Room stay on screen', async ({ page }) => {
+    await openWeb(page, '/e2e/harness/private-lobby.html?seat=host&players=1');
+    const waiting = page.getByRole('button', { name: /Waiting for opponent/i });
+    const leave = page.getByRole('button', { name: /Leave Room/i });
+    await waiting.waitFor({ state: 'visible' });
+    for (const [label, control] of [['Waiting for opponent', waiting], ['Leave Room', leave]] as const) {
+      const box = await control.boundingBox();
+      expect(box, label).not.toBeNull();
+      expect(box!.y, `${label} top`).toBeGreaterThanOrEqual(0);
+      expect(box!.y + box!.height, `${label} bottom`).toBeLessThanOrEqual(size.h);
+      expect(box!.x + box!.width, `${label} right`).toBeLessThanOrEqual(size.w);
+    }
+  });
+
+  test('tournament hub: controls stay inside the viewport and off the status text', async ({ page }) => {
+    test.skip(process.env.VITE_ENABLE_TOURNAMENTS !== 'true', 'live tournaments are switched off in this build');
+    const { installMobileFixture } = await import('./fixtures/mobile/loader');
+    const setup = await installMobileFixture(page, 'tournament/open');
+    await openWeb(page, setup.fixture.route);
+    await page.locator('.th-event').first().waitFor({ state: 'visible' });
+    const g = await page.evaluate(() => ({
+      hOverflow: document.documentElement.scrollWidth - innerWidth,
+      overlaps: Array.from(document.querySelectorAll('.th-event')).flatMap((card) => {
+        const status = card.querySelector('.th-event__status')?.getBoundingClientRect();
+        if (!status) return [];
+        return Array.from(card.querySelectorAll('button')).filter((b) => { const r = b.getBoundingClientRect(); return r.left < status.right && r.right > status.left && r.top < status.bottom && r.bottom > status.top; }).map((b) => b.textContent ?? '');
+      }),
+    }));
+    expect(g.hOverflow).toBeLessThanOrEqual(0);
+    expect(g.overlaps).toEqual([]);
+  });
+});
