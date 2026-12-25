@@ -38,10 +38,22 @@
   --pvf-tier-standard: #3B82F6;
   --pvf-tier-master:   #A855F7;
 
-  /* Home heading colours. Defined ahead of use: HomeScreen.tsx adopts them (and its themeVars) in the follow-up PR after the
-     Home redesign merges. Nothing reads them yet. */
+  /* Home screen colours (HomeScreen.tsx). The --home-rh-* set feeds the page's --rh-* theme variables, kept value-identical. */
   --home-heading-gold:  #F3C464;
   --home-heading-muted: #C4C1CC;
+  --home-subtitle:      #727083;
+  --home-page-bg:       #0A0E17;
+  --home-rh-bg:         #050911;
+  --home-rh-panel:      #09101A;
+  --home-rh-panel-2:    #0B121D;
+  --home-rh-brass:      #D7A64A;
+  --home-rh-blue:       #4A8FD4;
+  --home-rh-green:      #67D957;
+  --home-rh-violet:     #8B5CF6;
+  --home-rh-cyan:       #20D1C7;
+  --home-rh-orange:     #F2A63A;
+  --home-rh-text:       #F2EEE8;
+  --home-rh-muted:      #7A778A;
 
   /* ── Glass surface (the standard Racehorse panel) ─ */
   --glass-bg:      rgba(10, 16, 28, 0.6);

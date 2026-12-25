@@ -38,6 +38,21 @@ const CONVERTED: ReadonlyArray<readonly [string, string, string]> = [
   ['src/live/liveNow.css', '#e7b64a', '--tier-elite'],
   ['src/social/LeaderboardScreen.tsx', '#E7B64A', '--tier-elite'],
   ['src/journey/devHarness/PuzzleSprintDevHarness.tsx', '#04070c', '--bg-obsidian'],
+  ['src/screens/HomeScreen.tsx', '#F3C464', '--home-heading-gold'],
+  ['src/screens/HomeScreen.tsx', '#C4C1CC', '--home-heading-muted'],
+  ['src/screens/HomeScreen.tsx', '#727083', '--home-subtitle'],
+  ['src/screens/HomeScreen.tsx', '#0A0E17', '--home-page-bg'],
+  ['src/screens/HomeScreen.tsx', '#050911', '--home-rh-bg'],
+  ['src/screens/HomeScreen.tsx', '#09101A', '--home-rh-panel'],
+  ['src/screens/HomeScreen.tsx', '#0B121D', '--home-rh-panel-2'],
+  ['src/screens/HomeScreen.tsx', '#D7A64A', '--home-rh-brass'],
+  ['src/screens/HomeScreen.tsx', '#4A8FD4', '--home-rh-blue'],
+  ['src/screens/HomeScreen.tsx', '#67D957', '--home-rh-green'],
+  ['src/screens/HomeScreen.tsx', '#8B5CF6', '--home-rh-violet'],
+  ['src/screens/HomeScreen.tsx', '#20D1C7', '--home-rh-cyan'],
+  ['src/screens/HomeScreen.tsx', '#F2A63A', '--home-rh-orange'],
+  ['src/screens/HomeScreen.tsx', '#F2EEE8', '--home-rh-text'],
+  ['src/screens/HomeScreen.tsx', '#7A778A', '--home-rh-muted'],
 ];
 
 describe('hex to token conversions keep the same colour', () => {
@@ -47,8 +62,10 @@ describe('hex to token conversions keep the same colour', () => {
     expect(read(file), `${file} should use ${token}`).toContain(token);
   });
 
-  it('defines the Home heading tokens now so the Home screen can adopt them after the Home redesign merges', () => {
-    expect(tokenValue('--home-heading-gold')).toBe('#f3c464');
-    expect(tokenValue('--home-heading-muted')).toBe('#c4c1cc');
+  it('HomeScreen themeVars maps each --rh-* variable to its --home-rh-* token', () => {
+    const src = read('src/screens/HomeScreen.tsx');
+    for (const name of ['bg', 'panel', 'panel-2', 'brass', 'blue', 'green', 'violet', 'cyan', 'orange', 'text', 'muted']) {
+      expect(src).toContain(`'--rh-${name}': 'var(--home-rh-${name})'`);
+    }
   });
 });

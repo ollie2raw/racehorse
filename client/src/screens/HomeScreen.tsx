@@ -296,22 +296,22 @@ export default function RacehorseHomeScreen({
   const homeLoading = Object.values(homeModel.sourceStatus).some((status) => status === 'loading');
 
   const themeVars = {
-    '--rh-bg': '#050911',
-    '--rh-panel': '#09101A',
-    '--rh-panel-2': '#0B121D',
-    '--rh-brass': '#D7A64A',
-    '--rh-blue': '#4A8FD4',
-    '--rh-green': '#67D957',
-    '--rh-violet': '#8B5CF6',
-    '--rh-cyan': '#20D1C7',
-    '--rh-orange': '#F2A63A',
-    '--rh-text': '#F2EEE8',
-    '--rh-muted': '#7A778A',
+    '--rh-bg': 'var(--home-rh-bg)',
+    '--rh-panel': 'var(--home-rh-panel)',
+    '--rh-panel-2': 'var(--home-rh-panel-2)',
+    '--rh-brass': 'var(--home-rh-brass)',
+    '--rh-blue': 'var(--home-rh-blue)',
+    '--rh-green': 'var(--home-rh-green)',
+    '--rh-violet': 'var(--home-rh-violet)',
+    '--rh-cyan': 'var(--home-rh-cyan)',
+    '--rh-orange': 'var(--home-rh-orange)',
+    '--rh-text': 'var(--home-rh-text)',
+    '--rh-muted': 'var(--home-rh-muted)',
   } as CSSProperties;
 
   return (
     <div
-      className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-[#0A0E17] text-[var(--rh-text)] home-page-root today-home"
+      className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-[var(--home-page-bg)] text-[var(--rh-text)] home-page-root today-home"
       style={themeVars}
     >
       <div className="home-bg" aria-hidden="true">
@@ -334,7 +334,7 @@ export default function RacehorseHomeScreen({
         <main className="relative min-h-0 flex-1 overflow-y-auto px-0 pt-4 home-main desk:pb-5 desk:pt-8">
           <div className="home-heading text-center">
             <h1 className="text-[34px] font-black leading-[0.95] tracking-[-0.04em] text-white desk:text-[64px] desk:leading-[0.9] desk:tracking-[-0.05em]" style={{ textShadow: '0 0 48px rgba(160,200,255,0.13), 0 2px 0 rgba(0,0,0,0.3)' }}>Today&apos;s Race</h1>
-            <p className="home-subtitle mt-2 px-4 text-[15px] font-normal text-[#727083] opacity-90 desk:mt-3 desk:px-0 desk:text-[20px]">{signedOut ? HOME_SIGNED_OUT_HERO : 'Two ways to test your strategy. One daily tradition.'}</p>
+            <p className="home-subtitle mt-2 px-4 text-[15px] font-normal text-[color:var(--home-subtitle)] opacity-90 desk:mt-3 desk:px-0 desk:text-[20px]">{signedOut ? HOME_SIGNED_OUT_HERO : 'Two ways to test your strategy. One daily tradition.'}</p>
           </div>
 
           {signedOut && firstGameCard !== 'guided' && onStartGuidedGame && (
@@ -381,8 +381,8 @@ export default function RacehorseHomeScreen({
               <div className="home-card-scrim" aria-hidden="true" />
               <div className="home-card-content relative flex items-center desk:h-full desk:min-h-0">
                 <div className="home-card-text flex flex-1 flex-col justify-center">
-                  <h2 className="home-card-title text-[27px] font-bold tracking-[-0.05em] text-[#F3C464] desk:tracking-[-0.055em]">Daily Fritz</h2>
-                  <p className="home-card-description mt-1.5 text-[14px] text-[#C4C1CC] leading-snug desk:mt-3 desk:text-[18px] desk:leading-relaxed">{fritzCompleted ? "Today's result" : 'Best of 3 series. Same deal for everyone.'}</p>
+                  <h2 className="home-card-title text-[27px] font-bold tracking-[-0.05em] text-[color:var(--home-heading-gold)] desk:tracking-[-0.055em]">Daily Fritz</h2>
+                  <p className="home-card-description mt-1.5 text-[14px] text-[color:var(--home-heading-muted)] leading-snug desk:mt-3 desk:text-[18px] desk:leading-relaxed">{fritzCompleted ? "Today's result" : 'Best of 3 series. Same deal for everyone.'}</p>
                   {fritzCompleted && (
                     <div className="home-daily-result-summary" aria-label="Daily Fritz result summary">
                       <span className="home-daily-result-badge" role="status">{fritzResultCopy.badge}</span>
@@ -423,7 +423,7 @@ export default function RacehorseHomeScreen({
               <div className="home-card-content relative flex items-center desk:h-full desk:min-h-0">
                 <div className="home-card-text flex flex-1 flex-col justify-center">
                   <h2 className="home-card-title text-[27px] font-bold tracking-[-0.05em] text-[var(--tier-standard)] desk:tracking-[-0.055em]">Puzzle Rush</h2>
-                  <p className="home-card-description mt-1.5 text-[14px] text-[#C4C1CC] leading-snug desk:mt-3 desk:text-[18px] desk:leading-relaxed">{puzzleCompleted ? "Today's result" : 'Beat the clock. Solve as many as you can.'}</p>
+                  <p className="home-card-description mt-1.5 text-[14px] text-[color:var(--home-heading-muted)] leading-snug desk:mt-3 desk:text-[18px] desk:leading-relaxed">{puzzleCompleted ? "Today's result" : 'Beat the clock. Solve as many as you can.'}</p>
                   {puzzleCompleted && (
                     <div className="home-daily-result-summary" aria-label="Puzzle Rush result summary">
                       <span className="home-daily-result-badge" role="status">{puzzleResultCopy.badge}</span>
