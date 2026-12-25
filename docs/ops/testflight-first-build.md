@@ -339,6 +339,20 @@ Privacy Report and the entitlements of a signed build; launching or installing t
 cannot hold a session); a build under Node 24; whether the owner's values are the final production ones; whether the `module` chunk is
 the PostHog library only because a key is present; the 19 `npm audit` findings.
 
+## Keychain entitlement (added after Sentry NODE-EXPRESS-P, error -34018)
+
+The signed-in session lives in the iOS Keychain, which needs the `keychain-access-groups` entitlement. It is declared in
+`client/ios/App/App/App.entitlements` and referenced by `CODE_SIGN_ENTITLEMENTS` for Debug and Release. Keep that file when
+changing signing settings in Xcode.
+
+- A build with no signature (the dry-run archives use `CODE_SIGNING_ALLOWED=NO`) or an ad hoc build without the entitlement has no
+  Keychain access by design. The app then keeps the session in memory for that launch only: the user is signed out after a restart,
+  nothing is written to Preferences, and one warning is logged per launch. This is a fallback, not a supported way to ship.
+- A device or TestFlight build signed with the team profile gets its `application-identifier` from the provisioning profile, and the
+  default access group needs no extra capability in the Apple developer portal (expected, not yet confirmed on a real build).
+- Owner step: in Xcode, Signing & Capabilities for the App target, confirm the Keychain entitlement appears, then confirm on a
+  TestFlight build that sign-in survives a force-quit and relaunch.
+
 ## Not verified
 
 No Xcode or App Store Connect access was available when this was written. Everything marked **[repo]** was read from the files named on
