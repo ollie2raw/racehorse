@@ -205,3 +205,66 @@ describe('corrupted and unrelated data', () => {
     expect(secure.data.get(SESSION_KEY)).toBe(sessionOf('A'));
   });
 });
+
+describe('Keychain missing entitlement (-34018): unsigned / mis-signed builds', () => {
+  const entitlementError = () => new Error('Keychain read failed (-34018)');
+  const breakKeychain = (store: FakeStore) => {
+    store.get = async () => { throw entitlementError(); };
+    store.set = async () => { throw new Error('Keychain write failed (-34018)'); };
+    store.remove = async () => { throw new Error('Keychain delete failed (-34018)'); };
+  };
+
+  it('degrades to an in-memory store: getItem resolves null, no throw', async () => {
+    breakKeychain(secure);
+    const app = launch();
+    await expect(app.getItem(SESSION_KEY)).resolves.toBeNull();
+  });
+
+  it('setItem/getItem/removeItem work in memory for this process, and never touch Preferences', async () => {
+    breakKeychain(secure);
+    const app = launch();
+    await app.getItem(SESSION_KEY);
+    await expect(app.setItem(SESSION_KEY, sessionOf('A'))).resolves.toBeUndefined();
+    expect(await app.getItem(SESSION_KEY)).toBe(sessionOf('A'));
+    await expect(app.removeItem(SESSION_KEY)).resolves.toBeUndefined();
+    expect(await app.getItem(SESSION_KEY)).toBeNull();
+    expect(legacy.data.size).toBe(0);
+    expect(legacy.sets).toBe(0);
+  });
+
+  it('a first-ever call that is a write also degrades instead of throwing', async () => {
+    breakKeychain(secure);
+    const app = launch();
+    await expect(app.setItem(SESSION_KEY, sessionOf('A'))).resolves.toBeUndefined();
+    expect(await app.getItem(SESSION_KEY)).toBe(sessionOf('A'));
+    expect(legacy.data.size).toBe(0);
+  });
+
+  it('the session does not survive a relaunch (signed out), and a legacy session is left untouched', async () => {
+    legacy.data.set(SESSION_KEY, sessionOf('L'));
+    breakKeychain(secure);
+    const app = launch();
+    expect(await app.getItem(SESSION_KEY)).toBeNull();
+    await app.setItem(SESSION_KEY, sessionOf('A'));
+    expect(legacy.data.get(SESSION_KEY)).toBe(sessionOf('L'));
+    expect(await launch().getItem(SESSION_KEY)).toBeNull();
+  });
+
+  it('warns exactly once per process, with no secret in it', async () => {
+    breakKeychain(secure);
+    const app = launch();
+    await app.getItem(SESSION_KEY);
+    await app.setItem(SESSION_KEY, sessionOf('A'));
+    await app.getItem(SESSION_KEY);
+    await app.removeItem(SESSION_KEY);
+    const warns = spies[2]!.mock.calls;
+    expect(warns).toHaveLength(1);
+    expect(JSON.stringify(warns)).toMatch(/keychain-missing-entitlement/);
+  });
+
+  it('other keychain errors still propagate (locked device is retryable, not a degrade)', async () => {
+    secure.get = async () => { throw new Error('Keychain read failed (-25308)'); };
+    await expect(launch().getItem(SESSION_KEY)).rejects.toThrow('-25308');
+    expect(spies[2]!.mock.calls).toHaveLength(0);
+  });
+});
