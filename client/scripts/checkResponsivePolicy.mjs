@@ -13,7 +13,7 @@ for (const query of [WIDE_SHELL_QUERY, COMPACT_SHELL_QUERY, SHORT_LANDSCAPE_QUER
 assert.ok(!compiled.includes('(--desk)') && !compiled.includes('(--compact-shell)'));
 for (const [width, height, wide] of [
   [667, 375, false], [740, 360, false], [844, 390, false],
-  [852, 393, false], [915, 412, false], [932, 430, false],
+  [852, 393, false], [915, 412, false], [932, 430, false], [956, 440, false],
   [390, 844, false], [1000, 500, false], [1280, 720, true], [1440, 900, true],
 ]) {
   assert.equal(width >= 769 && height >= 600, wide);
