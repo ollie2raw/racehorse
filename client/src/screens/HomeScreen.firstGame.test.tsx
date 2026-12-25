@@ -67,7 +67,10 @@ describe('Home first-game card', () => {
     const onStartGuidedGame = vi.fn();
     const onOpenHowToPlay = vi.fn();
     mount({ onStartGuidedGame, onOpenHowToPlay });
-    fireEvent.click(within(card()!).getByRole('button', { name: 'or read How to Play first' }));
+    // Two copies exist (the actions row, and inline in the sentence for short landscapes; CSS shows one). Either opens How to Play.
+    const links = within(card()!).getAllByRole('button', { name: 'or read How to Play first' });
+    expect(links).toHaveLength(2);
+    fireEvent.click(links[1]);
     expect(onOpenHowToPlay).toHaveBeenCalledTimes(1);
     expect(onStartGuidedGame).not.toHaveBeenCalled();
     expect(card()).not.toBeNull();
