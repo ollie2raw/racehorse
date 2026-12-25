@@ -13,7 +13,7 @@ const UNLOCK_THRESHOLD = 5;
 const FEATURED_GHOST_USERNAME = 'oliver';
 
 /** Matches Single Player hub Ghost Mode card (`SinglePlayerHubScreen`). */
-const GHOST_ACCENT = '#4FC3F7';
+const GHOST_ACCENT = 'var(--accent-ghost)';
 const ELITE_GOLD = '#E7B64A';
 
 const IconLightning = ({ color = 'currentColor' }: { color?: string }) => (
@@ -516,9 +516,9 @@ export default function GhostSetupScreen({
                   disabled={!canPlay}
                   style={{
                     background: canPlay
-                      ? `linear-gradient(180deg, ${GHOST_ACCENT} 0%, ${GHOST_ACCENT}CC 100%)`
+                      ? `linear-gradient(180deg, ${GHOST_ACCENT} 0%, color-mix(in srgb, ${GHOST_ACCENT} 80%, transparent) 100%)`
                       : undefined,
-                    boxShadow: canPlay ? `0 0 32px ${GHOST_ACCENT}33, inset 0 1px 0 rgba(255,255,255,0.4)` : undefined,
+                    boxShadow: canPlay ? `0 0 32px color-mix(in srgb, ${GHOST_ACCENT} 20%, transparent), inset 0 1px 0 rgba(255,255,255,0.4)` : undefined,
                     opacity: canPlay ? 1 : 0.45,
                     cursor: canPlay ? 'pointer' : 'not-allowed',
                   }}

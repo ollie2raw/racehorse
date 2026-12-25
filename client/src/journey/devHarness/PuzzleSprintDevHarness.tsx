@@ -68,7 +68,7 @@ export function PuzzleSprintDevHarness() {
     <div
       style={{
         minHeight: '100vh',
-        background: '#04070c',
+        background: 'var(--bg-obsidian)',
         color: 'rgba(255,255,255,0.95)',
         fontFamily: 'sans-serif',
         padding: 24,

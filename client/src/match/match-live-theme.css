@@ -11,16 +11,16 @@
   --match-hud-min-height: 82px;
   --match-score-size: clamp(2.2rem, 3.4vw, 3.35rem);
   --match-counter-value-size: clamp(1.1rem, 1.7vw, 1.675rem);
-  --rh-brass: #e7b64a;
+  --rh-brass: var(--tier-elite);
   --rh-brass-border: rgba(226, 176, 72, 0.22);
   --rh-brass-glow: rgba(231, 182, 74, 0.14);
-  --rh-hand-playable-accent: #e7b64a;
+  --rh-hand-playable-accent: var(--tier-elite);
   /* Accent for *play affordances* only — placement zones, the playable/selected
      tile ring, the playable underline. Gold for real matches; a screen with its
      own identity (Puzzle Rush / Daily Puzzle run blue) overrides this pair on
      its root instead of restating the rules. Board chrome stays brass. */
   --rh-play-accent-rgb: var(--tier-elite-rgb);
-  background-color: #04070c !important;
+  background-color: var(--bg-obsidian) !important;
   background-image: none !important;
   color: #f7efe2;
   isolation: isolate;
@@ -127,7 +127,7 @@
   inset: 12px 0 12px auto;
   left: auto;
   right: 0;
-  background: #e7b64a;
+  background: var(--tier-elite);
   box-shadow: 0 0 22px rgba(231, 182, 74, 0.46);
 }
 
@@ -576,7 +576,7 @@
 }
 
 .screen.game-screen.walnut-live.rh-match-live:not(.learn-lesson-screen) {
-  --rh-hand-playable-accent: #e7b64a;
+  --rh-hand-playable-accent: var(--tier-elite);
 }
 
 /* Hand rack — hover lifts playable only; selected locks at same height (hover ignored) */

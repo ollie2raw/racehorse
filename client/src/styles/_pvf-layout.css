@@ -14,11 +14,11 @@
   --pvf-radius-lg: 20px;
   --pvf-radius-md: 14px;
   --pvf-radius-sm: 12px;
-  --color-obsidian: #04070c;
+  --color-obsidian: var(--bg-obsidian);
   --color-rookie: var(--tier-rookie);
-  --color-standard: #3B82F6;
+  --color-standard: var(--pvf-tier-standard);
   --color-elite: var(--tier-elite);
-  --color-master: #A855F7;
+  --color-master: var(--pvf-tier-master);
 }
 
 
