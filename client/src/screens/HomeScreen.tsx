@@ -423,7 +423,7 @@ export default function RacehorseHomeScreen({
               <div className="home-card-content relative flex items-center desk:h-full desk:min-h-0">
                 <div className="home-card-text flex flex-1 flex-col justify-center">
                   <h2 className="home-card-title text-[27px] font-bold tracking-[-0.05em] text-[var(--tier-standard)] desk:tracking-[-0.055em]">Puzzle Rush</h2>
-                  <p className="home-card-description mt-3 text-[18px] text-[#C4C1CC] leading-relaxed">{puzzleCompleted ? "Today's result" : 'Beat the clock. Solve as many as you can.'}</p>
+                  <p className="home-card-description mt-1.5 text-[14px] text-[#C4C1CC] leading-snug desk:mt-3 desk:text-[18px] desk:leading-relaxed">{puzzleCompleted ? "Today's result" : 'Beat the clock. Solve as many as you can.'}</p>
                   {puzzleCompleted && (
                     <div className="home-daily-result-summary" aria-label="Puzzle Rush result summary">
                       <span className="home-daily-result-badge" role="status">{puzzleResultCopy.badge}</span>
@@ -481,10 +481,6 @@ export default function RacehorseHomeScreen({
                   >
                     {tab.label}
                   </span>
-                  <div
-                    className="rh-glow-underline rh-glow-underline--home-tab opacity-0 transition-all duration-200 group-hover:opacity-100"
-                    style={{ ['--rh-glow-underline-color' as string]: tab.color } as CSSProperties}
-                  />
                 </button>
               ))}
             </div>

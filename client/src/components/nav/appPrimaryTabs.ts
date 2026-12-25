@@ -80,7 +80,7 @@ export const NAV_IDLE_COLOR = 'var(--text-secondary)';
  * the default. The tabs themselves ignore it: see NAV_ACTIVE_ACCENT.
  */
 export const MODE_NAV_ACCENT: Partial<Record<AppMode, string>> = {
-  singlePlayerHub: 'var(--tier-standard)',
+  singlePlayerHub: 'var(--tier-master)',
   dailyFritz: 'var(--tier-elite)',
   dailyFritzLeaderboard: 'var(--tier-elite)',
   puzzleRush: 'var(--tier-standard)',

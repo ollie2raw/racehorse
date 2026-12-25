@@ -6,6 +6,8 @@
 import { expect, test } from '@playwright/test';
 
 const WIDTHS = [1024, 1280, 1440, 1920] as const;
+// Tablets: the cards stack below 1024, so the same invariants must hold at iPad widths.
+const TABLETS = [[820, 1180], [834, 1194]] as const;
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -23,9 +25,9 @@ async function open(page: import('@playwright/test').Page, w: number, h: number)
   await expect(page.getByRole('region', { name: /^Puzzle Rush/ }).getByRole('button', { name: /^Play/ })).toBeVisible({ timeout: 20_000 });
 }
 
-for (const w of WIDTHS) {
-  test(`desktop ${w}: card text clears the art and both headings share a size`, async ({ page }) => {
-    await open(page, w, 800);
+for (const [w, h] of [...WIDTHS.map((x) => [x, 800] as const), ...TABLETS]) {
+  test(`desktop/tablet ${w}x${h}: card text clears the art and both headings share a size`, async ({ page }) => {
+    await open(page, w, h);
     const m = await page.evaluate(() => {
       const out: Record<string, { textRight: number; contentRight: number; artLeft: number; h2Size: string; h2Lines: number; cardRight: number }> = {};
       for (const [key, sel] of [['fritz', '.daily-fritz-card-container'], ['puzzle', '.daily-puzzle-card-container']] as const) {
@@ -77,4 +79,31 @@ test('phone 390: card text stays clear of the art and headings share a size', as
   expect(m.puzzle.size).toBe(m.fritz.size);
   expect(m.fritz.h2Right).toBeLessThanOrEqual(m.fritz.artLeft + 0.5);
   expect(m.puzzle.h2Right).toBeLessThanOrEqual(m.puzzle.artLeft + 0.5);
+});
+
+test('Home mode row: no underline bars, and every cell shares one neutral colour (computed style)', async ({ page }) => {
+  await open(page, 1280, 800);
+  await expect(page.locator('.home-mode-tabs .rh-glow-underline')).toHaveCount(0);
+  const colours = await page.locator('.home-mode-tabs button').evaluateAll((els) => els.map((el) => {
+    const label = el.querySelector('span:last-of-type') as HTMLElement;
+    return getComputedStyle(label).color;
+  }));
+  expect(colours.length).toBeGreaterThanOrEqual(4);
+  expect(new Set(colours).size).toBe(1);
+});
+
+test('phone bottom tab bar: the active tab has a non-colour cue (top bar) and aria-current', async ({ page }) => {
+  await page.goto('/multiplayer');
+  await page.setViewportSize({ width: 390, height: 844 });
+  const active = page.locator('.rh-bottom-tab.is-active').first();
+  await expect(active).toBeVisible({ timeout: 20_000 });
+  await expect(active).toHaveAttribute('aria-current', 'page');
+  const bar = await active.evaluate((el) => {
+    const s = getComputedStyle(el, '::before');
+    return { content: s.content, height: s.height };
+  });
+  expect(bar.height).toBe('2px');
+  expect(bar.content).not.toBe('none');
+  const idle = await page.locator('.rh-bottom-tab:not(.is-active)').first().evaluate((el) => getComputedStyle(el, '::before').content);
+  expect(idle).toBe('none');
 });

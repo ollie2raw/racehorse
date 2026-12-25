@@ -776,6 +776,13 @@
   overflow: hidden;
 }
 
+/* Tablet widths: a 127px column cannot hold the title, so the two cards stack and each gets the full width. */
+@media (min-width: 769px) and (max-width: 1023px) and (min-height: 600px) {
+  .home-main .home-daily-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* ── Desktop layer ──────────────────────────────────────────────── */
 @media (min-width: 769px) and (min-height: 600px) {
   /* Text and art never share pixels: the text column is a share of the card's content width, and the art starts where that
@@ -785,7 +792,12 @@
   }
 
   .daily-puzzle-card-container {
-    --home-text-share: 0.5;
+    --home-text-share: 0.44;
+  }
+
+  /* The art box is narrower than the card now: keep its focal tile (the arrow) and the cross in the window. */
+  .home-card-art--puzzle {
+    background-position: 96% center;
   }
 
   .home-card-text {
@@ -1110,7 +1122,7 @@
 
 /* Held sideways Home is one screen, not a scroll: the card row is the flexible region (it may shrink to the floor that still
    holds the title, status and a 44px Play button) and the sign-in note under it yields, because the nav's Sign In and the
-   card's own "Sign in to play" already say it. The footer line trims its padding but keeps its 44px link targets. */
+   the header's Sign In already says it. The footer line trims its padding but keeps its 44px link targets. */
 @media (--short-landscape) {
   .today-home .home-main {
     gap: 4px;

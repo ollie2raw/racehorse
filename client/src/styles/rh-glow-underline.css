@@ -10,16 +10,6 @@
     0 0 24px color-mix(in srgb, var(--rh-glow-underline-color, #3fa7ff) 40%, transparent);
 }
 
-/* Homepage mode strip — centered bar, soft bloom */
-.rh-glow-underline--home-tab {
-  left: 50%;
-  bottom: 0;
-  transform: translateX(-50%);
-  width: 50%;
-  height: 4px;
-  opacity: 0.92;
-}
-
 /* GlobalNav active tab */
 .rh-glow-underline--global-nav {
   left: 0;
