@@ -17,6 +17,9 @@ P2 polish note (not a blocker, not started): at draw to play the board container
 
 Evidence run ids: the audit lists the per-run hits; the three newest green runs it cites are 51600501174, 51599578110, 51599564192.
 
+## Status 2026-12-25: nothing is quarantined
+All three specs are FIXED and their `@quarantine` tags removed (#850 routing logo, #853 rack 932, #856 board camera); `git grep @quarantine client/e2e` finds no tag. The feature-PR block therefore does not apply. The history below is kept as the record.
+
 ## Consequence of three at once
 
 Three quarantined specs block NEW FEATURE PRs by the repo rule (fixes still merge). That is acceptable now: no new feature lands
@@ -27,13 +30,13 @@ Quarantine does not make the gate weaker for what these tests cover only in this
 real regression in the logo return path, the board camera fit, or the 932 px rack would show only in the non-blocking job. Watch the
 `Playwright Quarantine` run summary.
 
-## Security posture workflow (read-only finding, 2026-12-24)
+## Security posture workflow (resolved 2026-12-24: the owner applied the E2 migration and a manual dispatch of the workflow succeeded, cascade job included)
 
 `Security posture` (weekly, Mondays 09:00 UTC) has failed on every scheduled run since at least 2026-11-02 (8 of 8 listed, latest
 2026-12-21). One of its four jobs fails; the other three (`posture`, `policy-manifest`, `published-artifact-freshness`) pass.
 The failing job is `cascade-delete-completeness`. It is not a missing secret and not tooling: the check reaches production, reads 38
 foreign keys to `profiles`/`auth.users` (32 cascade, 5 allow-listed) and reports one finding: `public.review_completion_jobs(user_id)`
-is `ON DELETE SET NULL`, not `CASCADE`. This is already tracked as E2 in `docs/LAUNCH_V1.md`: the fix migration
+was `ON DELETE SET NULL`, not `CASCADE`. This was tracked as E2 in `docs/LAUNCH_V1.md`: the fix migration
 `supabase/migrations/2026-12-17_review_completion_jobs_user_cascade.sql` is merged (#589) but not applied to production; it is an
 owner checklist item. Until it is applied (or an allow-list entry with a reason is added), the weekly check stays red. It is a
 launch-relevant item only through App Review 5.1.1(v) (account deletion removes the data): the check says a deleted account can leave
