@@ -15,8 +15,8 @@
     "gradient": 0
   },
   "src/bot/botMatch.css": {
-    "important": 63,
-    "hex": 32,
+    "important": 59,
+    "hex": 30,
     "gradient": 7
   },
   "src/components/GameOverModal.css": {

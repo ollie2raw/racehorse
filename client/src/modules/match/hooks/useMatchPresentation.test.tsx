@@ -8,6 +8,9 @@ import { useBotMatchRefs } from './useBotMatchRefs.ts';
 import type { UseBotMatchBootstrapResult } from './useBotMatchBootstrap.ts';
 import { useMatchPresentation } from './useMatchPresentation.ts';
 
+const confettiMock = vi.hoisted(() => vi.fn());
+vi.mock('canvas-confetti', () => ({ default: confettiMock }));
+
 function withScore(
   match: BotMatchState,
   player: 'you' | 'bot',
@@ -121,5 +124,38 @@ describe('useMatchPresentation Daily Fritz score cues', () => {
     rerender({ match: restored, attemptId: 'attempt-2' });
     act(() => vi.advanceTimersByTime(500));
     expect(result.current.scoreToast).toBeNull();
+  });
+});
+
+describe('useMatchPresentation win confetti and Reduce Motion', () => {
+  function renderWin() {
+    const initial = createBotMatch(60, 7);
+    const won: BotMatchState = { ...initial, gameOver: true, winnerId: 'you' };
+    return renderHook(() => {
+      const refs = useBotMatchRefs();
+      return useMatchPresentation({
+        bootstrap: { match: won, mode: 'practice', opponentLabel: 'Fritz', isDailyFritzMode: false, dailyFritzPackage: null, preGameDrawActive: false } as unknown as UseBotMatchBootstrapResult,
+        refs,
+        guidedBoot: { lessonLayoutMode: false } as UseGuidedLessonBootResult,
+        chrome: { isFullscreen: false, isMuted: true },
+        invalidateLocalRuns: vi.fn(),
+      });
+    });
+  }
+
+  beforeEach(() => { confettiMock.mockClear(); });
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it('fires the burst for a win when motion is allowed, asking the library to honour Reduce Motion too', () => {
+    vi.stubGlobal('matchMedia', () => Object.assign(new EventTarget(), { matches: false }));
+    renderWin();
+    expect(confettiMock).toHaveBeenCalledTimes(1);
+    expect(confettiMock.mock.calls[0]![0]).toMatchObject({ disableForReducedMotion: true });
+  });
+
+  it('fires no burst when the player asked for Reduce Motion', () => {
+    vi.stubGlobal('matchMedia', () => Object.assign(new EventTarget(), { matches: true }));
+    renderWin();
+    expect(confettiMock).not.toHaveBeenCalled();
   });
 });

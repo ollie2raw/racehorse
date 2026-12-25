@@ -6,6 +6,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { prefersReducedMotion } from '../ui/motion';
 import { useTournamentClockRecovery } from '../tournament/tournamentMatchClock';
 import { clearTournamentGameContext } from '../tournament/tournamentAnalytics';
 import {
@@ -736,10 +737,11 @@ function MultiplayerGameShellComponent({
     }
     if (winnerSocketId === you) {
       const canvas = confettiCanvasRef.current;
-      if (canvas) {
+      // Reduce Motion: no burst; the result is still clearly a win by copy and colour.
+      if (canvas && !prefersReducedMotion()) {
         void import('canvas-confetti')
           .then(({ default: confetti }) => {
-            const myConfetti = confetti.create(canvas, { resize: true, useWorker: true });
+            const myConfetti = confetti.create(canvas, { resize: true, useWorker: true, disableForReducedMotion: true });
             const colors = ['#2ecc8e', '#95f0ca', '#d8b56f', '#ffffff', '#f59e0b'];
 
             myConfetti({

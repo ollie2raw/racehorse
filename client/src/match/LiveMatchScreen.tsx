@@ -60,6 +60,7 @@ import type { LiveMatchScreenProps } from './liveMatchScreenTypes';
 import { OpponentDisconnectBanner } from './OpponentDisconnectBanner';
 import { IdleForfeitBanner } from './IdleForfeitBanner';
 import { RoomRecoveryBar } from './RoomRecoveryBar';
+import { ScoreChip, ScoreChipMessage } from '../ui/ScoreChip';
 
 export type { LiveMatchScreenProps } from './liveMatchScreenTypes';
 
@@ -282,31 +283,6 @@ export function GameOverOverlay({
       )}
       {postGameRematch.waitingText && <p className="rh-go-waiting">{postGameRematch.waitingText}</p>}
     </GameOverModal>
-  );
-}
-
-function renderScoreToastMessage(message: string) {
-  const pointsMatch = message.match(/\+\d+/);
-  if (!pointsMatch || typeof pointsMatch.index !== 'number') return message;
-  const start = pointsMatch.index;
-  const end = start + pointsMatch[0].length;
-  return (
-    <>
-      {message.slice(0, start)}
-      <span
-        style={{
-          fontSize: '1.48rem',
-          fontWeight: 800,
-          lineHeight: 1,
-          letterSpacing: '0.01em',
-          display: 'inline-block',
-          margin: '0 2px',
-        }}
-      >
-        {pointsMatch[0]}
-      </span>
-      {message.slice(end)}
-    </>
   );
 }
 
@@ -742,41 +718,9 @@ export function LiveMatchScreen({
               boardInner={
                 <>
                   {scoreToast && (
-                    <div
-                      style={{
-                        position: 'absolute',
-                        top: 16,
-                        left: '50%',
-                        transform: scoreToast.visible
-                          ? 'translate(-50%, 0px) scale(1)'
-                          : 'translate(-50%, -14px) scale(0.95)',
-                        opacity: scoreToast.visible ? 1 : 0,
-                        transition: 'opacity 250ms ease, transform 250ms cubic-bezier(0.34, 1.56, 0.64, 1)',
-                        zIndex: 14,
-                        background: 'rgba(255,255,255,0.06)',
-                        backdropFilter: 'blur(20px)',
-                        border: '1px solid rgba(255,255,255,0.12)',
-                        borderRadius: 999,
-                        padding: '10px 22px',
-                        color:
-                          scoreToast.tone === 'you'
-                            ? 'rgba(151, 241, 205, 0.98)'
-                            : 'rgba(255, 180, 180, 0.95)',
-                        fontSize: '1.24rem',
-                        fontWeight: 700,
-                        letterSpacing: '0.04em',
-                        pointerEvents: 'none',
-                        whiteSpace: 'nowrap',
-                        lineHeight: 1,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        boxShadow: scoreToast.tone === 'you'
-                          ? 'inset 0 1px 0 rgba(255,255,255,0.12), 0 4px 16px rgba(0,0,0,0.25), 0 0 0 1px rgba(100,220,160,0.1)'
-                          : 'inset 0 1px 0 rgba(255,255,255,0.12), 0 4px 16px rgba(0,0,0,0.25), 0 0 0 1px rgba(220,100,100,0.1)',
-                      }}
-                    >
-                      {renderScoreToastMessage(scoreToast.message)}
-                    </div>
+                    <ScoreChip tone={scoreToast.tone === 'you' ? 'you' : 'bot'} visible={scoreToast.visible}>
+                      <ScoreChipMessage message={scoreToast.message} />
+                    </ScoreChip>
                   )}
                   {!state.gameOver && (
                     <div className="rh-board-meta-bar" data-ui="board-meta">
