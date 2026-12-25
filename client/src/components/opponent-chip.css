@@ -19,6 +19,8 @@
   letter-spacing: 0;
   user-select: none;
   pointer-events: none;
+  /* Take most of the pill's column gap back so the chip costs the pill little width (the Daily Fritz strip must clear the GAME pill). */
+  margin-inline-end: -6px;
 }
 
 .rh-opp-chip--rookie {
