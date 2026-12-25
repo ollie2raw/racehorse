@@ -439,7 +439,7 @@ function GlobalNavChrome({
                   setConfirmingLeave(false);
                   setAccountMenuOpen((open) => !open);
                 }}
-                className="rh-nav-account-trigger"
+                className={`rh-nav-account-trigger${!authUser && displayName === 'Sign In' ? ' rh-nav-account-trigger--signin' : ''}`}
                 aria-label={authUser ? 'Account menu' : 'Sign in'}
                 aria-haspopup={authUser ? 'menu' : undefined}
                 aria-expanded={authUser ? accountMenuOpen : undefined}
