@@ -1,9 +1,43 @@
 // client/src/components/DominoTile.tsx
 import { memo } from 'react';
 import type { Tile } from '../types';
-import { pipDiameter, pipOffsets } from './dominoPipLayout';
 
 // ─── Pip Layouts ─────────────────────────────────────────────
+
+const pipLayouts: Record<number, [number, number][]> = {
+  0: [],
+  1: [[1, 1]],
+  2: [
+    [0, 0],
+    [2, 2],
+  ],
+  3: [
+    [0, 0],
+    [1, 1],
+    [2, 2],
+  ],
+  4: [
+    [0, 0],
+    [0, 2],
+    [2, 0],
+    [2, 2],
+  ],
+  5: [
+    [0, 0],
+    [0, 2],
+    [1, 1],
+    [2, 0],
+    [2, 2],
+  ],
+  6: [
+    [0, 0],
+    [0, 2],
+    [1, 0],
+    [1, 2],
+    [2, 0],
+    [2, 2],
+  ],
+};
 
 const PIP_COLORS: Record<number, string> = {
   1: '#1e3a8a',
@@ -22,8 +56,9 @@ interface PipHalfProps {
 }
 
 function PipHalf({ value, size }: PipHalfProps) {
-  const offsets = pipOffsets(value, size);
-  const pipSize = pipDiameter(size);
+  const positions = pipLayouts[value] || [];
+  const pipSize = Math.max(6, size / 4.2);
+  const cellSize = size / 3;
   const pipColor = PIP_COLORS[value] ?? '#1f2937';
 
   return (
@@ -36,7 +71,7 @@ function PipHalf({ value, size }: PipHalfProps) {
         flexShrink: 0,
       }}
     >
-      {offsets.map(({ left, top }, idx) => (
+      {positions.map(([row, col], idx) => (
         <div
           key={idx}
           className="pip"
@@ -46,8 +81,8 @@ function PipHalf({ value, size }: PipHalfProps) {
             height: pipSize,
             borderRadius: '50%',
             backgroundColor: pipColor,
-            left,
-            top,
+            left: col * cellSize + cellSize / 2 - pipSize / 2,
+            top: row * cellSize + cellSize / 2 - pipSize / 2,
           }}
         />
       ))}
