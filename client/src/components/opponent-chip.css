@@ -66,3 +66,8 @@
     display: none;
   }
 }
+
+/* Where the chip and the name share a row (the multiplayer pill) there is no extra gap to give back: restore the chip's -7px. */
+.rh-opp-chip + .rh-opp-name-wrap {
+  margin-inline-start: 7px;
+}
