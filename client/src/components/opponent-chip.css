@@ -20,7 +20,7 @@
   user-select: none;
   pointer-events: none;
   /* Take most of the pill's column gap back so the chip costs the pill little width (the Daily Fritz strip must clear the GAME pill). */
-  margin-inline-end: -6px;
+  margin-inline-end: -7px;
 }
 
 .rh-opp-chip--rookie {
@@ -44,7 +44,7 @@
 }
 
 /* Phone landscape and short windows: a step smaller. */
-@media (max-height: 400px) {
+@media (max-height: 440px) {
   .rh-opp-chip {
     --rh-opp-chip-size: 16px;
     font-size: 10px;
