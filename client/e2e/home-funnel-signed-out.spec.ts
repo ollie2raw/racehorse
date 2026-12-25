@@ -54,9 +54,22 @@ test('the entry leaves Home for the guided match', async ({ page }) => {
   }).toPass({ timeout: 30_000 });
 });
 
-test('the Puzzle Rush card does not say Play to a signed-out visitor', async ({ page }) => {
+test('neither daily card asks a signed-out visitor to sign in; the header is the one Sign In and the streak strip is hidden', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
-  const card = page.getByRole('region', { name: /^Puzzle Rush/ });
-  await expect(card.getByRole('button', { name: /sign in to play/i })).toBeVisible({ timeout: 20_000 });
+  for (const name of [/^Puzzle Rush/, /^Daily Fritz/]) {
+    const card = page.getByRole('region', { name });
+    await expect(card.getByRole('button', { name: /^Play/ })).toBeVisible({ timeout: 20_000 });
+    await expect(card.getByRole('button', { name: /sign in/i })).toHaveCount(0);
+  }
+  await expect(page.locator('.streak-strip')).toHaveCount(0);
+  await expect(page.getByText(/sign in to track your streak/i)).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Top navigation' }).getByRole('button', { name: /sign in/i })).toBeVisible();
+});
+
+test('tapping Play on a signed-out Puzzle Rush card still reaches the sign-in flow', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  await page.getByRole('region', { name: /^Puzzle Rush/ }).getByRole('button', { name: /^Play/ }).click({ timeout: 20_000 });
+  await expect(page.getByRole('region', { name: /^Puzzle Rush/ }).getByRole('button', { name: /Sign in to play/ })).toBeVisible({ timeout: 20_000 });
 });
