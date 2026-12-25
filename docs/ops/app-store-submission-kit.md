@@ -61,7 +61,7 @@ Paste-ready block: `docs/ops/app-store-candidate/app-review-notes.md` section 4 
 4. Keep "If the first screen takes a few seconds, the game server is waking up; wait up to one minute once", and make it true: Render on a paid always-on plan removes it (owner checklist 6).
 
 ## 6. Demo-account plan
-Already designed in `app-review-notes.md` section 2; essentials: **A** `racehorse_review` (given to App Review, played in advance so screens are not empty), **B** `racehorse_review_b` (never given out; you keep it signed in on a second device during the whole review so the reviewer can reach it by room code or Quick Match), **C** throw-away (to test Delete account; reviewers do press it).
+Already designed in `app-review-notes.md` section 2; essentials: **A** `review_demo_a` (given to App Review, played in advance so screens are not empty), **B** `review_demo_b` (never given out; you keep it signed in on a second device during the whole review so the reviewer can reach it by room code or Quick Match), **C** throw-away (to test Delete account; reviewers do press it).
 Rules from Apple 2.1(a): include the demo credentials in App Review Information and **keep the back end running** during review. If a demo account were impossible Apple allows a built-in demo mode only with prior approval; it is not needed here.
 Never reuse the moderation-check accounts as A or B. Never write the password in the repo or in chat.
 
