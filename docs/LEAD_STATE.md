@@ -2,7 +2,7 @@
 
 Owner actions: see `docs/OWNER_ACTIONS.md` (one page, exact clicks).
 
-Last updated: 2026-12-24 morning Pacific (run AB: Wave 1 and 2 hardening merged; launch-gate audit, deploy-key seed mirror and runner smoke proven). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
+Last updated: 2026-12-24 night Pacific (run AC: accessibility, 6-pip, flake and home-spec fixes merged; main red incident from 12-24 resolved; home variant A and baseline queue in flight). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
 
 ## Product in three lines
 Racehorse is a premium, competitive dominoes game: race the Fritz bot to 60, ranked multiplayer, a Daily Fritz challenge and Puzzle Rush, free to play (solo needs no account).
@@ -12,7 +12,7 @@ Launch gate is `docs/LAUNCH_V1.md` and `docs/ops/launch-gate-audit-2026-12-24.md
 ## Production now
 | What | Value | Checked |
 |---|---|---|
-| Server release | `54bdaa7f` (#826, Puzzle Rush per-puzzle clock + CSPRNG codes + allowlist masking + presence/invite gate); before it `2280abe2` (#821), `aa3819a8` (#819 admin step-up observe, 60 s spectator delay, deletion re-auth observe). `liveRooms` 0, `/healthz` `/ready` 200, daily endpoint 401 | 2026-12-24 ~07:25 PST |
+| Server release | `ea8e3e4c` (#858 test-only change redeployed the same server code as `54bdaa7f` #826). `liveRooms` 0, `/healthz` `/ready` 200 | 2026-12-24 ~14:40 PST |
 | Live web client | last client merges: #827 `efae1e31` (root font), #820 `7c108e9a` (iOS build leaves the Journey screen out), #811 `827b7d8f`. Vercel is NOT polled from the lead machine (its challenge blocks our IP); the GitHub-runner `Post-deploy check` (run 51607539042, 2026-12-24 14:48 UTC) passed every row | 2026-12-24 |
 | Daily seed | public `GET /api/daily-fritz/seed-commitments` live; HMAC cutover Sunday 2026-12-27 Pacific (`DAILY_FRITZ_HMAC_SEED_FROM`); rollback before then: delete that variable in Render; archive repo `ollie2raw/racehorse-daily-seeds` mirrors commitments by deploy key (first snapshot proven 2026-12-24) | 2026-12-24 |
 | Daily Fritz flag `DAILY_FRITZ_TRANSACTIONAL_COMMANDS` | ON, stays on (rollback does not freeze players: `docs/ops/daily-fritz-transactional-rollback.md`) | owner ruling |
@@ -25,7 +25,10 @@ Update this table from `gh pr list --state open`.
 |---|---|---|---|
 | #676 | synthetic production health check | A | HELD until the owner adds the four secrets |
 | #809 | `schema.sql`/policy manifest for the #802 close-insert migration | C | DRAFT: merge only after the owner applies that migration |
-| (lanes) | How to Play secondary link (Tier B), CSS layers pilot (Tier B), TestFlight unsigned archive dry run (Tier A) | A/B | authors running; PRs not yet open |
+| #844 | Privacy Policy wording matches the code (legal copy) | B | HELD: wording approved by the owner, merge only after the Vercel legal-name fix; effective date = ship date in Vercel and `client/.env.ios` (same release); funnel flag stays OFF |
+| #861 | MP score toast on the shared chip + confetti respects Reduce Motion | B | CI running after its BASELINE; merges before #862 |
+| #862 | opponent name + quiet avatar chip in the match HUD | B | review fixes done; waits for #861 then re-measures its BASELINE; independent re-review before merge |
+| (lanes) | home variant A build; How to Play link inline in landscape | B | authors running |
 
 ## Launch gate (status 2026-12-24; evidence in `docs/ops/launch-gate-audit-2026-12-24.md`)
 | Gate | Status |
@@ -51,7 +54,8 @@ Update this table from `gh pr list --state open`.
 | Wave 2 L8 contracts | #821 #823 #824 merged (spectator contract types, INV-23 import rule, bot-heuristics package design, post-launch) |
 | Polish A/B/C | #811 #815 #820 #822 #827 #828 merged (iOS build excludes the Journey screen: -300 kB JS; root font fix; Simulator screenshot prep) |
 | Launch-gate prep | #829 #830 #831 #832 merged; #833 Wave 3 session-store design merged (design only, post-freeze) |
-| Running | How to Play secondary link (owner ruling, Tier B), CSS layers pilot (Tier B), TestFlight unsigned archive dry run (Tier A) |
+| Merged 2026-12-24 (night) | #835 #836 #838-#843 #845-#860 #863 (CSS layers pilot, How to Play link (since hidden in short landscape by #859), rollback rehearsal, recording kit, reviewer plan, bundle growth check, privacy cross-check, a11y/LCP kit, flake audit + register + 3 flake fixes, reduced-motion JS gates (#851), score announcements (#852), 6-pip fix (#860), main-red fixes #857 #858 #859, home redesign audit (#863)) |
+| Running | #861/#862 finish, home variant A build, How to Play inline landscape; flake author idle (quarantine count back to 0 after #850/#853/#856) |
 | Not before freeze | tournaments, retention, monetization, Wave 3 build (L9-L12), item 10 (Play vs Fritz practice hints), RUM beacon v2, bot-heuristics package build, asset diet |
 
 ## Rulings 2026-12-24 (never re-ask)
@@ -63,6 +67,14 @@ Update this table from `gh pr list --state open`.
 - Polish: flag removal dates in `docs/ops/flag-inventory.md` confirmed; hub primary-button accent GOLD; assume the 6.3in Simulator pass is needed until App Store Connect proves scaling; add a slim secondary "or read How to Play first" link beside the guided neon line.
 - Privacy: no consent banner in v1, analytics opt-out in Settings post-launch, App Privacy answers must match the policy, the privacy-policy phrase ships BEFORE `VITE_ONBOARDING_FUNNEL` goes on. Leaderboard profile links (Report/Block one tap away) are post-launch; owner reads reports daily.
 - Freeze and cuts: no NEW flag-off features after Jan 1; pre-launch cuts: tournaments, retention, monetization, Wave 3 (design only), item 10 (post-freeze); after the 2x window drop to 2 author lanes.
+
+## Rulings 2026-12-24 (evening and night; never re-ask)
+- Lone App Review reviewer: UNRATED PRIVATE LOBBY only; the owner tends the second demo device during the review window (demo accounts A and B must be friends: the server now rejects non-friend invites). Manual release after approval. Docs-only PRs and one-line build-number commits may merge during the freeze without resetting 'main green x3'.
+- Wave 3 (session store) starts only after the first App Review result; lossless-on-deploy (design A) is enough. Web floor Safari 15.4+/Chrome 99+; the CSS layers pilot (#835) is merged, wider rollout only post-freeze, one surface at a time.
+- #844 legal wording approved, cookie sentence kept; merge only after the Vercel legal-name fix; effective date = ship date set in Vercel + `client/.env.ios` at the same release; funnel stays off.
+- E2 cascade migration (`review_completion_jobs`) applied by the owner and verified 2026-12-24 via a dispatch of the weekly Security posture workflow (cascade job succeeded). The no-move multiplayer record derivation edge case (a seat that never moves in a hand: record not saved) = P2 post-launch (Tier C).
+- Design: 6-pip layout fixed (#860, columns at 1/3 and 2/3, equal gaps; opt-in visual baselines stay committed); win confetti stays but respects Reduce Motion; MP score toast moves to the shared chip (no bounce); opponent name + quiet avatar chip yes (name hidden at landscape <=760 px wide accepted); How to Play link: inline landscape follow-up (the link is hidden in iPhone landscape until it ships). HOME: variant A now (neutral nav palette with one blue accent for the active destination only, gold/blue on the Daily and Puzzle cards only, hide the signed-out streak strip, one sign-in ask in the header, desktop text column capped, no gradients on Home chrome), B's moves later (guided line below the cards, wider Fritz card). Audit and mock screenshots: `docs/audits/home-visual-redesign-2026-12-24.md`.
+- Main red incident 2026-12-24 (full Playwright shards run only on main): caused by #836 (a third button in the welcome card) and #827 (Outfit font exposed a 1 px clip on the Solo hub description) plus a server test that assumed seeded deals (#826's crypto deals); fixed by #859, #857 and #858. Lesson: any change touching Home/Solo/Learn layout or fonts must run the home-*, tight-screens and native layout specs locally x10 with a wide fallback font before merge, because PRs run only Playwright shard 1.
 
 ## Lessons (2026-12-24 run)
 Fake time uses far-future dates; a clock bug (#789) and a test bomb (#790) came from wall-clock coupling; stale `/tmp/rh-heavy.lock`: check for a live heavy process before clearing, and every lane runs vitest with `--maxWorkers=3` on touched files only; reviewers read via `gh api` only (never extract trees); call ListAgents every tick; main stayed red 27 h because only Playwright shard 1 runs on PRs: read the newest completed main run; baseline-touching PRs merge one at a time; use unique scratchpad names; public docs state PROPERTIES and requirements, never a list of what is broken (a reviewer caught this three times); commit and push early (an API rate limit killed three authors with unpushed work); a classifier denial of a commit goes to the owner and the owner's approval covers only what they approved (L2 docs, L8 files): never tell an agent the owner approved more; stop agents that loop resending reports; Render redeploys only when server files change (check `/health` release and uptime, not the merge); GitHub's free runner concurrency backs up, so cancel superseded main runs; do not poll the live site from the lead machine (Vercel's checkpoint blocked our IP; use a GitHub-runner workflow); the server tsconfig `lib` is older than es2022 (no `.at`, `findLast`, `Object.hasOwn`): it failed Server Validation once; the owner's personal email was in a public server test and an archived doc (scrubbed in #825, still in git history): scan docs and tests for emails before merging; after a server merge other server PRs conflict on shared files (envSchema, roomSession): merge main into the branch and keep both sides.
@@ -98,6 +110,8 @@ Fake time uses far-future dates; a clock bug (#789) and a test bomb (#790) came 
 The merge train #702 merged on 2026-12-22 (commit `37ba1a51`); its 12 constituents (#692 #675 #674 #679 #680 #681 #682 #698 #699 #683 #687 #689) are closed. #708 (Playwright diet) merged.
 
 Closed 2026-12-22, branches kept: #688 (`test/quickmatch-play-moves`), #694 (`ci/loadtest-hosted-target`), #697 (`fix/leaveroom-clip`), #690 (`proposal/guided-board-tile-size`), #695 (`wip/owner-journey-dec11`).
+Later lessons (night): after a merge other PRs conflict on shared files (envSchema, roomSession, the quarantine register, the baseline JSON): merge main and keep both sides. A PR that merges at an OLD head silently drops later pushes (#854): open a new PR for the rest. macOS `sed -i` leaves `-e` backup files (one reached main via #853, removed by #856): use `sed -i ''`. A lane running specs x10 can hold the heavy lock for over an hour: queue lanes accordingly and never delete the lock. An API rate limit and a DNS outage each killed several authors at once: authors must commit and push early; resume them via SendMessage. A `Playwright changed specs x10` job times out at 30 minutes if a PR touches a full-match spec (do not edit comments in long specs). Only shard 1 runs on PRs: changes to Home/Solo/Learn layout or fonts must run the home-*, tight-screens and native layout specs locally x10 with a wide fallback font.
+
 
 ## Parked, with the reason
 - Closed, branches kept: #695 (owner's own unreviewed Journey work, not wired into the app), #690 (needs the device pass), #688/#694/#697 (measurement, staging and the Leave Room fix are cut from scope). #676: starts a 15-minute scheduled run that would refill the CI queue; also needs owner secrets. #678: needs the #681 migration applied first (an unapplied function only logs a warning, but the owner asked to wait).

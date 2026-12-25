@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
+import { prefersReducedMotion } from '../../../ui/motion.ts';
 import { DEFAULT_CONFIG } from '@racehorse/game-core';
 import type { Tile } from '../../../types.ts';
 import { buildPlayableTileKeys } from '../../../utils/handTileLegality.ts';
@@ -313,7 +314,10 @@ export function useMatchPresentation({
     const key = `${match.handNumber}:${match.players.you.score}:${match.players.bot.score}`;
     if (gameWinConfettiKeyRef.current === key) return;
     gameWinConfettiKeyRef.current = key;
+    // Reduce Motion: no burst at all; the win still reads clearly from the result copy and colour.
+    if (prefersReducedMotion()) return;
     confetti({
+      disableForReducedMotion: true,
       particleCount: 150,
       spread: 80,
       origin: { y: 0.55 },

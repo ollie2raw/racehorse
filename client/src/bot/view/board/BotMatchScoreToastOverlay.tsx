@@ -1,3 +1,4 @@
+import { ScoreChip } from '../../../ui/ScoreChip.tsx';
 import type { BotMatchViewScoreToast } from '../../view-model/botMatchViewModelTypes.ts';
 
 type BotMatchScoreToastOverlayProps = {
@@ -13,21 +14,17 @@ export function BotMatchScoreToastOverlay({ scoreToast }: BotMatchScoreToastOver
   const points = scoreToast.points ?? parsePoints(scoreToast.message);
 
   return (
-    <div
+    <ScoreChip
       key={scoreToast.eventId}
-      className={`rh-score-chip ${scoreToast.kind === 'notice' ? 'rh-score-chip--notice' : scoreToast.tone === 'you' ? 'rh-score-chip--you' : 'rh-score-chip--bot'}${
-        scoreToast.visible ? ' is-visible' : ''
-      }`}
-      data-ui="score-toast"
-      role="status"
-      aria-live="polite"
-      aria-label={scoreToast.message}
+      tone={scoreToast.kind === 'notice' ? 'notice' : scoreToast.tone === 'you' ? 'you' : 'bot'}
+      visible={scoreToast.visible}
+      announce={scoreToast.message}
     >
       {typeof points === 'number' ? (
         <span className="rh-score-chip__value">+{points}</span>
       ) : (
         <span className="rh-score-chip__value rh-score-chip__value--text">{scoreToast.message}</span>
       )}
-    </div>
+    </ScoreChip>
   );
 }

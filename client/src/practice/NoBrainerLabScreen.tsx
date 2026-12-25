@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import confetti from 'canvas-confetti';
+import { burstWinConfetti } from '../ui/winConfetti';
 import { Board, DominoTile } from '../components';
 import { MatchLiveLayout } from '../match/board';
 import '../match/match-live.css';
@@ -226,8 +226,7 @@ export default function NoBrainerLabScreen({
     const canvas = confettiCanvasRef.current;
     if (!canvas) return;
     confettiFiredRef.current = true;
-    const myConfetti = confetti.create(canvas, { resize: true, useWorker: true });
-    myConfetti({
+    burstWinConfetti(canvas, {
       particleCount: 150,
       spread: 80,
       origin: { y: 0.55 },
