@@ -105,6 +105,8 @@ describe('signed-out Home funnel', () => {
     expect(screen.queryByRole('button', { name: ENTRY })).toBeNull();
   });
 
+  // Owner ruling (Home variant A, 2026-12-24): the header is the one Sign In ask, so the cards say Play. This replaces the earlier
+  // rule that forbade "Play" here; the Daily Fritz and Puzzle Rush hubs keep their own "Sign in to play" copy.
   it('signed out, neither daily card asks to sign in: both say Play (the header is the one Sign In)', () => {
     window.localStorage.setItem(FIRST_GAME_CARD_KEY, '1');
     mount({ onStartGuidedGame: vi.fn() });

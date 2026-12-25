@@ -214,13 +214,14 @@ for (const status of [409, 500]) {
 test.describe('Home Daily Fritz card, signed out', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('says Sign in to play, never "Not played yet today"', async ({ page }) => {
+  test('says Play (the header owns Sign In), never "Not played yet today"', async ({ page }) => {
     await page.addInitScript(() => window.localStorage.setItem('hasSeenWelcome', '1'));
     await page.route((url) => url.pathname.startsWith('/api/'), (route) =>
       route.fulfill({ status: 401, json: { ok: false, error: 'Sign in to continue.' } }));
     await page.goto('/');
     const card = fritzCard(page);
-    await expect(card.getByRole('button', { name: /Sign in to play|Play as guest/ })).toBeVisible({ timeout: 20_000 });
+    await expect(card.getByRole('button', { name: /^Play( as guest)?\b/ })).toBeVisible({ timeout: 20_000 });
+    await expect(card.getByRole('button', { name: /sign in/i })).toHaveCount(0);
     await expect(card.getByText('Not played yet today')).toHaveCount(0);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
