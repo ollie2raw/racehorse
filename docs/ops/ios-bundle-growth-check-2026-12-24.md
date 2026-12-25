@@ -27,6 +27,8 @@ Ratchet on the clean web build: OK (3497.4 kB total JS, 371.6 kB gzip initial JS
 
 ## Verdict
 
+> Update 2026-12-25: point 3 below holds only for an inert-values build. With the real `.env.ios` and a clean `npm ci`, a ~270 kB `module` chunk (PostHog) appears; see the dry-run 2 evidence in `testflight-first-build.md`.
+
 1. The baseline is for the web build, and a clean install reproduces it byte for byte. The ratchet is healthy.
 2. The BotMatchScreen growth (258.4 to 271.1 kB) is real but is not install drift: a clean `npm ci` iOS-mode build gives the same 271.1 kB.
    It is the cost of `--mode ios` versus the web build, and CI never ratchets iOS-mode sizes (it only runs the surfaces check on it). Comparing an
@@ -41,7 +43,7 @@ Ratchet on the clean web build: OK (3497.4 kB total JS, 371.6 kB gzip initial JS
 ## What the owner should do before archiving
 
 - Archive from a clean checkout of the release commit with a fresh `npm ci` (not the shared `node_modules`), Node 24 to match CI.
-- Expect an iOS-mode BotMatchScreen around 271 kB and no chunk named `module`; if one appears, stop and send the `dist/assets` listing.
+- Expect, in an iOS-mode build made with the real `client/.env.ios`: `BotMatchScreen` about 278 kB (278,103 B, 271.6 KiB; checked 2026-12-25 on `0661faab`) and a chunk named `module` of about 270 kB (the PostHog browser library). The inert-values build in this check saw no `module` chunk, which is why this page first said to stop if one appeared; that advice is superseded by the dry-run 2 evidence in `testflight-first-build.md`. A `module` chunk is expected, not a stop.
 - Do not read iOS-mode sizes against `bundle-ratchet-baseline.json`.
 
 ## Not verified
