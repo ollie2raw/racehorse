@@ -178,7 +178,7 @@ Apple's questionnaire wording changes; nobody here has seen today's form. Read e
 | Loot boxes | None | no purchases or random paid rewards |
 | Unrestricted web access | No | no in-app browser; Privacy, Terms and Support are in-app reading pages |
 | Messaging or chat between users | No | preset emotes only (`client/src/match/liveMatchScreenTypes.ts`, `onSendRoomEmote(emote: RoomReactionEmote)`), no free text |
-| **User-generated content** | **No (owner ruling)** | the only player-authored text another player sees is a username; Report and Block exist (`client/src/moderation/PlayerSafetyActions.tsx`, `server/src/moderation/routes.ts`). **If the on-screen wording says usernames count, do not tick silently: the ruling and the screen disagree, ask the owner.** Fallback answer in that case: Yes |
+| **User-generated content** | **Usernames only, with report, block and filter (owner ruling 2026-12-26; supersedes the earlier flat No)** | the only player-authored text another player sees is a username; Report and Block exist (`client/src/moderation/PlayerSafetyActions.tsx`, `server/src/moderation/routes.ts`). Usernames are the only such content, and the filter, Report and Block are the safeguards. **Confirm Apple's wording at submission:** answer the on-screen question to match this description (if it asks whether usernames count, they do, with those safeguards), and write down what the screen said |
 | Parental controls, age assurance | None | account minimum is 13 (`VITE_LEGAL_MINIMUM_AGE`, `legalConfig.mjs`); confirm 13 matches any age-assurance question |
 | Made for Kids | Do not tick | not a Kids-category app |
 
