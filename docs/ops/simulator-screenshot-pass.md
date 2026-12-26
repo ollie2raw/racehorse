@@ -89,6 +89,9 @@ account data.
 
 Rotate: the app is landscape-only; if a capture reads 1320 x 2868 the Simulator is portrait (Device, Rotate) and the script warns.
 
+The repeatable, build-from-a-throwaway-clone route shots (home, solo, fritz setup, how-to-play, learn, settings) on 6.9in, 6.3in and the 16e
+layout check are now `bash scripts/simulatorReshoot.sh <clone-dir>`; see `docs/ops/simulator-reshoot-runbook.md` (also the owner steps and the acceptance checklist).
+
 ## 5. Order of work
 
 1. Rehearse on the dev backend with `--dry-run`, then a real run into a scratch date folder; fix any shot that cannot be reached (that is a bug to report, not a reason to fake a state).
