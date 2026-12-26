@@ -326,6 +326,7 @@ export function ProfileRoute({
   const { authUser, handleOpenAuthModal } = auth;
   const {
     showToast,
+    toast,
     profileTarget,
     setProfileTarget,
     profileOriginMode,
@@ -333,6 +334,7 @@ export function ProfileRoute({
   } = social;
   return withAuthModals(
     <div className={appRootClassName}>
+      {toast && <div className="toast">{toast}</div>}
       <ErrorBoundary context="profile">
       <Suspense fallback={<ScreenLoader label="Loading Profile…" />}>
         <PublicProfileScreenLobbyBridge

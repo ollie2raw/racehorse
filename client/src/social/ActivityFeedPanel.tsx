@@ -244,19 +244,24 @@ export default function ActivityFeedPanel({
     onFeedChangeRef.current = onFeedChange;
   });
 
-  // Bridge the fetched feed up to the parent + reset pagination on a fresh load.
-  // Fires only when the fetched data / error / signed-in state actually changes.
+  // Bridge the feed up to the parent (Recent Highlights etc.) + reset pagination
+  // on a fresh load. The parent gets the same block-filtered list the viewer
+  // sees, and for a signed-in viewer nothing until the block list is known.
   useEffect(() => {
     if (globalError) {
       onFeedChangeRef.current?.([]);
       return;
     }
     if (globalData) {
-      onFeedChangeRef.current?.(globalData);
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- deliberate pagination reset when a new feed lands (matches the pre-hook load())
-      setVisibleCount(10);
+      onFeedChangeRef.current?.(
+        user ? (blockedUserIds ? withoutBlockedPlayers(globalData, blockedUserIds) : []) : globalData,
+      );
     }
-  }, [globalData, globalError]);
+  }, [globalData, globalError, blockedUserIds, user]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- deliberate pagination reset when a new feed lands (matches the pre-hook load())
+    if (globalData) setVisibleCount(10);
+  }, [globalData]);
 
   const filtered = useMemo(
     () => filterItems(feed, filter, friendUsernames),

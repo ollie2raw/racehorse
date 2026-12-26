@@ -60,4 +60,33 @@ describe('ActivityFeedPanel — blocked players', () => {
     await waitFor(() => expect(screen.getByText('blocked_one')).toBeInTheDocument());
     expect(fetchBlockedUserIds).not.toHaveBeenCalled();
   });
+
+  it('hands the parent only the filtered list, so highlights never name a blocked player', async () => {
+    fetchBlockedUserIds.mockResolvedValue(['blocked-user']);
+    const onFeedChange = vi.fn();
+    render(<ActivityFeedPanel user={user} filter="all" onViewProfile={vi.fn()} onFeedChange={onFeedChange} />);
+
+    await waitFor(() => expect(screen.getByText('friendly_one')).toBeInTheDocument());
+    const last = onFeedChange.mock.calls.at(-1)?.[0] as FeedItem[];
+    expect(last.map((i) => i.username)).toEqual(['friendly_one']);
+    for (const call of onFeedChange.mock.calls) {
+      expect((call[0] as FeedItem[]).some((i) => i.username === 'blocked_one')).toBe(false);
+    }
+  });
+
+  it('hands the parent nothing when the block list cannot be loaded', async () => {
+    fetchBlockedUserIds.mockResolvedValue(null);
+    const onFeedChange = vi.fn();
+    render(<ActivityFeedPanel user={user} filter="all" onViewProfile={vi.fn()} onFeedChange={onFeedChange} />);
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument());
+    for (const call of onFeedChange.mock.calls) expect(call[0]).toEqual([]);
+  });
+
+  it('signed-out viewers still hand the parent the public list', async () => {
+    const onFeedChange = vi.fn();
+    render(<ActivityFeedPanel user={null} filter="all" onViewProfile={vi.fn()} onFeedChange={onFeedChange} />);
+
+    await waitFor(() => expect(onFeedChange).toHaveBeenCalledWith(feed));
+  });
 });
