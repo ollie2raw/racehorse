@@ -1038,17 +1038,84 @@
   .rh-native .rh-presentation .pvf-card-description {
     display: -webkit-box;
     overflow: hidden;
-    font-size: 12px !important;
+    font-size: var(--rh-ht-pvf-blurb-size, 12px) !important;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: var(--rh-ht-pvf-blurb-lines, 2);
   }
 
   .rh-native .rh-presentation .pvf-card-header {
-    max-width: 78% !important;
+    max-width: var(--rh-ht-pvf-header-w, 78%) !important;
+  }
+
+  /* The shorter iPhones (6.3in 874x402, 16e 844x390; the 6.9in 956x440 is untouched). Fritz setup: the text column is narrower and
+     its type a little smaller, so the eyebrow, name and blurb (more lines) all end before the robot's helmet and hand, with the
+     art left as it is. How to Play: less padding and fewer gaps so the whole momentum note fits without scrolling. */
+  @media (max-height: 410px) {
+    .rh-native {
+      --rh-ht-coach-col-pad: 4px 14px;
+      --rh-ht-module-cols: minmax(0, 0.52fr) minmax(0, 0.48fr);
+      --rh-ht-title-size: 16px;
+      --rh-ht-beat-li-pad: 0px;
+      --rh-ht-momentum-lh: 1.2;
+      --rh-ht-coach-gap: 3px;
+      --rh-ht-beats-pad: 4px 10px;
+      --rh-ht-beats-gap: 1px;
+      --rh-ht-momentum-pad: 3px 9px;
+    }
+
+    .rh-native .pvf-opponent-card:not(.ghost-pvf-opponent-card) {
+      --rh-ht-pvf-header-w: 38%;
+      --rh-ht-pvf-blurb-lines: 4;
+      --rh-ht-pvf-blurb-size: 11px;
+      --rh-ht-pvf-name-size: 26px;
+    }
+
+    .rh-native .pvf-opponent-card:not(.ghost-pvf-opponent-card) .pvf-card-content {
+      padding: 14px;
+    }
+
+    .rh-native .pvf-opponent-card:not(.ghost-pvf-opponent-card) .pvf-card-eyebrow {
+      white-space: nowrap;
+    }
+
+    .rh-native .pvf-opponent-card:not(.ghost-pvf-opponent-card) .pvf-card-description {
+      line-height: 1.3;
+    }
+  }
+
+  /* The 375-high phones (812x375, 667x375) have less room again, and How to Play copy may not go under 11px (tiny-text-and-targets
+     spec): a wider copy column and tighter lines there; on Fritz setup a narrower text column, an 11px eyebrow and tighter card
+     padding. The copy region still scrolls on a few steps there (it did before, by more). */
+  @media (max-height: 380px) {
+    .rh-native {
+      --rh-ht-module-cols: minmax(0, 0.56fr) minmax(0, 0.44fr);
+      --rh-ht-copy-lh: 1.2;
+      --rh-ht-momentum-lh: 1.2;
+    }
+
+    /* The Takeaway label sits on the same line as its text (saves a line of height). */
+    .rh-native .learn-academy .learn-academy__takeaway {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      column-gap: 6px;
+    }
+
+    .rh-native .pvf-opponent-card:not(.ghost-pvf-opponent-card) {
+      --rh-ht-pvf-header-w: 30%;
+    }
+
+    .rh-native .pvf-opponent-card:not(.ghost-pvf-opponent-card) .pvf-card-content {
+      padding: 10px;
+    }
+
+    .rh-native .pvf-opponent-card:not(.ghost-pvf-opponent-card) .pvf-card-eyebrow {
+      font-size: 11px;
+    }
   }
 
   .rh-native .rh-presentation .pvf-card-name {
-    font-size: 34px !important;
+    font-size: var(--rh-ht-pvf-name-size, 34px) !important;
   }
 
   .rh-native .rh-presentation .pvf-layout > .pvf-control-panel {
@@ -3070,7 +3137,7 @@
   /* Two columns like desktop (the narrow-screen rule stacks them): coach
      copy left, visual right. */
   .rh-native .learn-academy .learn-academy__module-inner {
-    grid-template-columns: minmax(0, 0.46fr) minmax(0, 0.54fr) !important;
+    grid-template-columns: var(--rh-ht-module-cols, minmax(0, 0.46fr) minmax(0, 0.54fr)) !important;
     grid-template-rows: minmax(0, 1fr) !important;
   }
 
@@ -3081,7 +3148,7 @@
   .rh-native .learn-academy .learn-academy__coach-col {
     min-height: 0 !important;
     overflow: hidden !important;
-    padding: 10px 14px !important;
+    padding: var(--rh-ht-coach-col-pad, 10px 14px) !important;
     border-bottom: 0 !important;
     border-right: 1px solid rgba(255, 255, 255, 0.07) !important;
   }
@@ -3096,7 +3163,7 @@
   }
 
   .rh-native .learn-academy .learn-academy__coach {
-    gap: 5px !important;
+    gap: var(--rh-ht-coach-gap, 5px) !important;
   }
 
   .rh-native .learn-academy .learn-academy__header {
@@ -3109,14 +3176,14 @@
   }
 
   .rh-native .learn-academy .learn-academy__title {
-    font-size: 19px !important;
+    font-size: var(--rh-ht-title-size, 19px) !important;
     line-height: 1.05 !important;
     margin: 0 !important;
   }
 
   /* Copy sits in its own region so it can never run under the takeaway. */
   .rh-native .learn-academy .learn-academy__coach-main {
-    gap: 5px !important;
+    gap: var(--rh-ht-coach-gap, 5px) !important;
     /* Scrolls rather than clips: on a 375pt-tall screen the "momentum swings" callout was cut to a sliver (0% visible at 667). */
     overflow: hidden auto !important;
     scrollbar-width: none;
@@ -3124,30 +3191,30 @@
 
   .rh-native .learn-academy .learn-academy__lede {
     font-size: 11px !important;
-    line-height: 1.3 !important;
+    line-height: var(--rh-ht-copy-lh, 1.3) !important;
     margin: 0 !important;
   }
 
   .rh-native .learn-academy .learn-academy__beats {
     flex: 0 0 auto !important;
     justify-content: flex-start !important;
-    padding: 6px 10px !important;
-    gap: 3px !important;
+    padding: var(--rh-ht-beats-pad, 6px 10px) !important;
+    gap: var(--rh-ht-beats-gap, 3px) !important;
     margin: 0 !important;
   }
 
   .rh-native .learn-academy .learn-academy__beats li {
     font-size: 11px !important;
-    line-height: 1.25 !important;
+    line-height: var(--rh-ht-copy-lh, 1.25) !important;
     padding-left: 14px !important;
-    padding-block: 1px !important;
+    padding-block: var(--rh-ht-beat-li-pad, 1px) !important;
   }
 
   .rh-native .learn-academy .learn-academy__momentum {
-    padding: 5px 9px !important;
+    padding: var(--rh-ht-momentum-pad, 5px 9px) !important;
     margin: 0 !important;
     font-size: 11px !important;
-    line-height: 1.3 !important;
+    line-height: var(--rh-ht-momentum-lh, 1.3) !important;
   }
 
   .rh-native .learn-academy .learn-academy__coach-ctas {
