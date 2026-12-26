@@ -1038,7 +1038,7 @@
   .rh-native .rh-presentation .pvf-card-description {
     display: -webkit-box;
     overflow: hidden;
-    font-size: 12px !important;
+    font-size: var(--rh-ht-pvf-blurb-size, 12px) !important;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: var(--rh-ht-pvf-blurb-lines, 2);
   }
@@ -1047,13 +1047,11 @@
     max-width: var(--rh-ht-pvf-header-w, 78%) !important;
   }
 
-  /* The shorter iPhones (6.3in 874x402, 16e 844x390; the 6.9in 956x440 is untouched): the opponent art takes the right half of
-     the card, so the text column stays in the left half (the blurb wraps to more lines instead of running over the robot), and the
-     How to Play step spends less on padding and gaps so the momentum note fits without scrolling. */
+  /* The shorter iPhones (6.3in 874x402, 16e 844x390; the 6.9in 956x440 is untouched). Fritz setup: the text column is narrower and
+     its type a little smaller, so the eyebrow, name and blurb (more lines) all end before the robot's helmet and hand, with the
+     art left as it is. How to Play: less padding and fewer gaps so the whole momentum note fits without scrolling. */
   @media (max-height: 410px) {
     .rh-native {
-      --rh-ht-pvf-header-w: 50%;
-      --rh-ht-pvf-blurb-lines: 4;
       --rh-ht-coach-col-pad: 4px 14px;
       --rh-ht-module-cols: minmax(0, 0.52fr) minmax(0, 0.48fr);
       --rh-ht-title-size: 16px;
@@ -1064,10 +1062,29 @@
       --rh-ht-beats-gap: 1px;
       --rh-ht-momentum-pad: 3px 9px;
     }
+
+    .rh-native .pvf-opponent-card:not(.ghost-pvf-opponent-card) {
+      --rh-ht-pvf-header-w: 38%;
+      --rh-ht-pvf-blurb-lines: 4;
+      --rh-ht-pvf-blurb-size: 11px;
+      --rh-ht-pvf-name-size: 26px;
+    }
+
+    .rh-native .pvf-opponent-card:not(.ghost-pvf-opponent-card) .pvf-card-content {
+      padding: 14px;
+    }
+
+    .rh-native .pvf-opponent-card:not(.ghost-pvf-opponent-card) .pvf-card-eyebrow {
+      white-space: nowrap;
+    }
+
+    .rh-native .pvf-opponent-card:not(.ghost-pvf-opponent-card) .pvf-card-description {
+      line-height: 1.3;
+    }
   }
 
   .rh-native .rh-presentation .pvf-card-name {
-    font-size: 34px !important;
+    font-size: var(--rh-ht-pvf-name-size, 34px) !important;
   }
 
   .rh-native .rh-presentation .pvf-layout > .pvf-control-panel {

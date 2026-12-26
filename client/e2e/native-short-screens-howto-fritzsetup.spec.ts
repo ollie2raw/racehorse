@@ -1,7 +1,8 @@
 /**
  * Native landscape on the shorter iPhones (6.3in 874x402, 16e 844x390): two defects seen in the store re-shoot.
  * (1) How to Play, step 1: the "momentum swings" callout was cut off mid-sentence by the fixed, non-scrolling shell.
- * (2) Play vs Fritz setup: the opponent blurb ran over the robot art. Boxes are measured, not pixels.
+ * (2) Play vs Fritz setup: the opponent text ran over the robot art. The art's left edge is measured from the image pixels in the
+ * rows each text line occupies, and every line must end 8px before it. Boxes are measured, not screenshots.
  * The 6.9in size (956x440) is asserted to keep the same behaviour as before: both pass there.
  */
 import { expect, test, type Page } from '@playwright/test';
@@ -34,7 +35,8 @@ async function momentumVisible(page: Page) {
     const region = document.querySelector('.learn-academy__coach-main')!.getBoundingClientRect();
     const top = Math.max(p.top, region.top, 0);
     const bottom = Math.min(p.bottom, region.bottom, window.innerHeight);
-    return { visible: Math.max(0, bottom - top), height: p.height };
+    const takeaway = document.querySelector('.learn-academy__takeaway')!.getBoundingClientRect();
+    return { visible: Math.max(0, bottom - top), height: p.height, noteBottom: p.bottom, takeawayTop: takeaway.top };
   });
 }
 
@@ -44,6 +46,7 @@ for (const size of [...SHORT, TALL]) {
     await open(page, '/learn/how-to-play', size, '.learn-academy__momentum');
     const m = await momentumVisible(page);
     expect(m.visible, 'momentum note fully visible without scrolling').toBeGreaterThanOrEqual(m.height - 1);
+    expect(m.noteBottom, 'note ends above the Takeaway').toBeLessThanOrEqual(m.takeawayTop);
   });
 
   test(`Play vs Fritz blurb ${isTall ? 'layout is unchanged' : 'stays clear of the robot art'} at ${size.width}x${size.height} (native)`, async ({ page }) => {
@@ -60,24 +63,63 @@ for (const size of [...SHORT, TALL]) {
         const content = header.parentElement as HTMLElement;
         const cs = getComputedStyle(content);
         const inner = content.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-        return { ratio: header.getBoundingClientRect().width / inner, clamp: getComputedStyle(desc).webkitLineClamp };
+        const name = document.querySelector('.pvf-card-name') as HTMLElement;
+        return { ratio: header.getBoundingClientRect().width / inner, clamp: getComputedStyle(desc).webkitLineClamp, descSize: getComputedStyle(desc).fontSize, nameSize: getComputedStyle(name).fontSize };
       });
       expect(t.ratio).toBeCloseTo(0.78, 1);
       expect(t.clamp).toBe('2');
+      expect(t.descSize).toBe('12px');
+      expect(t.nameSize).toBe('34px');
       return;
     }
+    // Geometry: measure where the robot art starts, from the image pixels, in the rows each text line occupies.
     const g = await page.evaluate(() => {
-      const desc = document.querySelector('.pvf-card-description') as HTMLElement;
-      const span = desc.querySelector('.rh-app-only') as HTMLElement;
-      const range = document.createRange();
-      range.selectNodeContents(span);
-      const text = range.getBoundingClientRect();
       const card = document.querySelector('.pvf-opponent-card')!.getBoundingClientRect();
-      return { textRight: text.right, textBottom: text.bottom, cardBottom: card.bottom, cardLeft: card.left, cardWidth: card.width, clipped: desc.scrollHeight - desc.clientHeight };
+      const img = document.querySelector('img.pvf-card-bg-img') as HTMLImageElement;
+      const ib = img.getBoundingClientRect();
+      const pos = getComputedStyle(img).objectPosition.split(' ').map((v) => parseFloat(v) / 100);
+      const scale = Math.max(ib.width / img.naturalWidth, ib.height / img.naturalHeight); // object-fit: cover
+      const drawnW = img.naturalWidth * scale;
+      const drawnH = img.naturalHeight * scale;
+      const offX = ib.left + (ib.width - drawnW) * pos[0];
+      const offY = ib.top + (ib.height - drawnH) * pos[1];
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext('2d')!;
+      ctx.drawImage(img, 0, 0);
+      // Leftmost x (page px) of art in a band of page rows: a run of 4 bright source pixels counts as art.
+      const artLeft = (top: number, bottom: number) => {
+        const y0 = Math.max(0, Math.floor((top - offY) / scale));
+        const y1 = Math.min(img.naturalHeight - 1, Math.ceil((bottom - offY) / scale));
+        const data = ctx.getImageData(0, y0, img.naturalWidth, y1 - y0 + 1).data;
+        let best = Infinity;
+        for (let y = 0; y <= y1 - y0; y++) {
+          let run = 0;
+          for (let x = 0; x < img.naturalWidth; x++) {
+            const i = (y * img.naturalWidth + x) * 4;
+            const lum = 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+            run = lum > 70 ? run + 1 : 0;
+            if (run >= 4) { best = Math.min(best, x - 3); break; }
+          }
+        }
+        return best === Infinity ? Infinity : offX + best * scale;
+      };
+      const textRects = (sel: string) => {
+        const el = document.querySelector(sel) as HTMLElement;
+        const r = document.createRange();
+        r.selectNodeContents(sel.includes('description') ? (el.querySelector('.rh-app-only') as HTMLElement) : el);
+        return Array.from(r.getClientRects()).filter((q) => q.width > 0).map((q) => ({ left: q.left, right: q.right, top: q.top, bottom: q.bottom }));
+      };
+      const lines = ['.pvf-card-eyebrow', '.pvf-card-name', '.pvf-card-description'].flatMap((sel) => textRects(sel).map((q) => ({ sel, ...q, art: artLeft(q.top, q.bottom) })));
+      const desc = document.querySelector('.pvf-card-description') as HTMLElement;
+      return { lines, cardBottom: card.bottom, clipped: desc.scrollHeight - desc.clientHeight, lastBottom: Math.max(...lines.map((l) => l.bottom)) };
     });
-    // The art takes the right half of the card: the text column ends before it, and the blurb is not truncated.
-    expect(g.textRight, 'blurb ends left of the art').toBeLessThanOrEqual(g.cardLeft + g.cardWidth * 0.55);
-    expect(g.textBottom, 'blurb inside the card').toBeLessThanOrEqual(g.cardBottom);
+    const GAP = 8; // px between the end of a text line and the art
+    for (const l of g.lines) {
+      expect(l.right + GAP, `${l.sel} line ends at ${l.right.toFixed(1)}, art starts at ${l.art.toFixed(1)}`).toBeLessThanOrEqual(l.art);
+    }
+    expect(g.lastBottom, 'text inside the card').toBeLessThanOrEqual(g.cardBottom);
     expect(g.clipped, 'blurb not truncated').toBeLessThanOrEqual(1);
   });
 }
