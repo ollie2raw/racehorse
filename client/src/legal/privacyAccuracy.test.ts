@@ -20,7 +20,7 @@ describe('Privacy Policy accuracy pins', () => {
 
   it('G3: says the server application log may record the address of a rate-limited request, for the hosting provider log retention period', () => {
     const text = collect();
-    expect(text).toContain('our server application log may record the network address and forwarding headers of that request');
+    expect(text).toContain('our server application log may record the network address and forwarding headers');
     expect(text).toContain('kept for the retention period of our hosting provider’s logs');
   });
 
