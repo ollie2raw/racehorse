@@ -91,7 +91,7 @@ Only items that stop an honest submission or the first week of players. Lead tim
 | O8 | **RESOLVED 2026-12-23 (owner-reported):** PostHog IP discard on, GeoIP paused, Sentry IP prevention on; Coarse Location dropped in #764. Re-check before each release. Original: Privacy: decide Coarse Location (PostHog IP setting). As of 2026-10-16 the manifest, the policy text (`discarded`) and the unverifiable dashboard settings disagreed; also decide whether the speed-measurement beacon changes the Performance Data purposes. The manifest, the App Privacy answers and the policy must change together | 1 day | `posthog-location-decision.md`; `apple-owner-checklist.md` D |
 | O9a | Daily Fritz seed commitment (secret HMAC seed): cutover ARMED for 2026-12-27 00:00 America/Los_Angeles (08:00 UTC), stays armed (owner decision 2026-12-25); migration and secret backup done 2026-12-23. Owner checks: archive snapshot 2026-12-26, reveal vs commitment after 2026-12-28 10:00 UTC (`docs/OWNER_ACTIONS.md` row 18b) | minutes | `docs/ops/daily-seed-owner-steps.md` |
 | O9 | Seller name `Oliver Javad Morid` and the support mailbox confirmed by the owner 2026-12-24; the policy date must still be bumped on web and iOS together when the policy copy changes. Real `VITE_LEGAL_*` values (operator, support email, minimum age, policy date) and the real `.env.ios`; the release guard refuses anything else | 1 day | `legal-release-configuration.md`; `ios-release-build.md` |
-| O10 | Real-device TestFlight pass on two iPhones (device matrix, cold-start timing, moderation check on device) | 3 to 5 days including fixes | `device-matrix.md`, `testflight-qa-checklist.md` |
+| O10 | Real-device TestFlight pass on two iPhones (device matrix, cold-start timing, moderation check on device, and the on-device LCP check: iPhone, 5 cold loads, median, `docs/lcp-device-measurement.md`; owner ruling 2026-12-26) | 3 to 5 days including fixes | `device-matrix.md`, `testflight-qa-checklist.md` |
 | O11 | Demo account(s) for App Review (see R5), review notes, 6.9" landscape screenshots (2868x1320), App Privacy answers, "Manually release this version" | 2 to 3 days | `apple-owner-checklist.md` E, F |
 | O12 | Decisions D1 to D4 (section 2b) and the three flags the owner controls: `REVIEW_SWEEP_ENABLED`, `REVIEW_BOUNDED_EXACT_ENABLED`, `MP_RECORDS_ENABLED` | one sitting | roadmap Phase 2; status log |
 | O13 | The 2026-11-01 audit reminder to change a password that was pasted into chat: confirm it was done. Unverified | minutes | `launch-audit-2026-11-01.md` |
@@ -130,14 +130,14 @@ Review Guidelines before submission.
 |---|---|---|---|
 | R1 | 4.2 minimum functionality (a web view wrapped as an app) | **Unverified.** Medium-low risk | It is a game with native Keychain session storage, haptics and a landscape-only layout, not a content website. Say so in the review notes; capture a short screen recording of gameplay |
 | R2 | 5.1.1(v) account deletion | **Verified in code**, not on production | Settings, Delete account (`client/src/auth/deleteAccount.ts`, `SettingsScreen.tsx`), type the username, deletes the auth user and cascades data. The guest Settings screen correctly hides it (screenshot 5). Run it once on production with a throwaway account (O7 cleanup does this) |
-| R3 | 1.2 user-generated content: filtering, report, block, contact, timely action | **Partly verified** | Report and Block on profiles and in a live match (`PlayerSafetyActions.tsx`), fixed categories, username filter, Terms conduct and enforcement sections. **Open:** production migrations and the live check (O7), no explicit "no tolerance" sentence (E4), and Apple expects reports to be acted on within 24 hours, which needs a named owner and a mailbox (O6) |
+| R3 | 1.2 user-generated content: filtering, report, block, contact, timely action | **Partly verified.** Owner ruling 2026-12-26: the App Store UGC answer is "usernames only, with report, block and filter" (not a flat No); confirm Apple's wording at submission | Report and Block on profiles and in a live match (`PlayerSafetyActions.tsx`), fixed categories, username filter, Terms conduct and enforcement sections. **Open:** production migrations and the live check (O7), no explicit "no tolerance" sentence (E4), and Apple expects reports to be acted on within 24 hours, which needs a named owner and a mailbox (O6) |
 | R4 | 5.1.1 and 5.1.2 privacy: labels must match what the app does | **Open** | Manifest, App Privacy and policy must agree (O8). Declared types are in `ios-release-build.md`. No tracking, so no ATT prompt (Unverified that PostHog and Sentry are configured as the manifest says) |
 | R5 | 2.1 app completeness: demo account, working backend | **Open** | Needs a dedicated demo account (O11) and an awake server (O4). Quick Match needs a second player, so give a second demo account and say so in the notes; private rooms are the easiest thing to test with two devices |
 | R6 | 5.1.1(ii) and 4.0: do not force login for features that do not need an account | **Verified, low risk** | Play vs Fritz, Learn, private rooms work without an account. Daily Fritz and Quick Match need one because the result is server verified and ranked; the screen says "Sign in to play" (screenshot 4). If a reviewer objects, the answer is guest play, which is OUT for 1.0 |
 | R7 | 4.8 Sign in with Apple | **Verified not required** | No third-party or social sign-in exists in the code (no OAuth calls) |
 | R8 | 3.1.1 purchases, 5.3 gambling | **Verified** | No purchases or prizes; Terms say so |
 | R9 | 2.3 accurate metadata | **Open** | Description and screenshots must show only what is in the build: no tournaments, no guest play, review only if D3 turns it on |
-| R10 | Age rating and "made for kids" | **Unverified** | Expected answers are in `apple-owner-checklist.md` C: no violence, no gambling, UGC limited to usernames with report and block, not for kids |
+| R10 | Age rating and "made for kids" | **Unverified** (UGC answer ruled 2026-12-26: usernames only, with report, block and filter, not a flat No; confirm Apple's wording at submission) | Expected answers are in `apple-owner-checklist.md` C: no violence, no gambling, UGC limited to usernames with report and block, not for kids |
 | R11 | Stability on device (2.1 crashes) | **Open** | Device matrix and cold-start timing (O10); fixed Home layout (E1) |
 
 ## 3. Not blockers (decided, so they do not come back)
@@ -145,6 +145,15 @@ Review Guidelines before submission.
 Journey chapters 2 to 6, the lesson library, spectator, tournaments, the review-engine quality programme beyond the
 flags above, the remaining God-file splits and consolidation work (roadmap Phase 4), `Math.random` removal in game-core (1.5), dev-only
 dependency advisories (20 moderate, none shipped), the abort-marker migration, and every P2 polish item in the launch audits.
+
+**Owner rulings 2026-12-26 (given in chat; recorded here and in the files named).**
+
+- **Tournaments:** stay dark until after launch; the owner will set `TOURNAMENTS_ENABLED=false` on Render and redeploy (owner action, not yet done; value to be confirmed by the owner after the flip). `docs/multiplayer-status.md` section 8, `docs/OWNER_ACTIONS.md` row 20, `docs/OWNER_CHECKLIST_2026-12-21.md` row 8a.
+- **App Store UGC answer:** usernames only, with report, block and filter (not a flat No); confirm Apple's wording at submission. R3 and R10 above and the App Store Connect drafts.
+- **Profile visibility:** disclosed in wording only. A profile shows stats, recent opponents and presence to any signed-in viewer. No server change before launch. The disclosure sits in the privacy data matrix (`docs/ops/app-privacy-crosscheck-2026-12-24.md` section 2) and must be in the policy and review notes wording.
+- **Home puzzle card:** removal of the fade mask and scrim accepted (no change). **Fritz blurb:** the 44% cap on short screens accepted. **Native portrait Puzzle crop:** stays as is.
+- **On-device LCP check** is part of the device pass (O10, `docs/ops/a11y-device-pass.md` section 10, `docs/ops/real-phone-gate-kit.md`).
+- **P2, post-launch, not started:** remove the unreferenced image sources (`daily-fritz-art.webp`, `daily-puzzle-art.webp`, two Home PNGs); one line in `docs/chesscom-parity-roadmap.md` status log.
 
 ## 4. Schedule to submission
 

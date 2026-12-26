@@ -295,7 +295,7 @@ Expected result **4+**; Apple's questionnaire changes yearly and nobody here has
 | Simulated gambling, real-money gambling, contests, loot boxes | None (no wagering, stakes, currency, prizes or purchases; ratings and streaks are points; tournaments off) |
 | Unrestricted web access | No |
 | Messaging or chat between users | No (preset emotes only) |
-| **User-generated content** | **No (owner ruling).** The only player-authored text another player sees is a username; Report and Block exist. **Wording risk is the highest of all rows:** if the on-screen question says usernames count, the ruling and the screen disagree. Stop and ask the owner; do not tick Yes or No silently |
+| **User-generated content** | **Usernames only, with report, block and filter (owner ruling 2026-12-26; not a flat No).** The only player-authored text another player sees is a username; the policy filter, Report and Block exist. **Confirm Apple's wording at submission:** answer to match this description and write down what the screen said |
 | Parental controls, age assurance | None; account minimum is 13 (`VITE_LEGAL_MINIMUM_AGE=13`); confirm 13 matches any age-assurance question |
 | Made for Kids | Do not tick |
 | Any question added since this was written | read it, answer from the code, ask if unsure |
@@ -507,5 +507,5 @@ After any rollback: `node client/scripts/postDeployCheck.mjs --expect-sha <commi
 1. **Freeze reading for docs-only and build-number commits (section 4, 6.3):** allow docs-only PRs and a one-line build-number change during
    the freeze without restarting the green count, or apply "only P0 fixes merge" strictly.
 2. **Release option (section 14):** manual release (recommended) or another choice.
-3. **Content rights and the user-generated-content answer (sections 10, 11):** confirm audio, icon and font rights, and confirm "No" for
-   user-generated content stands if the screen's wording counts usernames.
+3. **Content rights and the user-generated-content answer (sections 10, 11):** confirm audio, icon and font rights, and note the user-generated-content
+   ruling (2026-12-26: usernames only, with report, block and filter; not a flat No) and confirm Apple's wording at submission.

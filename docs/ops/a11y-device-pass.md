@@ -149,6 +149,10 @@ dialog or the match is P0.
 Bold Text: see T4. Button Shapes (Settings, Accessibility, Display and Text Size, Button Shapes on): web content is not drawn by iOS, so
 expect no change; record "no effect". P2 at most.
 
+## 10. LCP on the iPhone (part of the device pass, owner ruling 2026-12-26)
+
+On one of the two phones, measure Largest Contentful Paint on the signed-out production Home: 5 cold loads, write down the median and the LCP element, following `docs/lcp-device-measurement.md` (Method A). It is a measurement, not a pass/fail: the lab figure (4.05 to 4.10 s) is the only number so far, and this one replaces it as the device figure. Record it in the results table of that document and in the result sheet below. Not run yet.
+
 ## Result sheet
 
 | Item | Phone A | Phone B | Severity | Recording |
