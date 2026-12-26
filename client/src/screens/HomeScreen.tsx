@@ -5,7 +5,7 @@ import { getLocalDateKey } from '../dailyPuzzle/date';
 import { GlobalNav } from '../components';
 import { Button } from '../components/primitives';
 import { getHomeDailyCardState, getHomeDailyResultCopy, getHomeFritzCardState, getHomeFritzCardView, HOME_FRITZ_NOT_ON_LEADERBOARD_COPY, HOME_FRITZ_UNRANKED_COPY } from '../home/homeDailyCardPresentation';
-import { NAV_IDLE_COLOR } from '../components/nav/appPrimaryTabs';
+import { AREA_ACCENT } from '../components/nav/appPrimaryTabs';
 import { HomeStreakStrip } from '../home/components/HomeStreakStrip';
 import { FirstGameCard, GUIDED_COPY, HowToPlayLink, REGULAR_COPY, WELCOME_COPY } from '../home/components/HomeFirstGameCard';
 import {
@@ -31,15 +31,16 @@ export const HOME_SIGNED_OUT_HERO = 'Competitive dominoes. Race Fritz to 60. Fre
 /** Permanent signed-out way into the free guided match (the first-game card is dismissible; this is not). */
 export const HOME_GUIDED_ENTRY_LABEL = 'New here? Play the guided match \u2014 free';
 
-// The mode row is navigation, so it uses the one neutral nav colour (no per-destination rainbow).
-const TAB_COLOR = NAV_IDLE_COLOR;
+// Each destination in the mode row takes its area's accent (the same mapping the top nav uses).
+// Live Now (spectator flag) is not a primary area: its own token, so no two tabs share a colour.
+const LIVE_NOW_ACCENT = 'var(--accent-blue)';
 
 const coreTabs: { label: string; color: string; icon: 'robot' | 'users' | 'cap' | 'trophy' | 'medal'; mode: AppMode }[] = [
-  { label: 'Multiplayer', color: TAB_COLOR, icon: 'users', mode: 'multiplayer' },
-  { label: 'Single Player', color: TAB_COLOR, icon: 'robot', mode: 'singlePlayerHub' },
-  { label: 'Tournament', color: TAB_COLOR, icon: 'trophy', mode: 'tournament' },
-  { label: 'Social', color: TAB_COLOR, icon: 'medal', mode: 'feed' },
-  { label: 'Learn', color: TAB_COLOR, icon: 'cap', mode: 'learn' },
+  { label: 'Multiplayer', color: AREA_ACCENT.multiplayer, icon: 'users', mode: 'multiplayer' },
+  { label: 'Single Player', color: AREA_ACCENT.solo, icon: 'robot', mode: 'singlePlayerHub' },
+  { label: 'Tournament', color: AREA_ACCENT.tournament, icon: 'trophy', mode: 'tournament' },
+  { label: 'Social', color: AREA_ACCENT.social, icon: 'medal', mode: 'feed' },
+  { label: 'Learn', color: AREA_ACCENT.learn, icon: 'cap', mode: 'learn' },
 ];
 
 export function getHomeTabs(
@@ -49,7 +50,7 @@ export function getHomeTabs(
   // Tournaments off: no tab at all (a "Soon" tab would be a dead end).
   const tabs = tournamentsEnabled ? coreTabs : coreTabs.filter((tab) => tab.mode !== 'tournament');
   return spectatorEnabled
-    ? [{ label: 'Live Now', color: TAB_COLOR, icon: 'users' as const, mode: 'live' as const }, ...tabs]
+    ? [{ label: 'Live Now', color: LIVE_NOW_ACCENT, icon: 'users' as const, mode: 'live' as const }, ...tabs]
     : tabs;
 }
 
@@ -337,7 +338,7 @@ export default function RacehorseHomeScreen({
             <p className="home-subtitle mt-2 px-4 text-[15px] font-normal text-[color:var(--home-subtitle)] opacity-90 desk:mt-3 desk:px-0 desk:text-[20px]">{signedOut ? HOME_SIGNED_OUT_HERO : 'Two ways to test your strategy. One daily tradition.'}</p>
           </div>
 
-          <div className="home-daily-grid mt-4 grid grid-cols-1 gap-4 px-4 desk:mt-6 desk:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] desk:gap-5 desk:px-14">
+          <div className="home-daily-grid mt-4 grid grid-cols-1 gap-4 px-4 desk:mt-6 desk:grid-cols-2 desk:gap-5 desk:px-14">
             <section className={`daily-fritz-card-container relative overflow-hidden rounded-[20px] rounded-tl-[5px] px-5 py-5 desk:px-7 desk:py-8${fritzCompleted ? ' daily-card--completed' : ''}`} aria-label={fritzCompleted ? 'Daily Fritz completed results' : 'Daily Fritz'}>
               <div className="home-card-art home-card-art--fritz" aria-hidden="true" />
               <div className="home-card-scrim" aria-hidden="true" />
