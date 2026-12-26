@@ -4190,16 +4190,13 @@
     font-size: 12px;
   }
 
-  /* Puzzle art: the full-scene cover crop put the vertical stack and a tile behind the Play button. Use the tighter crop (its edges are faded
-     inside the image) in a narrower box that starts where the button ends, fitted to the box width; the left mask is off because the image
-     fades itself. */
+  /* Puzzle art: the full-scene cover crop put the vertical stack and a tile behind the Play button. Use the tighter crop (opaque to its edges,
+     nothing fades over it) in a narrower box that starts where the button ends, fitted to the box width. */
   .rh-native .today-home .home-card-art--puzzle {
     background-image: url('../assets/home/homefinalpuzzle-crop.webp');
     background-size: 100% auto !important;
     background-position: 50% 50% !important;
     width: 44%;
-    mask-image: none;
-    -webkit-mask-image: none;
   }
 
   /* ── Home section tabs ─────────────────────────────────────────────
