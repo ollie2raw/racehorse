@@ -63,16 +63,16 @@ const PRIVACY_POLICY_BASE = {
         'When you create an account:',
         [
           'Your email address and password. The password is stored only in hashed form by our sign-in provider; we never see it.',
-          'Your username, which other players can see, and which also appears in the activity feed, which can be read without signing in.',
+          'Your username, which other players can see.',
         ],
         'When you play:',
         [
-          'Games, ratings and match history: Daily Fritz and Puzzle Rush runs, matches against Fritz and against other players, your rating history, ghost profiles built from how you play, and the move records used to check and replay results. Other players can play against a ghost built from your play, and a ghost’s summary (its rating, number of games, recent scores and play style) can be read without signing in by anyone who has your username or account id.',
-          'Friends and social activity: friend requests and friendships, and the automatic activity-feed entries posted when games finish. These entries show usernames, including your opponent’s, and the result, mode and score. The global activity feed can be read without signing in.',
+          'Games, ratings and match history: Daily Fritz and Puzzle Rush runs, matches against Fritz and against other players, your rating history, ghost profiles built from how you play, and the move records used to check and replay results.',
+          'Friends and social activity: friend requests and friendships, and the automatic activity-feed entries posted when games finish. These entries show usernames, including your opponent’s.',
           'Reports and blocks: if you report or block a player, we store who reported or blocked whom, the reason you picked from a fixed list (inappropriate username, harassment, cheating or other) and whether it came from a profile or a live match. Reports never contain text you type.',
           'Tournament history, if you take part in tournaments.',
         ],
-        'In-match reactions are a fixed set of preset emotes. There is no free-text chat. Your username is the only content you create that other players see, and we offer Report, Block and a username filter (see the Terms of Use).',
+        'In-match reactions are a fixed set of preset emotes. There is no free-text chat. Usernames are the only content you create that others see.',
         'Automatically, while you use Racehorse:',
         [
           'Product analytics (PostHog): named events such as a game being opened or completed, the share button being tapped, steps in a tournament, and steps in learning to play, starting the guided match and creating an account, with details like the mode and date and the app version. The sign-up events record only that sign-up was submitted or completed and whether verification was pending, never your email, username or password. Each event also carries whether you are on the website or the iOS app, and basic device information: operating system, browser or app, screen size, the page you were on and the page that sent you there. PostHog stores an analytics identifier on your device: on the website, in your browser’s local storage and in a cookie; in the iOS app, on the device. When you sign in, it is linked to your account id. Automatic click capture is switched off.',
@@ -91,9 +91,9 @@ const PRIVACY_POLICY_BASE = {
         [
           'To run your account: sign-in, password resets and email changes.',
           'To show your username, ratings, results and activity to you and to other players, including on leaderboards and on player profiles.',
-          'Any signed-in player who looks up your profile can see your username, rating, peak rating and rank, win and loss record, puzzle and Fritz results, your ten most recent matches with your opponents’ usernames, scores and results, whether you are online or in a game and in which mode, and, if the two of you have played each other, how that head-to-head stands. Leaderboards show usernames and ratings to signed-in players.',
-          'Blocking a player stops friend requests, invites and matches between you and hides them from your own activity feed. It does not remove you from leaderboards or hide your profile from them.',
-          'To match you with opponents, verify results and keep games fair.',
+          'Without signing in, anyone can read the activity feed (usernames, account ids, results, scores, rating changes, tournament placements) and leaderboards (usernames, ratings, puzzle scores). With your account id they can read your rating and rank. With your username or account id they can read your ghost’s summary (rating, scores, play style, and positions and moves of recent games with dates), and other players can play against that ghost.',
+          'A signed-in player viewing your profile also sees your record, puzzle and Fritz results, your ten latest matches with opponents’ usernames and scores, whether you are online or in a game, and your head-to-head with them.',
+          'Blocking a player does not remove you from leaderboards or hide your profile.',
           'To enforce blocks and review reports.',
           'To understand which parts of Racehorse are used, so we can improve them.',
           'To find and fix errors and performance problems, and to protect the service from abuse.',
@@ -151,7 +151,7 @@ const PRIVACY_POLICY_BASE = {
         ],
         'Some information survives in a form that no longer links to your account:',
         [
-          'Results of games you played against other people stay in their history, so their records and ratings still add up. In those records your account id no longer points to any account, so you appear as an unknown player, but some match records and server logs of past games may still contain your username or account id.',
+          'Results of games you played against other people stay in their history, so their records and ratings still add up. You appear there as an unknown player, but some match records and logs may still contain your username or account id.',
           'Activity-feed entries in other players’ feeds about a game against you may still show the username you had at the time.',
           'Records already held by PostHog and Sentry, and provider logs, are not removed by in-app deletion. They are kept for those services’ retention periods. Contact us if you have questions about them.',
         ],
@@ -261,7 +261,7 @@ export const TERMS_OF_USE = {
       id: 'usernames',
       heading: 'Usernames',
       blocks: [
-        'Your username is visible to other players and in the activity feed. It must not impersonate someone else, and must not be offensive, hateful, sexual or harassing. Racehorse filters some names automatically, but the filter is not the whole rule: we may ask you to change a username, or change or remove it ourselves, if it breaks these terms.',
+        'Your username is visible to other players. It must not impersonate someone else, and must not be offensive, hateful, sexual or harassing. Racehorse filters some names automatically, but the filter is not the whole rule: we may ask you to change a username, or change or remove it ourselves, if it breaks these terms.',
       ],
     },
     {
@@ -270,7 +270,7 @@ export const TERMS_OF_USE = {
       blocks: [
         'Racehorse has no tolerance for objectionable content or abusive behaviour. That includes harassment, threats, hateful or sexual usernames, and anything else that makes the game unsafe or unwelcome for other players.',
         'Racehorse is a competitive game; keep the competition in the game. Do not harass, threaten, abuse or target other players, including through usernames, reactions or repeated unwanted friend requests or invites.',
-        'If someone makes the game worse for you, use Report or Block on their profile, or Report from the reactions menu during a match. Blocking stops friend requests and invites between you, ends any friendship, keeps you out of each other’s matches, and hides them from your activity feed. We review every report and aim to act on it within 24 hours. You will see a confirmation that your report was sent, but we do not tell you what action we took against another player, and we cannot promise a particular outcome.',
+        'If someone makes the game worse for you, use Report or Block on their profile, or Report from the reactions menu during a match. Blocking stops friend requests, invites, Quick Match pairing and joining each other’s private rooms, ends any friendship, and hides them from your activity feed. A tournament bracket can still pair you, without reactions between you. We review every report and aim to act on it within 24 hours. You will see a confirmation that your report was sent, but we do not tell you what action we took against another player, and we cannot promise a particular outcome.',
       ],
     },
     {
@@ -408,7 +408,7 @@ export const SUPPORT_PAGE = {
           'Can’t connect: check your internet connection, then reload the page or close and reopen the app.',
           'Dropped mid-match: Racehorse tries to reconnect you automatically. If it doesn’t, reopen the app or page straight away; your seat is held for a short time.',
           'Private matches: one player creates a Private Match in Multiplayer and shares the room code; the other enters it under “Join with code”. A code only works while its room is open.',
-          'Can’t find or invite someone: if either of you has blocked the other, friend requests, invites and matches between you are not possible.',
+          'Can’t find or invite someone: if either of you has blocked the other, friend requests, invites and Quick Match between you are not possible.',
         ],
       ],
     },
@@ -417,7 +417,7 @@ export const SUPPORT_PAGE = {
       heading: 'Reporting and blocking',
       blocks: [
         [
-          'On a player’s profile: use Report to choose a reason, or Block to stop friend requests, invites and matches between you and hide them from your feed. You can unblock from the same place.',
+          'On a player’s profile: use Report to choose a reason, or Block to stop friend requests, invites and Quick Match pairing between you and hide them from your feed. You can unblock from the same place.',
           'During a match: open the reactions menu and choose Report.',
         ],
         'Reports use a fixed list of reasons and never include text you type. The player is not told who reported them. We review every report and aim to act on it within 24 hours. You will see a confirmation that your report was sent, but we do not tell you what action we took against another player.',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { privacyPolicy } from './legalContent.mjs';
+import { privacyPolicy, TERMS_OF_USE } from './legalContent.mjs';
 
 /**
  * Pins the Privacy Policy sentences that were audited against the code (docs/ops/app-privacy-crosscheck-2026-12-24.md, gaps G2, G3, G4).
@@ -34,33 +34,37 @@ describe('Privacy Policy accuracy pins', () => {
     expect(JSON.stringify(privacyPolicy(true).sections)).toContain('analytics events for creating an account also record whether you started as a guest');
   });
 
-  it('does not promise a retention number for logs or backups', () => {
+  it('does not mention backups (whether they exist is unconfirmed)', () => {
     const text = collect();
     expect(text).not.toMatch(/backup/i);
   });
 
   const all = () => JSON.stringify(privacyPolicy(false).sections);
 
-  it('P1: discloses what any signed-in viewer sees on a profile, and that the activity feed and ghost summaries need no sign-in', () => {
+  it('P1: discloses what can be read without signing in, and what a signed-in viewer sees on a profile', () => {
     const text = all();
-    expect(text).toContain('Any signed-in player who looks up your profile can see your username, rating');
-    expect(text).toContain('whether you are online or in a game and in which mode');
-    expect(text).toContain('The global activity feed can be read without signing in.');
-    expect(text).toContain('can be read without signing in by anyone who has your username or account id');
+    // Routes: /api/social/feed/global, /api/ranking/leaderboard, /api/puzzle-rush/leaderboard, /api/ranking/profile/:userId, /api/ghost/profile*.
+    expect(text).toContain('Without signing in, anyone can read the activity feed (usernames, account ids, results, scores, rating changes, tournament placements)');
+    expect(text).toContain('leaderboards (usernames, ratings, puzzle scores). With your account id they can read your rating and rank.');
+    expect(text).toContain('positions and moves of recent games with dates');
+    // Route: /api/social/:username (requires sign-in).
+    expect(text).toContain('A signed-in player viewing your profile also sees your record');
+    expect(text).not.toContain('Leaderboards show usernames and ratings to signed-in players');
   });
 
-  it('P2: says what Block does and does not do', () => {
-    expect(all()).toContain('It does not remove you from leaderboards or hide your profile from them.');
+  it('P2: says what Block does not do, and that a tournament bracket can still pair blocked players', () => {
+    expect(all()).toContain('Blocking a player does not remove you from leaderboards or hide your profile.');
+    expect(JSON.stringify(TERMS_OF_USE.sections)).toContain('A tournament bracket can still pair you, without reactions between you.');
   });
 
   it('P3: does not promise that match records are fully cleared on deletion, and does not call profiles public', () => {
     const text = all();
-    expect(text).toContain('some match records and server logs of past games may still contain your username or account id');
+    expect(text).toContain('some match records and logs may still contain your username or account id');
     expect(text).not.toContain('removed from shared match results');
     expect(text).not.toContain('public profiles');
   });
 
   it('P4: says usernames are the only user-generated content, with report, block and filter', () => {
-    expect(all()).toContain('Your username is the only content you create that other players see, and we offer Report, Block and a username filter');
+    expect(all()).toContain('Usernames are the only content you create that others see.');
   });
 });
