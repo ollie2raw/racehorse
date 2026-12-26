@@ -21,8 +21,8 @@
 -- unambiguous slurs/profanity. Slurs are also matched with underscores removed
 -- (n_a_m_e). No leetspeak or fuzzy matching.
 --
--- NOT YET APPLIED TO PRODUCTION. Apply to dev first; production is an owner
--- step after review.
+-- APPLIED in production; owner-verified by read-only SELECT on 2026-12-26
+-- (policy function, profiles trigger, signup function uses the policy).
 
 create or replace function public.username_policy_violation(candidate text)
 returns text
