@@ -91,6 +91,7 @@ const PRIVACY_POLICY_BASE = {
         [
           'To run your account: sign-in, password resets and email changes.',
           'To show your username, ratings, results and activity to you and to other players, including on leaderboards and on player profiles.',
+          'To match you with opponents, verify results and keep games fair.',
           'To enforce blocks and review reports.',
           'To understand which parts of Racehorse are used, so we can improve them.',
           'To find and fix errors and performance problems, and to protect the service from abuse.',
@@ -103,12 +104,12 @@ const PRIVACY_POLICY_BASE = {
       blocks: [
         'Readable without signing in:',
         [
-          'The activity feed: usernames, account ids, results, scores, rating changes and tournament placements.',
-          'Leaderboards: usernames, account ids, ratings, games played and puzzle scores.',
+          'The activity feed: usernames, account ids, results, scores, dates, rating changes and tournament placements.',
+          'Leaderboards: usernames, account ids, ratings, games played, puzzle scores and dates.',
           'A player’s rating, peak rating, rank, ranked games played and current win streak, looked up by account id.',
           'The summary of the ghost built from your play, looked up by username or account id: rating, scores, play style, and the positions and moves of recent games with dates. Other players can play against that ghost.',
         ],
-        'Readable by any signed-in player who views your profile: your record, puzzle and Fritz results, your ten latest matches with opponents’ usernames and scores, whether you are online or in a game, and your head-to-head with them.',
+        'Readable by any signed-in player who views your profile: your record, puzzle and Fritz results, your ten latest matches with opponents’ usernames, scores and dates, whether you are online or in a game and in which mode, and your head-to-head with them.',
         'Blocking a player does not remove you from leaderboards or the activity feed they see, or hide your profile from them.',
       ],
     },

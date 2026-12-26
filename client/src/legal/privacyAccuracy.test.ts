@@ -44,14 +44,12 @@ describe('Privacy Policy accuracy pins', () => {
   it('P1: lists what is readable without signing in, apart from the purposes list', () => {
     const section = privacyPolicy(false).sections.find((s) => s.id === 'who-can-see-it');
     const text = JSON.stringify(section);
-    // Routes: /api/social/feed/global, /api/ranking/leaderboard, /api/puzzle-rush/leaderboard, /api/ranking/profile/:userId, /api/ghost/profile*.
+    // Facts come from the server social, ranking, puzzle-rush and ghost route files.
     expect(text).toContain('Readable without signing in:');
-    for (const key of ['activity feed: usernames, account ids', 'rating changes', 'Leaderboards: usernames, account ids, ratings, games played', 'peak rating, rank, ranked games played and current win streak', 'positions and moves of recent games with dates']) {
+    for (const key of ['activity feed: usernames, account ids, results, scores, dates', 'rating changes', 'Leaderboards: usernames, account ids, ratings, games played, puzzle scores and dates', 'peak rating, rank, ranked games played and current win streak', 'positions and moves of recent games with dates']) {
       expect(text).toContain(key);
     }
-    // Route: /api/social/:username (requires sign-in).
     expect(text).toContain('Readable by any signed-in player who views your profile');
-    expect(text).not.toContain('Leaderboards show usernames and ratings to signed-in players');
     expect(JSON.stringify(privacyPolicy(false).sections.find((s) => s.id === 'how-we-use-it'))).not.toContain('without signing in');
   });
 
@@ -66,6 +64,10 @@ describe('Privacy Policy accuracy pins', () => {
     expect(text).toContain('Some information survives after deletion:');
     expect(text).not.toContain('removed from shared match results');
     expect(text).not.toContain('public profiles');
+  });
+
+  it('P5: the purposes list keeps the matching and result-verification line', () => {
+    expect(JSON.stringify(privacyPolicy(false).sections.find((s) => s.id === 'how-we-use-it'))).toContain('To match you with opponents, verify results and keep games fair.');
   });
 
   it('P4: says usernames are the only user-generated content', () => {
