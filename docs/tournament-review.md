@@ -1,5 +1,7 @@
 # Tournament System Review
 
+> **Status 2026-12-26 (reconciled; see `docs/multiplayer-status.md` section 8).** The pause described below (2026-10-03) is historical. The server flag `TOURNAMENTS_ENABLED` was observed `true` on 2026-12-26 (owner to confirm intent); the client flag is off (dark).
+
 **Branch:** `claude/tournament-review` (docs only, no code changes)
 **Base:** `1ea8e41c` (tip of `main` / `claude/magical-ptolemy-hjkfg1` at review time)
 **Scope:** the scheduled 8-player bracket tournament system ("Compete" in the app) plus the legacy round-robin lobby system it replaced.

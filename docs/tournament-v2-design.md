@@ -1,5 +1,7 @@
 # Tournament v2: design
 
+> **Status 2026-12-26 (reconciled; see `docs/multiplayer-status.md` section 8).** The statement below that tournaments stay off in production is historical: the server flag was observed `true` on 2026-12-26 (owner to confirm intent) while the client is dark. The event times are 6 pm and 9 pm Eastern, not the Los Angeles defaults in Q1. Hosting stays on free Render (SPEND GATE).
+
 Status: **Phase 0 draft for approval.** Nothing in this document is built.
 Written 2026-10-04 against `origin/main` = `ad20db2e`.
 
