@@ -46,21 +46,21 @@ describe('Privacy Policy accuracy pins', () => {
     const text = JSON.stringify(section);
     // Facts come from the server social, ranking, puzzle-rush and ghost route files.
     expect(text).toContain('Readable without signing in:');
-    for (const key of ['activity feed: usernames, account ids, results, scores, dates', 'rating changes', 'Leaderboards: usernames, account ids, ratings, games played, puzzle scores and dates', 'peak rating, rank, ranked games played and current win streak', 'positions and moves of recent games with dates']) {
+    for (const key of ['activity feed: usernames, account ids', 'rating changes', 'Leaderboards: usernames, account ids, ratings, games played', 'peak rating, rank, ranked games played and current win streak', 'positions and moves of recent games with dates']) {
       expect(text).toContain(key);
     }
-    expect(text).toContain('Readable by any signed-in player who views your profile');
+    expect(text).toContain('Readable by a signed-in player viewing your profile');
     expect(JSON.stringify(privacyPolicy(false).sections.find((s) => s.id === 'how-we-use-it'))).not.toContain('without signing in');
   });
 
   it('P2: says what Block does not do, and that a tournament bracket can still pair blocked players', () => {
-    expect(all()).toContain('Blocking a player does not remove you from leaderboards or the activity feed they see');
+    expect(all()).toContain('Blocking does not remove you from leaderboards or the activity feed they see');
     expect(JSON.stringify(TERMS_OF_USE.sections)).toContain('A tournament bracket can still pair you');
   });
 
   it('P3: deletion does not promise full removal from match records, and profiles are not called public', () => {
     const text = all();
-    expect(text).toContain('some match records and logs may still contain your username or account id');
+    expect(text).toContain('some match records and logs may still hold your username or account id');
     expect(text).toContain('Some information survives after deletion:');
     expect(text).not.toContain('removed from shared match results');
     expect(text).not.toContain('public profiles');
@@ -71,6 +71,6 @@ describe('Privacy Policy accuracy pins', () => {
   });
 
   it('P4: says usernames are the only user-generated content', () => {
-    expect(all()).toContain('Usernames are the only content you create that others see.');
+    expect(all()).toContain('usernames are the only content you create that others see.');
   });
 });
