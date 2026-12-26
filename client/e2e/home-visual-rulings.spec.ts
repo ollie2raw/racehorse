@@ -5,7 +5,7 @@
  *  (c) the top nav accent follows the current mode (Daily Fritz gold, Puzzle Rush blue).
  * Token values are read from the resolved CSS, never hard-coded here.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { installMobileFixture } from './fixtures/mobile/loader';
 
 test.describe.configure({ timeout: 90_000 });
@@ -67,6 +67,18 @@ async function tokenColor(page: Page, token: string) {
   }, token);
 }
 
+/** Box-shadow once its transition has finished: polls until two reads agree (the glow now fades in from "none"). */
+async function settledShadow(tab: Locator): Promise<string> {
+  let last = '';
+  await expect.poll(async () => {
+    const now = await tab.evaluate((el) => getComputedStyle(el).boxShadow);
+    const same = now === last;
+    last = now;
+    return same;
+  }, { timeout: 5_000, intervals: [120] }).toBe(true);
+  return last;
+}
+
 async function assertModeRowAccents(page: Page) {
   const tabs = page.locator('.home-mode-tabs button');
   const count = await tabs.count();
@@ -89,16 +101,18 @@ async function assertModeRowAccents(page: Page) {
   const glowing: string[] = [];
   for (let i = 0; i < count; i += 1) {
     await tabs.nth(i).focus();
-    const now = await tabs.nth(i).evaluate((el) => ({ shadow: getComputedStyle(el).boxShadow, label: getComputedStyle(el.querySelector('span:last-of-type') as HTMLElement).color }));
-    expect(now.shadow, `tab ${i} glow when focused`).not.toBe('none');
+    const shadow = await settledShadow(tabs.nth(i));
+    const now = await tabs.nth(i).evaluate((el) => ({ label: getComputedStyle(el.querySelector('span:last-of-type') as HTMLElement).color }));
+    expect(shadow, `tab ${i} glow when focused`).not.toBe('none');
     expect(now.label, `tab ${i} label takes the accent when focused`).toBe(idle[i].icon);
-    glowing.push(now.shadow);
+    glowing.push(shadow);
   }
   expect(new Set(glowing).size, 'the glow colour differs per tab').toBe(count);
   await page.locator('body').click({ position: { x: 5, y: 5 } });
   await tabs.nth(1).hover();
-  const hovered = await tabs.nth(1).evaluate((el) => ({ shadow: getComputedStyle(el).boxShadow, label: getComputedStyle(el.querySelector('span:last-of-type') as HTMLElement).color }));
-  expect(hovered.shadow).not.toBe('none');
+  const hoveredShadow = await settledShadow(tabs.nth(1));
+  const hovered = await tabs.nth(1).evaluate((el) => ({ label: getComputedStyle(el.querySelector('span:last-of-type') as HTMLElement).color }));
+  expect(hoveredShadow).not.toBe('none');
   expect(hovered.label).toBe(idle[1].icon);
 }
 
@@ -165,6 +179,7 @@ test('phone bottom tab bar (390): each tab has its own accent, the active tab gl
   }
   const idleIndex = m.findIndex((t) => !t.active);
   await tabs.nth(idleIndex).hover();
+  await settledShadow(tabs.nth(idleIndex));
   const hovered = (await read())[idleIndex];
   expect(hovered.shadow).not.toBe('none');
   expect(hovered.label).toBe(hovered.icon);
