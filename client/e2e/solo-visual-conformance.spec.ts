@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { SHORT_LANDSCAPE_MAX_HEIGHT } from '../config/responsivePolicy.js';
 import { installMobileFixture } from './fixtures/mobile/loader';
 import { MOBILE_LANDSCAPE_VIEWPORTS, MOBILE_PORTRAIT_VIEWPORT, expectNoHorizontalOverflow, mobileScreenshotName, waitForMobileVisualStability } from './fixtures/mobile/visualHarness';
 
@@ -30,7 +31,7 @@ async function assertReachable(page: Page, viewport: { width: number; height: nu
   const cards = page.locator('.sp-solo-mode-card');
   // Journey is OUT of v1 for non-admins (docs/LAUNCH_V1.md): Fritz and Ghost only, no placeholder.
   await expect(cards).toHaveCount(2);
-  const isRail = viewport.width <= RAIL_MAX_WIDTH && compact && viewport.height <= 430;
+  const isRail = viewport.width <= RAIL_MAX_WIDTH && compact && viewport.height <= SHORT_LANDSCAPE_MAX_HEIGHT;
   const firstCard = cards.first();
   await expect(firstCard).toBeVisible();
   const firstBox = await firstCard.boundingBox();
