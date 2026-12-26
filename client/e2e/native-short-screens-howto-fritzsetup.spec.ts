@@ -1,5 +1,5 @@
 /**
- * Native landscape on the shorter iPhones (6.3in 874x402, 16e 844x390): two defects seen in the store re-shoot.
+ * Native landscape on the shorter iPhones (6.3in 874x402, 16e 844x390, and the 375-high 812x375 and 667x375): two defects seen in the store re-shoot.
  * (1) How to Play, step 1: the "momentum swings" callout was cut off mid-sentence by the fixed, non-scrolling shell.
  * (2) Play vs Fritz setup: the opponent text ran over the robot art. The art's left edge is measured from the image pixels in the
  * rows each text line occupies, and every line must end 8px before it. Boxes are measured, not screenshots.
@@ -7,23 +7,30 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 
-const SHORT = [{ width: 874, height: 402 }, { width: 844, height: 390 }] as const;
-const TALL = { width: 956, height: 440 } as const;
+// `inset` is the landscape side safe area: notched phones report about 59px, the iPhone SE / 8 class reports none.
+type Size = { width: number; height: number; inset: number };
+const SHORT: readonly Size[] = [
+  { width: 874, height: 402, inset: 59 },
+  { width: 844, height: 390, inset: 59 },
+  { width: 812, height: 375, inset: 59 },
+  { width: 667, height: 375, inset: 0 },
+];
+const TALL: Size = { width: 956, height: 440, inset: 59 };
 
-async function open(page: Page, path: string, size: { width: number; height: number }, ready: string) {
-  await page.setViewportSize(size);
+async function open(page: Page, path: string, size: Size, ready: string) {
+  await page.setViewportSize({ width: size.width, height: size.height });
   await page.addInitScript(() => {
     try { window.localStorage.setItem('hasSeenWelcome', '1'); } catch { /* storage blocked */ }
   });
   await page.goto(path);
   await page.locator(ready).first().waitFor({ state: 'visible' });
-  await page.evaluate(() => {
+  await page.evaluate((inset) => {
     const root = document.documentElement;
     root.classList.add('rh-native');
-    root.style.setProperty('--rh-safe-bottom', '21px');
-    root.style.setProperty('--rh-safe-left', '59px');
-    root.style.setProperty('--rh-safe-right', '59px');
-  });
+    root.style.setProperty('--rh-safe-bottom', inset ? '21px' : '0px');
+    root.style.setProperty('--rh-safe-left', `${inset}px`);
+    root.style.setProperty('--rh-safe-right', `${inset}px`);
+  }, size.inset);
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))));
 }
@@ -121,5 +128,32 @@ for (const size of [...SHORT, TALL]) {
     }
     expect(g.lastBottom, 'text inside the card').toBeLessThanOrEqual(g.cardBottom);
     expect(g.clipped, 'blurb not truncated').toBeLessThanOrEqual(1);
+  });
+}
+
+// The How to Play layout variables apply to every step, not just step 1: nothing in a step's card may be clipped.
+for (const size of SHORT) {
+  test(`How to Play steps 2-5 are not clipped at ${size.width}x${size.height} (native)`, async ({ page }) => {
+    await open(page, '/learn/how-to-play', size, '.learn-academy__momentum');
+    const count = await page.locator('.learn-academy__path-node').count();
+    for (let i = 1; i < count; i++) {
+      await page.locator('.learn-academy__path-node').nth(i).click();
+      await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))));
+      const c = await page.evaluate(() => {
+        const out: Record<string, number> = {};
+        for (const sel of ['.learn-academy__coach-col', '.learn-academy__stage-col', '.learn-academy__coach-main']) {
+          const el = document.querySelector(sel) as HTMLElement | null;
+          out[sel] = el ? Math.max(el.scrollHeight - el.clientHeight, el.scrollWidth - el.clientWidth) : -1;
+        }
+        const col = document.querySelector('.learn-academy__stage-col')!.getBoundingClientRect();
+        const kids = Array.from(document.querySelectorAll('.learn-academy__stage-col *')).map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
+        out.stageOverflow = Math.max(0, ...kids.map((r) => Math.max(r.right - col.right, r.bottom - col.bottom, col.left - r.left, col.top - r.top)));
+        return out;
+      });
+      expect(c['.learn-academy__coach-col'], `step ${i + 1} coach column clipped`).toBeLessThanOrEqual(1);
+      expect(c['.learn-academy__stage-col'], `step ${i + 1} visual column clipped`).toBeLessThanOrEqual(1);
+      expect(c['.learn-academy__coach-main'], `step ${i + 1} copy clipped`).toBeLessThanOrEqual(1);
+      expect(c.stageOverflow, `step ${i + 1} visual content outside its column`).toBeLessThanOrEqual(1);
+    }
   });
 }
