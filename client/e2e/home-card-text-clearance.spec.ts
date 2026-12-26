@@ -106,9 +106,8 @@ test('Home mode row: no underline bars, and every cell has its own accent colour
   await open(page, 1280, 800);
   await expect(page.locator('.home-mode-tabs .rh-glow-underline')).toHaveCount(0);
   const colours = await page.locator('.home-mode-tabs button').evaluateAll((els) => els.map((el) => {
-    // At rest only the icon carries the accent (the label is neutral until hover or focus).
-    const icon = el.querySelector('span:first-of-type') as HTMLElement;
-    return getComputedStyle(icon).color;
+    const label = el.querySelector('span:last-of-type') as HTMLElement;
+    return getComputedStyle(label).color;
   }));
   expect(colours.length).toBeGreaterThanOrEqual(4);
   expect(new Set(colours).size).toBe(colours.length);

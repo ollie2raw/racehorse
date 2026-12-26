@@ -37,8 +37,11 @@
   font-family: var(--font-body);
 }
 
-/* At rest: neutral label, accent icon, nothing else coloured. Hover, keyboard focus and the current tab take the accent label and the
-   glow (border and shadow only, no gradient, no animation). */
+.rh-bottom-tab {
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--rh-tab-color) 45%, transparent);
+}
+
+/* Glow: border and shadow only, no gradient, no animation. */
 .rh-bottom-tab.is-active,
 .rh-bottom-tab:hover,
 .rh-bottom-tab:focus-visible {
@@ -90,13 +93,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
-  color: var(--text-secondary);
-}
-
-.rh-bottom-tab.is-active .rh-bottom-tab__label,
-.rh-bottom-tab:hover .rh-bottom-tab__label,
-.rh-bottom-tab:focus-visible .rh-bottom-tab__label {
-  color: var(--rh-tab-color);
 }
 
 @media (--desk) {

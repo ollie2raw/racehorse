@@ -66,7 +66,7 @@ export function AppBottomTabBar({
       >
         {APP_PRIMARY_TABS.map((tab) => {
           const isActive = primaryArea === tab.area;
-          // Every tab's icon carries its own area accent (the mapping the top nav and Home mode row use); the label and glow take it on hover, focus and the active tab.
+          // Every tab carries its own area accent (the mapping the top nav and Home mode row use); the active one also glows.
           const accent = AREA_ACCENT[tab.area];
 
           return (
@@ -81,7 +81,7 @@ export function AppBottomTabBar({
               <span className="rh-bottom-tab__icon">
                 <TabIcon label={tab.label} color={accent} />
               </span>
-              <span className="rh-bottom-tab__label">
+              <span className="rh-bottom-tab__label" style={{ color: accent }}>
                 {tab.shortLabel}
               </span>
             </button>

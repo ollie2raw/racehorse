@@ -51,9 +51,8 @@ describe('nav palette: one accent mapping', () => {
     const vars = btns.map((b) => b.style.getPropertyValue('--rh-tab-color'));
     expect(new Set(vars).size).toBe(btns.length);
     for (const v of vars) expect(Object.values(tabs.AREA_ACCENT)).toContain(v);
-    // The label is neutral at rest and takes the accent on hover/focus/active through CSS (AppBottomTabBar.css), so it carries no inline colour.
     const labels = btns.map((b) => (b.querySelector('.rh-bottom-tab__label') as HTMLElement).style.color);
-    expect(labels).toEqual(btns.map(() => ''));
+    expect(labels).toEqual(vars);
     expect(container.querySelectorAll('.rh-bottom-tab.is-active')).toHaveLength(1);
     expect(container.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
   });
