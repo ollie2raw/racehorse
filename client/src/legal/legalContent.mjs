@@ -63,16 +63,16 @@ const PRIVACY_POLICY_BASE = {
         'When you create an account:',
         [
           'Your email address and password. The password is stored only in hashed form by our sign-in provider; we never see it.',
-          'Your username, which other players can see.',
+          'Your username, which other players can see, and which also appears in the activity feed, which can be read without signing in.',
         ],
         'When you play:',
         [
-          'Games, ratings and match history: Daily Fritz and Puzzle Rush runs, matches against Fritz and against other players, your rating history, ghost profiles built from how you play, and the move records used to check and replay results.',
-          'Friends and social activity: friend requests and friendships, and the automatic activity-feed entries posted when games finish. These entries show usernames, including your opponent’s.',
+          'Games, ratings and match history: Daily Fritz and Puzzle Rush runs, matches against Fritz and against other players, your rating history, ghost profiles built from how you play, and the move records used to check and replay results. Other players can play against a ghost built from your play, and a ghost’s summary (its rating, number of games, recent scores and play style) can be read without signing in by anyone who has your username or account id.',
+          'Friends and social activity: friend requests and friendships, and the automatic activity-feed entries posted when games finish. These entries show usernames, including your opponent’s, and the result, mode and score. The global activity feed can be read without signing in.',
           'Reports and blocks: if you report or block a player, we store who reported or blocked whom, the reason you picked from a fixed list (inappropriate username, harassment, cheating or other) and whether it came from a profile or a live match. Reports never contain text you type.',
           'Tournament history, if you take part in tournaments.',
         ],
-        'In-match reactions are a fixed set of preset emotes. There is no free-text chat.',
+        'In-match reactions are a fixed set of preset emotes. There is no free-text chat. Your username is the only content you create that other players see, and we offer Report, Block and a username filter (see the Terms of Use).',
         'Automatically, while you use Racehorse:',
         [
           'Product analytics (PostHog): named events such as a game being opened or completed, the share button being tapped, steps in a tournament, and steps in learning to play, starting the guided match and creating an account, with details like the mode and date and the app version. The sign-up events record only that sign-up was submitted or completed and whether verification was pending, never your email, username or password. Each event also carries whether you are on the website or the iOS app, and basic device information: operating system, browser or app, screen size, the page you were on and the page that sent you there. PostHog stores an analytics identifier on your device: on the website, in your browser’s local storage and in a cookie; in the iOS app, on the device. When you sign in, it is linked to your account id. Automatic click capture is switched off.',
@@ -90,7 +90,9 @@ const PRIVACY_POLICY_BASE = {
       blocks: [
         [
           'To run your account: sign-in, password resets and email changes.',
-          'To show your username, ratings, results, friends and activity to you and to other players, including on leaderboards and public profiles.',
+          'To show your username, ratings, results and activity to you and to other players, including on leaderboards and on player profiles.',
+          'Any signed-in player who looks up your profile can see your username, rating, peak rating and rank, win and loss record, puzzle and Fritz results, your ten most recent matches with your opponents’ usernames, scores and results, whether you are online or in a game and in which mode, and, if the two of you have played each other, how that head-to-head stands. Leaderboards show usernames and ratings to signed-in players.',
+          'Blocking a player stops friend requests, invites and matches between you and hides them from your own activity feed. It does not remove you from leaderboards or hide your profile from them.',
           'To match you with opponents, verify results and keep games fair.',
           'To enforce blocks and review reports.',
           'To understand which parts of Racehorse are used, so we can improve them.',
@@ -149,7 +151,7 @@ const PRIVACY_POLICY_BASE = {
         ],
         'Some information survives in a form that no longer links to your account:',
         [
-          'Results of games you played against other people stay in their history, so their records and ratings still add up. Your account id is removed from shared match results, or no longer points to any account; you appear as an unknown player.',
+          'Results of games you played against other people stay in their history, so their records and ratings still add up. In those records your account id no longer points to any account, so you appear as an unknown player, but some match records and server logs of past games may still contain your username or account id.',
           'Activity-feed entries in other players’ feeds about a game against you may still show the username you had at the time.',
           'Records already held by PostHog and Sentry, and provider logs, are not removed by in-app deletion. They are kept for those services’ retention periods. Contact us if you have questions about them.',
         ],
@@ -259,7 +261,7 @@ export const TERMS_OF_USE = {
       id: 'usernames',
       heading: 'Usernames',
       blocks: [
-        'Your username is public. It must not impersonate someone else, and must not be offensive, hateful, sexual or harassing. Racehorse filters some names automatically, but the filter is not the whole rule: we may ask you to change a username, or change or remove it ourselves, if it breaks these terms.',
+        'Your username is visible to other players and in the activity feed. It must not impersonate someone else, and must not be offensive, hateful, sexual or harassing. Racehorse filters some names automatically, but the filter is not the whole rule: we may ask you to change a username, or change or remove it ourselves, if it breaks these terms.',
       ],
     },
     {

@@ -38,4 +38,29 @@ describe('Privacy Policy accuracy pins', () => {
     const text = collect();
     expect(text).not.toMatch(/backup/i);
   });
+
+  const all = () => JSON.stringify(privacyPolicy(false).sections);
+
+  it('P1: discloses what any signed-in viewer sees on a profile, and that the activity feed and ghost summaries need no sign-in', () => {
+    const text = all();
+    expect(text).toContain('Any signed-in player who looks up your profile can see your username, rating');
+    expect(text).toContain('whether you are online or in a game and in which mode');
+    expect(text).toContain('The global activity feed can be read without signing in.');
+    expect(text).toContain('can be read without signing in by anyone who has your username or account id');
+  });
+
+  it('P2: says what Block does and does not do', () => {
+    expect(all()).toContain('It does not remove you from leaderboards or hide your profile from them.');
+  });
+
+  it('P3: does not promise that match records are fully cleared on deletion, and does not call profiles public', () => {
+    const text = all();
+    expect(text).toContain('some match records and server logs of past games may still contain your username or account id');
+    expect(text).not.toContain('removed from shared match results');
+    expect(text).not.toContain('public profiles');
+  });
+
+  it('P4: says usernames are the only user-generated content, with report, block and filter', () => {
+    expect(all()).toContain('Your username is the only content you create that other players see, and we offer Report, Block and a username filter');
+  });
 });
