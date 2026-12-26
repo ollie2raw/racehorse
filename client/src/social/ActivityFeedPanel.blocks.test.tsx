@@ -89,4 +89,27 @@ describe('ActivityFeedPanel — blocked players', () => {
 
     await waitFor(() => expect(onFeedChange).toHaveBeenCalledWith(feed));
   });
+
+  it('does not reuse the previous account block list while the next account list is loading', async () => {
+    fetchBlockedUserIds.mockResolvedValueOnce(['blocked-user']);
+    const onFeedChange = vi.fn();
+    const { rerender } = render(<ActivityFeedPanel user={user} filter="all" onViewProfile={vi.fn()} onFeedChange={onFeedChange} />);
+    await waitFor(() => expect(onFeedChange.mock.calls.at(-1)?.[0]).toHaveLength(1));
+
+    fetchBlockedUserIds.mockReturnValueOnce(new Promise(() => {}));
+    rerender(<ActivityFeedPanel user={{ id: 'other', email: 'o@example.com' } as never} filter="all" onViewProfile={vi.fn()} onFeedChange={onFeedChange} />);
+    await waitFor(() => expect(onFeedChange.mock.calls.at(-1)?.[0]).toEqual([]));
+  });
+
+  it('does not reuse the previous account block list when the next account list fails', async () => {
+    fetchBlockedUserIds.mockResolvedValueOnce(['blocked-user']);
+    const onFeedChange = vi.fn();
+    const { rerender } = render(<ActivityFeedPanel user={user} filter="all" onViewProfile={vi.fn()} onFeedChange={onFeedChange} />);
+    await waitFor(() => expect(onFeedChange.mock.calls.at(-1)?.[0]).toHaveLength(1));
+
+    fetchBlockedUserIds.mockResolvedValueOnce(null);
+    rerender(<ActivityFeedPanel user={{ id: 'other', email: 'o@example.com' } as never} filter="all" onViewProfile={vi.fn()} onFeedChange={onFeedChange} />);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument());
+    expect(onFeedChange.mock.calls.at(-1)?.[0]).toEqual([]);
+  });
 });

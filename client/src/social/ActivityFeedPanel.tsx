@@ -244,6 +244,7 @@ export default function ActivityFeedPanel({
     onFeedChangeRef.current = onFeedChange;
   });
 
+  const signedIn = Boolean(user);
   // Bridge the feed up to the parent (Recent Highlights etc.) + reset pagination
   // on a fresh load. The parent gets the same block-filtered list the viewer
   // sees, and for a signed-in viewer nothing until the block list is known.
@@ -254,10 +255,14 @@ export default function ActivityFeedPanel({
     }
     if (globalData) {
       onFeedChangeRef.current?.(
-        user ? (blockedUserIds ? withoutBlockedPlayers(globalData, blockedUserIds) : []) : globalData,
+        signedIn
+          ? blockedUserIds && !blocksLoading && !blocksError
+            ? withoutBlockedPlayers(globalData, blockedUserIds)
+            : []
+          : globalData,
       );
     }
-  }, [globalData, globalError, blockedUserIds, user]);
+  }, [globalData, globalError, blockedUserIds, blocksLoading, blocksError, signedIn]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- deliberate pagination reset when a new feed lands (matches the pre-hook load())
     if (globalData) setVisibleCount(10);
