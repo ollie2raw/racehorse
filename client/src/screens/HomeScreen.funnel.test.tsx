@@ -133,14 +133,14 @@ describe('signed-out Home funnel', () => {
 });
 
 describe('Home mode row palette', () => {
-  it('every mode cell shares one neutral colour: no per-tab rainbow, no hex', () => {
+  it('every mode cell has its own accent token: no hex', () => {
     window.localStorage.setItem(FIRST_GAME_CARD_KEY, '1');
     mount({ onStartGuidedGame: vi.fn() });
     const cells = Array.from(document.querySelectorAll<HTMLElement>('.home-mode-tabs button'));
     expect(cells.length).toBeGreaterThanOrEqual(4);
-    const colours = new Set(cells.map((c) => c.style.getPropertyValue('--tab-color')));
-    expect(colours.size).toBe(1);
-    expect([...colours][0]).toMatch(/^var\(--text-/);
+    const colours = cells.map((c) => c.style.getPropertyValue('--tab-color'));
+    expect(new Set(colours).size).toBe(colours.length);
+    for (const c of colours) expect(c).toMatch(/^var\(--(tier|accent)-/);
   });
 
   it('Daily Fritz and Puzzle Rush headings share one responsive size', () => {

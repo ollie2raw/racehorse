@@ -66,11 +66,25 @@ export function getAppPrimaryTabs(tournamentsEnabled = isTournamentsEnabled()): 
 export const APP_PRIMARY_TABS: AppPrimaryTab[] = getAppPrimaryTabs();
 
 /**
- * One restrained nav palette. Destinations are neutral until active, and the
- * one active destination takes one accent. Gold and blue belong to the Daily
- * Fritz and Puzzle Rush cards, not to the navigation.
+ * Nav palette. Idle destinations are neutral; the active top-nav destination takes the accent of
+ * the current mode (MODE_NAV_ACCENT, else its area's accent). The Home mode bar shows each
+ * destination in its own area accent. One mapping, shared by both bars.
  */
 export const NAV_ACTIVE_ACCENT = 'var(--tier-standard)';
+
+/** One accent per primary area (tier tokens, plus the existing teal token for Social). */
+export const AREA_ACCENT: Record<PrimaryArea, string> = {
+  multiplayer: 'var(--tier-standard)',
+  solo: 'var(--tier-master)',
+  tournament: 'var(--tier-elite)',
+  social: 'var(--accent-teal)',
+  learn: 'var(--tier-rookie)',
+};
+
+/** Accent of the active top-nav tab: the mode's own accent (Daily Fritz gold, Puzzle Rush blue), else its area's. */
+export function getNavAccent(mode: AppMode | undefined, area: PrimaryArea): string {
+  return (mode && MODE_NAV_ACCENT[mode]) || AREA_ACCENT[area];
+}
 export const NAV_IDLE_COLOR = 'var(--text-secondary)';
 
 /**

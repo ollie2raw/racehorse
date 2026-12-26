@@ -3,7 +3,7 @@ import { formatRating } from '../ranking/displayRating';
 import { hidesReviewSurfaces } from '../config/reviewSurface';
 import { BrandLogo } from './BrandLogo';
 import { Button } from './primitives';
-import { APP_PRIMARY_TABS, NAV_ACTIVE_ACCENT, NAV_IDLE_COLOR } from './nav/appPrimaryTabs';
+import { APP_PRIMARY_TABS, getNavAccent, NAV_IDLE_COLOR } from './nav/appPrimaryTabs';
 import { useAuth } from '../auth/useAuth';
 import { isGuestUser } from '../auth/guestSession';
 import { fetchFriends } from '../friends/friendsApi';
@@ -338,7 +338,7 @@ function GlobalNavChrome({
                 const isActive = primaryArea !== undefined
                   ? primaryArea === tab.area
                   : tab.activeModes.includes(currentMode as AppMode);
-                const accentColor = NAV_ACTIVE_ACCENT;
+                const accentColor = getNavAccent(currentMode, tab.area);
                 const textColor = isActive ? accentColor : NAV_IDLE_COLOR;
 
                 return (

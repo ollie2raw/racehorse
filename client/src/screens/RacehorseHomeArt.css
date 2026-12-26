@@ -825,6 +825,25 @@
     padding: 0;
   }
 
+  /* Each tab carries its own accent (--tab-color, set per tab in HomeScreen.tsx): a quiet edge at rest, a glow on hover, focus and
+     the current tab. Border and shadow only, no gradient and no animation beyond the tab's own colour transition. */
+  .home-mode-tabs button {
+    box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--tab-color) 45%, transparent);
+  }
+
+  .home-mode-tabs button:hover,
+  .home-mode-tabs button:focus-visible,
+  .home-mode-tabs button[aria-current='page'] {
+    box-shadow:
+      inset 0 -3px 0 var(--tab-color),
+      inset 0 -18px 20px -14px color-mix(in srgb, var(--tab-color) 60%, transparent);
+  }
+
+  .home-mode-tabs button:focus-visible {
+    outline: 2px solid var(--tab-color);
+    outline-offset: -4px;
+  }
+
   .home-mode-tabs button > span:last-of-type {
     color: inherit;
     /* Explicit, not `inherit`: this selector outranks the utility class on the
@@ -880,16 +899,10 @@
   }
 }
 
-/* Side by side (1024+), Daily Fritz is the wider, featured card, so Puzzle Rush's column is narrower: its text takes a larger share
-   of it so the same-size heading still sits on one line. Below 1024 the cards stack and keep the 0.44 share. */
-@media (min-width: 1024px) and (min-height: 600px) {
-  .daily-puzzle-card-container {
-    --home-text-share: 0.6;
-  }
-
-  /* That narrower art box (about 190px) showed only the arrow tile of the full scene. A tighter crop of the same scene (the orange tile, the vertical
+/* Side by side (1024+) the two cards are equal width. The full-scene Puzzle art shows only the arrow tile in a box this size, so a tighter crop of the same scene (the orange tile, the vertical
      stack and the arrow), with its edges faded into the card inside the image itself, is fitted to the box width. The stacked 769-1023 layout and the
      phone crops keep their own assets. */
+@media (min-width: 1024px) and (min-height: 600px) {
   .home-card-art--puzzle {
     background-image: url("../assets/home/homefinalpuzzle-crop.webp");
     background-position: 50% center;
@@ -953,7 +966,7 @@
   .today-home .home-daily-grid {
     display: grid;
     flex: 1 0 157px;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
     min-height: 157px;
     margin: 0;

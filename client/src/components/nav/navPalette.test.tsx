@@ -26,15 +26,23 @@ describe('nav palette: one restrained system', () => {
     expect(tabs.NAV_IDLE_COLOR).toMatch(/^var\(--text-/);
   });
 
-  it('GlobalNav: only the active tab takes the accent, even when a screen passes its own activeColor', () => {
-    const { container } = render(<GlobalNav currentMode="dailyFritz" activeColor="var(--tier-elite)" />);
-    const buttons = Array.from(container.querySelectorAll<HTMLButtonElement>('.rh-nav-center-desktop button.rh-nav-tab'));
-    expect(buttons.length).toBeGreaterThan(1);
-    const colours = buttons.map((b) => [b.getAttribute('aria-current'), b.style.color] as const);
-    for (const [current, colour] of colours) {
-      expect(colour).toBe(current === 'page' ? tabs.NAV_ACTIVE_ACCENT : tabs.NAV_IDLE_COLOR);
+  it('GlobalNav: only the active tab takes the accent, and it is the current mode accent', () => {
+    for (const [mode, area, expected] of [['dailyFritz', 'solo', 'var(--tier-elite)'], ['puzzleRush', 'solo', 'var(--tier-standard)'], ['multiplayer', 'multiplayer', tabs.AREA_ACCENT.multiplayer], ['learn', 'learn', tabs.AREA_ACCENT.learn]] as const) {
+      const { container, unmount } = render(<GlobalNav currentMode={mode} primaryArea={area} />);
+      const buttons = Array.from(container.querySelectorAll<HTMLButtonElement>('.rh-nav-center-desktop button.rh-nav-tab'));
+      expect(buttons.length).toBeGreaterThan(1);
+      const active = buttons.filter((b) => b.getAttribute('aria-current') === 'page');
+      expect(active).toHaveLength(1);
+      expect(active[0].style.color).toBe(expected);
+      for (const b of buttons.filter((x) => x !== active[0])) expect(b.style.color).toBe(tabs.NAV_IDLE_COLOR);
+      unmount();
     }
-    expect(colours.filter(([c]) => c === 'page')).toHaveLength(1);
+  });
+
+  it('one accent per area, all tokens, all distinct', () => {
+    const v = Object.values(tabs.AREA_ACCENT);
+    expect(new Set(v).size).toBe(v.length);
+    expect(v.every((c) => /^var\(--(tier|accent)-/.test(c))).toBe(true);
   });
 
   it('bottom tab bar: only the active tab takes the accent; the rest share one neutral', () => {
