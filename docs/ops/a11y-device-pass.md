@@ -42,7 +42,7 @@ state; focus order follows reading order; nothing hidden behind a dialog is reac
 
 | # | Screen | What to do | Pass criterion | Fails as |
 |---|---|---|---|---|
-| V1 | Home, signed out | Swipe through every element | Order: brand, Sign in, the Today's Race heading, the two daily cards (Daily Fritz, then Puzzle Rush), the guided item, the game modes, then the streak strip and the legal footer. On a signed-out first visit the guided item is the first-game card, not the guided row (audit checklist item 1). Each button names its action ("Sign in to play", not "Play"). No element reads as just "button" or an image file name | unlabelled control P1; unreachable primary action P0 |
+| V1 | Home, signed out | Swipe through every element | Order: brand, Sign in, the Today's Race heading, the two daily cards (Daily Fritz, then Puzzle Rush), the guided item, the streak strip, the game modes, then the legal footer (signed out only, last). On a signed-out first visit the guided item is the first-game card, not the guided row (audit checklist item 1). Each button names its action ("Sign in to play", not "Play"). No element reads as just "button" or an image file name | unlabelled control P1; unreachable primary action P0 |
 | V2 | Home, signed in | Swipe through | Streak strip reads "Daily streak: N days", each day has a state. Stats read as text. Bottom tab bar items read name and selected state | P1 |
 | V3 | Sign-in dialog | Open it | Focus lands on the email field; swiping cannot reach Home behind it; Close returns focus to the Sign in button | dialog traps focus with no exit P0; others P1 |
 | V4 | Account menu | Open it, then two-finger scrub | Focus goes into the menu; scrub closes it; focus returns to the account button | P1 |
