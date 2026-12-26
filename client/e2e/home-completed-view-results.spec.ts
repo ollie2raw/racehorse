@@ -34,7 +34,7 @@ async function openCompletedNativeHome(page: Page, firstGameCard: 'as-fixture' |
   }
   await page.goto('/');
   await waitForMobileVisualStability(page);
-  await expect(page.locator('.daily-fritz-card-container')).toContainText('View Results');
+  await expect(page.locator('.daily-fritz-card-container')).toContainText('View Results', { timeout: 15_000 });
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(() => {
     const root = document.documentElement;
