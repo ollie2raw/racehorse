@@ -1,6 +1,6 @@
 # Owner checklist: review-jobs cascade, moderation migrations, live moderation check
 
-One ordered list for the owner (launch items O7 and E2 in `docs/LAUNCH_V1.md`). **Nothing here has been applied to production.**
+One ordered list for the owner (launch items O7 and E2 in `docs/LAUNCH_V1.md`). **Only step 1.2 (the username policy migration) is known to be applied to production, owner-verified by read-only SELECT 2026-12-26 (policy function, profiles trigger, signup function uses the policy); nothing else here is known to be applied.**
 Run it in order. Every SQL step is run by you in the Supabase SQL editor of the production project; engineering never touches it.
 For each step: what to do, how to verify it, and what to do if it is wrong. Stop at the first thing that does not match.
 
@@ -23,7 +23,7 @@ database must go first.
 | # | Do | Verify | If it is wrong |
 |---|---|---|---|
 | 1.1 | Run `moderation-rollout/preflight.sql` (read-only). Save the output | P1 all null or 0; P2 all true. Save the P0 timestamp and the P4 fingerprint. P3 lists existing usernames the new policy would refuse: read it, nothing changes them | If P1 is not null/0, something is already applied: stop and ask engineering |
-| 1.2 | Run `supabase/migrations/2026-10-12_username_policy.sql` as its own run | The editor reports success | Re-running is safe (idempotent); a hard error: stop |
+| 1.2 | **Done (applied in production, owner-verified by read-only SELECT 2026-12-26: policy function, profiles trigger, signup function uses the policy).** Only if it must be redone: run `supabase/migrations/2026-10-12_username_policy.sql` as its own run | The editor reports success | Re-running is safe (idempotent); a hard error: stop |
 | 1.3 | Run `supabase/migrations/2026-10-12_user_reports_and_blocks.sql` as its own run | The editor reports success | Same |
 | 1.4 | Run `moderation-rollout/verify.sql` with P0's timestamp pasted into V2 | V1 all true; V2 fingerprint equals P4; V3 `reserved / prohibited / null / syntax`; V4 two rows, RLS on, 0 policies; V5 no rows; V6 the listed constraints and indexes; V7 four foreign keys to `auth.users` with `confdeltype = c`; V8 all false; V9 `hard_fail_count = 0`; V10 equals P5 | Any mismatch: stop. Rollback before the code deploy is in the README ("Rollback") |
 | 1.5 | Run `moderation-rollout/smoke.sql` | It ends with `moderation smoke passed (rolling back)` (it writes inside a transaction and rolls back) | Any other result: stop |
