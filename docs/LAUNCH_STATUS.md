@@ -110,7 +110,7 @@ Lead times are LAUNCH_V1's estimates (Unverified) unless a source is named. "Sta
 |---|---|---|
 | R1 | 4.2 minimum functionality | Unverified, medium-low. Say it is a game with native Keychain, haptics and a landscape layout; attach a gameplay recording (needs a real device or a simulator with taps) |
 | R2 | 5.1.1(v) account deletion | Verified in code; **not run on production** (O7 cleanup does it). 2026-12-22: #656 merged (Settings says what stays; every failure has a plain message and Try again, never claiming "nothing was deleted" when that is not certain); E2 applied; device-data wipe is open PR #671; rating the opponent's win when a player deletes mid-match is open PR #663 (needs owner decision) |
-| R3 | 1.2 user-generated content | Partly verified. Username policy applied in production (owner-verified 2026-12-26). Open: O7 live check, O6 mailbox, a named person reading `user_reports` within 24 hours |
+| R3 | 1.2 user-generated content | Partly verified. Username policy applied in production (owner-verified by read-only SELECT 2026-12-26). Open: O7 live check, O6 mailbox, a named person reading `user_reports` within 24 hours. Owner answer 2026-12-26: usernames only, with report, block and filter |
 | R4 | 5.1 privacy labels | Open (O8) |
 | R5 | 2.1 completeness: demo account, working backend | Open (O11, O4) |
 | R6 | 5.1.1(ii) no forced login | Verified, low risk |
@@ -156,7 +156,7 @@ Tick an item only when the evidence exists. Order is the order to do them.
 - [ ] O9: real `VITE_LEGAL_*` values and a real `client/.env.ios` (the release guard passes)
 
 **Backend the build will talk to**
-- [ ] O4: always-on Render plan chosen and live; `/ready` stays 200 after 20 minutes idle
+- [ ] O4: always-on Render plan chosen and live; `/ready` stays 200 after 20 minutes idle **Superseded 2026-12-26** by the SPEND GATE: stay on free Render with the `/ping` keep-awake (`docs/multiplayer-status.md` section 8; `docs/OWNER_ACTIONS.md`).
 - [ ] O5: Supabase backups verified or a scheduled dump in place
 - [ ] O6: support mailbox receives mail; Supabase SMTP, Site URL and redirect URLs set; a password reset from the app arrives
 - [ ] O7: moderation migrations applied (username policy done, owner-verified 2026-12-26; the rest not proven); the 14-item live check passed with two accounts (**still open**); ~~the E2 migration applied~~ done 2026-12-21, and the weekly security check shows 0 findings (to confirm on its next run)
@@ -203,7 +203,7 @@ D-U-N-S number is issued. Apple's holiday closure (around 24 to 27 December) is 
 ## 7. What to do first (in order)
 
 1. Start O1 today. It is the only item with a multi-week lead time; O3, the first signed build and everything after it wait on it.
-2. In the same sitting, decide O4 (Render plan, or prove the `/ping` keep-awake holds), O5 (backups) and O12 (the three server flags), and commission O2 (icon). These are decisions, not work.
+2. In the same sitting, O4 (Render plan) is superseded 2026-12-26 by the SPEND GATE (`docs/multiplayer-status.md` section 8), so decide O5 (backups) and O12 (the three server flags), and commission O2 (icon). These are decisions, not work.
 3. Review #604 and decide whether hidden surfaces leave the iOS binary for 1.0.
 4. Set up O6 (mailbox, SMTP), then O9 (real `.env.ios` and legal values), and in parallel O7 (apply the moderation and E2 migrations, run the 14-item live check) and O8 (privacy decision).
 5. When O1 clears: O3 (signing, bundle ID, App Store Connect record).

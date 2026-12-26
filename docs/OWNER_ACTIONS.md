@@ -34,6 +34,10 @@ Only you can do these. Each row: the exact steps, what to paste back to me, what
 | 11 (original) | **Staging measurement: do it or not.** Plan: `docs/ops/staging-measurement-plan.md` (throwaway Render service and Supabase project, US$25 ceiling, same-day teardown) | Yes or no | Real instance capacity numbers instead of laptop numbers | 2026-12-22 |
 | 16 (original) | **Spend and secrets that run in parallel with the roadmap (no lane waits on these).** (a) **Render**: dashboard, the racehorse service, Settings, Instance Type, change to **Standard**, Save (ruled 2026-12-23: do it before the first tournament event, no manual pre-warm); then row 4 (S1 flag). (b) **Supabase Pro**: dashboard, Settings, Billing, upgrade to Pro (backups; see row 5). (c) **Sentry paid plan**: Sentry, Settings, Subscription, change plan (alerting and quota; plan names may differ), then tell me and I will stage the alert rules as docs. (d) **#676 secrets**: row 6. Never paste keys to me | "Render Standard on <date>", "Pro on <date>", "Sentry plan on <date>", "Secrets added" | Capacity for launch and tournaments, restorable data, alerts that reach you, the production synthetic check | 2026-12-23 **Superseded 2026-12-26:** the 2026-12-23 note "Render Standard before the first tournament event, no manual pre-warm" is replaced by the 2026-12-24 SPEND GATE ruling: stay on free Render with the manual pre-warm. |
 
+## Do not change before launch
+
+- `DISPLAY_NAME_FROM_PROFILE` (server flag, on by default): leave it on. The Privacy Policy sentence "your username is the only content you create" holds only while it is on, because with it off live-match names come from the client. If it is ever turned off, the policy wording needs a review first.
+
 ## Dependency order, in one line
 2 before the first `npm run build:ios` (needs nothing from Apple); then 1 (the TestFlight runbook), which needs the enrolment (done) and 2. 12 rides on the first build. 3 before 4. 5 before launch week. 6 before #676 merges. 7 before the device pass. 9 only on your word. Everything else is independent.
 
