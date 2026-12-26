@@ -90,7 +90,8 @@ for (const size of SIZES) {
         else await expect(stripLoc).toBeVisible();
         const strip = state === 'dismissed' ? await box(stripLoc) : null;
         const tabs = await box(page.locator('.home-mode-tabs'));
-        const gridTop = (await box(page.locator('.home-daily-grid'))).y;
+        const gridBox = await box(page.locator('.home-daily-grid'));
+        const gridBottom = gridBox.y + gridBox.height;
 
         for (let i = 0; i < 2; i += 1) {
           const section = sections.nth(i);
@@ -120,7 +121,8 @@ for (const size of SIZES) {
 
         if (state !== 'dismissed') {
           const c = await box(card);
-          expect(c.y + c.height, 'first-game card ends above the daily cards').toBeLessThanOrEqual(gridTop + 1);
+          expect(c.y, 'first-game card starts below the daily cards').toBeGreaterThanOrEqual(gridBottom - 1);
+          expect(c.y + c.height, 'first-game card ends above the mode bar').toBeLessThanOrEqual(tabs.y + 1);
           expect(c.height, 'first-game card is compact in landscape').toBeLessThanOrEqual(110);
           const cta = await box(card.getByRole('button', { name: state === 'regular' ? 'Play Fritz' : 'Play your guided first match' }));
           expect(cta.height, 'CTA height').toBeGreaterThanOrEqual(44);

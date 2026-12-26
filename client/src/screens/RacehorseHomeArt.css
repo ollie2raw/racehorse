@@ -880,6 +880,14 @@
   }
 }
 
+/* Side by side (1024+), Daily Fritz is the wider, featured card, so Puzzle Rush's column is narrower: its text takes a larger share
+   of it so the same-size heading still sits on one line. Below 1024 the cards stack and keep the 0.44 share. */
+@media (min-width: 1024px) and (min-height: 600px) {
+  .daily-puzzle-card-container {
+    --home-text-share: 0.6;
+  }
+}
+
 /* Tablet widths: a 127px column cannot hold the title, so the two cards stack: a real vertical stack (rows size to their cards, the
    grid no longer holds the desktop single-row height), each card at least 250px tall. Placed after the desktop grid rule on purpose. */
 @media (min-width: 769px) and (max-width: 1023px) and (min-height: 600px) {
@@ -930,7 +938,7 @@
   .today-home .home-daily-grid {
     display: grid;
     flex: 1 0 157px;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
     gap: 12px;
     min-height: 157px;
     margin: 0;
@@ -1201,12 +1209,19 @@
   /* The stacked cards give a little height back on a tall phone so the whole page can fit (390x844); they keep 210px,
      which holds the title, blurb, status and a 44px Play button. */
   .today-home .home-daily-grid > section {
-    min-height: clamp(210px, 25vh, 225px);
+    min-height: clamp(200px, 24vh, 225px);
     padding: 19px;
   }
 
   .today-home .home-card-art {
     width: 54%;
+  }
+
+  /* The quiet row below the cards takes its spacing from the page gap, so a 390x844 phone keeps the whole page in view. */
+  .today-home .home-main > .rh-guided-entry,
+  .today-home .home-main > .rh-first-game {
+    margin-block-start: 0;
+    padding-block: 0;
   }
 
   .today-home .home-card-content h2 {

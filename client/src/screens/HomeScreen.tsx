@@ -337,45 +337,7 @@ export default function RacehorseHomeScreen({
             <p className="home-subtitle mt-2 px-4 text-[15px] font-normal text-[color:var(--home-subtitle)] opacity-90 desk:mt-3 desk:px-0 desk:text-[20px]">{signedOut ? HOME_SIGNED_OUT_HERO : 'Two ways to test your strategy. One daily tradition.'}</p>
           </div>
 
-          {signedOut && firstGameCard !== 'guided' && onStartGuidedGame && (
-            <div className="rh-guided-entry">
-              <Button variant="tier-rookie" onClick={onStartGuidedGame}>
-                {HOME_GUIDED_ENTRY_LABEL}
-              </Button>
-              {onOpenHowToPlay && <HowToPlayLink onOpen={onOpenHowToPlay} />}
-            </div>
-          )}
-
-          {showWelcome && welcomeStep && (
-            <FirstGameCard copy={WELCOME_COPY[welcomeStep]} onStart={startWelcomeStep} onDismiss={finishWelcome} onHowToPlay={welcomeStep === 'guided' ? onOpenHowToPlay : undefined} />
-          )}
-
-          {firstGameCard === 'guided' && onStartGuidedGame && (
-            <FirstGameCard
-              copy={GUIDED_COPY}
-              onStart={() => {
-                finishFirstGameCard();
-                // This card is shown only when Home's new-player check accepted the player: that is the positive evidence
-                // that arms the first-regular-game framing. Not for 'Not now', not for Learn, not for any other entry.
-                markFirstRegularGameNew();
-                onStartGuidedGame();
-              }}
-              onDismiss={finishFirstGameCard}
-              onHowToPlay={onOpenHowToPlay}
-            />
-          )}
-          {firstGameCard === 'regular' && onStartRegularGame && (
-            <FirstGameCard
-              copy={REGULAR_COPY}
-              onStart={() => {
-                finishFirstGameCard();
-                onStartRegularGame();
-              }}
-              onDismiss={() => setRegularDismissed(true)}
-            />
-          )}
-
-          <div className="home-daily-grid mt-4 grid grid-cols-1 gap-4 px-4 desk:mt-6 desk:grid-cols-2 desk:gap-5 desk:px-14">
+          <div className="home-daily-grid mt-4 grid grid-cols-1 gap-4 px-4 desk:mt-6 desk:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] desk:gap-5 desk:px-14">
             <section className={`daily-fritz-card-container relative overflow-hidden rounded-[20px] rounded-tl-[5px] px-5 py-5 desk:px-7 desk:py-8${fritzCompleted ? ' daily-card--completed' : ''}`} aria-label={fritzCompleted ? 'Daily Fritz completed results' : 'Daily Fritz'}>
               <div className="home-card-art home-card-art--fritz" aria-hidden="true" />
               <div className="home-card-scrim" aria-hidden="true" />
@@ -455,6 +417,44 @@ export default function RacehorseHomeScreen({
               </div>
             </section>
           </div>
+
+          {signedOut && firstGameCard !== 'guided' && onStartGuidedGame && (
+            <div className="rh-guided-entry">
+              <Button variant="tier-rookie" onClick={onStartGuidedGame}>
+                {HOME_GUIDED_ENTRY_LABEL}
+              </Button>
+              {onOpenHowToPlay && <HowToPlayLink onOpen={onOpenHowToPlay} />}
+            </div>
+          )}
+
+          {showWelcome && welcomeStep && (
+            <FirstGameCard copy={WELCOME_COPY[welcomeStep]} onStart={startWelcomeStep} onDismiss={finishWelcome} onHowToPlay={welcomeStep === 'guided' ? onOpenHowToPlay : undefined} />
+          )}
+
+          {firstGameCard === 'guided' && onStartGuidedGame && (
+            <FirstGameCard
+              copy={GUIDED_COPY}
+              onStart={() => {
+                finishFirstGameCard();
+                // This card is shown only when Home's new-player check accepted the player: that is the positive evidence
+                // that arms the first-regular-game framing. Not for 'Not now', not for Learn, not for any other entry.
+                markFirstRegularGameNew();
+                onStartGuidedGame();
+              }}
+              onDismiss={finishFirstGameCard}
+              onHowToPlay={onOpenHowToPlay}
+            />
+          )}
+          {firstGameCard === 'regular' && onStartRegularGame && (
+            <FirstGameCard
+              copy={REGULAR_COPY}
+              onStart={() => {
+                finishFirstGameCard();
+                onStartRegularGame();
+              }}
+              onDismiss={() => setRegularDismissed(true)}
+            />
+          )}
 
           <HomeStreakStrip
             summary={homeModel.daily.summary}

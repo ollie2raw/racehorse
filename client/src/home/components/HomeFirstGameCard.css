@@ -1,5 +1,6 @@
-/* The guided / first-game / welcome entry is one slim neon line directly under the Home hero subtitle, at every size.
-   Phone layout is the base; desktop layers on with the app-wide width query. */
+/* The guided / first-game / welcome entry is one quiet row (a hairline above it, no frame or glow) directly below the two daily
+   cards, at every size: it ranks third after Daily Fritz and Puzzle Rush. Phone layout is the base; desktop layers on with the
+   app-wide width query. */
 .rh-first-game,
 .rh-guided-entry {
   display: flex;
@@ -7,11 +8,12 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 4px 12px;
-  margin: 8px 16px 0;
-  padding: 4px 8px 4px 14px;
-  border: 1px solid rgba(var(--tier-rookie-rgb), 0.55);
-  border-radius: var(--radius-control);
-  box-shadow: 0 0 14px rgba(var(--tier-rookie-rgb), 0.18);
+  margin: 12px 16px 0;
+  padding: 4px 8px 4px 0;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0;
+  box-shadow: none;
 }
 
 /* The signed-out entry is the same bar as the first-game card (portrait and desktop): the neon button takes the row and the rules link
@@ -24,17 +26,14 @@
   flex: 0 1 auto;
 }
 
-/* Inside the bar the label is the action, not a second framed button: one frame, like the first-game card. */
-@media (orientation: portrait), (min-height: 431px) {
-  .rh-guided-entry > .rh-btn--tier-rookie {
-    justify-content: flex-start;
-    border-color: transparent;
-    background: transparent;
-    box-shadow: none;
-    text-align: start;
-    /* The bar's own 14px inset is the left edge: no extra button padding, so a wrapped label starts flush with it. */
-    padding-inline: 0 8px;
-  }
+/* The label is the action, not a second framed button: a quiet row has one hairline and no frames. */
+.rh-guided-entry > .rh-btn--tier-rookie {
+  justify-content: flex-start;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  text-align: start;
+  padding-inline: 0 8px;
 }
 
 /* The kicker repeats the region label: kept for screen readers, not drawn, so the entry stays one line of copy. */
