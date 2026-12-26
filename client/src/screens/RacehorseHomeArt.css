@@ -886,6 +886,21 @@
   .daily-puzzle-card-container {
     --home-text-share: 0.6;
   }
+
+  /* That narrower art box (about 190px) showed only the arrow tile of the full scene. A tighter crop of the same scene (the orange tile, the vertical
+     stack and the arrow), with its edges faded into the card inside the image itself, is fitted to the box width. The stacked 769-1023 layout and the
+     phone crops keep their own assets. */
+  .home-card-art--puzzle {
+    background-image: url("../assets/home/homefinalpuzzle-crop.webp");
+    background-position: 50% center;
+    background-size: 100% auto;
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+
+  .home-card-art--puzzle::after {
+    background: none;
+  }
 }
 
 /* Tablet widths: a 127px column cannot hold the title, so the two cards stack: a real vertical stack (rows size to their cards, the
