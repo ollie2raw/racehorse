@@ -179,35 +179,6 @@
   background-position: 64% 42%;
   opacity: 0.88;
   filter: brightness(0.9) contrast(1.06) saturate(0.96);
-  mask-image: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(0, 0, 0, 0.08) 12%,
-    rgba(0, 0, 0, 0.22) 24%,
-    rgba(0, 0, 0, 0.52) 32%,
-    rgba(0, 0, 0, 0.88) 40%,
-    black 48%
-  );
-  -webkit-mask-image: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(0, 0, 0, 0.08) 12%,
-    rgba(0, 0, 0, 0.22) 24%,
-    rgba(0, 0, 0, 0.52) 32%,
-    rgba(0, 0, 0, 0.88) 40%,
-    black 48%
-  );
-}
-
-/* Moody atmospheric veil — teaser only, not detail hero */
-.home-card-art--fritz::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    linear-gradient(90deg, rgba(4, 7, 12, 0.62) 0%, rgba(4, 7, 12, 0.22) 28%, transparent 44%),
-    linear-gradient(180deg, rgba(4, 7, 12, 0.34) 0%, transparent 40%);
 }
 
 /* Daily Puzzle — cool cyan domino board (not a full scene render) */
@@ -218,85 +189,6 @@
     contrast(var(--rh-img-home-art-puzzle-contrast))
     saturate(var(--rh-img-home-art-puzzle-saturate));
   background-position: 56% center;
-  mask-image: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(0, 0, 0, 0.04) 16%,
-    rgba(0, 0, 0, 0.14) 30%,
-    rgba(0, 0, 0, 0.42) 44%,
-    rgba(0, 0, 0, 0.76) 56%,
-    black 68%
-  );
-  -webkit-mask-image: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(0, 0, 0, 0.04) 16%,
-    rgba(0, 0, 0, 0.14) 30%,
-    rgba(0, 0, 0, 0.42) 44%,
-    rgba(0, 0, 0, 0.76) 56%,
-    black 68%
-  );
-}
-
-/* Tactical blue lift on the right — lighter than Fritz so tiles/arrow read clearly */
-.home-card-art--puzzle::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    linear-gradient(90deg, rgba(4, 7, 12, 0.62) 0%, rgba(4, 7, 12, 0.22) 36%, transparent 52%),
-    linear-gradient(180deg, rgba(4, 7, 12, 0.34) 0%, transparent 40%),
-    radial-gradient(ellipse 44% 58% at 90% 50%, rgba(56, 148, 255, 0.14) 0%, transparent 58%);
-}
-
-/* Legacy wide Home scrim stays with the wide composition until that page is
-   redesigned. Compact Home owns its own art/text boundary below. */
-@media (--desk) {
-  .home-main:not(.sp-solo-main):not(.learn-hub-main) .home-card-scrim {
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    pointer-events: none;
-    background: linear-gradient(
-      90deg,
-      rgba(4, 7, 12, 0.97) 0%,
-      rgba(4, 7, 12, 0.94) 14%,
-      rgba(4, 7, 12, 0.86) 28%,
-      rgba(4, 7, 12, 0.58) 40%,
-      rgba(4, 7, 12, 0.22) 48%,
-      transparent 54%
-    );
-    box-shadow: inset 0 -28px 44px -32px rgba(4, 7, 12, 0.22);
-  }
-
-  .home-main:not(.sp-solo-main):not(.learn-hub-main) .daily-fritz-card-container .home-card-scrim {
-    background: linear-gradient(
-      90deg,
-      rgba(4, 7, 12, 0.97) 0%,
-      rgba(4, 7, 12, 0.95) 12%,
-      rgba(4, 7, 12, 0.88) 22%,
-      rgba(4, 7, 12, 0.42) 30%,
-      rgba(4, 7, 12, 0.14) 36%,
-      transparent 40%
-    );
-    box-shadow: inset 0 -28px 44px -32px rgba(4, 7, 12, 0.18);
-  }
-
-  .home-main:not(.sp-solo-main):not(.learn-hub-main) .daily-puzzle-card-container .home-card-scrim {
-    background: linear-gradient(
-      90deg,
-      rgba(4, 7, 12, 0.97) 0%,
-      rgba(4, 7, 12, 0.95) 14%,
-      rgba(4, 7, 12, 0.88) 28%,
-      rgba(4, 7, 12, 0.48) 40%,
-      rgba(4, 7, 12, 0.12) 48%,
-      transparent 54%
-    );
-    box-shadow:
-      inset 0 -28px 44px -32px rgba(4, 7, 12, 0.18),
-      inset 40px 0 56px -24px rgba(4, 7, 12, 0.14);
-  }
 }
 
 /* Overlay text shadows: rh-image-surface.css */
@@ -765,7 +657,7 @@
   min-width: 0;
 }
 
-/* Art is a composited layer (it carries both `filter` and `mask-image`).
+/* Art is a composited layer (it carries `filter`).
    WebKit does not always clip such a layer to an ancestor's border-radius,
    which is how the puzzle tiles rendered past the card's rounded corner on
    real iOS Safari while Chromium screenshots looked clean. Giving the layer
@@ -880,20 +772,14 @@
   }
 }
 
-/* Side by side (1024+) the two cards are equal width. The full-scene Puzzle art shows only the arrow tile in a box this size, so a tighter crop of the same scene (the orange tile, the vertical
-     stack and the arrow), with its edges faded into the card inside the image itself, is fitted inside the box (contain: whole crop in both dimensions, so a wider box never cuts the tiles top and bottom; its faded edges blend into the card). The stacked 769-1023 layout and the
-     phone crops keep their own assets. */
+/* Side by side (1024+) the two cards are equal width. The full-scene Puzzle art shows only the arrow tile in a box this size, so a tighter crop of the same scene (the orange tile, the
+     vertical stack and the arrow) is fitted inside the box (contain: whole crop in both dimensions, so a wider box never cuts the tiles top and bottom). The crop is opaque to its edges: no fade is
+     baked into it and none is painted over it. The stacked 769-1023 layout and the phone crops keep their own assets. */
 @media (min-width: 1024px) and (min-height: 600px) {
   .home-card-art--puzzle {
     background-image: url("../assets/home/homefinalpuzzle-crop.webp");
     background-position: 100% center;
     background-size: contain;
-    mask-image: none;
-    -webkit-mask-image: none;
-  }
-
-  .home-card-art--puzzle::after {
-    background: none;
   }
 }
 
@@ -1078,8 +964,6 @@
     inset: 0 0 0 auto;
     width: 53%;
     border-radius: 0 15px 15px 0;
-    mask-image: linear-gradient(90deg, transparent, #000 28%);
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 28%);
   }
 
   .today-home .home-card-art--fritz {
@@ -1102,21 +986,6 @@
     background-size: 160% auto;
     filter: brightness(1.1) contrast(1.06);
     opacity: 1;
-  }
-
-  .today-home .home-card-art::after {
-    background: none;
-  }
-
-  .today-home .home-card-scrim,
-  .today-home .daily-fritz-card-container .home-card-scrim,
-  .today-home .daily-puzzle-card-container .home-card-scrim {
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    pointer-events: none;
-    background: linear-gradient(90deg, #070d17 0%, rgb(7 13 23 / 95%) 47%, rgb(7 13 23 / 15%) 63%, transparent 78%);
-    box-shadow: none;
   }
 }
 
