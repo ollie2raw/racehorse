@@ -41,30 +41,34 @@ describe('Privacy Policy accuracy pins', () => {
 
   const all = () => JSON.stringify(privacyPolicy(false).sections);
 
-  it('P1: discloses what can be read without signing in, and what a signed-in viewer sees on a profile', () => {
-    const text = all();
+  it('P1: lists what is readable without signing in, apart from the purposes list', () => {
+    const section = privacyPolicy(false).sections.find((s) => s.id === 'who-can-see-it');
+    const text = JSON.stringify(section);
     // Routes: /api/social/feed/global, /api/ranking/leaderboard, /api/puzzle-rush/leaderboard, /api/ranking/profile/:userId, /api/ghost/profile*.
-    expect(text).toContain('Without signing in, anyone can read the activity feed (usernames, account ids, results, scores, rating changes, tournament placements)');
-    expect(text).toContain('leaderboards (usernames, ratings, puzzle scores). With your account id they can read your rating and rank.');
-    expect(text).toContain('positions and moves of recent games with dates');
+    expect(text).toContain('Readable without signing in:');
+    for (const key of ['activity feed: usernames, account ids', 'rating changes', 'Leaderboards: usernames, account ids, ratings, games played', 'peak rating, rank, ranked games played and current win streak', 'positions and moves of recent games with dates']) {
+      expect(text).toContain(key);
+    }
     // Route: /api/social/:username (requires sign-in).
-    expect(text).toContain('A signed-in player viewing your profile also sees your record');
+    expect(text).toContain('Readable by any signed-in player who views your profile');
     expect(text).not.toContain('Leaderboards show usernames and ratings to signed-in players');
+    expect(JSON.stringify(privacyPolicy(false).sections.find((s) => s.id === 'how-we-use-it'))).not.toContain('without signing in');
   });
 
   it('P2: says what Block does not do, and that a tournament bracket can still pair blocked players', () => {
-    expect(all()).toContain('Blocking a player does not remove you from leaderboards or hide your profile.');
-    expect(JSON.stringify(TERMS_OF_USE.sections)).toContain('A tournament bracket can still pair you, without reactions between you.');
+    expect(all()).toContain('Blocking a player does not remove you from leaderboards or the activity feed they see');
+    expect(JSON.stringify(TERMS_OF_USE.sections)).toContain('A tournament bracket can still pair you');
   });
 
-  it('P3: does not promise that match records are fully cleared on deletion, and does not call profiles public', () => {
+  it('P3: deletion does not promise full removal from match records, and profiles are not called public', () => {
     const text = all();
     expect(text).toContain('some match records and logs may still contain your username or account id');
+    expect(text).toContain('Some information survives after deletion:');
     expect(text).not.toContain('removed from shared match results');
     expect(text).not.toContain('public profiles');
   });
 
-  it('P4: says usernames are the only user-generated content, with report, block and filter', () => {
+  it('P4: says usernames are the only user-generated content', () => {
     expect(all()).toContain('Usernames are the only content you create that others see.');
   });
 });

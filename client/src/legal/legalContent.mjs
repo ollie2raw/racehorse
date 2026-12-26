@@ -91,13 +91,25 @@ const PRIVACY_POLICY_BASE = {
         [
           'To run your account: sign-in, password resets and email changes.',
           'To show your username, ratings, results and activity to you and to other players, including on leaderboards and on player profiles.',
-          'Without signing in, anyone can read the activity feed (usernames, account ids, results, scores, rating changes, tournament placements) and leaderboards (usernames, ratings, puzzle scores). With your account id they can read your rating and rank. With your username or account id they can read your ghost’s summary (rating, scores, play style, and positions and moves of recent games with dates), and other players can play against that ghost.',
-          'A signed-in player viewing your profile also sees your record, puzzle and Fritz results, your ten latest matches with opponents’ usernames and scores, whether you are online or in a game, and your head-to-head with them.',
-          'Blocking a player does not remove you from leaderboards or hide your profile.',
           'To enforce blocks and review reports.',
           'To understand which parts of Racehorse are used, so we can improve them.',
           'To find and fix errors and performance problems, and to protect the service from abuse.',
         ],
+      ],
+    },
+    {
+      id: 'who-can-see-it',
+      heading: 'What other people can see',
+      blocks: [
+        'Readable without signing in:',
+        [
+          'The activity feed: usernames, account ids, results, scores, rating changes and tournament placements.',
+          'Leaderboards: usernames, account ids, ratings, games played and puzzle scores.',
+          'A player’s rating, peak rating, rank, ranked games played and current win streak, looked up by account id.',
+          'The summary of the ghost built from your play, looked up by username or account id: rating, scores, play style, and the positions and moves of recent games with dates. Other players can play against that ghost.',
+        ],
+        'Readable by any signed-in player who views your profile: your record, puzzle and Fritz results, your ten latest matches with opponents’ usernames and scores, whether you are online or in a game, and your head-to-head with them.',
+        'Blocking a player does not remove you from leaderboards or the activity feed they see, or hide your profile from them.',
       ],
     },
     {
@@ -149,7 +161,7 @@ const PRIVACY_POLICY_BASE = {
           'Your friends, your game history and ratings, your Daily Fritz and Puzzle Rush runs, and ghost profiles built from your play.',
           'Reports you filed, reports about you, and blocks in either direction.',
         ],
-        'Some information survives in a form that no longer links to your account:',
+        'Some information survives after deletion:',
         [
           'Results of games you played against other people stay in their history, so their records and ratings still add up. You appear there as an unknown player, but some match records and logs may still contain your username or account id.',
           'Activity-feed entries in other players’ feeds about a game against you may still show the username you had at the time.',
@@ -408,7 +420,7 @@ export const SUPPORT_PAGE = {
           'Can’t connect: check your internet connection, then reload the page or close and reopen the app.',
           'Dropped mid-match: Racehorse tries to reconnect you automatically. If it doesn’t, reopen the app or page straight away; your seat is held for a short time.',
           'Private matches: one player creates a Private Match in Multiplayer and shares the room code; the other enters it under “Join with code”. A code only works while its room is open.',
-          'Can’t find or invite someone: if either of you has blocked the other, friend requests, invites and Quick Match between you are not possible.',
+          'Can’t find or invite someone: if either of you has blocked the other, friend requests, invites, Quick Match and joining each other’s private rooms are not possible.',
         ],
       ],
     },
@@ -417,7 +429,7 @@ export const SUPPORT_PAGE = {
       heading: 'Reporting and blocking',
       blocks: [
         [
-          'On a player’s profile: use Report to choose a reason, or Block to stop friend requests, invites and Quick Match pairing between you and hide them from your feed. You can unblock from the same place.',
+          'On a player’s profile: use Report to choose a reason, or Block to stop friend requests, invites, Quick Match pairing and joining each other’s private rooms between you and hide them from your feed. You can unblock from the same place.',
           'During a match: open the reactions menu and choose Report.',
         ],
         'Reports use a fixed list of reasons and never include text you type. The player is not told who reported them. We review every report and aim to act on it within 24 hours. You will see a confirmation that your report was sent, but we do not tell you what action we took against another player.',
