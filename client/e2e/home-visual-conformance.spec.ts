@@ -57,7 +57,8 @@ for (const state of ['home/not-played', 'home/completed'] as const) {
     expect(cards[0]).not.toBeNull();
     expect(cards[1]).not.toBeNull();
     if (cards[0] && cards[1]) {
-      expect(Math.abs(cards[0].width - cards[1].width)).toBeLessThan(3);
+      // Daily Fritz is the featured card: wider than Puzzle Rush (the two were equal-width before Home variant B).
+      expect(cards[0].width).toBeGreaterThan(cards[1].width + 3);
       const gap = cards[1].x - cards[0].x - cards[0].width;
       expect(gap).toBeGreaterThanOrEqual(9);
       expect(gap).toBeLessThanOrEqual(16);

@@ -107,15 +107,12 @@ async function measure(page: Page) {
       range.selectNodeContents(label);
       stripOverlap = range.getBoundingClientRect().right > days.getBoundingClientRect().left + 0.5;
     }
-    // The guided entry / first-game line is one slim line directly under the hero subtitle, with 44px targets.
+    // The guided entry / first-game line is one quiet row directly below the two daily cards, with 44px targets.
     const line = document.querySelector('.today-home .rh-first-game, .today-home .rh-guided-entry') as HTMLElement | null;
-    const sub = document.querySelector('.today-home .home-subtitle') as HTMLElement | null;
-    const subVisible = !!sub && sub.offsetParent !== null;
     const lineBox = line ? rect(line) : null;
     const slim = line && lineBox ? {
       height: lineBox.bottom - lineBox.top,
-      gapBelowSubtitle: subVisible ? lineBox.top - sub!.getBoundingClientRect().bottom : null,
-      gapBelowHeading: lineBox.top - (document.querySelector('.today-home .home-heading') as HTMLElement).getBoundingClientRect().bottom,
+      gapBelowCards: lineBox.top - (document.querySelector('.today-home .home-daily-grid') as HTMLElement).getBoundingClientRect().bottom,
       glass: line.classList.contains('rh-glass-card'),
       targets: Array.from(line.querySelectorAll('button')).filter((b) => (b as HTMLElement).offsetParent !== null && !b.classList.contains('rh-first-game__howto--inline')).map((b) => ({ name: (b.textContent ?? '').trim().slice(0, 24), h: b.getBoundingClientRect().height, left: b.getBoundingClientRect().left, right: b.getBoundingClientRect().right, top: b.getBoundingClientRect().top, bottom: b.getBoundingClientRect().bottom })),
       textLines: Array.from(line.querySelectorAll('p')).map((p) => Math.round(p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight))),
@@ -156,12 +153,12 @@ for (const mode of ['signed-out', 'signed-out-first-game', 'signed-in', 'signed-
       expect(m.clipped, 'Play buttons cut off by their card').toEqual([]);
       expect(m.overlapNav, 'blocks overlapping the nav').toEqual([]);
       expect(m.cardGapOverlap, 'blocks overlapping each other').toBe(false);
-      // The guided / first-game entry is a slim neon line, not a card: one row tall, hugging the hero, 44px targets, all on screen.
+      // The guided / first-game entry is a quiet row, not a card: one row tall, directly below the daily cards, 44px targets, all on screen.
       if (m.slim) {
         expect(m.slim.glass, 'the entry is not a glass card').toBe(false);
         expect(m.slim.height, 'entry line height').toBeLessThanOrEqual(64);
-        expect(m.slim.gapBelowHeading, 'entry sits directly under the hero').toBeLessThanOrEqual(24);
-        if (m.slim.gapBelowSubtitle != null) expect(m.slim.gapBelowSubtitle, 'entry sits directly under the subtitle').toBeLessThanOrEqual(24);
+        expect(m.slim.gapBelowCards, 'entry sits directly below the daily cards').toBeGreaterThanOrEqual(-0.5);
+        expect(m.slim.gapBelowCards, 'entry sits directly below the daily cards').toBeLessThanOrEqual(24);
         expect(m.slim.targets.length).toBeGreaterThan(0);
         for (const t of m.slim.targets) {
           expect(t.h, `${t.name} target height`).toBeGreaterThanOrEqual(44);

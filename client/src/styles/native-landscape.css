@@ -4105,6 +4105,8 @@
   }
 
   .rh-native .today-home .home-daily-grid .daily-puzzle-card-container .home-card-action {
+    width: auto;
+    min-width: 120px;
     border-color: rgba(88, 166, 255, 0.55);
   }
 
