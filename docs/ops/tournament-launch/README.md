@@ -1,5 +1,7 @@
 # Tournament launch — production rollout runbook (Phase 4A)
 
+> **Status 2026-12-26 (reconciled; see `docs/multiplayer-status.md` section 8).** Stage 3 is the observed state: server `TOURNAMENTS_ENABLED=true` (observed by the lead on 2026-12-26, owner to confirm intent), client stage 4 not done (dark). The "Nothing here has been run against production" line below is historical. Hosting: free Render with the pre-warm steps; no paid plan before the SPEND GATE.
+
 Supersedes the step order in `../tournament-phase2-rollout.md` (that order
 assumed separately deployed 2B.1 / 2C.1 servers; the branch now ships as one
 server). Its rollback table and lease notes still hold.

@@ -1,5 +1,7 @@
 # Render and Supabase launch readiness (2026-12-20)
 
+> **Status 2026-12-26 (reconciled; truth is in `docs/multiplayer-status.md` section 8).** Hosting ruling: stay on the free Render plan; no paid upgrade before the SPEND GATE (owner ruling 2026-12-24, `docs/LEAD_STATE.md`). Where this document recommends a paid plan, read it as a deferred option, not a current plan.
+
 Status: read-only research. **Nothing was changed** in the app, the deploy, Render, Supabase or the database. No credential was used and no
 authenticated call was made. The only network calls were unauthenticated read-only GETs to the public server endpoints (`/ready`,
 `/health`, `/healthz`, `/ping`, `/api/tournaments/upcoming`), once each or a handful of times, on 2026-12-20. (Since the health-endpoint hardening, a failed database check answers with a short `code` such as `db_unavailable` and no error text.)

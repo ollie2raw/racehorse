@@ -1,5 +1,7 @@
 # Tournament v2: capacity and hosting
 
+> **Status 2026-12-26 (reconciled; truth is in `docs/multiplayer-status.md` section 8).** Hosting ruling: stay on the free Render plan; no paid upgrade before the SPEND GATE (owner ruling 2026-12-24, `docs/LEAD_STATE.md`). Where this document recommends a 1-CPU / 2 GB instance, read it as a deferred option, not a current plan.
+
 Phase 0, item 3. Measured 2026-10-04 on `origin/main` = `ad20db2e`.
 
 **Short answer:** the current Render free instance (0.1 CPU, 512 MB, sleeps
