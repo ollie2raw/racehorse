@@ -16,8 +16,8 @@
   box-shadow: none;
 }
 
-/* The signed-out entry is the same bar as the first-game card (portrait and desktop): the neon button takes the row and the rules link
-   sits inside the same bar, not floating beside it. Short landscapes draw it without the frame (see that block). */
+/* The signed-out entry is the same quiet row as the first-game card: the label takes the row and the rules link sits in the same row,
+   not floating beside it. */
 .rh-guided-entry > * {
   flex: 1 1 auto;
 }
@@ -107,7 +107,7 @@
 }
 
 /* The line stays one row tall, so the 44px target is the link's own hit area, stretched upward over the sentence above it
-   (below the link is the card's edge and the daily cards, which sit on top). */
+   and a few px into the daily cards' bottom padding (their buttons sit on top and win hit-testing). */
 .rh-first-game__howto--inline::after {
   content: '';
   position: absolute;
@@ -136,8 +136,6 @@
 
   .rh-guided-entry {
     padding: 0;
-    border: 0;
-    box-shadow: none;
   }
 
   .rh-first-game__text {
