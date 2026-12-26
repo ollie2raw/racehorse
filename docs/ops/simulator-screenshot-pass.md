@@ -163,3 +163,30 @@ first, or capture after tapping into states that fit.
 was 5.9 GiB. The built app (unmodified, about the size of a debug bundle) is kept at `/private/tmp/claude-501/sim-app/App.app` (cleared by reboot); rebuild
 per section 3 if it is gone. Not verified: Apple's size table, the 2622 x 1206 pixel size, any signed-in screen, whether the layout defects also occur on a
 real device (the build is the same web bundle).
+
+## 8. Re-shoot pass 2026-12-26 (after #882 and #885; Tier A record)
+
+Run with `scripts/simulatorReshoot.sh` (runbook `simulator-reshoot-runbook.md`) from a fresh clone of `origin/main` at `5dcac23b`, which contains #882
+(short-landscape bound 440, `f72f821a`) and #885 (Home guided line, `ef1a9f42`). Devices: iPhone 18 Pro Max (6.9in, 2868 x 1320), iPhone 18 Pro
+(6.3in, 2622 x 1206), RH iPhone 16e (layout check, 2532 x 1170). All 18 images have the exact pixel size and `hasAlpha no`; all signed out (unsigned simulator
+build). Images are kept outside the repo in `~/Documents/Racehorse-Store-Shots/2026-12-26/`. The script needed one fix (warm-up launch: the first launch
+after an install stayed on the Loading screen, so the first route, Home, was captured as Loading or blank on every device; Home was retaken).
+
+| Route | 6.9in | 6.3in | 16e (layout) |
+|---|---|---|---|
+| home `/` | PASS (tab bar touches the bottom edge) | PASS | PASS |
+| solo `/solo` | PASS | PASS | PASS (stat labels close under the card text) |
+| fritz-setup `/solo/fritz` | PASS | FAIL: "A world-class bot" text runs over the robot's hand | FAIL: same overlap |
+| how-to-play `/learn/how-to-play` | PASS | FAIL: the "Racehorse has momentum swings" box is cut off mid-sentence | FAIL: same |
+| learn `/learn` | PASS | PASS | PASS (The Lab art touches the word "win") |
+| settings `/settings` | PASS | PASS | PASS |
+
+The five #878 findings: logo clipped (fixed on all 18), content narrower than the screen (fixed), Solo cards cut mid-word (fixed), How to Play "Core rhythm"
+tiles overlapping (fixed; no overlap on any device), Home under the tab bar (fixed; the whole card row and the guided line sit above the tab bar).
+New defects found on 6.3in and 16e only (shorter than 6.9in): the How to Play momentum box clips its last line, and the Play vs Fritz opponent blurb overlaps the art.
+
+**Store-grade: no for the 6.3in set and the layout check, yes for the 6.9in set of these six signed-out routes.** The 6.9in set is not a full store set: the
+tap-driven shots (guided match, Fritz in play, signed-in Daily Fritz, Puzzle Rush, quick match, social) are still owner-assisted.
+
+Another pass is required after two Tier B changes in progress: the native daily-card action 40 to 44 px and the Puzzle Rush art crop (the tile art sits
+behind the Puzzle Rush Play button on Home). Retake Home on all devices then, with `--route home`.
