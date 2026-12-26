@@ -173,6 +173,21 @@ banner; the owner decision on consent for the EU is separate and not decided her
 | G7 | Older note says the server Sentry account id in reports is "unproven"; some `captureException` calls do attach a user id as context, so the policy sentence is right | correct the note in `app-privacy-answers.md` section 4 and `app-store-readiness.md` | A (docs) |
 | G8 | Account-deletion promise about archived match logs depends on the 2026-12-22 migration being applied in production | owner confirms with the owner steps doc; the policy is accurate only after | owner step |
 
+## 7a. PR 2 to-do (tracked 2026-12-26; owner: confirm after #844 merges)
+
+G2, G3 and G4 stay open until a second privacy-copy change ("PR 2", Tier B, one new effective date on web and iOS together). #844 (the Privacy
+Policy wording change) does not close them. PR 2 closes:
+
+- [ ] G2: the funnel-events sentence (the funnel flag stays off until this lands).
+- [ ] G3: the rate-limit log wording.
+- [ ] G4: the cookie wording in the PostHog bullet, or the persistence pin.
+- [ ] G6: the backups clause, once the owner confirms what backups exist (O5).
+- [ ] Analytics wording: the client sends a `from_guest` property on sign-up events even when guest play is off; reconcile it with the policy (send it only when guest play is on, or name it).
+- [ ] Analytics wording: the page-leave event is not among the events the policy names; name it or stop sending it.
+- [ ] The Block wording in the Terms (about lines 273, 411, 420 of `client/src/legal/legalContent.mjs`) was fixed inside #844 (checked 2026-12-26 against its head); no work left here, re-check after merge.
+
+Who closes it: a copy lane writes PR 2; the owner reads the legal copy first and confirms the effective date. Owner: confirm this list after #844 merges.
+
 ## 8. Not verified
 
 - Anything in App Store Connect, the Privacy Report, a signed archive, or Apple's current questionnaire wording.
