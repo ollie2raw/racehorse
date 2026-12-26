@@ -25,14 +25,14 @@ Status: **fixed**, **P2** (deferred, one line), **owner** (needs an owner decisi
 | 3 | Daily Fritz result, set interstitial, Play vs Fritz result | `role="dialog"` without `aria-modal`, so VoiceOver can read the page behind | P1 | same three overlays | fixed |
 | 4 | Account menu | Focus stayed on the trigger when the menu opened; Escape lost focus | P1 | `components/GlobalNav.tsx` | fixed |
 | 5 | Play vs Fritz and multiplayer match | Whose move it is was not announced | P1 | `components/TurnStatus.tsx` (`role="status"`) | fixed |
-| 6 | Settings, Support, Privacy, Terms, Daily Fritz hub, Puzzle Rush hub | No `main` landmark | P1 | `screens/SettingsScreen.tsx`, `legal/LegalPage.tsx`, `dailyFritz/DailyFritzHubView.tsx`, `puzzleRush/PuzzleRushHubView.tsx` (element tag only, no CSS) | fixed |
+| 6 | Settings, Support, Privacy, Terms, Daily Fritz hub, Puzzle Rush hub | No `main` landmark | P1 | `screens/SettingsScreen.tsx`, `legal/LegalPage.tsx`, `dailyFritz/DailyFritzHubView.tsx`, `puzzleRush/PuzzleRushHubView.tsx` (element tag only, no CSS) | fixed. Re-audit 2026-12-26: How to Play and the Play vs Fritz setup screen still had none at any size; fixed by an element tag change on `learn/LearnHowToPlayRacehorse.tsx` and `bot/PlayVsFritz.tsx` (`e2e/a11y-native-settings-targets.spec.ts`) |
 | 7 | Every screen with two or three navs | Top bar `nav` had no name next to the bottom tab bar and legal navs | P1 | `components/GlobalNav.tsx` ("Top navigation") | fixed |
 | 8 | Settings | Eyebrow and field labels 3.1 to 3.2:1 | P1 | `screens/settingsScreen.css` (`--text-dim`, `--text-secondary`) | fixed |
 | 9 | Home signed in | "Not played yet today" 3.2:1 (hardcoded `#6A6778`) | P1 | `screens/HomeScreen.tsx` (`--text-muted`) | fixed |
 | 10 | Bottom tab bar | Inactive labels 4.48:1 (inline 0.45 alpha) | P1 | `components/nav/AppBottomTabBar.tsx` (`--text-dim`) | fixed |
 | 11 | Sign-in dialog | Input focus border at 42 percent gold, weak against the field | P1 | `auth/authModal.css` (`--tier-elite`) | fixed |
 | 12 | Sign-in dialog | Close 32x32, "Forgot password" 22px, mode toggle 26px | P1 | `auth/authModal.css` (44px hit area by pseudo-element, dialog layout unchanged) | fixed |
-| 13 | Settings | Sound, Fast Fritz, Save, Update, Change email, Delete account 28 to 34px tall | P1 | `screens/settingsScreen.css` (`min-height: var(--touch-min)`) | fixed |
+| 13 | Settings | Sound, Fast Fritz, Save, Update, Change email, Delete account 28 to 34px tall | P1 | `screens/settingsScreen.css` (`min-height: var(--touch-min)`) | fixed. Re-audit 2026-12-26: regressed under `.rh-native` landscape (28px); `styles/native-landscape.css` `.rh-native .rh-settings-section .rh-btn` set `height: 28px !important`, now `var(--touch-min)` (same declaration, no new `!important`) |
 | 14 | Home (native look) | "Play" and "Sign in to play" card buttons 160x40 | P1 | `styles/native-landscape.css` (`.rh-native .today-home .home-daily-grid .home-card-action`) | fixed by #891 (height and min-height now `--touch-min`, 44px; originally left out of the PR because #786 edited the same native Home area) |
 | 15 | Primary `Button` | White text on `--tier-standard` #3C83F7 was 3.63:1 (Settings Save, Update, Change email, Sign in; share preview). Owner ruling: darken minimally, keep white text | P1 | `styles/tokens.css` (`--button-primary-fill: #1D6FF6`), `components/primitives/Button.css` `.rh-btn--primary` | fixed: 3.63:1 to 4.51:1 (see below); screenshots in `docs/polish-audit/fixes/a11y-primary-button/` |
 | 16 | Daily Fritz hub | Progress eyebrow, hint and status text 2.1 to 3.4:1 (over art, verify) | P2 | `dailyFritz/dailyFritz.css` 5313 to 5370 | P2: shared with the Puzzle Rush hub; not touched |
@@ -63,7 +63,7 @@ Status: **fixed**, **P2** (deferred, one line), **owner** (needs an owner decisi
 
 Settings, Accessibility, VoiceOver on. Swipe right and left to move, double-tap to activate, two-finger scrub to go back.
 
-1. Home signed out: the order is brand, Sign in, guided match, the two cards, the game modes. Each button says what it does ("Sign in to play", not just "Play").
+1. Home signed out: the order is brand, Sign in, the Today's Race heading, the two daily cards (Daily Fritz, then Puzzle Rush), the guided item, the streak strip, the game modes, then the legal footer (signed out only, last). On a signed-out first visit the guided item is the first-game card, not the guided row. Each button says what it does ("Sign in to play", not just "Play").
 2. Sign in: opening the dialog lands on the email field; swipe cannot reach the Home page behind; close returns to Sign in.
 3. Home signed in: streak strip reads "Daily streak: N days" and each day has a state.
 4. Account menu: opening lands on the first item; two-finger scrub closes it and focus is on the account button.

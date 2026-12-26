@@ -80,7 +80,7 @@ Expected result **4+** with the answers below; confirm the final screen in App S
 | Simulated or real-money gambling, contests, loot boxes | None | no wagering, stakes, currency, prizes or purchases; ratings and streaks are points; tournaments off and prize-free | ready |
 | Unrestricted web access | No | no in-app browser; Privacy, Terms, Support are in-app pages (native-surface-audit section 0) | ready |
 | Chat or messaging between users | No | players send preset emotes only (`client/src/match/liveMatchScreenTypes.ts:98` `onSendRoomEmote(emote: RoomReactionEmote)`) | ready |
-| User-generated content | Recommended No | the only player-authored text another player sees is a username; report and block exist for it. If Apple's wording counts usernames, answer Yes | needs-owner (decision 2) |
+| User-generated content | Usernames only, with report, block and filter (owner ruling 2026-12-26; not a flat No) | the only player-authored text another player sees is a username; report and block exist for it, and usernames pass a policy filter. Confirm Apple's on-screen wording at submission | ruled (wording check at submission) |
 | Age assurance, parental controls | None | account policy says 13+ (`legalConfig.mjs`, `VITE_LEGAL_MINIMUM_AGE`); not a Kids-category app, do not tick Made for Kids | needs-owner: confirm the value is 13 in `.env.ios` |
 
 ## 4. Demo account plan for App Review
@@ -185,6 +185,6 @@ Apple's questionnaire wording today, App Store Connect itself.
 
 1. **Location: RESOLVED 2026-12-23 (owner-reported):** PostHog IP discard on, GeoIP paused, Sentry IP prevention on, Coarse Location dropped in #764. Keep the re-check before each release. Original step: turn on PostHog "Discard client IP data" (Project settings > General > IP data capture configuration; confirm in dashboard) and Sentry "Prevent Storing of IP Addresses" (each project: Settings > Security & Privacy; confirm in dashboard), check a real event has no `$ip` or `$geoip_*` and Sentry shows no IP, then drop Coarse Location
    (recommended; done in #764), or keep it and reword the policy. Never submit with manifest and policy disagreeing.
-2. **User-generated content answer:** recommend No (usernames only, with report and block); say Yes if you prefer to match Apple's widest reading.
+2. **User-generated content answer: RULED 2026-12-26:** usernames only, with report, block and filter (not a flat No). Confirm Apple's on-screen wording at submission.
 3. **Reviewer path for multiplayer:** keep account B online on a second device during review (no code), or ask for a Quick Match
    fallback opponent for review builds (code, Tier C).

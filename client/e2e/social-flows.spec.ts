@@ -6,8 +6,8 @@
  * Nothing real is touched. The game server's `/api/*` routes are stubbed, and the friends screen's table calls are answered at the
  * PostgREST layer: the Supabase client module is served with a fixed fake host (the e2e dev server has no Supabase configured), and
  * every request to that host is answered here. So the request each button sends (method, path, body) is what is asserted.
- * The profile route does not render the app toast, so the Block, Unblock and Report outcomes are asserted by what the screen shows
- * (the Unblock button, the closed report panel) and by the request sent, not by toast copy.
+ * The profile route renders the app toast: the Block and Unblock outcomes are asserted by the toast copy as well as by what the screen
+ * shows (the Unblock button, the closed report panel) and by the request sent.
  * No wall clock, no time zone, no waits on time: every wait is on a condition.
  */
 import { expect, test, type Page, type Request } from '@playwright/test';
@@ -305,9 +305,11 @@ for (const size of SIZES) {
         await safety.getByRole('button', { name: 'Block', exact: true }).click();
         await expect.poll(() => sentTo(world, 'POST', `/api/moderation/blocks/${MAYA_ID}`).length).toBe(1);
         await expect(safety.getByRole('button', { name: 'Unblock' })).toBeVisible();
+        await expect(page.locator('.toast')).toHaveText('maya is blocked.');
 
         await safety.getByRole('button', { name: 'Unblock' }).click();
         await expect.poll(() => sentTo(world, 'DELETE', `/api/moderation/blocks/${MAYA_ID}`).length).toBe(1);
+        await expect(page.locator('.toast')).toHaveText('maya is unblocked.');
         await expect(safety.getByRole('button', { name: 'Block', exact: true })).toBeVisible();
         await expect(safety.getByRole('button', { name: 'Unblock' })).toHaveCount(0);
       });
@@ -401,9 +403,7 @@ for (const size of SIZES) {
         await expect(table.getByText('blocked_maya')).toHaveCount(0);
       });
 
-      // Pins a known gap, tracked. When it is fixed this test passes, Playwright fails it, and `test.fail` should be removed.
-      test('known gap: Recent Highlights still names a blocked author', async ({ page }) => {
-        test.fail();
+      test('Recent Highlights never names a blocked author', async ({ page }) => {
         const world = newWorld();
         world.feed = feed;
         world.blocked = [MAYA_ID];

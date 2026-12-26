@@ -70,7 +70,7 @@ result 4+. Apple changes this questionnaire wording yearly and this author did n
 | Loot boxes | None | No purchases or random paid rewards | no |
 | Unrestricted web access | No | No in-app browser; Privacy, Terms and Support are in-app pages ([native-surface-audit.md](app-store-candidate/native-surface-audit.md)) | no |
 | Messaging or chat between users | No | Players send preset emotes only: `client/src/match/liveMatchScreenTypes.ts:98` (`onSendRoomEmote(emote: RoomReactionEmote)`); no free text | wording risk: newer forms ask about "communication" generally |
-| User-generated content | **No (owner ruling)** | The only player-authored text another player sees is a username. Report and block exist: client `client/src/moderation/PlayerSafetyActions.tsx`, `client/src/moderation/moderationApi.ts`, `client/src/moderation/reportableOpponent.ts`; server `server/src/moderation/routes.ts`, `server/src/moderation/blockStore.ts`; the live `/terms` and `/support` describe both | **wording risk, highest.** If the screen says usernames count, the ruling and the answer disagree: stop and see owner decision 2 |
+| User-generated content | **Usernames only, with report, block and filter (owner ruling 2026-12-26; supersedes the flat No)** | The only player-authored text another player sees is a username. Report and block exist: client `client/src/moderation/PlayerSafetyActions.tsx`, `client/src/moderation/moderationApi.ts`, `client/src/moderation/reportableOpponent.ts`; server `server/src/moderation/routes.ts`, `server/src/moderation/blockStore.ts`; the live `/terms` and `/support` describe both | Confirm Apple's wording at submission and answer to match the ruling; write down what the screen said |
 | Parental controls; age assurance | None | Account policy is 13+ via `VITE_LEGAL_MINIMUM_AGE` (`legalConfig.mjs`); no Kids-category claim | confirm 13 matches the rating screen |
 | Made for Kids | Do not tick | Account minimum is 13 and the app is not a Kids-category app | no |
 | Health, wellness, mature or suggestive themes (if offered) | None | None in code or copy | new questions possible |
@@ -88,6 +88,5 @@ Expected rating 4+. A 4+ rating with a 13+ account policy is allowed. Not verifi
 
 1. RESOLVED 2026-12-24: the Apple seller name is `Oliver Javad Morid`; the support mailbox `support@playracehorse.com` is confirmed. (Original question: is `Oliver Morid` the name the Apple seller account will show?) If the account is an organisation, use its exact registered name in
    `VITE_LEGAL_LEGAL_ENTITY_NAME` and update the website value to match.
-2. Confirm User-Generated Content = No stands if the on-screen wording counts usernames (it is the owner ruling; the fallback in the
-   older docs was Yes).
+2. RESOLVED 2026-12-26 (owner ruling): User-Generated Content is described as usernames only, with report, block and filter (not a flat No); confirm Apple's wording at submission.
 3. RESOLVED 2026-12-23 (owner-reported): `discarded` is correct because the PostHog and Sentry settings were confirmed; use `derived` only if a setting is ever turned off.

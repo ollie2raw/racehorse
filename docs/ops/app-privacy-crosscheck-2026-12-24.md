@@ -31,6 +31,7 @@ brokers; **none** here), the policy sentence, the manifest entry (`NSPrivacyColl
 | # | Data | Where collected (file) | Linked | Tracking | Policy sentence (section) | Manifest entry | Verdict |
 |---|---|---|---|---|---|---|---|
 | 1 | Email address, password hash | Supabase Auth: `client/src/auth/useAuth.ts` (sign-up, sign-in, reset). Password never seen by us | Yes | No | "Your email address and password. The password is stored only in hashed form by our sign-in provider" (What we collect) | `EmailAddress`, linked, AppFunctionality | MATCH |
+| 2a | Profile visibility (owner ruling 2026-12-26: disclosed in wording only, no server change before launch) | any signed-in viewer can see another player's profile: stats, recent opponents and presence | n/a | n/a | policy and review notes must say so in words | Covered by the same `UserID` / `OtherUserContent` reading as row 2 |
 | 2 | Username (public handle) | `profiles` via Supabase; shown to other players | Yes | No | "Your username, which other players can see" | Covered by `UserID` / `OtherUserContent` (Apple has no "username" type; it is not a Name) | MATCH (judgement, see 5.4) |
 | 3 | Account id (user id) | Supabase; PostHog `identify` at sign-in (`useAuth.ts:1058`, `analytics.ts`) | Yes | No | "when you sign in, it is linked to your account id" | `UserID`, linked, AppFunctionality + Analytics | MATCH |
 | 4 | Games, ratings, Daily Fritz and Puzzle Rush runs, ghost profiles, move records | server stores (`server/src`), Supabase tables | Yes | No | "Games, ratings and match history: ..." | `GameplayContent`, linked, AppFunctionality | MATCH |
@@ -171,6 +172,21 @@ banner; the owner decision on consent for the EU is separate and not decided her
 | G6 | Policy does not say that database backups age out after deletion (the audit lists it) | add one clause to "Deleting your account", after the owner confirms what backups exist (`LAUNCH_V1.md` O5) | B (copy) |
 | G7 | Older note says the server Sentry account id in reports is "unproven"; some `captureException` calls do attach a user id as context, so the policy sentence is right | correct the note in `app-privacy-answers.md` section 4 and `app-store-readiness.md` | A (docs) |
 | G8 | Account-deletion promise about archived match logs depends on the 2026-12-22 migration being applied in production | owner confirms with the owner steps doc; the policy is accurate only after | owner step |
+
+## 7a. PR 2 to-do (tracked 2026-12-26; owner: confirm after #844 merges)
+
+G2, G3 and G4 stay open until a second privacy-copy change ("PR 2", Tier B, one new effective date on web and iOS together). #844 (the Privacy
+Policy wording change) does not close them. PR 2 closes:
+
+- [ ] G2: the funnel-events sentence (the funnel flag stays off until this lands).
+- [ ] G3: the rate-limit log wording.
+- [ ] G4: the cookie wording in the PostHog bullet, or the persistence pin.
+- [ ] G6: the backups clause, once the owner confirms what backups exist (O5).
+- [ ] Analytics wording: the client sends a `from_guest` property on sign-up events even when guest play is off; reconcile it with the policy (send it only when guest play is on, or name it).
+- [ ] Analytics wording: the page-leave event is not among the events the policy names; name it or stop sending it.
+- [ ] The Block wording in the Terms (about lines 273, 411, 420 of `client/src/legal/legalContent.mjs`) was fixed inside #844 (checked 2026-12-26 against its head); no work left here, re-check after merge.
+
+Who closes it: a copy lane writes PR 2; the owner reads the legal copy first and confirms the effective date. Owner: confirm this list after #844 merges.
 
 ## 8. Not verified
 

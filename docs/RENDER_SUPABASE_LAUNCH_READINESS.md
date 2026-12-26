@@ -1,5 +1,7 @@
 # Render and Supabase launch readiness (2026-12-20)
 
+> **Status 2026-12-26 (reconciled; truth is in `docs/multiplayer-status.md` section 8).** Hosting ruling: stay on the free Render plan; no paid upgrade before the SPEND GATE (owner ruling 2026-12-24, `docs/LEAD_STATE.md`). Where this document recommends a paid plan, read it as a deferred option, not a current plan.
+
 Status: read-only research. **Nothing was changed** in the app, the deploy, Render, Supabase or the database. No credential was used and no
 authenticated call was made. The only network calls were unauthenticated read-only GETs to the public server endpoints (`/ready`,
 `/health`, `/healthz`, `/ping`, `/api/tournaments/upcoming`), once each or a handful of times, on 2026-12-20. (Since the health-endpoint hardening, a failed database check answers with a short `code` such as `db_unavailable` and no error text.)
@@ -494,7 +496,7 @@ runbook.** Migrations are forward-only; apply in a quiet window; engineering doe
 
 | # | Migration | Why | State per docs | Runbook |
 |---|---|---|---|---|
-| 1 | `2026-10-12_username_policy.sql` | Moderation: username policy, blocks the signup fallback | **Not applied** (O7) | `owner-checklist-db-and-moderation.md` Part 1, `moderation-rollout/README.md` |
+| 1 | `2026-10-12_username_policy.sql` | Moderation: username policy, blocks the signup fallback | **Applied** in production, owner-verified by read-only SELECT 2026-12-26 (policy function, profiles trigger, signup function uses the policy) | `owner-checklist-db-and-moderation.md` Part 1, `moderation-rollout/README.md` |
 | 2 | `2026-10-12_user_reports_and_blocks.sql` | Moderation: reports and blocks tables. The new server code **fails closed if the tables are missing**, so this goes before the moderation code | **Not applied** (O7) | same |
 | 3 | `2026-12-17_review_completion_jobs_user_cascade.sql` | E2: account deletion cascades to review jobs; fixes the weekly posture finding. Rollback file in `supabase/rollbacks/` | **Merged, not applied** (`LAUNCH_STATUS.md` 2a) | `owner-checklist-db-and-moderation.md` Part 2 |
 | 4 | `2026-10-31_tournament_live_event_times_eastern.sql` (M4) | Live Events at 6 pm and 9 pm Eastern; `tournament-launch/launch-day-checklist.md` step 3 expected the "M4 row false" until applied | Unknown now (the public list shows events, so verify the schedule rows) | `tournament-launch/README.md` |

@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { ScreenLoader } from '../ui/ScreenLoader';
+import { ToastLiveRegion } from '../ui/ToastLiveRegion';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import type {
   AppRoutesShellProps,
@@ -247,7 +248,7 @@ export function FeedRoute({
   } = social;
   return withAuthModals(
     <div className={appRootClassName}>
-      {toast && <div className="toast">{toast}</div>}
+      <ToastLiveRegion toast={toast} />
       <ErrorBoundary context="feed">
       <Suspense fallback={<ScreenLoader label="Loading Feed…" />}>
         <ActivityFeedLobbyBridge
@@ -326,6 +327,7 @@ export function ProfileRoute({
   const { authUser, handleOpenAuthModal } = auth;
   const {
     showToast,
+    toast,
     profileTarget,
     setProfileTarget,
     profileOriginMode,
@@ -333,6 +335,7 @@ export function ProfileRoute({
   } = social;
   return withAuthModals(
     <div className={appRootClassName}>
+      <ToastLiveRegion toast={toast} />
       <ErrorBoundary context="profile">
       <Suspense fallback={<ScreenLoader label="Loading Profile…" />}>
         <PublicProfileScreenLobbyBridge

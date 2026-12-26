@@ -113,3 +113,10 @@
 :is(.app, body):has(.screen.game-screen.rh-live-notices) [data-ui="offline-banner"] {
   display: none;
 }
+
+/* Live-region wrapper for the toast: a zero-size box so it takes no space; .toast inside is fixed and positions itself. */
+.rh-toast-live {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
