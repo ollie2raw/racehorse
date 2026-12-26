@@ -95,6 +95,8 @@ async function installWorld(page: Page, world: World) {
     const patched = text
       .replace(/const supabaseUrl = [^;\n]+;/, `const supabaseUrl = 'https://${FAKE_SUPABASE}';`)
       .replace(/const supabaseAnonKey = [^;\n]+;/, `const supabaseAnonKey = 'e2e-anon-key';`);
+    // Never let a machine with a real .env reach the real project: if the patch did not take, stop.
+    if (!patched.includes(FAKE_SUPABASE) || patched === text) throw new Error('supabase.ts patch did not apply');
     await route.fulfill({ response: res, body: patched });
   });
 
@@ -116,6 +118,8 @@ async function installWorld(page: Page, world: World) {
       }
       if (method === 'POST') {
         if (world.insertError) return json(400, { code: 'P0001', message: world.insertError, details: null, hint: null });
+        const row = (await readBody(req)) as { user_id: string; friend_user_id: string; status: 'pending' };
+        world.friends = [...world.friends, { id: `new-${world.friends.length + 1}`, created_at: '2099-01-03T00:00:00Z', ...row }];
         return route.fulfill({ status: 201, headers: CORS });
       }
       if (method === 'PATCH') {
@@ -201,13 +205,12 @@ for (const size of SIZES) {
         await open(page, size, world, '/friends');
         const input = page.getByPlaceholder('Add by username…');
         await expect(input).toBeVisible({ timeout: FIRST_RENDER });
-        // The pending row is what the next load of the table shows after the insert.
         await input.fill('@Maya');
-        world.friends = [];
         await page.getByRole('button', { name: 'Add', exact: true }).click();
         await expect.poll(() => sentTo(world, 'POST', '/friends').length).toBe(1);
         expect(sentTo(world, 'POST', '/friends')[0]!.body).toEqual({ user_id: VIEWER_ID, friend_user_id: MAYA_ID, status: 'pending' });
         await expect(input).toHaveValue('');
+        await expect(page.getByText('Pending: @maya')).toBeVisible();
         await expect(page.locator('.friends-page-error')).toHaveCount(0);
       });
 
@@ -257,6 +260,7 @@ for (const size of SIZES) {
         const accept = () => sentTo(world, 'PATCH', '/friends');
         await expect.poll(() => accept().length).toBe(1);
         expect(accept()[0]!.search).toContain('id=eq.req-maya');
+        expect(accept()[0]!.search).toContain(`friend_user_id=eq.${VIEWER_ID}`);
         expect(accept()[0]!.body).toEqual({ status: 'accepted' });
         await expect(page.locator('.friends-page-list')).toContainText('maya');
         await expect(page.getByText('No friends yet. Add someone above.')).toHaveCount(0);
@@ -266,6 +270,7 @@ for (const size of SIZES) {
         const decline = () => sentTo(world, 'DELETE', '/friends');
         await expect.poll(() => decline().length).toBe(1);
         expect(decline()[0]!.search).toContain('id=eq.req-sam');
+        expect(decline()[0]!.search).toContain(`friend_user_id=eq.${VIEWER_ID}`);
         await expect(page.locator('.friends-page-list')).not.toContainText('sam_rivera');
       });
 
@@ -292,9 +297,9 @@ for (const size of SIZES) {
         const world = newWorld();
         await open(page, size, world, '/players/maya');
         const safety = page.getByRole('region', { name: 'Player safety' });
-        await expect(safety.getByRole('button', { name: 'Block' })).toBeVisible({ timeout: FIRST_RENDER });
+        await expect(safety.getByRole('button', { name: 'Block', exact: true })).toBeVisible({ timeout: FIRST_RENDER });
 
-        await safety.getByRole('button', { name: 'Block' }).click();
+        await safety.getByRole('button', { name: 'Block', exact: true }).click();
         await expect(safety.getByText(/Block maya\?/)).toBeVisible();
         expect(sentTo(world, 'POST', '/api/moderation/blocks')).toHaveLength(0);
         await safety.getByRole('button', { name: 'Block', exact: true }).click();
@@ -303,32 +308,33 @@ for (const size of SIZES) {
 
         await safety.getByRole('button', { name: 'Unblock' }).click();
         await expect.poll(() => sentTo(world, 'DELETE', `/api/moderation/blocks/${MAYA_ID}`).length).toBe(1);
-        await expect(safety.getByRole('button', { name: 'Block' })).toBeVisible();
+        await expect(safety.getByRole('button', { name: 'Block', exact: true })).toBeVisible();
+        await expect(safety.getByRole('button', { name: 'Unblock' })).toHaveCount(0);
       });
 
       test('a failed block request keeps the player unblocked and says so', async ({ page }) => {
         const world = newWorld();
         await open(page, size, world, '/players/maya');
         const safety = page.getByRole('region', { name: 'Player safety' });
-        await expect(safety.getByRole('button', { name: 'Block' })).toBeVisible({ timeout: FIRST_RENDER });
+        await expect(safety.getByRole('button', { name: 'Block', exact: true })).toBeVisible({ timeout: FIRST_RENDER });
         await page.route((url) => url.pathname.startsWith('/api/moderation/blocks/'), (route) => route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'unavailable' }) }));
-        await safety.getByRole('button', { name: 'Block' }).click();
+        await safety.getByRole('button', { name: 'Block', exact: true }).click();
         await safety.getByRole('button', { name: 'Block', exact: true }).click();
         await expect(safety.getByText(/Block maya\?/)).toHaveCount(0);
-        await expect(safety.getByRole('button', { name: 'Block' })).toBeVisible();
+        await expect(safety.getByRole('button', { name: 'Block', exact: true })).toBeVisible();
         await expect(safety.getByRole('button', { name: 'Unblock' })).toHaveCount(0);
       });
 
       test('fails closed: if the block list cannot load, Block and Unblock are hidden but Report stays', async ({ page }) => {
         const world = newWorld();
         world.blocked = null;
+        const failedAnswer = page.waitForResponse((r) => r.url().includes('/api/moderation/blocks') && r.status() === 500, { timeout: FIRST_RENDER });
         await open(page, size, world, '/players/maya');
         const safety = page.getByRole('region', { name: 'Player safety' });
         await expect(safety.getByRole('button', { name: 'Report' })).toBeVisible({ timeout: FIRST_RENDER });
-        await expect.poll(() => world.blockListRequests).toBeGreaterThan(0);
-        // The (failed) answer has landed once the network is quiet; only then is "still hidden" meaningful.
-        await page.waitForLoadState('networkidle');
-        await expect(safety.getByRole('button', { name: 'Block' })).toHaveCount(0);
+        // Only once the failed answer has landed is "still hidden" meaningful.
+        await failedAnswer;
+        await expect(safety.getByRole('button', { name: 'Block', exact: true })).toHaveCount(0);
         await expect(safety.getByRole('button', { name: 'Unblock' })).toHaveCount(0);
       });
 
@@ -373,8 +379,9 @@ for (const size of SIZES) {
         const safety = page.getByRole('region', { name: 'Player safety' });
         await safety.getByRole('button', { name: 'Report' }).click({ timeout: FIRST_RENDER });
         await safety.getByRole('button', { name: 'Cheating', exact: true }).click();
-        await expect(page.getByRole('alert')).toHaveCount(0);
         await expect(safety.getByRole('button', { name: 'Report' })).toBeVisible();
+        await expect.poll(() => sentTo(world, 'POST', '/api/moderation/reports').length).toBe(1);
+        await expect(page.getByRole('alert')).toHaveCount(0);
       });
     });
 
@@ -384,7 +391,7 @@ for (const size of SIZES) {
         { id: 'f2', user_id: SAM_ID, username: 'friendly_sam', type: 'win', metadata: { score: 30, opponent_score: 20, mode: 'multiplayer' }, created_at: '2099-01-01T00:00:00Z' },
       ];
 
-      test('a blocked author is removed from the feed; everyone else stays', async ({ page }) => {
+      test('a blocked author is removed from the activity table (highlights card is covered separately); everyone else stays', async ({ page }) => {
         const world = newWorld();
         world.feed = feed;
         world.blocked = [MAYA_ID];
@@ -394,8 +401,7 @@ for (const size of SIZES) {
         await expect(table.getByText('blocked_maya')).toHaveCount(0);
       });
 
-      // Known gap (reported, not fixed here): the feed panel hands the UNFILTERED list up to the Social page, so the "Recent Highlights"
-      // card can still name a blocked author. When that is fixed this test starts passing and Playwright fails it: delete `test.fail`.
+      // Pins a known gap, tracked. When it is fixed this test passes, Playwright fails it, and `test.fail` should be removed.
       test('known gap: Recent Highlights still names a blocked author', async ({ page }) => {
         test.fail();
         const world = newWorld();
@@ -403,12 +409,12 @@ for (const size of SIZES) {
         world.blocked = [MAYA_ID];
         await open(page, size, world, '/social');
         await expect(page.getByRole('region', { name: 'Activity feed' }).getByText('friendly_sam')).toBeVisible({ timeout: FIRST_RENDER });
-        // Wait for the highlights to have rendered, so "absent" is meaningful (and the gap stays pinned deterministically).
-        await expect(page.getByText('Most Wins')).toBeVisible();
+        // Wait for the populated highlight (a count of 1 with or without the gap), so "absent" is meaningful.
+        await expect(page.locator('article', { hasText: 'Most Wins' }).locator('strong')).toHaveText('1');
         await expect(page.getByText('blocked_maya')).toHaveCount(0, { timeout: 2_000 });
       });
 
-      test('with nobody blocked both authors show', async ({ page }) => {
+      test('with nobody blocked both authors show in the activity table', async ({ page }) => {
         const world = newWorld();
         world.feed = feed;
         await open(page, size, world, '/social');
