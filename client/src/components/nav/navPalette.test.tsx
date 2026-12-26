@@ -45,15 +45,15 @@ describe('nav palette: one restrained system', () => {
     expect(v.every((c) => /^var\(--(tier|accent)-/.test(c))).toBe(true);
   });
 
-  it('bottom tab bar: only the active tab takes the accent; the rest share one neutral', () => {
+  it('bottom tab bar: every tab has its own area accent token; only the active one is marked', () => {
     const { container } = render(<AppBottomTabBar primaryArea="multiplayer" onNavigate={() => {}} />);
-    const labels = Array.from(container.querySelectorAll<HTMLElement>('.rh-bottom-tab__label'));
-    const active = container.querySelector('.rh-bottom-tab.is-active .rh-bottom-tab__label') as HTMLElement;
-    expect(active.style.color).toBe(tabs.NAV_ACTIVE_ACCENT);
-    const idle = new Set(labels.filter((l) => l !== active).map((l) => l.style.color));
-    expect([...idle]).toHaveLength(1);
-    expect([...idle][0]).not.toBe(tabs.NAV_ACTIVE_ACCENT);
-    const vars = new Set(Array.from(container.querySelectorAll<HTMLElement>('.rh-bottom-tab')).map((b) => b.style.getPropertyValue('--rh-tab-color')));
-    expect([...vars]).toEqual([tabs.NAV_ACTIVE_ACCENT]);
+    const btns = Array.from(container.querySelectorAll<HTMLElement>('.rh-bottom-tab'));
+    const vars = btns.map((b) => b.style.getPropertyValue('--rh-tab-color'));
+    expect(new Set(vars).size).toBe(btns.length);
+    for (const v of vars) expect(Object.values(tabs.AREA_ACCENT)).toContain(v);
+    const labels = btns.map((b) => (b.querySelector('.rh-bottom-tab__label') as HTMLElement).style.color);
+    expect(labels).toEqual(vars);
+    expect(container.querySelectorAll('.rh-bottom-tab.is-active')).toHaveLength(1);
+    expect(container.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
   });
 });

@@ -7,7 +7,6 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import { installMobileFixture } from './fixtures/mobile/loader';
-import { waitForMobileVisualStability } from './fixtures/mobile/visualHarness';
 
 test.describe.configure({ timeout: 90_000 });
 
@@ -28,7 +27,6 @@ async function openNative(page: Page, w: number, h: number) {
   await page.setViewportSize({ width: w, height: h });
   await installMobileFixture(page, 'home/not-played');
   await page.goto('/');
-  await waitForMobileVisualStability(page);
   await page.locator('.home-shell').waitFor();
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(() => document.documentElement.classList.add('rh-native'));
@@ -111,4 +109,32 @@ test('top nav accent follows the mode: Daily Fritz gold, Puzzle Rush blue', asyn
   const blue = await tokenColor(page, '--tier-standard');
   expect(await activeTab.evaluate((el) => getComputedStyle(el).color)).toBe(blue);
   expect(blue).not.toBe(gold);
+});
+
+test('phone bottom tab bar (390): each tab has its own accent, the active tab glows and keeps aria-current', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/multiplayer');
+  const tabs = page.locator('.rh-bottom-tab');
+  await expect(tabs.first()).toBeVisible({ timeout: 20_000 });
+  const count = await tabs.count();
+  expect(count).toBeGreaterThanOrEqual(4);
+  const m = await tabs.evaluateAll((els) => els.map((el) => {
+    const r = el.getBoundingClientRect();
+    return {
+      accent: getComputedStyle(el).getPropertyValue('--rh-tab-color').trim(),
+      label: getComputedStyle(el.querySelector('.rh-bottom-tab__label') as HTMLElement).color,
+      shadow: getComputedStyle(el).boxShadow,
+      active: el.classList.contains('is-active'),
+      current: el.getAttribute('aria-current'),
+      h: r.height,
+    };
+  }));
+  expect(new Set(m.map((t) => t.accent)).size).toBe(count);
+  expect(new Set(m.map((t) => t.label)).size).toBe(count);
+  const active = m.filter((t) => t.active);
+  expect(active).toHaveLength(1);
+  expect(active[0].current).toBe('page');
+  expect(active[0].shadow).not.toBe('none');
+  expect(active[0].shadow).not.toBe(m.find((t) => !t.active)!.shadow);
+  for (const t of m) expect(t.h).toBeGreaterThanOrEqual(44);
 });
