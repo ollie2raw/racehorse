@@ -63,7 +63,7 @@ Status: **fixed**, **P2** (deferred, one line), **owner** (needs an owner decisi
 
 Settings, Accessibility, VoiceOver on. Swipe right and left to move, double-tap to activate, two-finger scrub to go back.
 
-1. Home signed out: the order is brand, Sign in, guided match, the two cards, the game modes. Each button says what it does ("Sign in to play", not just "Play").
+1. Home signed out: the order is brand, Sign in, the two daily cards (Daily Fritz, then Puzzle Rush), the guided match row, the game modes. Each button says what it does ("Sign in to play", not just "Play").
 2. Sign in: opening the dialog lands on the email field; swipe cannot reach the Home page behind; close returns to Sign in.
 3. Home signed in: streak strip reads "Daily streak: N days" and each day has a state.
 4. Account menu: opening lands on the first item; two-finger scrub closes it and focus is on the account button.
