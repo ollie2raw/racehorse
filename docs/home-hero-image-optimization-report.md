@@ -3,6 +3,13 @@
 **Date:** 2026-06-01  
 **Scope:** First-load home card art only (`newHOMEdailyfritz`, `homefinalpuzzle`). No UI redesign, layout, masks, gameplay, or server changes.
 
+> **Update 2026-12-26 (the report below is the 2026-06-01 record and is kept as written; these points are outdated).**
+> * The hero WebPs were re-encoded after this report: `newHOMEdailyfritz.webp` is now 54,294 B and `homefinalpuzzle.webp` 42,228 B (this report: 70,800 and 64,452 B); the tables below are the June figures. A third file, `homefinalpuzzle-crop.webp` (14,298 B), is the tighter Puzzle Rush art used from 1024 px wide (#892). The compact (phone) Home uses `assets/home/mobile/*-1x.webp` / `-2x.webp`.
+> * The CSS no longer uses `image-set(webp, png)` with a PNG fallback for these two heroes: it references the WebPs directly. The PNGs (`newHOMEdailyfritz.png`, `homefinalpuzzle.png`) are still in `client/src/assets/home/` as sources but are not referenced by the app, and a build of `74efb10c` emits no PNG for them.
+> * The heroes are now preloaded: `preloadHeroImagePlugin` in `client/vite.config.ts` writes three `<link rel="preload" as="image" fetchpriority="high">` tags with disjoint media queries (Daily Fritz art for the wide shell; the full Puzzle scene for 769-1023 px; the crop for 1024 px and up). The compact shell has no preload. See `docs/perf-budget.md`, "LCP: what is and is not known".
+> * Not re-measured: LCP, and the manual QA checklist at the end (still unchecked).
+> * The unused `daily-fritz-art.webp` and `daily-puzzle-art.webp` are still present and unreferenced (1,758,968 B and 1,225,672 B).
+
 ## Summary
 
 | Metric | Before | After (WebP, q90) | Change |

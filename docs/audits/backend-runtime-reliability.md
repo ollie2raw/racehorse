@@ -1,5 +1,7 @@
 > Continuation: the R1s below and subsequent parity/BRIDGE findings are closed by [backend-runtime-final-gate.md](backend-runtime-final-gate.md). This document preserves the original pass results and deferred findings at commit 4488b5a.
 
+> **Status 2026-12-26.** The "tournaments OFF" statements below describe the audit's constraint, not production: the server flag was observed `true` on 2026-12-26 (owner to confirm intent). See `docs/multiplayer-status.md` section 8.
+
 # Backend runtime reliability pass
 
 Base: `origin/feat/app-store-candidate`, verified after fetch at

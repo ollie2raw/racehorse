@@ -1,5 +1,7 @@
 # Code health, 2026-12 (App Store launch audit)
 
+> **Status 2026-12-26.** Hosting ruling: stay on free Render until the SPEND GATE (`docs/LEAD_STATE.md`). Section 5c's "hard prerequisite: leave the free plan" therefore means hosted staging waits for the gate. Tournament server flag state: `docs/multiplayer-status.md` section 8.
+
 Written 2026-12-18 against `origin/main` e67a82f1. Report only: nothing in the product was changed to produce it. It **updates**
 `docs/code-health-audit-2026-11-01.md` (the "11-01 audit"), `docs/LAUNCH_V1.md` and `docs/guardrail-5-staging-canary-scoping.md`
 rather than repeating them; where they already say something, this document cites them.
