@@ -17,6 +17,7 @@
 #   --min-wait SECONDS    shortest wait per shot before polling (default 8)
 #   --keep                keep the clone and derived data (default: delete)
 #   --only NAME           only the named device set: 6.9in, 6.3in or layout-16e
+#   --route NAME          only the named route shot (home, solo, fritz-setup, how-to-play, learn, settings)
 #   -h, --help            this text
 #
 # Devices (verified with `xcrun simctl list devices available`, 2026-12-25; nothing is ever created): iPhone 18 Pro Max (6.9in, 2868x1320),
@@ -25,13 +26,13 @@
 # Tap-driven shots (guided match, in-play, signed-in) are owner-assisted: see --owner-steps.
 set -euo pipefail
 
-DRY=0; DATE="$(date +%F)"; ENV_IOS=""; EXPECT=""; WAIT=25; MINWAIT=8; KEEP=0; ONLY=""; CLONE=""; OWNER=0
+DRY=0; DATE="$(date +%F)"; ENV_IOS=""; EXPECT=""; WAIT=25; MINWAIT=8; KEEP=0; ONLY=""; ROUTE_ONLY=""; CLONE=""; OWNER=0
 MIN_FREE_KIB=$((11 * 512 * 1024))   # 5.5 GiB
 BUNDLE="com.racehorse.dominoes"
 REMOTE="https://github.com/ollie2raw/racehorse.git"
 MAIN_CHECKOUT="/Users/olivermorid/racehorse-dominoes"
 
-usage() { sed -n '2,24p' "$0"; }
+usage() { sed -n '2,25p' "$0"; }
 die() { echo "error: $*" >&2; exit 2; }
 
 while [ $# -gt 0 ]; do
@@ -44,6 +45,7 @@ while [ $# -gt 0 ]; do
     --min-wait) MINWAIT="${2:?}"; shift 2;;
     --keep) KEEP=1; shift;;
     --only) ONLY="${2:?}"; shift 2;;
+    --route) ROUTE_ONLY="${2:?}"; shift 2;;
     --owner-steps) OWNER=1; shift;;
     -h|--help) usage; exit 0;;
     -*) die "unknown option: $1";;
@@ -226,8 +228,17 @@ for row in "${DEVICES[@]}"; do
   run xcrun simctl bootstatus "$UDID" -b
   set_status_bar "$UDID"
   run xcrun simctl install "$UDID" "$APP"
+  # Warm-up: the very first launch after an install stays on the Loading screen far longer than 25 s (observed 2026-12-26: the first
+  # route captured the Loading frame on every device). Launch once, give it time, terminate; the shots then start from a warm app.
+  if [ "$DRY" = 1 ]; then
+    echo "+ warm-up: simctl launch $BUNDLE, wait 30s, terminate"
+  else
+    xcrun simctl launch "$UDID" "$BUNDLE" >/dev/null; sleep 30
+    xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
+  fi
   for r in "${ROUTES[@]}"; do
     IFS='|' read -r RN RP <<<"$r"
+    [ -z "$ROUTE_ONLY" ] || [ "$ROUTE_ONLY" = "$RN" ] || continue
     F="$OUT/$SIZE-$RN.png"
     echo "-- $RN ($RP)"
     if [ "$DRY" = 1 ]; then
