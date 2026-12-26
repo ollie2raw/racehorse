@@ -96,7 +96,7 @@ for (const size of SIZES) {
         for (let i = 0; i < 2; i += 1) {
           const section = sections.nth(i);
           const s = await box(section);
-          // A daily card must hold its title and its Play button (40px) with padding: never a sliver (title + 40px button + padding is about 100).
+          // A daily card must hold its title and its Play button (44px) with padding: never a sliver (title + 44px button + padding is about 104).
           expect(s.height, `daily card ${i + 1} height`).toBeGreaterThanOrEqual(100);
           expect(s.y + s.height, `daily card ${i + 1} ends above the streak strip`).toBeLessThanOrEqual((strip ? strip.y : tabs.y) + 1);
           const title = await box(section.locator('h2'));
