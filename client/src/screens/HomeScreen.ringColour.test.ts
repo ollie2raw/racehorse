@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
@@ -8,7 +6,13 @@ import { describe, expect, it } from 'vitest';
  * loses its intended translucency. Alpha on a var() colour must go through color-mix().
  */
 describe('HomeScreen ring border colour', () => {
-  const source = readFileSync(join(__dirname, 'HomeScreen.tsx'), 'utf8');
+  const source = Object.values(
+    import.meta.glob('./HomeScreen.tsx', { query: '?raw', import: 'default', eager: true }) as Record<string, string>,
+  )[0] ?? '';
+
+  it('reads the component source', () => {
+    expect(source).toContain('StatusRow');
+  });
 
   it('never appends a hex alpha to an interpolated colour', () => {
     expect(source).not.toMatch(/\$\{\s*\w*[cC]olor\s*\}[0-9a-fA-F]{2}\b/);
