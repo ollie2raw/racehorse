@@ -1,11 +1,15 @@
 import type { RefObject } from 'react';
 import { AnimatedScore } from '../../../components';
+import { OpponentChip } from '../../../components/OpponentChip';
+import type { FritzTier } from '../../../modules/fritz/fritzConfig.ts';
 import TileRack from '../../../components/TileRack.tsx';
 import type { BotMatchState } from '../../botEngine.ts';
 import { formatGhostName } from '../utils/botMatchViewFormatters.tsx';
 
 type BotMatchLiveHudProps = {
   opponentLabel: string;
+  /** Fritz tier colour, 'human' for a neutral Fritz mark, or null for no chip. */
+  opponentChip?: FritzTier | 'human' | null;
   ghostSubLabel: string | null;
   opponentPillRef: RefObject<HTMLButtonElement | null>;
   match: BotMatchState;
@@ -18,6 +22,7 @@ type BotMatchLiveHudProps = {
 
 export function BotMatchLiveHudLeft({
   opponentLabel,
+  opponentChip = null,
   ghostSubLabel,
   opponentPillRef,
   match,
@@ -37,11 +42,14 @@ export function BotMatchLiveHudLeft({
         aria-label="Open score track"
       >
         <div className="wl-player-card-content">
+          {opponentChip ? <OpponentChip name={opponentLabel} tier={opponentChip} /> : null}
           <div className="wl-player-card-text">
             {ghostSubLabel ? (
               <span className="wl-player-subtitle">{formatGhostName(ghostSubLabel)}</span>
             ) : null}
-            <span className="wl-player-label rh-hud-label">{opponentLabel}</span>
+            <span className={opponentChip ? 'rh-opp-name-wrap' : undefined}>
+              <span className="wl-player-label rh-hud-label">{opponentLabel}</span>
+            </span>
           </div>
           <AnimatedScore value={match.players.bot.score} className="wl-player-score rh-hud-score" />
         </div>

@@ -5,10 +5,11 @@ import { FIRST_GAME_CARD_KEY } from '../home/firstGameCardPolicy';
 import type { AppRoutesTournamentProps } from '../appRouteTypes';
 
 let model: unknown;
+let authUser: { id: string } | null = { id: 'u1' };
 
 vi.mock('../home/useHomeCommandCenter', () => ({ useHomeCommandCenter: () => model }));
 // HomeStreakStrip reads who is signed in; this suite is about the first-game card, so the player is simply signed in.
-vi.mock('../auth/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' }, profile: { username: 'tester' }, loading: false }) }));
+vi.mock('../auth/useAuth', () => ({ useAuth: () => ({ user: authUser, profile: authUser ? { username: 'tester' } : null, loading: false }) }));
 vi.mock('../components', () => ({ GlobalNav: () => null }));
 vi.mock('../legal/LegalFooter', () => ({ LegalFooter: () => null }));
 
@@ -31,7 +32,7 @@ function homeModel(over: Record<string, unknown> = {}) {
   };
 }
 
-function mount(props: { onStartGuidedGame?: () => void; onStartRegularGame?: () => void; setAppMode?: (m: never) => void } = {}) {
+function mount(props: { onStartGuidedGame?: () => void; onStartRegularGame?: () => void; onOpenHowToPlay?: () => void; setAppMode?: (m: never) => void } = {}) {
   const setAppMode = props.setAppMode ?? vi.fn();
   render(
     <RacehorseHomeScreen
@@ -39,6 +40,7 @@ function mount(props: { onStartGuidedGame?: () => void; onStartRegularGame?: () 
       tournament={{} as AppRoutesTournamentProps['tournament']}
       onStartGuidedGame={props.onStartGuidedGame}
       onStartRegularGame={props.onStartRegularGame}
+      onOpenHowToPlay={props.onOpenHowToPlay}
     />,
   );
   return { setAppMode };
@@ -49,7 +51,7 @@ const HERO = 'Competitive dominoes. Race Fritz to 60. Free, no account needed to
 const ENTRY = 'New here? Play the guided match \u2014 free';
 const signedIn = () => homeModel({ identity: { kind: 'authenticated', userId: 'u1', displayName: 'tester' } });
 
-beforeEach(() => { model = homeModel(); });
+beforeEach(() => { model = homeModel(); authUser = { id: 'u1' }; });
 afterEach(() => { cleanup(); window.localStorage.clear(); });
 
 describe('signed-out Home funnel', () => {
@@ -72,6 +74,24 @@ describe('signed-out Home funnel', () => {
     expect(screen.getByRole('button', { name: ENTRY })).toBeTruthy();
   });
 
+  it('offers "or read How to Play first" beside the permanent entry, and it opens How to Play without starting the match', () => {
+    window.localStorage.setItem(FIRST_GAME_CARD_KEY, '1');
+    const onStartGuidedGame = vi.fn();
+    const onOpenHowToPlay = vi.fn();
+    mount({ onStartGuidedGame, onOpenHowToPlay });
+    fireEvent.click(screen.getByRole('button', { name: 'or read How to Play first' }));
+    expect(onOpenHowToPlay).toHaveBeenCalledTimes(1);
+    expect(onStartGuidedGame).not.toHaveBeenCalled();
+    // The entry stays: reading the rules is not a way out of the funnel.
+    expect(screen.getByRole('button', { name: ENTRY })).toBeTruthy();
+  });
+
+  it('shows no How to Play link when Home has nowhere to send it', () => {
+    window.localStorage.setItem(FIRST_GAME_CARD_KEY, '1');
+    mount({ onStartGuidedGame: vi.fn() });
+    expect(screen.queryByRole('button', { name: 'or read How to Play first' })).toBeNull();
+  });
+
   it('does not duplicate the entry while the first-game card is showing', () => {
     mount({ onStartGuidedGame: vi.fn() });
     expect(screen.queryByRole('button', { name: ENTRY })).toBeNull();
@@ -85,18 +105,50 @@ describe('signed-out Home funnel', () => {
     expect(screen.queryByRole('button', { name: ENTRY })).toBeNull();
   });
 
-  it('no signed-out daily button says Play or Start; the puzzle one says Sign in to play', () => {
+  // Owner ruling (Home variant A, 2026-12-24): the header is the one Sign In ask, so the cards say Play. This replaces the earlier
+  // rule that forbade "Play" here; the Daily Fritz and Puzzle Rush hubs keep their own "Sign in to play" copy.
+  it('signed out, neither daily card asks to sign in: both say Play (the header is the one Sign In)', () => {
     window.localStorage.setItem(FIRST_GAME_CARD_KEY, '1');
     mount({ onStartGuidedGame: vi.fn() });
-    const puzzle = screen.getByRole('region', { name: /^Puzzle Rush/ });
-    expect(within(puzzle).getByRole('button', { name: /sign in to play/i })).toBeTruthy();
-    expect(within(puzzle).queryByRole('button', { name: /^(play|start)/i })).toBeNull();
-    const fritz = screen.getByRole('region', { name: /^Daily Fritz/ });
-    expect(within(fritz).queryByRole('button', { name: /^(play|start)\b(?! as guest)/i })).toBeNull();
+    for (const name of [/^Puzzle Rush/, /^Daily Fritz/]) {
+      const card = screen.getByRole('region', { name });
+      expect(within(card).getByRole('button', { name: /^Play/ })).toBeTruthy();
+      expect(within(card).queryByRole('button', { name: /sign in/i })).toBeNull();
+    }
+  });
+
+  it('signed out, Home has no streak strip and no sign-in ask outside the header', () => {
+    window.localStorage.setItem(FIRST_GAME_CARD_KEY, '1');
+    authUser = null;
+    mount({ onStartGuidedGame: vi.fn() });
+    expect(document.querySelector('.streak-strip')).toBeNull();
+    expect(screen.queryByText(/sign in to track your streak/i)).toBeNull();
+    expect(screen.queryByRole('button', { name: /sign in/i })).toBeNull();
   });
 
   it('shows no zero counts to a signed-out visitor', () => {
     mount({ onStartGuidedGame: vi.fn() });
     expect(screen.queryByText(/\b0 (online|players)\b/i)).toBeNull();
+  });
+});
+
+describe('Home mode row palette', () => {
+  it('every mode cell shares one neutral colour: no per-tab rainbow, no hex', () => {
+    window.localStorage.setItem(FIRST_GAME_CARD_KEY, '1');
+    mount({ onStartGuidedGame: vi.fn() });
+    const cells = Array.from(document.querySelectorAll<HTMLElement>('.home-mode-tabs button'));
+    expect(cells.length).toBeGreaterThanOrEqual(4);
+    const colours = new Set(cells.map((c) => c.style.getPropertyValue('--tab-color')));
+    expect(colours.size).toBe(1);
+    expect([...colours][0]).toMatch(/^var\(--text-/);
+  });
+
+  it('Daily Fritz and Puzzle Rush headings share one responsive size', () => {
+    mount({ onStartGuidedGame: vi.fn() });
+    const fritz = within(screen.getByRole('region', { name: /^Daily Fritz/ })).getByRole('heading', { level: 2 });
+    const puzzle = within(screen.getByRole('region', { name: /^Puzzle Rush/ })).getByRole('heading', { level: 2 });
+    const sizes = (el: HTMLElement) => el.className.split(/\s+/).filter((c) => /^(desk:)?text-\[\d+px\]$|^home-card-title$/.test(c)).sort().join(' ');
+    expect(sizes(puzzle)).toBe(sizes(fritz));
+    expect(sizes(puzzle)).toContain('home-card-title');
   });
 });

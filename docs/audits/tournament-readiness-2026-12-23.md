@@ -93,7 +93,7 @@ be. None is started.
 
 | Id | What | How to check | Minimal fix if it is a defect | Kill switch / rollback |
 |---|---|---|---|---|
-| S-01 | **Free Render hosting.** The orchestrator opens, closes, starts and dispatches on a 30 s tick and runs every turn clock in memory; a sleeping or starved process means events that do not open and clocks that run late. Accepted by the owner on 2026-10-31. | After idle, time `/ping`; compare to the 2-minute registration close. The runbook has the pre-warm steps. | None in code. Owner decision: move to always-on before the first event if the pre-warm rehearsal is slow | `TOURNAMENTS_ENABLED` (server), `VITE_ENABLE_TOURNAMENTS` (client) |
+| S-01 | **Free Render hosting.** The orchestrator opens, closes, starts and dispatches on a 30 s tick and runs every turn clock in memory; a sleeping or starved process means events that do not open and clocks that run late. Accepted by the owner on 2026-10-31. | After idle, time `/ping`; compare to the 2-minute registration close. The runbook has the pre-warm steps. | None in code. Owner decision: move to always-on before the first event if the pre-warm rehearsal is slow | `TOURNAMENTS_ENABLED` (server), `VITE_ENABLE_TOURNAMENTS` (client) **Ruled 2026-12-24: stay on free Render with the pre-warm (SPEND GATE).** |
 | S-02 | **Crash takeover delay.** After a crash (not a deploy) the lease is taken over only when it expires, up to 120 s; a 6 pm event could open late. | Dev project: kill the process, watch `/health` and the event open time. | Lower the lease TTL within its existing clamp | `TOURNAMENT_ORCHESTRATOR_LEASE_TTL_MS` (exists), `TOURNAMENT_SCHEDULER_ENABLED` |
 | S-03 | **Flag typo goes quiet.** `TOURNAMENTS_ENABLED` is on only when exactly `true`; `1` or `TRUE` is silently off, and the hub then says "unavailable". On launch day that looks like a client bug. | After flipping it, read the `features` field of `GET /api/tournaments/upcoming` (read-only). | Log the parsed value of each tournament flag once at boot | None needed (read-only log) |
 | S-04 | **Registration at the last seat.** The hub shows "Full" from a count that is read separately from the write. Whether two people can take the eighth seat at the same instant is decided by the database function, which this audit did not run. | `scripts/tournament-db-verify.sh` on a local PostgreSQL (already in the QA matrix); add a concurrent-registration case if it is not there. Dev project only, owner approval for any database access. | If the function does not serialise, make the capacity check and the insert one statement | Migration plus the existing server flag; needs the owner |
@@ -105,7 +105,7 @@ be. None is started.
 
 1. **CI coverage (F-09).** Run the six `tournament-e2e-*` specs and `tournament-hub-mobile` (with the flag) in the nightly or main-only
    run, non-blocking at first? Cost: about 2 minutes of one runner. Recommended: yes, before the first event, not before v1.
-2. **Pre-warm versus always-on (S-01).** Keep Render Free with the manual pre-warm, or pay for always-on for the first event only.
+2. **Pre-warm versus always-on (S-01).** Ruled 2026-12-24 (SPEND GATE): keep Render Free with the manual pre-warm; no paid plan. Not an open decision.
 3. **P2 copy and label fixes (F-04, F-06, F-07, F-08).** One small Tier B PR after v1 ships, or leave them until the week before the
    first event. F-05 must ride with any decision to turn guest play on.
 

@@ -1,7 +1,16 @@
 import type { BotMatchState } from '../../botEngine.ts';
 import type { BotMatchViewPreGameDraw } from '../../view-model/botMatchViewModelTypes.ts';
 import type { FritzPresentationState } from '../../../modules/bot-turn/fritzPresentation.ts';
+import type { FritzTier } from '../../../modules/fritz/fritzConfig.ts';
 import { buildFritzTurnLabel } from '../../../modules/bot-turn/fritzPresentation.ts';
+
+/** Chip for the opponent pill: the Fritz tier in Play vs Fritz, the neutral mark on Daily Fritz, none for a ghost or any other mode. */
+export function resolveOpponentChip(
+  mode: 'bot' | 'ghost' | 'daily-fritz',
+  fritzTier: FritzTier,
+): FritzTier | 'human' | null {
+  return mode === 'bot' ? fritzTier : mode === 'daily-fritz' ? 'human' : null;
+}
 
 export function selectTurnLabel(
   match: BotMatchState,

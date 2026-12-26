@@ -47,7 +47,7 @@ async function openNativeHome(page: Page, firstGameCard: CardState) {
       if (state === 'regular') window.localStorage.setItem('rh_first_regular_game_v1', 'offered');
     } catch { /* storage blocked */ }
   }, firstGameCard);
-  await page.goto('/');
+  await page.goto(process.env.WIDE ? '/?wide=1' : '/');
   await waitForMobileVisualStability(page);
   // The native shell class is set after load (as the app does once Capacitor reports a native platform).
   // Landscape safe areas on a notched iPhone: home indicator below, camera cutout at the sides.
@@ -56,6 +56,7 @@ async function openNativeHome(page: Page, firstGameCard: CardState) {
   await page.evaluate(() => {
     const root = document.documentElement;
     root.classList.add('rh-native');
+    if (new URLSearchParams(location.search).has('wide')) { const st = document.createElement('style'); st.textContent = 'html body *, html [class][class][class] { font-family: Verdana, sans-serif }'; document.head.appendChild(st); }
     root.style.setProperty('--rh-safe-bottom', '21px');
     root.style.setProperty('--rh-safe-left', '59px');
     root.style.setProperty('--rh-safe-right', '59px');
@@ -89,12 +90,13 @@ for (const size of SIZES) {
         else await expect(stripLoc).toBeVisible();
         const strip = state === 'dismissed' ? await box(stripLoc) : null;
         const tabs = await box(page.locator('.home-mode-tabs'));
-        const gridTop = (await box(page.locator('.home-daily-grid'))).y;
+        const gridBox = await box(page.locator('.home-daily-grid'));
+        const gridBottom = gridBox.y + gridBox.height;
 
         for (let i = 0; i < 2; i += 1) {
           const section = sections.nth(i);
           const s = await box(section);
-          // A daily card must hold its title and its Play button (40px) with padding: never a sliver (title + 40px button + padding is about 100).
+          // A daily card must hold its title and its Play button (44px) with padding: never a sliver (title + 44px button + padding is about 104).
           expect(s.height, `daily card ${i + 1} height`).toBeGreaterThanOrEqual(100);
           expect(s.y + s.height, `daily card ${i + 1} ends above the streak strip`).toBeLessThanOrEqual((strip ? strip.y : tabs.y) + 1);
           const title = await box(section.locator('h2'));
@@ -119,7 +121,8 @@ for (const size of SIZES) {
 
         if (state !== 'dismissed') {
           const c = await box(card);
-          expect(c.y + c.height, 'first-game card ends above the daily cards').toBeLessThanOrEqual(gridTop + 1);
+          expect(c.y, 'first-game card starts below the daily cards').toBeGreaterThanOrEqual(gridBottom - 1);
+          expect(c.y + c.height, 'first-game card ends above the mode bar').toBeLessThanOrEqual(tabs.y + 1);
           expect(c.height, 'first-game card is compact in landscape').toBeLessThanOrEqual(110);
           const cta = await box(card.getByRole('button', { name: state === 'regular' ? 'Play Fritz' : 'Play your guided first match' }));
           expect(cta.height, 'CTA height').toBeGreaterThanOrEqual(44);

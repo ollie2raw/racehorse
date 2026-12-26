@@ -32,7 +32,7 @@ function homeModel(over: Record<string, unknown> = {}) {
   };
 }
 
-function mount(props: { onStartGuidedGame?: () => void; onStartRegularGame?: () => void; setAppMode?: (m: never) => void } = {}) {
+function mount(props: { onStartGuidedGame?: () => void; onStartRegularGame?: () => void; onOpenHowToPlay?: () => void; setAppMode?: (m: never) => void } = {}) {
   const setAppMode = props.setAppMode ?? vi.fn();
   render(
     <RacehorseHomeScreen
@@ -40,6 +40,7 @@ function mount(props: { onStartGuidedGame?: () => void; onStartRegularGame?: () 
       tournament={{} as AppRoutesTournamentProps['tournament']}
       onStartGuidedGame={props.onStartGuidedGame}
       onStartRegularGame={props.onStartRegularGame}
+      onOpenHowToPlay={props.onOpenHowToPlay}
     />,
   );
   return { setAppMode };
@@ -60,6 +61,20 @@ describe('Home first-game card', () => {
     mount({ onStartGuidedGame: vi.fn() });
     expect(card()).not.toBeNull();
     expect(screen.getByRole('button', { name: 'Play a guided game' })).toBeTruthy();
+  });
+
+  it('offers "or read How to Play first" inside the guided card; it opens How to Play and leaves the card in place', () => {
+    const onStartGuidedGame = vi.fn();
+    const onOpenHowToPlay = vi.fn();
+    mount({ onStartGuidedGame, onOpenHowToPlay });
+    // Two copies exist (the actions row, and inline in the sentence for short landscapes; CSS shows one). Either opens How to Play.
+    const links = within(card()!).getAllByRole('button', { name: 'or read How to Play first' });
+    expect(links).toHaveLength(2);
+    fireEvent.click(links[1]);
+    expect(onOpenHowToPlay).toHaveBeenCalledTimes(1);
+    expect(onStartGuidedGame).not.toHaveBeenCalled();
+    expect(card()).not.toBeNull();
+    expect(window.localStorage.getItem(FIRST_GAME_CARD_KEY)).toBeNull();
   });
 
   it('starts the guided game and is gone for good afterwards', () => {

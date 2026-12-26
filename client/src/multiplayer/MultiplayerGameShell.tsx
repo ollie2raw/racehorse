@@ -6,6 +6,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { prefersReducedMotion } from '../ui/motion';
 import { useTournamentClockRecovery } from '../tournament/tournamentMatchClock';
 import { clearTournamentGameContext } from '../tournament/tournamentAnalytics';
 import {
@@ -542,7 +543,7 @@ function MultiplayerGameShellComponent({
       const isLandscape = window.innerWidth > window.innerHeight;
       if (isLandscape) {
         // Landscape: size from the real tray, gap and zoom (see rackTileSizing.ts), not a fixed cap.
-        const isShortLandscape = window.matchMedia?.('(orientation: landscape) and (max-height: 430px)').matches ?? false;
+        const isShortLandscape = window.matchMedia?.('(orientation: landscape) and (max-height: 440px)').matches ?? false;
         setHandTileSize(
           resolveLandscapeRackHalfWidth({
             tileCount,
@@ -736,10 +737,11 @@ function MultiplayerGameShellComponent({
     }
     if (winnerSocketId === you) {
       const canvas = confettiCanvasRef.current;
-      if (canvas) {
+      // Reduce Motion: no burst; the result is still clearly a win by copy and colour.
+      if (canvas && !prefersReducedMotion()) {
         void import('canvas-confetti')
           .then(({ default: confetti }) => {
-            const myConfetti = confetti.create(canvas, { resize: true, useWorker: true });
+            const myConfetti = confetti.create(canvas, { resize: true, useWorker: true, disableForReducedMotion: true });
             const colors = ['#2ecc8e', '#95f0ca', '#d8b56f', '#ffffff', '#f59e0b'];
 
             myConfetti({
@@ -911,7 +913,7 @@ function MultiplayerGameShellComponent({
   const isHandActive = Boolean(state) && !state?.handOver && !state?.gameOver;
   // Compact landscape (667-843px): split as soon as one more tile would not fit one row; 844+ keeps the fixed limit of 8.
   const compactRowLimit = typeof window !== 'undefined'
-    ? compactSingleRowLimit(window.innerWidth, window.matchMedia?.('(orientation: landscape) and (max-height: 430px)').matches ?? false)
+    ? compactSingleRowLimit(window.innerWidth, window.matchMedia?.('(orientation: landscape) and (max-height: 440px)').matches ?? false)
     : undefined;
   const handCompactStacked = myHand.length > (compactRowLimit ?? 8);
   const opponentId = state?.playerIds.find((pid) => pid !== you) ?? null;

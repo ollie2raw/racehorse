@@ -89,6 +89,9 @@ account data.
 
 Rotate: the app is landscape-only; if a capture reads 1320 x 2868 the Simulator is portrait (Device, Rotate) and the script warns.
 
+The repeatable, build-from-a-throwaway-clone route shots (home, solo, fritz setup, how-to-play, learn, settings) on 6.9in, 6.3in and the 16e
+layout check are now `bash scripts/simulatorReshoot.sh <clone-dir>`; see `docs/ops/simulator-reshoot-runbook.md` (also the owner steps and the acceptance checklist).
+
 ## 5. Order of work
 
 1. Rehearse on the dev backend with `--dry-run`, then a real run into a scratch date folder; fix any shot that cannot be reached (that is a bug to report, not a reason to fake a state).
@@ -124,3 +127,66 @@ uploaded as the final set (Guideline 2.3.3: screenshots must show the app in use
 The script was syntax-checked (`sh -n`) and run with `--list` and `--dry-run` only; no simulator was booted and no capture was taken. The
 `6.3in` and `6.5in` pixel sizes and the Apple size table are unconfirmed. The dev-backend steps are assembled from existing docs and were
 not re-run today.
+
+## 9. Pass of 2026-12-25 (agent run, no account, no automation tool)
+
+Built from a throwaway clone of `origin/main` at `40f4bb5a` with the owner's `client/.env.ios` (names only read), `npm run build:ios` (four plugins synced, guard
+"production origins only"), then `xcodebuild ... -configuration Debug -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO`. Clone, derived data and the copied env
+file were deleted afterwards. Images are in `~/Documents/Racehorse-Store-Shots/2026-12-25/` (outside the repo, never committed).
+
+**Devices (iOS 27.0 runtime, both already installed, nothing created):** iPhone 18 Pro Max `30ABBB09-8BF8-4DD6-B950-38A2BCDAD16A` measured **2868 x 1320**
+(landscape, no rotate needed); iPhone 18 Pro `84FA3987-4BAD-4DE5-BE28-F624FF1326BB` (2622 x 1206 expected, **not measured**: see below).
+
+| Shot (6.9in) | Route | Result |
+|---|---|---|
+| `6.9in-home.png` | `/` | captured, signed out |
+| `6.9in-solo.png` | `/solo` (Single Player hub) | captured |
+| `6.9in-fritz-setup.png` | `/solo/fritz` (Play vs Fritz setup) | captured |
+| `6.9in-how-to-play.png` | `/learn/how-to-play` | captured |
+| `6.9in-learn.png` | `/learn` | captured |
+| `6.9in-settings.png` | `/settings` | captured |
+| guided match in progress, daily-fritz, puzzle-rush, quick-match, social | | **owner-assisted**: need taps and/or demo accounts A and B |
+
+**Method.** `simctl` cannot tap and no automation tool is installed, so routes were opened with the `appStartPath` trick of `docs/native-shell-status.md` on
+the installed copy (edit `capacitor.config.json`, `mkdir public/<route>`, ad-hoc `codesign`, relaunch, wait 25 s, `simctl io screenshot`). The first paint
+after launch takes 15 to 20 s (navy screen); a shorter wait captures a blank frame. The guided match is started by a tap on Home ("Play a guided game"),
+so it needs a hand tap; so do Play vs Fritz in progress and anything signed in. The unsigned build cannot use the Keychain plugin, so it is always signed out.
+
+**Findings: these captures are not store-grade yet (owner decision).** All six are 2868 x 1320 but `hasAlpha` is `yes` (use `--flatten`, or export JPEG).
+The landscape layout on this class shows: the header logo is clipped by the top edge and overlaps the title row; the content column is narrower than the
+screen with unused side bands; the Single Player cards are cut off mid-word ("Fritz", "Mode") with only about 320 pt of scrollable height above the tab
+bar; on How to Play the "Core rhythm" tiles overlap each other and the body text. Landscape iPhones hide the status bar, so the 9:41 override is not visible.
+The Chromium placeholders (#779) do not show these defects, so replacing them with these images would make the store set worse. Fix the landscape layout
+first, or capture after tapping into states that fit.
+
+**Not done: the 6.3in pass.** Free disk fell to 5.0 GiB during the build (rule: stop below 7 GiB), so the iPhone 18 Pro was not booted. After cleanup it
+was 5.9 GiB. The built app (unmodified, about the size of a debug bundle) is kept at `/private/tmp/claude-501/sim-app/App.app` (cleared by reboot); rebuild
+per section 3 if it is gone. Not verified: Apple's size table, the 2622 x 1206 pixel size, any signed-in screen, whether the layout defects also occur on a
+real device (the build is the same web bundle).
+
+## 8. Re-shoot pass 2026-12-26 (after #882 and #885; Tier A record)
+
+Run with `scripts/simulatorReshoot.sh` (runbook `simulator-reshoot-runbook.md`) from a fresh clone of `origin/main` at `5dcac23b`, which contains #882
+(short-landscape bound 440, `f72f821a`) and #885 (Home guided line, `ef1a9f42`). Devices: iPhone 18 Pro Max (6.9in, 2868 x 1320), iPhone 18 Pro
+(6.3in, 2622 x 1206), RH iPhone 16e (layout check, 2532 x 1170). All 18 images have the exact pixel size and `hasAlpha no`; all signed out (unsigned simulator
+build). Images are kept outside the repo in `~/Documents/Racehorse-Store-Shots/2026-12-26/`. The script needed one fix (warm-up launch: the first launch
+after an install stayed on the Loading screen, so the first route, Home, was captured as Loading or blank on every device; Home was retaken).
+
+| Route | 6.9in | 6.3in | 16e (layout) |
+|---|---|---|---|
+| home `/` | PASS (tab bar touches the bottom edge) | PASS | PASS |
+| solo `/solo` | PASS | PASS | PASS (stat labels close under the card text) |
+| fritz-setup `/solo/fritz` | PASS | FAIL: "A world-class bot" text runs over the robot's hand | FAIL: same overlap |
+| how-to-play `/learn/how-to-play` | PASS | FAIL: the "Racehorse has momentum swings" box is cut off mid-sentence | FAIL: same |
+| learn `/learn` | PASS | PASS | PASS (The Lab art touches the word "win") |
+| settings `/settings` | PASS | PASS | PASS |
+
+The five #878 findings: logo clipped (fixed on all 18), content narrower than the screen (fixed), Solo cards cut mid-word (fixed), How to Play "Core rhythm"
+tiles overlapping (fixed; no overlap on any device), Home under the tab bar (fixed; the whole card row and the guided line sit above the tab bar).
+New defects found on 6.3in and 16e only (shorter than 6.9in): the How to Play momentum box clips its last line, and the Play vs Fritz opponent blurb overlaps the art.
+
+**Store-grade: no for the 6.3in set and the layout check, yes for the 6.9in set of these six signed-out routes.** The 6.9in set is not a full store set: the
+tap-driven shots (guided match, Fritz in play, signed-in Daily Fritz, Puzzle Rush, quick match, social) are still owner-assisted.
+
+Another pass is required after two Tier B changes in progress: the native daily-card action 40 to 44 px and the Puzzle Rush art crop (the tile art sits
+behind the Puzzle Rush Play button on Home). Retake Home on all devices then, with `--route home`.

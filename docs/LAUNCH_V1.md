@@ -69,8 +69,7 @@ Fritz review and multiplayer review have shipped since the audit. The audit must
 - **Node-budgeted Fritz** (roadmap 2.5, 4.1): stays off unless the device test says a slow phone needs it (D2).
 - **Chat.** Only preset emotes exist. **Sign in with Apple and other third-party sign-in**: none exist.
 - **Push notifications, in-app purchases, ads, iPad, Android, associated domains.**
-- **Self-hosted fonts.** Deferred; the privacy policy already says Google receives the IP address when fonts load (Verified, legal
-  content line 112).
+- **Self-hosted fonts.** Done: fonts are self-hosted (`docs/ops/fonts-self-hosted.md`), nothing is requested from Google, and the policy no longer names Google.
 - **The terminal-claim and abort-marker migrations** (`docs/design/terminal-claim-and-abort-marker.md`): designed and tested on a
   scratch database, not applied. Their triggers are in `docs/multiplayer-status.md` section 2.
 
@@ -85,12 +84,13 @@ Only items that stop an honest submission or the first week of players. Lead tim
 | O1 | Apple Developer Program enrolment, active membership, Team ID | Individual: 1 to 3 days. Organisation (needs a D-U-N-S number): 1 to 4 weeks. **The long pole.** Unverified estimate | `apple-owner-checklist.md` A |
 | O2 | App icon (1024x1024) and splash artwork; the icon is still the stock Capacitor art | 3 to 10 days of design plus a day to generate and check | launch audit P1-1; `brand-assets.md` |
 | O3 | Signing in Xcode, bundle ID `com.racehorse.dominoes`, App Store Connect record, category, age rating, copyright | 1 day after O1 | `apple-owner-checklist.md` B, C |
-| O4 | **Render plan.** The free instance sleeps after about 15 minutes, lags at about 4 live matches, and stops serving for the rest of the month after 5 GB of bandwidth if no card is on file (about 430 live matches). A reviewer who opens a sleeping server sees a broken app. Choose a paid always-on plan before submission | a decision plus 30 minutes | `hosting-cost-plan.md` C3 (price is Unverified); launch follow-up audit |
+| O4 | **Render plan.** The free instance sleeps after about 15 minutes, lags at about 4 live matches, and stops serving for the rest of the month after 5 GB of bandwidth if no card is on file (about 430 live matches). A reviewer who opens a sleeping server sees a broken app. Choose a paid always-on plan before submission | a decision plus 30 minutes | `hosting-cost-plan.md` C3 (price is Unverified); launch follow-up audit **Superseded 2026-12-26:** owner ruling 2026-12-24 is to stay on free Render with the `/ping` keep-awake; no paid plan before the SPEND GATE (`docs/LEAD_STATE.md`). |
 | O5 | **Supabase backups.** Whether automated backups exist has never been verified (dashboard, Database, Backups). Decide paid plan or a scheduled `pg_dump` before real players | 1 day | `multiplayer-status.md` section 6 |
 | O6 | Support mailbox receiving mail, Supabase custom SMTP, Site URL `https://playracehorse.com` and its Redirect URLs, so password reset works from the app | 1 to 2 days (DNS, mailbox) | `support-and-smtp-runbook.md` |
-| O7 | Apply the production moderation migrations, then run the 14-item live check with two test accounts (Guideline 1.2 evidence) | 1 day | `production-test-accounts.md`, `moderation-live-check.md` (in `docs/ops/`) |
-| O8 | Privacy: decide Coarse Location (PostHog IP setting). As of 2026-10-16 the manifest, the policy text (`discarded`) and the unverifiable dashboard settings disagreed; also decide whether the speed-measurement beacon changes the Performance Data purposes. The manifest, the App Privacy answers and the policy must change together | 1 day | `posthog-location-decision.md`; `apple-owner-checklist.md` D |
-| O9 | Real `VITE_LEGAL_*` values (operator, support email, minimum age, policy date) and the real `.env.ios`; the release guard refuses anything else | 1 day | `legal-release-configuration.md`; `ios-release-build.md` |
+| O7 | **Migrations reported applied by the owner: handled-status migration 2026-12-23 and anonymise-on-deletion migration 2026-12-22 (owner-reported, not verified from the repo).** Apply the production moderation migrations, then run the 14-item live check with two test accounts (Guideline 1.2 evidence) | 1 day | `production-test-accounts.md`, `moderation-live-check.md` (in `docs/ops/`) |
+| O8 | **RESOLVED 2026-12-23 (owner-reported):** PostHog IP discard on, GeoIP paused, Sentry IP prevention on; Coarse Location dropped in #764. Re-check before each release. Original: Privacy: decide Coarse Location (PostHog IP setting). As of 2026-10-16 the manifest, the policy text (`discarded`) and the unverifiable dashboard settings disagreed; also decide whether the speed-measurement beacon changes the Performance Data purposes. The manifest, the App Privacy answers and the policy must change together | 1 day | `posthog-location-decision.md`; `apple-owner-checklist.md` D |
+| O9a | Daily Fritz seed commitment (secret HMAC seed): cutover ARMED for 2026-12-27 00:00 America/Los_Angeles (08:00 UTC), stays armed (owner decision 2026-12-25); migration and secret backup done 2026-12-23. Owner checks: archive snapshot 2026-12-26, reveal vs commitment after 2026-12-28 10:00 UTC (`docs/OWNER_ACTIONS.md` row 18b) | minutes | `docs/ops/daily-seed-owner-steps.md` |
+| O9 | Seller name `Oliver Javad Morid` and the support mailbox confirmed by the owner 2026-12-24; the policy date must still be bumped on web and iOS together when the policy copy changes. Real `VITE_LEGAL_*` values (operator, support email, minimum age, policy date) and the real `.env.ios`; the release guard refuses anything else | 1 day | `legal-release-configuration.md`; `ios-release-build.md` |
 | O10 | Real-device TestFlight pass on two iPhones (device matrix, cold-start timing, moderation check on device) | 3 to 5 days including fixes | `device-matrix.md`, `testflight-qa-checklist.md` |
 | O11 | Demo account(s) for App Review (see R5), review notes, 6.9" landscape screenshots (2868x1320), App Privacy answers, "Manually release this version" | 2 to 3 days | `apple-owner-checklist.md` E, F |
 | O12 | Decisions D1 to D4 (section 2b) and the three flags the owner controls: `REVIEW_SWEEP_ENABLED`, `REVIEW_BOUNDED_EXACT_ENABLED`, `MP_RECORDS_ENABLED` | one sitting | roadmap Phase 2; status log |
@@ -142,7 +142,7 @@ Review Guidelines before submission.
 
 ## 3. Not blockers (decided, so they do not come back)
 
-Journey chapters 2 to 6, the lesson library, spectator, tournaments, self-hosted fonts, the review-engine quality programme beyond the
+Journey chapters 2 to 6, the lesson library, spectator, tournaments, the review-engine quality programme beyond the
 flags above, the remaining God-file splits and consolidation work (roadmap Phase 4), `Math.random` removal in game-core (1.5), dev-only
 dependency advisories (20 moderate, none shipped), the abort-marker migration, and every P2 polish item in the launch audits.
 

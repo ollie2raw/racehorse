@@ -20,12 +20,15 @@ test.describe('a signed-out visitor, guest play off', () => {
       route.fulfill({ status: 401, json: { ok: false, error: 'Sign in to continue.' } }));
   });
 
-  test('Home does not tell them to "Start your streak" or show a zeroed week', async ({ page }) => {
+  test('Home does not tell them to "Start your streak" or show a zeroed week (the strip is not rendered when signed out)', async ({ page }) => {
     await page.goto('/');
-    const strip = page.getByRole('region', { name: 'Daily streak status' });
-    await expect(strip).toBeVisible({ timeout: 20_000 });
-    await expect(strip).not.toContainText(/start your streak/i);
-    await expect(strip).not.toContainText('/ 7 Days');
+    // Home variant A (owner ruling 2026-12-24): the header is the one sign-in ask, so a signed-out visitor gets no streak strip at all.
+    // Wait for Home itself to settle (the cards render), then the strip must be absent and no streak or zeroed-week copy anywhere.
+    await expect(page.getByRole('region', { name: /^Puzzle Rush/ })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('region', { name: 'Daily streak status' })).toHaveCount(0);
+    await expect(page.locator('.streak-strip')).toHaveCount(0);
+    await expect(page.getByText(/start your streak/i)).toHaveCount(0);
+    await expect(page.getByText('/ 7 Days')).toHaveCount(0);
   });
 
   test('the Home Puzzle Rush card leads to a hub that offers "Sign in to play", which opens the auth modal', async ({ page }) => {

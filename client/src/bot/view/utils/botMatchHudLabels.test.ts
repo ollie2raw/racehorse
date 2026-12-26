@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { createBotMatch } from '../../botEngine.ts';
-import { buildPreGameDrawHudContent, selectTurnLabel } from './botMatchHudLabels.ts';
+import { buildPreGameDrawHudContent, resolveOpponentChip, selectTurnLabel } from './botMatchHudLabels.ts';
 import type { BotMatchViewPreGameDraw } from '../../view-model/botMatchViewModelTypes.ts';
 
 describe('selectTurnLabel', () => {
@@ -47,5 +47,12 @@ describe('buildPreGameDrawHudContent', () => {
       label: 'Tap a tile to draw',
       tone: 'your-turn',
     });
+  });
+});
+describe('resolveOpponentChip', () => {
+  it('gives Play vs Fritz its tier, Daily Fritz a neutral mark, and a ghost nothing', () => {
+    expect(resolveOpponentChip('bot', 'master')).toBe('master');
+    expect(resolveOpponentChip('daily-fritz', 'elite')).toBe('human');
+    expect(resolveOpponentChip('ghost', 'elite')).toBeNull();
   });
 });

@@ -38,7 +38,7 @@ export {
 } from '../dailyFritz/dailyFritzCopy';
 
 export type HomeFritzCardState =
-  | { kind: 'signedOut'; ctaLabel: 'Sign in to play' | 'Play as guest' }
+  | { kind: 'signedOut'; ctaLabel: 'Play' | 'Play as guest' }
   | { kind: 'loading' }
   | { kind: 'unavailable' }
   | { kind: 'notStarted' }
@@ -73,7 +73,7 @@ export type HomeFritzCardInput = {
 export function getHomeFritzCardState(input: HomeFritzCardInput): HomeFritzCardState {
   const { identity, status, stale, data, todayPacificKey } = input;
   if (identity.kind === 'guest') {
-    return { kind: 'signedOut', ctaLabel: input.guestPlayEnabled ?? isGuestPlayEnabled() ? 'Play as guest' : 'Sign in to play' };
+    return { kind: 'signedOut', ctaLabel: input.guestPlayEnabled ?? isGuestPlayEnabled() ? 'Play as guest' : 'Play' };
   }
   // Yesterday's answer is not an answer. A failed refresh keeps same-day data (the card stays truthful); an
   // old-day payload is dropped and waits for the rollover refetch (loading) or offers Retry (failed).

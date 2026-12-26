@@ -25,6 +25,7 @@ import type { PreGameDrawState } from '../../match/preGameDraw/preGameDrawLogic'
 import type { LearningCoachApi } from '../../learning/useLearningCoach';
 import type { BotDealSize, BotMatchState } from '../../modules/match/runtime/botEngine.ts';
 import type { BotChoice } from '../../modules/fritz/botHeuristics.ts';
+import type { FritzTier } from '../../modules/fritz/fritzConfig.ts';
 import type {
   BotHandReveal,
   GuidedCoachTip,
@@ -127,6 +128,8 @@ export type BotMatchLayoutViewModel = {
 
 export type MatchHudViewModel = {
   opponentLabel: string;
+  /** Opponent chip: the Fritz tier in Play vs Fritz, 'human' for the neutral mark on an untiered Fritz (Daily Fritz), null for no chip (Ghost). */
+  opponentChip: FritzTier | 'human' | null;
   ghostSubLabel: string | null;
   botTurn: boolean;
   handActive: boolean;

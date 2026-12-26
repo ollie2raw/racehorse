@@ -1,3 +1,4 @@
+import './styles/layers.css';
 import * as Sentry from '@sentry/react';
 import { createSentryVolumeGuard } from './lib/sentryVolumeGuard';
 import { redactAuthUrlsInSentryEvent } from './lib/redactAuthUrl';

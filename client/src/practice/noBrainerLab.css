@@ -44,7 +44,7 @@
   --rh-brass-border: var(--nbl-accent-soft);
   --rh-brass-glow: var(--nbl-accent-glow);
   --rh-hand-playable-accent: #a855f7;
-  background: #04070c !important;
+  background: var(--bg-obsidian) !important;
   background-image: none !important;
 }
 

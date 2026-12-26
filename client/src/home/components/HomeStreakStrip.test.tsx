@@ -96,12 +96,18 @@ describe('HomeStreakStrip', () => {
       expect(container.textContent ?? '').toMatch(/unavailable|couldn.?t (load|be loaded)|can.?t (load|be loaded)|try again/i);
     });
 
-    it('does not tell a signed-out visitor to start a streak or show a zeroed week', () => {
+    it('renders nothing for a signed-out visitor (the header is the one sign-in ask)', () => {
       authUser = null;
       const { container } = render(<HomeStreakStrip summary={{ ...mockSummary, data: { ...mockSummary.data!, week: [], currentStreakCount: 0, weeklyCompletedCount: 0, todayComplete: false } }} />);
-      expect(screen.queryByText(/start your streak/i)).toBeNull();
-      expect(screen.queryByText('/ 7 Days')).toBeNull();
-      expect(container.textContent ?? '').toMatch(/sign in/i);
+      expect(container.querySelector('.streak-strip')).toBeNull();
+      expect(container.textContent ?? '').toBe('');
+    });
+
+    it('also renders nothing for a signed-out visitor while the sources are still loading', () => {
+      authUser = null;
+      const { container } = render(<HomeStreakStrip summary={null} loading />);
+      expect(container.textContent ?? '').toBe('');
+      expect(container.querySelector('.streak-strip')).toBeNull();
     });
 
     it('still renders the real streak when the summary loaded', () => {

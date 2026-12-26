@@ -5,7 +5,7 @@
 // query as SHORT_LANDSCAPE_QUERY in config/responsivePolicy.js.
 import { useSyncExternalStore } from 'react';
 
-const SHORT_LANDSCAPE = '(orientation: landscape) and (max-height: 430px)';
+const SHORT_LANDSCAPE = '(orientation: landscape) and (max-height: 440px)';
 
 function subscribe(onChange: () => void): () => void {
   if (typeof window === 'undefined' || !window.matchMedia) return () => {};

@@ -4,10 +4,10 @@
  */
 
 .screen.game-screen.walnut-live.bot-match-screen.racehorse-matte-skin:not(.learn-lesson-screen) {
-  --rh-brass: #e7b64a;
+  --rh-brass: var(--tier-elite);
   --rh-brass-border: rgba(226, 176, 72, 0.22);
   --rh-brass-glow: rgba(231, 182, 74, 0.14);
-  background-color: #04070c !important;
+  background-color: var(--bg-obsidian) !important;
   background-image: none !important;
 }
 
@@ -353,7 +353,7 @@
 
 /* Hand playable + selected — brass outline only (same tile face + pips as unplayable) */
 .screen.game-screen.walnut-live.bot-match-screen.racehorse-matte-skin:not(.learn-lesson-screen) {
-  --rh-hand-playable-accent: #e7b64a;
+  --rh-hand-playable-accent: var(--tier-elite);
 }
 
 .screen.game-screen.walnut-live.bot-match-screen.racehorse-matte-skin:not(.learn-lesson-screen)

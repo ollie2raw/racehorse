@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../components', () => ({
   RotateOverlay: ({ onExit }: { onExit?: () => void }) => <button type="button" onClick={onExit}>Go back</button>,
+  ScoreChangeAnnouncer: () => null,
 }));
 // Everything else the view composes is out of scope here: stand each in as an empty component.
 const { empty } = vi.hoisted(() => ({ empty: () => null }));

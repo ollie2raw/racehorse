@@ -90,8 +90,8 @@ Use two real devices or two browser profiles on two accounts.
 
 ## 6. Plans and cost notes (details in `docs/ops/hosting-cost-plan.md`)
 
-- Render: the server runs on the free-tier approach decided for pre-launch; the free tier sleeps, so a `/ping` monitor
-  keeps it awake. Confirm the current plan in the Render dashboard before relying on always-on behaviour.
+- Render: the server stays on the free plan (owner ruling; no paid upgrade before the SPEND GATE). The free tier sleeps, so a `/ping` monitor
+  keeps it awake. Confirm the current plan in the Render dashboard before relying on always-on behaviour. Tournament state: section 8.
 - Supabase: the audits found no backup/restore playbook. Whether automated backups exist **has not been verified**
   (needs the dashboard: Database, Backups). Free projects normally have none; daily backups need a paid plan, and
   point-in-time recovery is a paid add-on. A scheduled `pg_dump` is the free fallback (pattern in
@@ -159,3 +159,16 @@ Design, flags, rollback and owner steps: `docs/design/l5-admin-spectator-deletio
 destructive actions (`ADMIN_STEPUP_MODE`, default observe) and audit lines. Spectators of a rated (non-private) room see the game
 `SPECTATOR_RATED_DELAY_MS` behind (default 60 s, 0 = off) and `room:spectate` needs a verified account id (`SPECTATE_ROOM_VERIFIED_MODE`, default enforce).
 Account deletion checks for a recent sign-in, throttles (when enforcing) and writes a PII-free audit line (`ACCOUNT_DELETE_REAUTH_MODE`, default observe).
+
+## 8. Tournaments: current state (reconciled 2026-12-26; the one place other docs point to)
+
+| Item | State | Source |
+|---|---|---|
+| Server `TOURNAMENTS_ENABLED` | Observed `true` on production on 2026-12-26 by the lead (read-only check of the public events list: 5 events seeded, first starts 2026-12-26T23:00Z). **Owner to confirm intent.** Only the exact value `true` turns it on (`server/src/scheduledTournament/tournamentsFeature.ts`). | public `/api/tournaments/upcoming`; code |
+| Client `VITE_ENABLE_TOURNAMENTS` | Off (dark): no Tournament tab, no entry point; a direct route says tournaments are unavailable. The iOS build is also off and the store text must not mention tournaments. | `docs/LAUNCH_V1.md` section 1 and R9 |
+| Event times | 6 pm and 9 pm Eastern every day, all year (America/New_York, so the UTC instant shifts at the daylight-saving change, first on 2027-03-14). Built by the M4 migration; the Los Angeles times (13:00, 18:00, 21:00) in `docs/tournament-v2-design.md` were a Phase 0 default and are superseded. | `supabase/migrations/2026-10-31_tournament_live_event_times_eastern.sql` |
+| Hosting | Free Render plan, kept awake by a `/ping` monitor, with a manual pre-warm before each event. Owner ruling: stay on free Render; no paid plan before the SPEND GATE (code best and product marketing-ready). | `docs/LEAD_STATE.md` rulings 2026-12-24; `docs/OWNER_ACTIONS.md` |
+| `FRITZ_CUP_ENABLED` | Not observed. Owner to confirm. | none |
+| Whether anyone can reach the events | With the client dark there is no in-app way to register; the server flag alone makes the schedule and API live. Whether that is intended is for the owner to confirm. | `docs/ops/tournament-launch/README.md` stage table |
+
+Documents that describe tournaments as "off in production", "paused", or recommend a paid always-on plan carry a pointer to this section.

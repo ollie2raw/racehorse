@@ -11,16 +11,16 @@
   --match-hud-min-height: 82px;
   --match-score-size: clamp(2.2rem, 3.4vw, 3.35rem);
   --match-counter-value-size: clamp(1.1rem, 1.7vw, 1.675rem);
-  --rh-brass: #e7b64a;
+  --rh-brass: var(--tier-elite);
   --rh-brass-border: rgba(226, 176, 72, 0.22);
   --rh-brass-glow: rgba(231, 182, 74, 0.14);
-  --rh-hand-playable-accent: #e7b64a;
+  --rh-hand-playable-accent: var(--tier-elite);
   /* Accent for *play affordances* only — placement zones, the playable/selected
      tile ring, the playable underline. Gold for real matches; a screen with its
      own identity (Puzzle Rush / Daily Puzzle run blue) overrides this pair on
      its root instead of restating the rules. Board chrome stays brass. */
   --rh-play-accent-rgb: var(--tier-elite-rgb);
-  background-color: #04070c !important;
+  background-color: var(--bg-obsidian) !important;
   background-image: none !important;
   color: #f7efe2;
   isolation: isolate;
@@ -127,7 +127,7 @@
   inset: 12px 0 12px auto;
   left: auto;
   right: 0;
-  background: #e7b64a;
+  background: var(--tier-elite);
   box-shadow: 0 0 22px rgba(231, 182, 74, 0.46);
 }
 
@@ -576,7 +576,7 @@
 }
 
 .screen.game-screen.walnut-live.rh-match-live:not(.learn-lesson-screen) {
-  --rh-hand-playable-accent: #e7b64a;
+  --rh-hand-playable-accent: var(--tier-elite);
 }
 
 /* Hand rack — hover lifts playable only; selected locks at same height (hover ignored) */
@@ -1130,7 +1130,7 @@
  * rack tiles 90x46 -> 74x38 (seven 90px tiles overflowed a 647px deck on both sides) and the opponent's tile strip 12x18 so it
  * no longer runs under the status pill.
  */
-@media (orientation: landscape) and (max-height: 430px) and (max-width: 843px) {
+@media (orientation: landscape) and (max-height: 440px) and (max-width: 843px) {
   .screen.game-screen.walnut-live.rh-match-live:not(.learn-lesson-screen) .hand-row .domino-tile {
     zoom: 0.82;
   }
@@ -1169,7 +1169,7 @@
  * from 16 tiles at 667px the last tiles are clipped (3px minimum); below 600px wide or above 430px tall these rules do not apply.
  * Tiles may shrink (down to 3px) instead of being cut off at the edge, so every tile still shows and the count stays readable.
  */
-@media (orientation: landscape) and (min-width: 600px) and (max-height: 430px) {
+@media (orientation: landscape) and (min-width: 600px) and (max-height: 440px) {
   :root:not(.rh-native):not(.rh-web-phone) .screen.game-screen.walnut-live.rh-match-live:not(.learn-lesson-screen) .rh-tile-rack {
     max-width: calc(50vw - 240px);
   }
@@ -1180,7 +1180,7 @@
   }
 }
 
-@media (orientation: landscape) and (max-height: 430px) and (min-width: 844px) {
+@media (orientation: landscape) and (max-height: 440px) and (min-width: 844px) {
   :root:not(.rh-native):not(.rh-web-phone) .screen.game-screen.walnut-live.rh-match-live:not(.learn-lesson-screen) .rh-tile-rack {
     max-width: 270px;
   }
@@ -1199,7 +1199,7 @@
  * about 50px wide (it has a minimum width) and its left edge 50vw - 117px (measured); the strip starts at 140px and keeps an 8px gap: max-width 50vw - 265px (floor 44px, 14 tiles at their 3px minimum).
  * Limits: at 600-650px wide the floor wins and the strip can touch the pill; tiles shrink instead of being cut off.
  */
-@media (orientation: landscape) and (min-width: 600px) and (max-width: 843px) and (max-height: 430px) {
+@media (orientation: landscape) and (min-width: 600px) and (max-width: 843px) and (max-height: 440px) {
   :root:not(.rh-native):not(.rh-web-phone) .screen.game-screen.walnut-live.rh-match-live.bot-match-mode-daily-fritz:not(.learn-lesson-screen) .rh-tile-rack {
     max-width: max(44px, calc(50vw - 265px));
     --rh-rack-gap: 1px; /* the short-landscape rack rule uses this for its !important gap (3px by default): 14 tiles at their 3px minimum then need 81px with the 3px gap (59px with 1px) and the cap gives 68px at 667px wide */
@@ -1220,7 +1220,7 @@
   }
 }
 
-@media (orientation: landscape) and (max-height: 430px) and (min-width: 844px) {
+@media (orientation: landscape) and (max-height: 440px) and (min-width: 844px) {
   :root:not(.rh-native):not(.rh-web-phone) .screen.game-screen.walnut-live.rh-match-live.bot-match-mode-daily-fritz:not(.learn-lesson-screen) .rh-tile-rack {
     max-width: 210px;
   }

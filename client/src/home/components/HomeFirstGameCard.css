@@ -1,5 +1,6 @@
-/* The guided / first-game / welcome entry is one slim neon line directly under the Home hero subtitle, at every size.
-   Phone layout is the base; desktop layers on with the app-wide width query. */
+/* The guided / first-game / welcome entry is one quiet row (a hairline above it, no frame or glow) directly below the two daily
+   cards, at every size: it ranks third after Daily Fritz and Puzzle Rush. Phone layout is the base; desktop layers on with the
+   app-wide width query. */
 .rh-first-game,
 .rh-guided-entry {
   display: flex;
@@ -7,22 +8,32 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 4px 12px;
-  margin: 8px 16px 0;
-  padding: 4px 8px 4px 14px;
-  border: 1px solid rgba(var(--tier-rookie-rgb), 0.55);
-  border-radius: var(--radius-control);
-  box-shadow: 0 0 14px rgba(var(--tier-rookie-rgb), 0.18);
-}
-
-/* The signed-out entry is its own action: the neon button is the line, so the wrapper draws nothing. */
-.rh-guided-entry {
-  padding: 0;
+  margin: 12px 16px 0;
+  padding: 4px 8px 4px 0;
   border: 0;
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0;
   box-shadow: none;
 }
 
+/* The signed-out entry is the same quiet row as the first-game card: the label takes the row and the rules link sits in the same row,
+   not floating beside it. */
 .rh-guided-entry > * {
   flex: 1 1 auto;
+}
+
+.rh-guided-entry > .rh-first-game__howto {
+  flex: 0 1 auto;
+}
+
+/* The label is the action, not a second framed button: a quiet row has one hairline and no frames. */
+.rh-guided-entry > .rh-btn--tier-rookie {
+  justify-content: flex-start;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  text-align: start;
+  padding-inline: 0 8px;
 }
 
 /* The kicker repeats the region label: kept for screen readers, not drawn, so the entry stays one line of copy. */
@@ -66,6 +77,43 @@
   white-space: normal;
 }
 
+/* The secondary link is quiet beside the neon button: body face, sentence case, dim text. Still a full 44px target (rule above). */
+.rh-first-game__howto {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* The inline copy of the link (inside the sentence) exists for short landscapes only; see the short-landscape block. */
+.rh-first-game__howto--inline {
+  display: none;
+  position: relative;
+  height: auto;
+  min-height: 0;
+  margin-inline-start: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  font-size: 12px;
+  line-height: inherit;
+  white-space: normal;
+  text-align: start;
+  vertical-align: baseline;
+}
+
+/* The line stays one row tall, so the 44px target is the link's own hit area, stretched upward over the sentence above it
+   and a few px into the daily cards' bottom padding (their buttons sit on top and win hit-testing). */
+.rh-first-game__howto--inline::after {
+  content: '';
+  position: absolute;
+  inset: -32px -6px -2px;
+}
+
 @media (min-width: 769px) and (min-height: 600px) {
   .rh-first-game,
   .rh-guided-entry {
@@ -84,6 +132,10 @@
     flex-wrap: nowrap;
     margin: 4px 16px 0;
     padding-block: 2px;
+  }
+
+  .rh-guided-entry {
+    padding: 0;
   }
 
   .rh-first-game__text {
@@ -107,5 +159,23 @@
     padding-inline: 10px;
     letter-spacing: 0.04em;
     line-height: 1.1;
+  }
+
+  /* No room for a third target in the row: the card's copy carries the link inline (a quiet text link whose 44px hit area
+     is a pseudo-element, so the line does not grow); the actions-row copy is hidden. In the signed-out entry, which has
+     no sentence, the link is a quiet sibling inside the same 44px row. */
+  .rh-first-game__actions > .rh-first-game__howto {
+    display: none;
+  }
+
+  .rh-first-game__howto--inline {
+    display: inline;
+  }
+
+  .rh-guided-entry > .rh-first-game__howto {
+    flex: 0 1 auto;
+    padding-inline: 6px;
+    font-size: 12px;
+    letter-spacing: 0;
   }
 }

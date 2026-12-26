@@ -14,6 +14,8 @@ export type HomeStreakStripProps = {
 export function HomeStreakStrip({ summary, loading = false, onRetry }: HomeStreakStripProps) {
   const { user, loading: authLoading } = useAuth();
   const signedOut = !user;
+  // The header owns the one Sign In ask: a signed-out visitor sees no streak strip at all.
+  if (signedOut && !authLoading) return null;
   const isLoading = loading || authLoading || !summary || summary.status === 'loading';
 
   if (isLoading) {
@@ -55,16 +57,14 @@ export function HomeStreakStrip({ summary, loading = false, onRetry }: HomeStrea
   // player with a long streak must not read a failed request as a reset.
   const dataUnusable =
     data === null || data.historyUnavailable === true || summary.status === 'unavailable';
-  if (signedOut || dataUnusable) {
-    const title = signedOut ? 'Sign in to track your streak' : 'Streak unavailable right now';
-    const sub = signedOut
-      ? 'Your daily streak and weekly goal are saved to your account.'
-      : 'We could not load your daily progress. It will show here when we can.';
+  if (dataUnusable) {
+    const title = 'Streak unavailable right now';
+    const sub = 'We could not load your daily progress. It will show here when we can.';
     return (
       <section
         className="streak-strip streak-strip--note"
         aria-label="Daily streak status"
-        data-streak-state={signedOut ? 'signed-out' : 'unavailable'}
+        data-streak-state="unavailable"
       >
         <div className="streak-identity">
           <div className="streak-flame-wrap">
@@ -75,7 +75,7 @@ export function HomeStreakStrip({ summary, loading = false, onRetry }: HomeStrea
             <div className="streak-sub">{sub}</div>
           </div>
         </div>
-        {!signedOut && onRetry && (
+        {onRetry && (
           <Button variant="ghost" size="sm" type="button" onClick={onRetry} className="streak-retry" style={{ minHeight: 44, marginLeft: 'auto' }}>
             Retry
           </Button>

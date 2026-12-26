@@ -1,5 +1,5 @@
 import { ScreenLoader } from '../ui/ScreenLoader';
-import { RotateOverlay } from '../components';
+import { RotateOverlay, ScoreChangeAnnouncer } from '../components';
 import type { BotMatchScreenViewProps } from './botMatchScreenViewTypes';
 import { BotMatchBoardStage } from './view/board/BotMatchBoardStage.tsx';
 import { BotMatchBoardStageFrame } from './view/board/BotMatchBoardStageFrame.tsx';
@@ -70,7 +70,7 @@ export function BotMatchScreenView({
   const isShortLandscape =
     typeof window !== 'undefined' &&
     !!window.matchMedia &&
-    window.matchMedia('(orientation: landscape) and (max-height: 430px)').matches;
+    window.matchMedia('(orientation: landscape) and (max-height: 440px)').matches;
   // Compact landscape: the fixed 8-tile limit overflowed a 667px screen, so below 844px split as soon as one more tile would not
   // fit (see match/compactLandscape.ts); 844+ keeps the existing limit.
   const maxSingleRow = typeof window !== 'undefined' ? compactSingleRowLimit(window.innerWidth, isShortLandscape) : undefined;
@@ -198,8 +198,8 @@ export function BotMatchScreenView({
 
   const ariaLiveText = hud.handActive
     ? hud.botTurn
-      ? `${hud.opponentLabel}'s turn. Your score: ${match.players.you.score}. ${hud.opponentLabel} score: ${match.players.bot.score}.`
-      : `Your turn. Your score: ${match.players.you.score}. ${hud.opponentLabel} score: ${match.players.bot.score}.`
+      ? `${hud.opponentLabel}'s turn.`
+      : 'Your turn.'
     : '';
 
   return (
@@ -214,6 +214,11 @@ export function BotMatchScreenView({
       >
         {ariaLiveText}
       </div>
+      <ScoreChangeAnnouncer
+        you={match.players.you.score}
+        opponent={match.players.bot.score}
+        opponentLabel={hud.opponentLabel}
+      />
       <BotMatchScreenShell
         rootRef={layout.rootRef}
         mode={layout.mode}
@@ -266,6 +271,7 @@ export function BotMatchScreenView({
             hudLeft={(
               <BotMatchLiveHudLeft
                 opponentLabel={hud.opponentLabel}
+                opponentChip={hud.opponentChip}
                 ghostSubLabel={hud.ghostSubLabel}
                 opponentPillRef={hud.opponentPillRef}
                 match={match}

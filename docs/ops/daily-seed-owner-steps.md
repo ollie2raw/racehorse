@@ -1,6 +1,8 @@
 # Daily Fritz secret seed: owner steps
 
-Agents never create or set any of this. The owner applies it. The only database change is the drafted migration in section 5.
+Agents never create or set any of this. The owner applies it. The only database change is the migration in section 5.
+
+**State 2026-12-25: DONE and ARMED.** The secret is set and backed up, the server-only-read migration was applied and verified on 2026-12-23, and the cutover is armed in production for 2026-12-27 00:00 America/Los_Angeles (08:00 UTC); the owner decided it stays armed. `/api/daily-fritz/seed-commitments` already publishes the 2026-12-27 commitment (`first_date` 2026-12-27) and the mirror archive holds snapshots of it. The first reveal is after 2026-12-28 02:00 America/Los_Angeles (10:00 UTC), when `seed` becomes non-null. Sections 1 to 5 below are kept as the record and for a future rotation.
 
 ## 1. Create the secret (never paste it anywhere)
 
@@ -11,7 +13,7 @@ the clipboard history afterwards.
 ## 2. Set it on the server (Render)
 
 Render dashboard, the server service, Environment: add `DAILY_FRITZ_SEED_SECRET` and paste from the clipboard. Also set
-`ENV_VALIDATION_MODE=enforce` (belt and braces). Do not set `DAILY_FRITZ_HMAC_SEED_FROM` yet. Save and let it deploy.
+`ENV_VALIDATION_MODE=enforce` (belt and braces). At first set-up the cutover variable was left unset until section 3. Save and let it deploy.
 
 ### 2b. Back up the secret (required)
 
@@ -59,7 +61,7 @@ before and after (after: no select policy and no grants for anon or authenticate
 
 ## Rollback
 
-Remove `DAILY_FRITZ_HMAC_SEED_FROM` (or move it later) and deploy. Do this before C if you can; see the design doc for what happens after.
+Only before 08:00 UTC on 2026-12-27 (the cutover instant): remove `DAILY_FRITZ_HMAC_SEED_FROM` (or move it later) and deploy. After that, fix forward; see the design doc for what happens after.
 
 ### Rollback rehearsal (throwaway or development environment, never production)
 

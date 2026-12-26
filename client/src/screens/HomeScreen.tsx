@@ -5,8 +5,9 @@ import { getLocalDateKey } from '../dailyPuzzle/date';
 import { GlobalNav } from '../components';
 import { Button } from '../components/primitives';
 import { getHomeDailyCardState, getHomeDailyResultCopy, getHomeFritzCardState, getHomeFritzCardView, HOME_FRITZ_NOT_ON_LEADERBOARD_COPY, HOME_FRITZ_UNRANKED_COPY } from '../home/homeDailyCardPresentation';
+import { NAV_IDLE_COLOR } from '../components/nav/appPrimaryTabs';
 import { HomeStreakStrip } from '../home/components/HomeStreakStrip';
-import { FirstGameCard, GUIDED_COPY, REGULAR_COPY, WELCOME_COPY } from '../home/components/HomeFirstGameCard';
+import { FirstGameCard, GUIDED_COPY, HowToPlayLink, REGULAR_COPY, WELCOME_COPY } from '../home/components/HomeFirstGameCard';
 import {
   hasFinishedWithFirstGameCard,
   isNewPlayer,
@@ -30,21 +31,15 @@ export const HOME_SIGNED_OUT_HERO = 'Competitive dominoes. Race Fritz to 60. Fre
 /** Permanent signed-out way into the free guided match (the first-game card is dismissible; this is not). */
 export const HOME_GUIDED_ENTRY_LABEL = 'New here? Play the guided match \u2014 free';
 
-// These reference CSS custom property values from tokens.css — keep in sync if tokens change.
-const TOKEN = {
-  accentBlue:   'var(--accent-blue)',
-  tierMaster:   'var(--tier-master)',
-  accentAmber:  'var(--accent-amber)',
-  accentSteel:  'var(--accent-steel)',
-  accentTeal:   'var(--accent-teal)',
-} as const;
+// The mode row is navigation, so it uses the one neutral nav colour (no per-destination rainbow).
+const TAB_COLOR = NAV_IDLE_COLOR;
 
 const coreTabs: { label: string; color: string; icon: 'robot' | 'users' | 'cap' | 'trophy' | 'medal'; mode: AppMode }[] = [
-  { label: 'Multiplayer', color: TOKEN.accentBlue, icon: 'users', mode: 'multiplayer' },
-  { label: 'Single Player', color: TOKEN.tierMaster, icon: 'robot', mode: 'singlePlayerHub' },
-  { label: 'Tournament', color: TOKEN.accentAmber, icon: 'trophy', mode: 'tournament' },
-  { label: 'Social', color: TOKEN.accentSteel, icon: 'medal', mode: 'feed' },
-  { label: 'Learn', color: TOKEN.accentTeal, icon: 'cap', mode: 'learn' },
+  { label: 'Multiplayer', color: TAB_COLOR, icon: 'users', mode: 'multiplayer' },
+  { label: 'Single Player', color: TAB_COLOR, icon: 'robot', mode: 'singlePlayerHub' },
+  { label: 'Tournament', color: TAB_COLOR, icon: 'trophy', mode: 'tournament' },
+  { label: 'Social', color: TAB_COLOR, icon: 'medal', mode: 'feed' },
+  { label: 'Learn', color: TAB_COLOR, icon: 'cap', mode: 'learn' },
 ];
 
 export function getHomeTabs(
@@ -54,7 +49,7 @@ export function getHomeTabs(
   // Tournaments off: no tab at all (a "Soon" tab would be a dead end).
   const tabs = tournamentsEnabled ? coreTabs : coreTabs.filter((tab) => tab.mode !== 'tournament');
   return spectatorEnabled
-    ? [{ label: 'Live Now', color: TOKEN.accentBlue, icon: 'users' as const, mode: 'live' as const }, ...tabs]
+    ? [{ label: 'Live Now', color: TAB_COLOR, icon: 'users' as const, mode: 'live' as const }, ...tabs]
     : tabs;
 }
 
@@ -147,7 +142,7 @@ function StatusRow({
   if (status === 'started') {
     return (
       <div className="home-card-status mt-6 flex items-center gap-3 text-[15px]">
-        <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border" style={{ borderColor: `${color}a6` }}>
+        <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border" style={{ borderColor: `color-mix(in srgb, ${color} 65%, transparent)` }}>
           <div className="h-2 w-2 rounded-full" style={{ backgroundColor: accentColor }} />
         </span>
         <span className="font-medium" style={{ color: accentColor }}>In Progress</span>
@@ -211,6 +206,7 @@ export default function RacehorseHomeScreen({
   tournament,
   onStartGuidedGame,
   onStartRegularGame,
+  onOpenHowToPlay,
 }: {
   setAppMode?: (mode: AppMode) => void;
   onOpenAuth?: () => void;
@@ -220,6 +216,8 @@ export default function RacehorseHomeScreen({
   onStartGuidedGame?: () => void;
   /** Starts a regular Play vs Fritz game with no setup (the follow-up after Guided Match). Without it that card is not offered. */
   onStartRegularGame?: () => void;
+  /** Opens the How to Play screen. Without it the guided entries show no "or read How to Play first" link. */
+  onOpenHowToPlay?: () => void;
 }) {
   const navigate = (mode: AppMode) => setAppMode?.(mode);
   const [firstGameDone, setFirstGameDone] = useState(hasFinishedWithFirstGameCard);
@@ -298,22 +296,22 @@ export default function RacehorseHomeScreen({
   const homeLoading = Object.values(homeModel.sourceStatus).some((status) => status === 'loading');
 
   const themeVars = {
-    '--rh-bg': '#050911',
-    '--rh-panel': '#09101A',
-    '--rh-panel-2': '#0B121D',
-    '--rh-brass': '#D7A64A',
-    '--rh-blue': '#4A8FD4',
-    '--rh-green': '#67D957',
-    '--rh-violet': '#8B5CF6',
-    '--rh-cyan': '#20D1C7',
-    '--rh-orange': '#F2A63A',
-    '--rh-text': '#F2EEE8',
-    '--rh-muted': '#7A778A',
+    '--rh-bg': 'var(--home-rh-bg)',
+    '--rh-panel': 'var(--home-rh-panel)',
+    '--rh-panel-2': 'var(--home-rh-panel-2)',
+    '--rh-brass': 'var(--home-rh-brass)',
+    '--rh-blue': 'var(--home-rh-blue)',
+    '--rh-green': 'var(--home-rh-green)',
+    '--rh-violet': 'var(--home-rh-violet)',
+    '--rh-cyan': 'var(--home-rh-cyan)',
+    '--rh-orange': 'var(--home-rh-orange)',
+    '--rh-text': 'var(--home-rh-text)',
+    '--rh-muted': 'var(--home-rh-muted)',
   } as CSSProperties;
 
   return (
     <div
-      className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-[#0A0E17] text-[var(--rh-text)] home-page-root today-home"
+      className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-[var(--home-page-bg)] text-[var(--rh-text)] home-page-root today-home"
       style={themeVars}
     >
       <div className="home-bg" aria-hidden="true">
@@ -334,56 +332,19 @@ export default function RacehorseHomeScreen({
         />
 
         <main className="relative min-h-0 flex-1 overflow-y-auto px-0 pt-4 home-main desk:pb-5 desk:pt-8">
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-[220px] bg-[linear-gradient(180deg,rgba(7,12,22,0.26)_0%,transparent_100%)]" />
           <div className="home-heading text-center">
             <h1 className="text-[34px] font-black leading-[0.95] tracking-[-0.04em] text-white desk:text-[64px] desk:leading-[0.9] desk:tracking-[-0.05em]" style={{ textShadow: '0 0 48px rgba(160,200,255,0.13), 0 2px 0 rgba(0,0,0,0.3)' }}>Today&apos;s Race</h1>
-            <p className="home-subtitle mt-2 px-4 text-[15px] font-normal text-[#727083] opacity-90 desk:mt-3 desk:px-0 desk:text-[20px]">{signedOut ? HOME_SIGNED_OUT_HERO : 'Two ways to test your strategy. One daily tradition.'}</p>
+            <p className="home-subtitle mt-2 px-4 text-[15px] font-normal text-[color:var(--home-subtitle)] opacity-90 desk:mt-3 desk:px-0 desk:text-[20px]">{signedOut ? HOME_SIGNED_OUT_HERO : 'Two ways to test your strategy. One daily tradition.'}</p>
           </div>
 
-          {signedOut && firstGameCard !== 'guided' && onStartGuidedGame && (
-            <div className="rh-guided-entry">
-              <Button variant="tier-rookie" onClick={onStartGuidedGame}>
-                {HOME_GUIDED_ENTRY_LABEL}
-              </Button>
-            </div>
-          )}
-
-          {showWelcome && welcomeStep && (
-            <FirstGameCard copy={WELCOME_COPY[welcomeStep]} onStart={startWelcomeStep} onDismiss={finishWelcome} />
-          )}
-
-          {firstGameCard === 'guided' && onStartGuidedGame && (
-            <FirstGameCard
-              copy={GUIDED_COPY}
-              onStart={() => {
-                finishFirstGameCard();
-                // This card is shown only when Home's new-player check accepted the player: that is the positive evidence
-                // that arms the first-regular-game framing. Not for 'Not now', not for Learn, not for any other entry.
-                markFirstRegularGameNew();
-                onStartGuidedGame();
-              }}
-              onDismiss={finishFirstGameCard}
-            />
-          )}
-          {firstGameCard === 'regular' && onStartRegularGame && (
-            <FirstGameCard
-              copy={REGULAR_COPY}
-              onStart={() => {
-                finishFirstGameCard();
-                onStartRegularGame();
-              }}
-              onDismiss={() => setRegularDismissed(true)}
-            />
-          )}
-
-          <div className="home-daily-grid mt-4 grid grid-cols-1 gap-4 px-4 desk:mt-6 desk:grid-cols-2 desk:gap-5 desk:px-14">
+          <div className="home-daily-grid mt-4 grid grid-cols-1 gap-4 px-4 desk:mt-6 desk:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] desk:gap-5 desk:px-14">
             <section className={`daily-fritz-card-container relative overflow-hidden rounded-[20px] rounded-tl-[5px] px-5 py-5 desk:px-7 desk:py-8${fritzCompleted ? ' daily-card--completed' : ''}`} aria-label={fritzCompleted ? 'Daily Fritz completed results' : 'Daily Fritz'}>
               <div className="home-card-art home-card-art--fritz" aria-hidden="true" />
               <div className="home-card-scrim" aria-hidden="true" />
               <div className="home-card-content relative flex items-center desk:h-full desk:min-h-0">
                 <div className="home-card-text flex flex-1 flex-col justify-center">
-                  <h2 className="text-[27px] font-bold tracking-[-0.05em] text-[#F3C464] desk:text-[44px] desk:tracking-[-0.055em]">Daily Fritz</h2>
-                  <p className="home-card-description mt-1.5 text-[14px] text-[#C4C1CC] leading-snug desk:mt-3 desk:text-[18px] desk:leading-relaxed">{fritzCompleted ? "Today's result" : 'Best of 3 series. Same deal for everyone.'}</p>
+                  <h2 className="home-card-title text-[27px] font-bold tracking-[-0.05em] text-[color:var(--home-heading-gold)] desk:tracking-[-0.055em]">Daily Fritz</h2>
+                  <p className="home-card-description mt-1.5 text-[14px] text-[color:var(--home-heading-muted)] leading-snug desk:mt-3 desk:text-[18px] desk:leading-relaxed">{fritzCompleted ? "Today's result" : 'Best of 3 series. Same deal for everyone.'}</p>
                   {fritzCompleted && (
                     <div className="home-daily-result-summary" aria-label="Daily Fritz result summary">
                       <span className="home-daily-result-badge" role="status">{fritzResultCopy.badge}</span>
@@ -423,8 +384,8 @@ export default function RacehorseHomeScreen({
               <div className="home-card-scrim" aria-hidden="true" />
               <div className="home-card-content relative flex items-center desk:h-full desk:min-h-0">
                 <div className="home-card-text flex flex-1 flex-col justify-center">
-                  <h2 className="text-[44px] font-bold tracking-[-0.055em] text-[var(--tier-standard)]">Puzzle Rush</h2>
-                  <p className="home-card-description mt-3 text-[18px] text-[#C4C1CC] leading-relaxed">{puzzleCompleted ? "Today's result" : 'Beat the clock. Solve as many as you can.'}</p>
+                  <h2 className="home-card-title text-[27px] font-bold tracking-[-0.05em] text-[var(--tier-standard)] desk:tracking-[-0.055em]">Puzzle Rush</h2>
+                  <p className="home-card-description mt-1.5 text-[14px] text-[color:var(--home-heading-muted)] leading-snug desk:mt-3 desk:text-[18px] desk:leading-relaxed">{puzzleCompleted ? "Today's result" : 'Beat the clock. Solve as many as you can.'}</p>
                   {puzzleCompleted && (
                     <div className="home-daily-result-summary" aria-label="Puzzle Rush result summary">
                       <span className="home-daily-result-badge" role="status">{puzzleResultCopy.badge}</span>
@@ -449,7 +410,7 @@ export default function RacehorseHomeScreen({
                     className="home-card-action mt-7"
                     style={{ justifyContent: 'space-between' }}
                   >
-                    <span>{puzzleCompleted ? 'View Results' : puzzleStatus === 'started' ? 'Continue' : signedOut ? 'Sign in to play' : 'Play'}</span>
+                    <span>{puzzleCompleted ? 'View Results' : puzzleStatus === 'started' ? 'Continue' : 'Play'}</span>
                     <span style={{ fontSize: 22, lineHeight: 1, color: 'var(--accent-blue)', opacity: 0.9 }}>›</span>
                   </Button>
                 </div>
@@ -457,13 +418,51 @@ export default function RacehorseHomeScreen({
             </section>
           </div>
 
+          {signedOut && firstGameCard !== 'guided' && onStartGuidedGame && (
+            <div className="rh-guided-entry">
+              <Button variant="tier-rookie" onClick={onStartGuidedGame}>
+                {HOME_GUIDED_ENTRY_LABEL}
+              </Button>
+              {onOpenHowToPlay && <HowToPlayLink onOpen={onOpenHowToPlay} />}
+            </div>
+          )}
+
+          {showWelcome && welcomeStep && (
+            <FirstGameCard copy={WELCOME_COPY[welcomeStep]} onStart={startWelcomeStep} onDismiss={finishWelcome} onHowToPlay={welcomeStep === 'guided' ? onOpenHowToPlay : undefined} />
+          )}
+
+          {firstGameCard === 'guided' && onStartGuidedGame && (
+            <FirstGameCard
+              copy={GUIDED_COPY}
+              onStart={() => {
+                finishFirstGameCard();
+                // This card is shown only when Home's new-player check accepted the player: that is the positive evidence
+                // that arms the first-regular-game framing. Not for 'Not now', not for Learn, not for any other entry.
+                markFirstRegularGameNew();
+                onStartGuidedGame();
+              }}
+              onDismiss={finishFirstGameCard}
+              onHowToPlay={onOpenHowToPlay}
+            />
+          )}
+          {firstGameCard === 'regular' && onStartRegularGame && (
+            <FirstGameCard
+              copy={REGULAR_COPY}
+              onStart={() => {
+                finishFirstGameCard();
+                onStartRegularGame();
+              }}
+              onDismiss={() => setRegularDismissed(true)}
+            />
+          )}
+
           <HomeStreakStrip
             summary={homeModel.daily.summary}
             loading={homeLoading}
             onRetry={homeModel.refreshDaily ? () => { void homeModel.refreshDaily?.(); } : undefined}
           />
 
-          <section className="home-mode-tabs mx-14 mt-4 overflow-hidden rounded-[18px] border border-white/[0.06] bg-[linear-gradient(180deg,rgba(10,13,22,0.96)_0%,rgba(6,8,14,0.98)_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.03),0_8px_20px_rgba(0,0,0,0.22)]" aria-label="Game modes">
+          <section className="home-mode-tabs mx-14 mt-4 overflow-hidden rounded-[18px] border border-white/[0.06] bg-[rgba(8,11,18,0.98)] shadow-[inset_0_1px_0_rgba(255,255,255,0.03),0_8px_20px_rgba(0,0,0,0.22)]" aria-label="Game modes">
             <div className="flex">
               {tabs.map((tab) => (
                 <button
@@ -473,8 +472,6 @@ export default function RacehorseHomeScreen({
                   type="button"
                   style={{ ['--tab-color' as string]: tab.color } as CSSProperties}
                 >
-                  {/* subtle top-to-bottom sheen on each cell */}
-                  <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.015)_0%,rgba(255,255,255,0)_48%)]" />
                   <span className="relative z-10 flex-shrink-0" style={{ color: tab.color }}>
                     <TabIcon icon={tab.icon} color={tab.color} size={26} />
                   </span>
@@ -484,10 +481,6 @@ export default function RacehorseHomeScreen({
                   >
                     {tab.label}
                   </span>
-                  <div
-                    className="rh-glow-underline rh-glow-underline--home-tab transition-all duration-200 group-hover:opacity-100"
-                    style={{ ['--rh-glow-underline-color' as string]: tab.color } as CSSProperties}
-                  />
                 </button>
               ))}
             </div>

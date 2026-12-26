@@ -3,7 +3,7 @@ import { formatRating } from '../ranking/displayRating';
 import { hidesReviewSurfaces } from '../config/reviewSurface';
 import { BrandLogo } from './BrandLogo';
 import { Button } from './primitives';
-import { APP_PRIMARY_TABS, APP_PRIMARY_TAB_COLORS } from './nav/appPrimaryTabs';
+import { APP_PRIMARY_TABS, NAV_ACTIVE_ACCENT, NAV_IDLE_COLOR } from './nav/appPrimaryTabs';
 import { useAuth } from '../auth/useAuth';
 import { isGuestUser } from '../auth/guestSession';
 import { fetchFriends } from '../friends/friendsApi';
@@ -268,9 +268,7 @@ function GlobalNavChrome({
       style={{
         boxSizing: 'border-box',
         overflow: 'visible',
-        background: solidDarkChrome
-          ? 'linear-gradient(180deg, rgba(0, 1, 4, 0.9), rgba(0, 1, 4, 0.76))'
-          : 'linear-gradient(180deg, rgba(0, 1, 4, 0.72), rgba(0, 1, 4, 0.46))',
+        background: solidDarkChrome ? 'rgba(0, 1, 4, 0.83)' : 'rgba(0, 1, 4, 0.59)',
         backdropFilter: 'blur(16px)',
         WebkitBackdropFilter: 'blur(16px)',
         boxShadow: solidDarkChrome
@@ -279,13 +277,6 @@ function GlobalNavChrome({
         fontFamily: "'Outfit', system-ui, sans-serif",
       }}
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-[-26px] h-[40px]"
-        style={{
-          background: 'linear-gradient(180deg, rgba(2, 4, 10, 0.22) 0%, rgba(2, 4, 10, 0.08) 48%, rgba(2, 4, 10, 0) 100%)',
-        }}
-      />
       <div className={`rh-nav-inner relative flex h-full min-w-0 items-center justify-between gap-2 max-w-[1440px] mx-auto w-full px-3 desk:grid desk:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] desk:items-center ${compactChrome ? 'desk:px-7 desk:gap-4' : 'desk:px-9 desk:gap-6'}`}>
         {contextual && onBack && (
           <button type="button" className="rh-nav-context-back" onClick={onBack} aria-label="Back">
@@ -347,10 +338,8 @@ function GlobalNavChrome({
                 const isActive = primaryArea !== undefined
                   ? primaryArea === tab.area
                   : tab.activeModes.includes(currentMode as AppMode);
-                const accentColor = (isActive && activeColor) || APP_PRIMARY_TAB_COLORS[tab.label] || 'var(--tier-elite)';
-                const textColor = isActive
-                  ? (tab.label === 'Social' && activeColor ? 'var(--text-primary)' : accentColor)
-                  : 'var(--text-muted)';
+                const accentColor = NAV_ACTIVE_ACCENT;
+                const textColor = isActive ? accentColor : NAV_IDLE_COLOR;
 
                 return (
                   <button
@@ -450,7 +439,7 @@ function GlobalNavChrome({
                   setConfirmingLeave(false);
                   setAccountMenuOpen((open) => !open);
                 }}
-                className="rh-nav-account-trigger"
+                className={`rh-nav-account-trigger${!authUser && displayName === 'Sign In' ? ' rh-nav-account-trigger--signin' : ''}`}
                 aria-label={authUser ? 'Account menu' : 'Sign in'}
                 aria-haspopup={authUser ? 'menu' : undefined}
                 aria-expanded={authUser ? accountMenuOpen : undefined}

@@ -84,8 +84,15 @@ for (const deal of [7, 14] as const) {
 test('web 932x430 and 932x500: a fresh 7-tile hand is fully visible (was the known defect: tile 0 at x=-15)', async ({ page }) => {
   test.setTimeout(180_000);
   for (const h of [430, 500]) {
-    await start(page, 932, h, 7, false);
-    const m = await measure(page);
+    // A 7-tile deal can open with extra tiles (the pre-game draw), and the rack then lays out at the 14-tile size (80px, which is the
+    // flaky CI failure). Deal again until it is exactly 7, as the width sweep above does.
+    let m: RackMeasure;
+    for (let attempt = 0; ; attempt += 1) {
+      await start(page, 932, h, 7, false);
+      m = await measure(page);
+      if (m.n === 7 || attempt >= 5) break;
+    }
+    expect(m.n, `932x${h}: tiles rendered`).toBe(7);
     assertFits(m, `932x${h}`);
     expect(m.tileW, `932x${h}: comfortable tile size`).toBeGreaterThanOrEqual(96);
     expect(m.tileW, `932x${h}: no longer the 126px that overflowed`).toBeLessThan(120);
