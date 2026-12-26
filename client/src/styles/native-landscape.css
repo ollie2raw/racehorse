@@ -1083,19 +1083,18 @@
     }
   }
 
-  /* The 375-high phones (812x375, 667x375) have less room again: slightly smaller How to Play copy on a wider copy column, and
-     a smaller eyebrow and blurb with tighter card padding on Fritz setup. */
+  /* The 375-high phones (812x375, 667x375) have less room again, and How to Play copy may not go under 11px (tiny-text-and-targets
+     spec): a wider copy column and tighter lines there; on Fritz setup a narrower text column, an 11px eyebrow and tighter card
+     padding. The copy region still scrolls on a few steps there (it did before, by more). */
   @media (max-height: 380px) {
     .rh-native {
       --rh-ht-module-cols: minmax(0, 0.56fr) minmax(0, 0.44fr);
-      --rh-ht-copy-size: 10px;
       --rh-ht-copy-lh: 1.2;
       --rh-ht-momentum-lh: 1.2;
     }
 
     .rh-native .pvf-opponent-card:not(.ghost-pvf-opponent-card) {
-      --rh-ht-pvf-header-w: 34%;
-      --rh-ht-pvf-blurb-size: 10px;
+      --rh-ht-pvf-header-w: 30%;
     }
 
     .rh-native .pvf-opponent-card:not(.ghost-pvf-opponent-card) .pvf-card-content {
@@ -1103,7 +1102,7 @@
     }
 
     .rh-native .pvf-opponent-card:not(.ghost-pvf-opponent-card) .pvf-card-eyebrow {
-      font-size: 10px;
+      font-size: 11px;
     }
   }
 

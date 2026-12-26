@@ -13,7 +13,7 @@ not by a picture.
 | `after-fritz-setup-874x402.jpg`, `after-fritz-setup-844x390.jpg` | Eyebrow, name and blurb all end at least 8px before the art |
 | `before-how-to-play-667x375.jpg`, `after-how-to-play-667x375.jpg` | Step 1 at 667x375 with no side safe area |
 | `before-fritz-setup-667x375.jpg`, `after-fritz-setup-667x375.jpg` | Fritz setup at 667x375 |
-| `before-how-to-play-step4-667x375.jpg`, `after-how-to-play-step4-667x375.jpg` | Step 4: the copy was cut off before; now whole. The clipped "10" on the right-hand card is the same in both (not part of this change) |
+| `before-how-to-play-step4-667x375.jpg`, `after-how-to-play-step4-667x375.jpg` | Step 4: the copy was cut off after the second bullet before; now only the last bullet's last line is cut and the region scrolls. The clipped "10" on the right-hand card is the same in both (not part of this change) |
 
 The Fritz geometry is asserted from the image pixels (the art's left edge in the rows each text line occupies), not
 from these pictures. These are local captures, not device captures.
