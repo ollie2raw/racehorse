@@ -102,7 +102,7 @@ test('phone 390: card text stays clear of the art and headings share a size', as
   expect(m.puzzle.h2Right).toBeLessThanOrEqual(m.puzzle.artLeft + 0.5);
 });
 
-test('Home mode row: no underline bars, and every cell shares one neutral colour (computed style)', async ({ page }) => {
+test('Home mode row: no underline bars, and every cell has its own accent colour (computed style)', async ({ page }) => {
   await open(page, 1280, 800);
   await expect(page.locator('.home-mode-tabs .rh-glow-underline')).toHaveCount(0);
   const colours = await page.locator('.home-mode-tabs button').evaluateAll((els) => els.map((el) => {
@@ -110,7 +110,7 @@ test('Home mode row: no underline bars, and every cell shares one neutral colour
     return getComputedStyle(label).color;
   }));
   expect(colours.length).toBeGreaterThanOrEqual(4);
-  expect(new Set(colours).size).toBe(1);
+  expect(new Set(colours).size).toBe(colours.length);
 });
 
 test('phone bottom tab bar: the active tab has a non-colour cue (top bar) and aria-current', async ({ page }) => {

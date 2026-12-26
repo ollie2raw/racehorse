@@ -14,38 +14,46 @@ const { AppBottomTabBar } = await import('./AppBottomTabBar');
 
 const HEX = /#[0-9a-fA-F]{3,8}\b/;
 
-describe('nav palette: one restrained system', () => {
+describe('nav palette: one accent mapping', () => {
   it('appPrimaryTabs.ts holds no hex colour and no per-tab colour map', () => {
     expect(tabsSource).not.toMatch(HEX);
     expect((tabs as Record<string, unknown>).APP_PRIMARY_TAB_COLORS).toBeUndefined();
     expect(Object.values(tabs.MODE_NAV_ACCENT ?? {}).every((v) => String(v).startsWith('var(--'))).toBe(true);
   });
 
-  it('the active accent is the one standard-tier token; idle is a neutral token', () => {
-    expect(tabs.NAV_ACTIVE_ACCENT).toBe('var(--tier-standard)');
+  it('idle is a neutral token; the active accent comes from the mode', () => {
+    expect((tabs as Record<string, unknown>).NAV_ACTIVE_ACCENT).toBeUndefined();
     expect(tabs.NAV_IDLE_COLOR).toMatch(/^var\(--text-/);
   });
 
-  it('GlobalNav: only the active tab takes the accent, even when a screen passes its own activeColor', () => {
-    const { container } = render(<GlobalNav currentMode="dailyFritz" activeColor="var(--tier-elite)" />);
-    const buttons = Array.from(container.querySelectorAll<HTMLButtonElement>('.rh-nav-center-desktop button.rh-nav-tab'));
-    expect(buttons.length).toBeGreaterThan(1);
-    const colours = buttons.map((b) => [b.getAttribute('aria-current'), b.style.color] as const);
-    for (const [current, colour] of colours) {
-      expect(colour).toBe(current === 'page' ? tabs.NAV_ACTIVE_ACCENT : tabs.NAV_IDLE_COLOR);
+  it('GlobalNav: only the active tab takes the accent, the current mode accent, whatever activeColor a screen passes', () => {
+    for (const [mode, area, expected] of [['dailyFritz', 'solo', 'var(--tier-elite)'], ['puzzleRush', 'solo', 'var(--tier-standard)'], ['multiplayer', 'multiplayer', tabs.AREA_ACCENT.multiplayer], ['learn', 'learn', tabs.AREA_ACCENT.learn]] as const) {
+      const { container, unmount } = render(<GlobalNav currentMode={mode} primaryArea={area} activeColor="var(--tier-rookie)" />);
+      const buttons = Array.from(container.querySelectorAll<HTMLButtonElement>('.rh-nav-center-desktop button.rh-nav-tab'));
+      expect(buttons.length).toBeGreaterThan(1);
+      const active = buttons.filter((b) => b.getAttribute('aria-current') === 'page');
+      expect(active).toHaveLength(1);
+      expect(active[0].style.color).toBe(expected);
+      for (const b of buttons.filter((x) => x !== active[0])) expect(b.style.color).toBe(tabs.NAV_IDLE_COLOR);
+      unmount();
     }
-    expect(colours.filter(([c]) => c === 'page')).toHaveLength(1);
   });
 
-  it('bottom tab bar: only the active tab takes the accent; the rest share one neutral', () => {
+  it('one accent per area, all tokens, all distinct', () => {
+    const v = Object.values(tabs.AREA_ACCENT);
+    expect(new Set(v).size).toBe(v.length);
+    expect(v.every((c) => /^var\(--(tier|accent)-/.test(c))).toBe(true);
+  });
+
+  it('bottom tab bar: every tab has its own area accent token; only the active one is marked', () => {
     const { container } = render(<AppBottomTabBar primaryArea="multiplayer" onNavigate={() => {}} />);
-    const labels = Array.from(container.querySelectorAll<HTMLElement>('.rh-bottom-tab__label'));
-    const active = container.querySelector('.rh-bottom-tab.is-active .rh-bottom-tab__label') as HTMLElement;
-    expect(active.style.color).toBe(tabs.NAV_ACTIVE_ACCENT);
-    const idle = new Set(labels.filter((l) => l !== active).map((l) => l.style.color));
-    expect([...idle]).toHaveLength(1);
-    expect([...idle][0]).not.toBe(tabs.NAV_ACTIVE_ACCENT);
-    const vars = new Set(Array.from(container.querySelectorAll<HTMLElement>('.rh-bottom-tab')).map((b) => b.style.getPropertyValue('--rh-tab-color')));
-    expect([...vars]).toEqual([tabs.NAV_ACTIVE_ACCENT]);
+    const btns = Array.from(container.querySelectorAll<HTMLElement>('.rh-bottom-tab'));
+    const vars = btns.map((b) => b.style.getPropertyValue('--rh-tab-color'));
+    expect(new Set(vars).size).toBe(btns.length);
+    for (const v of vars) expect(Object.values(tabs.AREA_ACCENT)).toContain(v);
+    const labels = btns.map((b) => (b.querySelector('.rh-bottom-tab__label') as HTMLElement).style.color);
+    expect(labels).toEqual(vars);
+    expect(container.querySelectorAll('.rh-bottom-tab.is-active')).toHaveLength(1);
+    expect(container.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
   });
 });
