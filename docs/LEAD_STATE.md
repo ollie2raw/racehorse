@@ -2,7 +2,7 @@
 
 Owner actions: see `docs/OWNER_ACTIONS.md` (one page, exact clicks).
 
-Last updated: 2026-12-25 midday Pacific (run AD: opponent chip, tokenisation, How to Play inline link and Node 24 workflow merged; 6-pip change REVERTED by owner order; home variant A in review). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
+Last updated: 2026-12-26 early Pacific (run AE: Keychain P0 #880, large-iPhone landscape #882, Home tokens/ring #881 #884, re-shoot script #883, spectating ruling #879 merged; Home B #885 and two test PRs #886 #887 in CI; capability trial installed). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
 
 ## Product in three lines
 Racehorse is a premium, competitive dominoes game: race the Fritz bot to 60, ranked multiplayer, a Daily Fritz challenge and Puzzle Rush, free to play (solo needs no account).
@@ -12,9 +12,9 @@ Launch gate is `docs/LAUNCH_V1.md` and `docs/ops/launch-gate-audit-2026-12-24.md
 ## Production now
 | What | Value | Checked |
 |---|---|---|
-| Server release | `ea8e3e4c` (#858 test-only change redeployed the same server code as `54bdaa7f` #826). `liveRooms` 0, `/healthz` `/ready` 200 | 2026-12-24 ~14:40 PST |
+| Server release | `e7acc943` (no server merges since); `liveRooms` 0 (read `.reviewYield.liveRoomsNow`), `/healthz` `/ready` `/health` 200 | 2026-12-24 ~14:40 PST |
 | Live web client | last client merges: #827 `efae1e31` (root font), #820 `7c108e9a` (iOS build leaves the Journey screen out), #811 `827b7d8f`. Vercel is NOT polled from the lead machine (its challenge blocks our IP); the GitHub-runner `Post-deploy check` (run 51607539042, 2026-12-24 14:48 UTC) passed every row | 2026-12-24 |
-| Daily seed | public `GET /api/daily-fritz/seed-commitments` live; HMAC cutover Sunday 2026-12-27 Pacific (`DAILY_FRITZ_HMAC_SEED_FROM`); rollback before then: delete that variable in Render; archive repo `ollie2raw/racehorse-daily-seeds` mirrors commitments by deploy key (first snapshot proven 2026-12-24) | 2026-12-24 |
+| Daily seed | ARMED (owner: leave armed): cutover 2026-12-27 00:00 Pacific; reveal after 12-28 02:00 Pacific; secret backed up and read-policy migration applied (Dec 23); public `GET /api/daily-fritz/seed-commitments` live; HMAC cutover Sunday 2026-12-27 Pacific (`DAILY_FRITZ_HMAC_SEED_FROM`); rollback before then: delete that variable in Render; archive repo `ollie2raw/racehorse-daily-seeds` mirrors commitments by deploy key (first snapshot proven 2026-12-24) | 2026-12-24 |
 | Daily Fritz flag `DAILY_FRITZ_TRANSACTIONAL_COMMANDS` | ON, stays on (rollback does not freeze players: `docs/ops/daily-fritz-transactional-rollback.md`) | owner ruling |
 
 How to check without credentials: `curl https://racehorse.onrender.com/health` (release, liveRooms), `/healthz`, `/ready`, `/api/daily-fritz/today` must answer 401 signed out; the live client embeds its commit hash in `https://playracehorse.com/assets/index-*.js`.
@@ -26,13 +26,15 @@ Update this table from `gh pr list --state open`.
 | #676 | synthetic production health check | A | HELD until the owner adds the four secrets |
 | #809 | `schema.sql`/policy manifest for the #802 close-insert migration | C | DRAFT: merge only after the owner applies that migration |
 | #844 | Privacy Policy wording matches the code (legal copy) | B | HELD: wording approved by the owner, merge only after the Vercel legal-name fix; effective date = ship date in Vercel and `client/.env.ios` (same release); funnel flag stays OFF |
-| #866 | Home variant A (neutral nav, one sign-in ask, hidden signed-out streak strip, visible 'Sign In' on phone, guided bar, tablet stacking) | B | review fixes pushed; full CI dispatch + refreshed screenshots pending; owner sees screenshots before merge |
+| #885 | Home B moves (guided row below the daily cards, wider Fritz card, 390x844 signed out no scroll) | B | CI running; independent review: approve with nits; merge first of the batch |
+| #886 | guard + e2e follow-up for the short-landscape bound (430 literal in solo-visual-conformance) | A | CI running |
+| #887 | e2e spec: Home completed View Results at 667x375/844x390/956x440 | A | CI running |
 
 ## Launch gate (status 2026-12-24; evidence in `docs/ops/launch-gate-audit-2026-12-24.md`)
 | Gate | Status |
 |---|---|
-| Main green x3 (proposal: three consecutive completed full CI runs on main, different commits, no re-run) | in progress; runner queue backs up, read the newest completed main run after every batch |
-| Prod smoke full loop | account-free smoke proven from a GitHub runner (all rows PASS, #830); guest-game loop NOT built (documented gap); signed-in loop stays in held #676 plus the real-phone gate |
+| Main green x3 (RULED 12-25: three consecutive completed full CI runs on main, different commits, no re-run; final count after the last code merge, 1/17) | provisionally met on 4 runs (281fb2c3 9c3c7c6a c88b7625 0661faab); restarts at each code merge; one unexplained red (MP-JIT-1 persist test, server shard 4) watched |
+| Prod smoke full loop (RULED 12-25: account-free smoke + real-phone signed-in flows; #676 deferred to a date) | account-free smoke proven from a GitHub runner (all rows PASS, #830); guest-game loop NOT built (documented gap); signed-in loop stays in held #676 plus the real-phone gate |
 | LCP locked (proposal: lab figure + byte budget for v1 + one on-device LCP in the device pass; field RUM after launch) | in progress; lab about 4.05 s throttled; RUM beacon v2 is a post-launch decision |
 | Accessibility device pass | code merged (#787); device part waits for TestFlight |
 | Moderation live check | runbook merged (#829); owner-run with two test accounts; handled-status migration applied and verified by the owner 2026-12-23; owner reads `user_reports` daily |
@@ -46,14 +48,15 @@ Update this table from `gh pr list --state open`.
 | Lane | PR / state |
 |---|---|
 | Wave 1 L1-L4 (CI/gates, seed integrity, review programme, mirror) | merged: #787 #788-#807, #816 (deploy-key mirror, snapshot proven) |
-| Wave 2 L5 admin/spectator/deletion | #819 merged (observe modes; owner sets `ADMIN_STEPUP_SECRET`, two-device spectate check before relying on the 60 s delay) |
+| Wave 2 L5 admin/spectator/deletion | #819 merged (observe modes; dormant in v1: admin and spectating are hidden; spectating redesign post-launch per the 12-25 ruling, so `ADMIN_STEPUP_SECRET` and the two-device spectate check are deferred to 2027-02-01) |
 | Wave 2 L6 Puzzle Rush/CSPRNG/masking/presence | #826 merged (`RUSH_PER_PUZZLE_CLOCK_UPPER` defaults to observe; lower bound enforced; `PRESENCE_ONLINE_FRIENDS_ONLY` kill switch) |
 | Wave 2 L7 perf lock | #818 merged (one budget statement, RUM spec only) |
 | Wave 2 L8 contracts | #821 #823 #824 merged (spectator contract types, INV-23 import rule, bot-heuristics package design, post-launch) |
 | Polish A/B/C | #811 #815 #820 #822 #827 #828 merged (iOS build excludes the Journey screen: -300 kB JS; root font fix; Simulator screenshot prep) |
 | Launch-gate prep | #829 #830 #831 #832 merged; #833 Wave 3 session-store design merged (design only, post-freeze) |
+| Merged 2026-12-25 (evening) | #866 #875-#884 (Home A, ASC pack, moderation 2-account script, gate audit, simulator pass doc, spectating ruling, Keychain P0, Home tokens, large-iPhone landscape policy 440, re-shoot script, Home ring) |
 | Merged 2026-12-24 night to 2026-12-25 | #835 #836 #838-#843 #845-#860 #861 #862 #863 #864 #865 #867 #870 (CSS layers pilot, How to Play link (hidden in short landscape by #859, shown inline in landscape by #867), rollback rehearsal, recording kit, reviewer plan, bundle growth check, privacy cross-check, a11y/LCP kit, flake audit + register + 3 flake fixes, reduced-motion JS gates, score announcements, main-red fixes #857 #858 #859, home redesign audit, MP score chip + confetti Reduce Motion, opponent chip, tokenisation (#870), LEAD_STATE/.nvmrc 24, gen-puzzles Node 24 (#865)). **#860 (6-pip) was REVERTED by #868** (owner order 2026-12-25: the new 6 looked wrong). |
-| Running | home variant A (#866) finish + review; TestFlight dry run 2 (clean clone, 4 Capacitor plugins). Next after #866: Home heading tokens adoption, home B moves (guided line below the cards, wider Fritz card). Quarantine register: 0 specs quarantined (routing, board-camera, rack all FIXED). |
+| Running | after #885 merges: native daily-card action 40 to 44 px (owner ruling, Tier B, all native landscape sizes), Puzzle art crop pass (new tighter crop asset at 1024+, design brief done), then the Simulator re-shoot (6.9in, 6.3in, 16e) with `scripts/simulatorReshoot.sh --expect-commit <sha>`; stale seed docs fix (Tier A); capability trial metrics snapshot. |
 | Not before freeze | tournaments, retention, monetization, Wave 3 build (L9-L12), item 10 (Play vs Fritz practice hints), RUM beacon v2, bot-heuristics package build, asset diet |
 
 ## Rulings 2026-12-24 (never re-ask)
@@ -67,6 +70,10 @@ Update this table from `gh pr list --state open`.
 - Freeze and cuts: no NEW flag-off features after Jan 1; pre-launch cuts: tournaments, retention, monetization, Wave 3 (design only), item 10 (post-freeze); after the 2x window drop to 2 author lanes.
 
 ## Rulings 2026-12-24 (evening and night; never re-ask)
+- **Spectating (owner 2026-12-25):** post-launch, friends-only, opt-in, no delay; spectators see board, scores and tile counts, never hands; a player may opt in to reveal their own hand to friends; no public Live; hidden in v1; `docs/design/spectating-post-launch.md`. Supersedes the 60 s delay design for the public model.
+- **Definitions (owner 2026-12-25):** main green x3 = three consecutive completed full main runs on different commits with no re-run, counted after the last code merge (1/17); prod smoke full loop = account-free smoke plus the real-phone signed-in flows, #676 deferred to a date.
+- **Home (owner 2026-12-25):** first-game green fill stays; Puzzle art crop pass yes; native daily-card action goes to 44 px (Tier B after #885); web floor stays Safari 15.4+/Chrome 99+ (`color-mix` ring degrades to the old look there).
+- **Capability trial (owner 2026-12-25, 48 h):** hooks (git guard, secret scan, disk guard tiered warn <6 / block <5.5 GiB, lock check with owner file), agents lane-author/lane-reviewer/lane-auditor with pinned models (verify actual model per spawn from the transcript), skills racehorse-*; literals 'Visual evidence:' / 'screenshots waived by owner'; one 5.5 GiB floor. Plugins stay enabled unless the owner creates the local override file. Rollback in the install report.
 - **Spectating ruling (2026-12-25):** post-launch, friends-only, opt-in, NO delay; spectators see board, scores and tile counts, never hands; a player may opt in to reveal their own hand to friends; no public Live; hidden in v1; docs only for now: `docs/design/spectating-post-launch.md`. The 60 s rated-spectate delay from #819 is dormant legacy to be redesigned then.
 - Lone App Review reviewer: UNRATED PRIVATE LOBBY only; the owner tends the second demo device during the review window (demo accounts A and B must be friends: the server now rejects non-friend invites). Manual release after approval. Docs-only PRs and one-line build-number commits may merge during the freeze without resetting 'main green x3'.
 - Wave 3 (session store) starts only after the first App Review result; lossless-on-deploy (design A) is enough. Web floor Safari 15.4+/Chrome 99+; the CSS layers pilot (#835) is merged, wider rollout only post-freeze, one surface at a time.
