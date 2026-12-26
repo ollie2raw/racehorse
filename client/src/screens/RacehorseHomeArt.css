@@ -881,13 +881,13 @@
 }
 
 /* Side by side (1024+) the two cards are equal width. The full-scene Puzzle art shows only the arrow tile in a box this size, so a tighter crop of the same scene (the orange tile, the vertical
-     stack and the arrow), with its edges faded into the card inside the image itself, is fitted to the box width. The stacked 769-1023 layout and the
+     stack and the arrow), with its edges faded into the card inside the image itself, is fitted inside the box (contain: whole crop in both dimensions, so a wider box never cuts the tiles top and bottom; its faded edges blend into the card). The stacked 769-1023 layout and the
      phone crops keep their own assets. */
 @media (min-width: 1024px) and (min-height: 600px) {
   .home-card-art--puzzle {
     background-image: url("../assets/home/homefinalpuzzle-crop.webp");
-    background-position: 50% center;
-    background-size: 100% auto;
+    background-position: 100% center;
+    background-size: contain;
     mask-image: none;
     -webkit-mask-image: none;
   }

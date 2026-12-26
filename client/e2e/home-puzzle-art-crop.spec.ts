@@ -1,6 +1,6 @@
 /**
  * Home Puzzle Rush card, side by side (1024+): its art box is narrow, so the full-width scene showed only the arrow tile. The card uses a
- * tighter crop there, fitted to the box width, so the orange tile, the vertical stack and the arrow all stay in view; the mask and scrim that
+ * tighter crop there, fitted inside the box (both dimensions), so the orange tile, the vertical stack and the arrow all stay in view; the mask and scrim that
  * suit the wide box are off (the crop fades its own edges). The stacked tablet layout (below 1024) keeps the full scene.
  * Signed out, no fixtures.
  */
@@ -34,15 +34,19 @@ async function paint(page: Page) {
 }
 
 for (const [w, h] of [[1024, 768], [1280, 800], [1440, 900], [1920, 1080]] as const) {
-  test(`side by side ${w}x${h}: the puzzle art is the crop, fitted to the box width`, async ({ page }) => {
+  test(`side by side ${w}x${h}: the puzzle art is the crop, fitted inside the box`, async ({ page }) => {
     await open(page, w, h);
     const p = await paint(page);
     expect(p.url).toContain('homefinalpuzzle-crop');
-    // 100% of the box width means no horizontal cropping: the whole crop (stack, orange tile, arrow) is in the box.
-    expect(p.size).toBe('100%'); // the computed value of `100% auto`
+    // `contain`: the whole crop (stack, orange tile, arrow) is painted inside the box in BOTH dimensions, whatever the box width
+    // (equal columns make it wider than the crop's aspect at 1280+; the faded edges blend into the card).
+    expect(p.size).toBe('contain');
     expect(p.mask).toBe('none');
-    // And no vertical cropping either: the painted height (width times the crop's aspect) fits the box; any spare height is the faded edge.
-    expect((p.boxWidth * p.natural.h) / p.natural.w).toBeLessThanOrEqual(p.boxHeight + 1);
+    const scale = Math.min(p.boxWidth / p.natural.w, p.boxHeight / p.natural.h);
+    expect(p.natural.w * scale).toBeLessThanOrEqual(p.boxWidth + 1);
+    expect(p.natural.h * scale).toBeLessThanOrEqual(p.boxHeight + 1);
+    // And it is not shrunk below the box in both directions: one dimension fills the box.
+    expect(Math.max((p.natural.w * scale) / p.boxWidth, (p.natural.h * scale) / p.boxHeight)).toBeGreaterThanOrEqual(0.99);
   });
 }
 
