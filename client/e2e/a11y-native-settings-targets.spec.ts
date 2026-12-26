@@ -5,7 +5,7 @@
  *  - How to Play and Play vs Fritz setup each expose exactly one `main` landmark.
  * `.rh-native` is set AFTER goto, as the other native specs do.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const SIZES = [{ w: 667, h: 375 }, { w: 844, h: 390 }, { w: 956, h: 440 }] as const;
 
@@ -27,26 +27,32 @@ for (const z of SIZES) {
     await page.goto('/settings');
     await page.evaluate(() => document.documentElement.classList.add('rh-native'));
     await expect(page.getByRole('switch', { name: 'Sound' })).toBeVisible({ timeout: 20_000 });
-    const names = [
-      page.getByRole('switch', { name: 'Sound' }),
-      page.getByRole('switch', { name: 'Fast Fritz' }),
-      page.getByRole('button', { name: 'Save username' }),
-      page.getByRole('button', { name: 'Update password' }),
-      page.getByRole('button', { name: 'Change email' }),
-      page.getByRole('button', { name: 'Delete account' }),
+    const controls: Array<[string, Locator]> = [
+      ['Sound', page.getByRole('switch', { name: 'Sound' })],
+      ['Fast Fritz', page.getByRole('switch', { name: 'Fast Fritz' })],
+      ['Save username', page.getByRole('button', { name: 'Save username' })],
+      ['Update password', page.getByRole('button', { name: 'Update password' })],
+      ['Change email', page.getByRole('button', { name: 'Change email' })],
+      ['Delete account', page.getByRole('button', { name: 'Delete account' })],
     ];
     const heights: Record<string, number> = {};
-    for (const loc of names) {
+    for (const [name, loc] of controls) {
       await loc.scrollIntoViewIfNeeded();
       const box = await loc.boundingBox();
-      heights[await loc.innerText().then((t) => t || 'switch')] = box?.height ?? 0;
-      expect(box, 'control renders').toBeTruthy();
-      expect(box!.height, `${JSON.stringify(heights)}`).toBeGreaterThanOrEqual(43.5);
+      expect(box, `${name} renders`).toBeTruthy();
+      heights[name] = box!.height;
+      expect(box!.height, JSON.stringify(heights)).toBeGreaterThanOrEqual(43.5);
+      // Reachable: inside the viewport and not clipped by its own card.
+      expect(box!.y, `${name} top is inside the viewport`).toBeGreaterThanOrEqual(-0.5);
+      expect(box!.y + box!.height, `${name} bottom is inside the viewport`).toBeLessThanOrEqual(z.h + 0.5);
+      const card = await loc.evaluate((el) => {
+        const c = el.closest('.rh-settings-section')?.getBoundingClientRect();
+        return c ? { top: c.top, bottom: c.bottom } : null;
+      });
+      expect(card, `${name} sits in a card`).toBeTruthy();
+      expect(box!.y, `${name} top is not clipped by its card`).toBeGreaterThanOrEqual(card!.top - 0.5);
+      expect(box!.y + box!.height, `${name} bottom is not clipped by its card`).toBeLessThanOrEqual(card!.bottom + 0.5);
     }
-    // The scroll region still reaches the last control.
-    const last = page.getByRole('button', { name: 'Delete account' });
-    const lb = await last.boundingBox();
-    expect(lb!.y + lb!.height, 'Delete account is inside the viewport after scrolling').toBeLessThanOrEqual(z.h + 0.5);
   });
 }
 

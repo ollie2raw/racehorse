@@ -1,8 +1,7 @@
 # a11y-native-settings
 
 Settings under `.rh-native` landscape: the section buttons (Save username, Change email, Update password, Delete account) and the toggles
-were 28px tall; they are now 44px (`var(--touch-min)`). Same copy and colours; the grid rows grow by the extra 16px and the page still
-scrolls to the last control.
+were 28px tall; they are now 44px (`var(--touch-min)`). Same copy and colours. The one-field cards (handle, email) do not grow; the Preferences card can grow by more than 16px (two toggle rows), and the page scrolls to reach the last control.
 
 - `before-844x390.jpg`, `after-844x390.jpg`
 - `before-667x375.jpg`, `after-667x375.jpg`

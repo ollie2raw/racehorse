@@ -2726,7 +2726,7 @@
     font-size: 11px !important;
   }
 
-  /* Update password sits right under the two fields; its 44px hit area (touch-slop.css) reaches 8px above it, so keep that clear of them. */
+  /* Update password sits right under the two fields: a little air above it so the button does not touch their inputs. */
   .rh-native .rh-settings-section:has(> .rh-settings-field + .rh-settings-field) > .rh-btn {
     margin-top: 6px;
   }
