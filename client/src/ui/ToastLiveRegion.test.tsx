@@ -28,7 +28,7 @@ describe('ToastLiveRegion', () => {
     expect(after!.querySelector('.toast')?.textContent).toBe('Blocked');
   });
 
-  it('is the only place the app toast is rendered', () => {
+  it('the feed, profile and multiplayer routes render the toast only through ToastLiveRegion', () => {
     for (const src of [socialRoutesSrc, multiplayerRouteSrc]) {
       expect(src).not.toContain('className="toast"');
       expect(src).toContain('<ToastLiveRegion');
