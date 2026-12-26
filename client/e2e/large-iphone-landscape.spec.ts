@@ -17,9 +17,11 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-async function open(page: Page, size: { w: number; h: number }, route: string) {
+async function open(page: Page, size: { w: number; h: number }, route: string, ready = '.rh-presentation-content') {
   await page.setViewportSize({ width: size.w, height: size.h });
   await page.goto(route);
+  // Wait for the screen itself: on a cold CI runner the bundle renders after the load event.
+  await page.locator(ready).first().waitFor({ state: 'visible' });
   // The native class is set after navigation, as main.tsx does inside Capacitor.
   await page.evaluate(() => document.documentElement.classList.add('rh-native'));
   await page.addStyleTag({ content: `:root{--rh-safe-left:${INSET.left}px;--rh-safe-right:${INSET.right}px;--rh-safe-bottom:${INSET.bottom}px}` });
@@ -57,7 +59,7 @@ for (const size of SIZES) {
 
     test('header logo sits fully inside the viewport and its bar', async ({ page }) => {
       for (const route of ['/', '/solo', '/learn', '/settings']) {
-        await open(page, size, route);
+        await open(page, size, route, '.rh-global-nav .rh-nav-brand img');
         const g = await page.evaluate(() => {
           const logo = document.querySelector('.rh-global-nav .rh-nav-brand img')!.getBoundingClientRect();
           const nav = document.querySelector('.rh-global-nav')!.getBoundingClientRect();
