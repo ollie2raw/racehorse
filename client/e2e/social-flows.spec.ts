@@ -87,7 +87,10 @@ async function readBody(req: Request): Promise<unknown> {
 async function installWorld(page: Page, world: World) {
   // 1. The Supabase client module, pointed at a fake host (the e2e dev server is started without Supabase).
   await page.route(/\/src\/lib\/supabase\.ts(\?|$)/, async (route) => {
-    const res = await route.fetch();
+    // The dev server can reset a connection while it is busy compiling; ask again before giving up.
+    let res = await route.fetch().catch(() => null);
+    for (let attempt = 0; !res && attempt < 3; attempt += 1) res = await route.fetch().catch(() => null);
+    if (!res) return route.abort();
     const text = await res.text();
     const patched = text
       .replace(/const supabaseUrl = [^;\n]+;/, `const supabaseUrl = 'https://${FAKE_SUPABASE}';`)
@@ -400,6 +403,8 @@ for (const size of SIZES) {
         world.blocked = [MAYA_ID];
         await open(page, size, world, '/social');
         await expect(page.getByRole('region', { name: 'Activity feed' }).getByText('friendly_sam')).toBeVisible({ timeout: FIRST_RENDER });
+        // Wait for the highlights to have rendered, so "absent" is meaningful (and the gap stays pinned deterministically).
+        await expect(page.getByText('Most Wins')).toBeVisible();
         await expect(page.getByText('blocked_maya')).toHaveCount(0, { timeout: 2_000 });
       });
 
