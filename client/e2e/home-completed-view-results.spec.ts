@@ -12,13 +12,15 @@ test.describe.configure({ timeout: 90_000 });
 
 const SIZES = [
   { width: 667, height: 375 }, // iPhone SE / 8, the tightest supported landscape
+  { width: 812, height: 375 }, // iPhone 13 mini
   { width: 844, height: 390 }, // iPhone 14 / 15
+  { width: 874, height: 402 }, // iPhone 16 Pro / 17 Pro
+  { width: 932, height: 430 }, // iPhone 15 Plus / 16 Plus
   { width: 956, height: 440 }, // iPhone 17 Pro Max
 ] as const;
 
-// The native landscape daily-card action is a deliberate 40px high, 160px wide control (native-landscape.css), the same size the
-// sibling first-game layout spec accepts. Apple's guideline is 44pt; this spec pins today's floor, it does not change the design.
-const MIN_TARGET = { width: 44, height: 40 } as const;
+// The native landscape daily-card action is a full 44pt target (--touch-min), the Apple guideline.
+const MIN_TARGET = { width: 44, height: 44 } as const;
 
 async function openCompletedNativeHome(page: Page, firstGameCard: 'as-fixture' | 'dismissed') {
   await installMobileFixture(page, 'home/completed');
