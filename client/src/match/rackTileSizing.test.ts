@@ -15,7 +15,7 @@ const webGap = (w: number) => w * 0.013;
 const BOT = { few: 60, many: 46 } as const;
 
 function webInput(w: number, h: number, tileCount: number): RackSizingInput {
-  const short = h <= 430;
+  const short = h <= 440;
   return {
     tileCount, rowLimit: compactSingleRowLimit(w, short) ?? (short ? 8 : 9), innerWidth: w, isNative: false,
     availableWidth: tray(w), gap: webGap(w), zoom: w < 844 && short ? 0.82 : 1, caps: BOT,

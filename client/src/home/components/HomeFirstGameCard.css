@@ -25,7 +25,7 @@
 }
 
 /* Inside the bar the label is the action, not a second framed button: one frame, like the first-game card. */
-@media (orientation: portrait), (min-height: 431px) {
+@media (orientation: portrait), (min-height: 441px) {
   .rh-guided-entry > .rh-btn--tier-rookie {
     justify-content: flex-start;
     border-color: transparent;

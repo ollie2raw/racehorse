@@ -7,7 +7,7 @@ import { BoardOpenEndsPill } from './BoardOpenEndsPill';
  * (components/board/useHudMetaSlot.ts, docs/board-camera-baseline.md). Anywhere else it stays where it always was.
  */
 
-const SHORT_LANDSCAPE = '(orientation: landscape) and (max-height: 430px)';
+const SHORT_LANDSCAPE = '(orientation: landscape) and (max-height: 440px)';
 
 function mockViewport(shortLandscape: boolean) {
   vi.stubGlobal('matchMedia', (query: string) => ({

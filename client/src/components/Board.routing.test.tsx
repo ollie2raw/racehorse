@@ -33,7 +33,7 @@ function mockContainer() {
 
 function mockShortViewport(short: boolean) {
   vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: short && query.includes('max-height: 430px'),
+    matches: short && query.includes('max-height: 440px'),
     media: query,
     addEventListener: () => undefined,
     removeEventListener: () => undefined,
