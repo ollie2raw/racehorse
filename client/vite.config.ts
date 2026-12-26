@@ -21,7 +21,13 @@ if (process.env.VITEST) {
 
 // Keep the existing wide-screen hero preload. Compact Home uses CSS image-set
 // derivatives only when the Home cards render, so other routes fetch no Home art.
-const HERO_IMAGE_PATTERNS = ['newHOMEdailyfritz', 'homefinalpuzzle'];
+// Each hero is preloaded only for the layout that paints it. Puzzle Rush uses the full scene while the cards stack (769-1023) and a tighter crop
+// from 1024 up, so the two files get disjoint media queries. `exclude` keeps the crop's hashed name from matching the full scene's pattern.
+const HERO_IMAGES: { pattern: string; exclude?: string; media: string }[] = [
+  { pattern: 'newHOMEdailyfritz', media: WIDE_SHELL_QUERY },
+  { pattern: 'homefinalpuzzle', exclude: '-crop', media: '(min-width: 769px) and (max-width: 1023px) and (min-height: 600px)' },
+  { pattern: 'homefinalpuzzle-crop', media: '(min-width: 1024px) and (min-height: 600px)' },
+];
 
 function preloadHeroImagePlugin(): Plugin {
   return {
@@ -29,10 +35,12 @@ function preloadHeroImagePlugin(): Plugin {
     transformIndexHtml(html, ctx) {
       if (!ctx.bundle) return html;
       const assets = Object.keys(ctx.bundle!);
-      const preloads = HERO_IMAGE_PATTERNS.flatMap((pattern) => {
-        const source = assets.find((asset) => asset.includes(pattern) && !asset.includes(`${pattern}-1x`) && !asset.includes(`${pattern}-2x`) && asset.endsWith('.webp'));
+      const preloads = HERO_IMAGES.flatMap(({ pattern, exclude, media }) => {
+        const source = assets.find(
+          (asset) => asset.includes(pattern) && !(exclude && asset.includes(exclude)) && !asset.includes(`${pattern}-1x`) && !asset.includes(`${pattern}-2x`) && asset.endsWith('.webp'),
+        );
         return source
-          ? [`<link rel="preload" as="image" type="image/webp" href="/${source}" media="${WIDE_SHELL_QUERY}" fetchpriority="high">`]
+          ? [`<link rel="preload" as="image" type="image/webp" href="/${source}" media="${media}" fetchpriority="high">`]
           : [];
       });
       if (!preloads.length) return html;
