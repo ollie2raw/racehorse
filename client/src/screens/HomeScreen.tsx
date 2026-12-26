@@ -32,6 +32,9 @@ export const HOME_SIGNED_OUT_HERO = 'Competitive dominoes. Race Fritz to 60. Fre
 export const HOME_GUIDED_ENTRY_LABEL = 'New here? Play the guided match \u2014 free';
 
 // Each destination in the mode row takes its area's accent (the same mapping the top nav uses).
+// Live Now (spectator flag) is not a primary area: its own token, so no two tabs share a colour.
+const LIVE_NOW_ACCENT = 'var(--accent-blue)';
+
 const coreTabs: { label: string; color: string; icon: 'robot' | 'users' | 'cap' | 'trophy' | 'medal'; mode: AppMode }[] = [
   { label: 'Multiplayer', color: AREA_ACCENT.multiplayer, icon: 'users', mode: 'multiplayer' },
   { label: 'Single Player', color: AREA_ACCENT.solo, icon: 'robot', mode: 'singlePlayerHub' },
@@ -47,7 +50,7 @@ export function getHomeTabs(
   // Tournaments off: no tab at all (a "Soon" tab would be a dead end).
   const tabs = tournamentsEnabled ? coreTabs : coreTabs.filter((tab) => tab.mode !== 'tournament');
   return spectatorEnabled
-    ? [{ label: 'Live Now', color: AREA_ACCENT.social, icon: 'users' as const, mode: 'live' as const }, ...tabs]
+    ? [{ label: 'Live Now', color: LIVE_NOW_ACCENT, icon: 'users' as const, mode: 'live' as const }, ...tabs]
     : tabs;
 }
 

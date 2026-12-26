@@ -14,21 +14,21 @@ const { AppBottomTabBar } = await import('./AppBottomTabBar');
 
 const HEX = /#[0-9a-fA-F]{3,8}\b/;
 
-describe('nav palette: one restrained system', () => {
+describe('nav palette: one accent mapping', () => {
   it('appPrimaryTabs.ts holds no hex colour and no per-tab colour map', () => {
     expect(tabsSource).not.toMatch(HEX);
     expect((tabs as Record<string, unknown>).APP_PRIMARY_TAB_COLORS).toBeUndefined();
     expect(Object.values(tabs.MODE_NAV_ACCENT ?? {}).every((v) => String(v).startsWith('var(--'))).toBe(true);
   });
 
-  it('the active accent is the one standard-tier token; idle is a neutral token', () => {
-    expect(tabs.NAV_ACTIVE_ACCENT).toBe('var(--tier-standard)');
+  it('idle is a neutral token; the active accent comes from the mode', () => {
+    expect((tabs as Record<string, unknown>).NAV_ACTIVE_ACCENT).toBeUndefined();
     expect(tabs.NAV_IDLE_COLOR).toMatch(/^var\(--text-/);
   });
 
-  it('GlobalNav: only the active tab takes the accent, and it is the current mode accent', () => {
+  it('GlobalNav: only the active tab takes the accent, the current mode accent, whatever activeColor a screen passes', () => {
     for (const [mode, area, expected] of [['dailyFritz', 'solo', 'var(--tier-elite)'], ['puzzleRush', 'solo', 'var(--tier-standard)'], ['multiplayer', 'multiplayer', tabs.AREA_ACCENT.multiplayer], ['learn', 'learn', tabs.AREA_ACCENT.learn]] as const) {
-      const { container, unmount } = render(<GlobalNav currentMode={mode} primaryArea={area} />);
+      const { container, unmount } = render(<GlobalNav currentMode={mode} primaryArea={area} activeColor="var(--tier-rookie)" />);
       const buttons = Array.from(container.querySelectorAll<HTMLButtonElement>('.rh-nav-center-desktop button.rh-nav-tab'));
       expect(buttons.length).toBeGreaterThan(1);
       const active = buttons.filter((b) => b.getAttribute('aria-current') === 'page');

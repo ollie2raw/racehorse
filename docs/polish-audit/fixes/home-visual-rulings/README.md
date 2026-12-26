@@ -8,4 +8,4 @@ Before/after JPEGs of signed-out Home, desktop-class web 1280x800 (downscaled to
   current tab glow (inset shadow, no gradient).
 - The top nav accent follows the mode (Daily Fritz gold, Puzzle Rush blue, others by area). Not shown in these images.
 
-Captured with a signed-out dev build; before = origin/main at 754bbaab+, after = this branch.
+The 844x390 AFTER image shows the Single Player tab focused (glow). Captured with a signed-out dev build; before = origin/main, after = this branch.

@@ -67,33 +67,44 @@ async function tokenColor(page: Page, token: string) {
   }, token);
 }
 
-test('bottom mode bar: each tab has its own accent and the focused tab glows', async ({ page }) => {
-  await openWeb(page, 1280, 800);
+async function assertModeRowAccents(page: Page) {
   const tabs = page.locator('.home-mode-tabs button');
   const count = await tabs.count();
   expect(count).toBeGreaterThanOrEqual(4);
-  const read = () => tabs.evaluateAll((els) => els.map((el) => {
+  const idle = await tabs.evaluateAll((els) => els.map((el) => {
     const label = el.querySelector('span:last-of-type') as HTMLElement;
     return { label: getComputedStyle(label).color, shadow: getComputedStyle(el).boxShadow, accent: getComputedStyle(el).getPropertyValue('--tab-color').trim() };
   }));
-  const idle = await read();
   expect(new Set(idle.map((t) => t.label)).size, 'each tab label has its own colour').toBe(count);
   expect(new Set(idle.map((t) => t.accent)).size, 'each tab exposes its own accent variable').toBe(count);
+  expect(new Set(idle.map((t) => t.shadow)).size, 'each tab has its own edge colour at rest').toBe(count);
+  for (const t of idle) expect(t.shadow, 'resting edge').not.toBe('none');
 
-  // The focused tab glows; the glow is the tab's own accent.
   const glowing: string[] = [];
   for (let i = 0; i < count; i += 1) {
     await tabs.nth(i).focus();
     const shadow = await tabs.nth(i).evaluate((el) => getComputedStyle(el).boxShadow);
     expect(shadow, `tab ${i} glow when focused`).not.toBe('none');
+    expect(shadow, `tab ${i} glow differs from its resting edge`).not.toBe(idle[i].shadow);
     glowing.push(shadow);
   }
   expect(new Set(glowing).size, 'the glow colour differs per tab').toBe(count);
-  // Hover glows too.
   await page.locator('body').click({ position: { x: 5, y: 5 } });
   await tabs.nth(1).hover();
-  expect(await tabs.nth(1).evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe('none');
+  expect(await tabs.nth(1).evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe(idle[1].shadow);
+}
+
+test('bottom mode bar (web 1280x800): each tab has its own accent and the focused tab glows', async ({ page }) => {
+  await openWeb(page, 1280, 800);
+  await assertModeRowAccents(page);
 });
+
+for (const [w, h] of [[844, 390], [956, 440]] as const) {
+  test(`bottom mode bar (native landscape ${w}x${h}): each tab has its own accent and the focused tab glows`, async ({ page }) => {
+    await openNative(page, w, h);
+    await assertModeRowAccents(page);
+  });
+}
 
 test('top nav accent follows the mode: Daily Fritz gold, Puzzle Rush blue', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });

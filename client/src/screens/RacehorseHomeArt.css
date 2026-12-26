@@ -825,25 +825,6 @@
     padding: 0;
   }
 
-  /* Each tab carries its own accent (--tab-color, set per tab in HomeScreen.tsx): a quiet edge at rest, a glow on hover, focus and
-     the current tab. Border and shadow only, no gradient and no animation beyond the tab's own colour transition. */
-  .home-mode-tabs button {
-    box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--tab-color) 45%, transparent);
-  }
-
-  .home-mode-tabs button:hover,
-  .home-mode-tabs button:focus-visible,
-  .home-mode-tabs button[aria-current='page'] {
-    box-shadow:
-      inset 0 -3px 0 var(--tab-color),
-      inset 0 -18px 20px -14px color-mix(in srgb, var(--tab-color) 60%, transparent);
-  }
-
-  .home-mode-tabs button:focus-visible {
-    outline: 2px solid var(--tab-color);
-    outline-offset: -4px;
-  }
-
   .home-mode-tabs button > span:last-of-type {
     color: inherit;
     /* Explicit, not `inherit`: this selector outranks the utility class on the
@@ -1259,6 +1240,25 @@
   .today-home .home-card-description {
     font-size: 14px;
   }
+}
+
+/* Home mode row: each tab carries its own accent (--tab-color, set per tab in HomeScreen.tsx): a quiet edge at rest, a glow on hover and
+   keyboard focus. Not inside a viewport media block: native landscape (under 600px tall) shows this row too. Border and shadow only,
+   no gradient; the tab's existing colour transition obeys the reduced-motion rule below. Home has no "current" tab. */
+.home-mode-tabs button {
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--tab-color) 45%, transparent);
+}
+
+.home-mode-tabs button:hover,
+.home-mode-tabs button:focus-visible {
+  box-shadow:
+    inset 0 -3px 0 var(--tab-color),
+    inset 0 -18px 20px -14px color-mix(in srgb, var(--tab-color) 60%, transparent);
+}
+
+.home-mode-tabs button:focus-visible {
+  outline: 2px solid var(--tab-color);
+  outline-offset: -4px;
 }
 
 @media (prefers-reduced-motion: reduce) {

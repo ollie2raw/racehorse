@@ -68,7 +68,6 @@ export function AppBottomTabBar({
           const isActive = primaryArea === tab.area;
           // Every tab carries its own area accent (the mapping the top nav and Home mode row use); the active one also glows.
           const accent = AREA_ACCENT[tab.area];
-          const color = accent;
 
           return (
             <button
@@ -80,9 +79,9 @@ export function AppBottomTabBar({
               style={{ '--rh-tab-color': accent } as CSSProperties}
             >
               <span className="rh-bottom-tab__icon">
-                <TabIcon label={tab.label} color={color} />
+                <TabIcon label={tab.label} color={accent} />
               </span>
-              <span className="rh-bottom-tab__label" style={{ color }}>
+              <span className="rh-bottom-tab__label" style={{ color: accent }}>
                 {tab.shortLabel}
               </span>
             </button>

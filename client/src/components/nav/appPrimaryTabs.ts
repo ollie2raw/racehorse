@@ -66,13 +66,19 @@ export function getAppPrimaryTabs(tournamentsEnabled = isTournamentsEnabled()): 
 export const APP_PRIMARY_TABS: AppPrimaryTab[] = getAppPrimaryTabs();
 
 /**
- * Nav palette. Idle destinations are neutral; the active top-nav destination takes the accent of
- * the current mode (MODE_NAV_ACCENT, else its area's accent). The Home mode bar shows each
- * destination in its own area accent. One mapping, shared by both bars.
+ * The accent each mode registers once its (lazy) screen mounts (the
+ * `activeColor` each screen passes to GlobalNav), used for the brand ring and
+ * rating star. The shell uses it before the screen mounts so they never flash
+ * the default. It is also the active top-nav tab's accent (see getNavAccent).
  */
-export const NAV_ACTIVE_ACCENT = 'var(--tier-standard)';
+export const MODE_NAV_ACCENT: Partial<Record<AppMode, string>> = {
+  singlePlayerHub: 'var(--tier-master)',
+  dailyFritz: 'var(--tier-elite)',
+  dailyFritzLeaderboard: 'var(--tier-elite)',
+  puzzleRush: 'var(--tier-standard)',
+};
 
-/** One accent per primary area (tier tokens, plus the existing teal token for Social). */
+/** One accent per primary area, shared by the top nav, the Home mode row and the phone tab bar (tier tokens, plus the existing teal token for Social). */
 export const AREA_ACCENT: Record<PrimaryArea, string> = {
   multiplayer: 'var(--tier-standard)',
   solo: 'var(--tier-master)',
@@ -85,17 +91,5 @@ export const AREA_ACCENT: Record<PrimaryArea, string> = {
 export function getNavAccent(mode: AppMode | undefined, area: PrimaryArea): string {
   return (mode && MODE_NAV_ACCENT[mode]) || AREA_ACCENT[area];
 }
+/** Idle top-nav destinations are neutral; the active one takes the accent of the current mode (getNavAccent). */
 export const NAV_IDLE_COLOR = 'var(--text-secondary)';
-
-/**
- * The accent each mode registers once its (lazy) screen mounts (the
- * `activeColor` each screen passes to GlobalNav), used for the brand ring and
- * rating star. The shell uses it before the screen mounts so they never flash
- * the default. The tabs themselves ignore it: see NAV_ACTIVE_ACCENT.
- */
-export const MODE_NAV_ACCENT: Partial<Record<AppMode, string>> = {
-  singlePlayerHub: 'var(--tier-master)',
-  dailyFritz: 'var(--tier-elite)',
-  dailyFritzLeaderboard: 'var(--tier-elite)',
-  puzzleRush: 'var(--tier-standard)',
-};
