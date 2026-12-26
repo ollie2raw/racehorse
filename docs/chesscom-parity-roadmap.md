@@ -82,6 +82,8 @@ The single execution list. Sources: `launch-audit-2026-11-01.md` (UI, App Store,
 
 ## Status log
 
+- 2026-12-26: P2, post-launch, not started (owner ruling): remove the unreferenced image sources `daily-fritz-art.webp`, `daily-puzzle-art.webp` and two Home PNGs.
+
 - 2026-11-01: roadmap created from the two audits.
 - 2026-11-01: 0.1 built and verified, PR #409 open (`[~]` = PR open, awaiting merge; `[x]` = merged).
 - 2026-11-01: #415 merged (1.9 done except guest play itself). Guest-play design written and approved in direction (anonymous Supabase sessions, upgrade in place); added as 1.14, 2.7, 3.12, 3.13.

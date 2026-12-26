@@ -24,6 +24,7 @@ The repo is public. Recordings, screenshots, account names, emails, room codes a
 | Which account on which phone | account 1 on phone A, account 2 on phone B, for every two-phone flow |
 | Network at start | Wi-Fi on both, cellular available on both, airplane mode off, Low Power Mode off, Do Not Disturb on, 30% battery or more |
 | Server awake | `/healthz` answers 200 in under 2 s before every flow (DEVICE_PASS section 3). A slow first screen is the sleeping free server (open task O4), not a new defect: note the time |
+| LCP number | On-device LCP check (owner ruling 2026-12-26): one phone, iPhone Safari, signed-out Home, 5 cold loads, median and LCP element, method in [../lcp-device-measurement.md](../lcp-device-measurement.md) (also section 10 of [a11y-device-pass.md](a11y-device-pass.md)). Not run yet |
 | Build screenshot | one screenshot per phone of the TestFlight app page showing the version and build, taken before flow 1. Save as `build-screen-A.png` and `build-screen-B.png` in the build folder. There is no in-app version screen found in the repo |
 
 Folder layout (exactly testflight-first-build.md section 9; the checker in section 6 enforces it):
@@ -240,6 +241,7 @@ Record in `app-store-candidate/device-matrix.md` as well. A flow passes only whe
 ## 9. Go / no-go rule
 
 - **Go** only when all 12 flows PASS on both phones with a recording each, the checker exits 0 on the final build folder, and no P0 is open.
+- The on-device LCP median (5 cold loads, `docs/lcp-device-measurement.md`) is recorded; it is a number to write down, not a pass/fail.
 - **Any P0 is a no-go.** It is fixed in its own PR (Tier A, B or C per the files; Tier C waits for the owner) with bundle impact stated, which
   reopens main CI (G1: three consecutive green runs on the final commit chain) and the freeze review; the build changes, so the flow that failed
   is re-run on both phones, and any flow touching the changed area is re-run too. Each fix is re-verified on both phones.

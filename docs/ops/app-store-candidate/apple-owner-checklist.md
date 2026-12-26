@@ -47,7 +47,7 @@ the team's personal details.
     no sexual content, no gambling or simulated gambling (no wagering,
     currency or prizes), no unrestricted web access, no free-text messaging
     (chat removed; preset emotes only), user-generated content limited to
-    usernames, with report/block. Product policy minimum age is decided by the
+    usernames, with filter, report and block (owner ruling 2026-12-26: not a flat No; confirm Apple's wording at submission). Product policy minimum age is decided by the
     owner in the Terms; pick the matching rating if offered. Not "Made for Kids".
   - Copyright: `© 2026 <owner legal name or entity>`
 - [ ] **Privacy Policy URL**: `https://playracehorse.com/privacy` (confirm the
