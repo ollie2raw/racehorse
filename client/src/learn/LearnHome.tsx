@@ -351,7 +351,6 @@ export default function LearnHome({
         <div className="home-shell relative mx-auto flex min-h-0 w-full max-w-[1580px] flex-1 flex-col">
           <GlobalNav
             currentMode="learn"
-            activeColor="var(--accent-green)"
             onNavigate={(mode) => {
               if (mode === 'home') {
                 onBack();

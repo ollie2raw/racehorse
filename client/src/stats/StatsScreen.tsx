@@ -64,7 +64,6 @@ export default function StatsScreen({
     <div className="rh-stats-page">
       <GlobalNav
         currentMode="stats"
-        activeColor="var(--tier-elite)"
         solidDarkChrome
         onNavigate={onNavigate}
         onOpenAuth={onOpenAuth}

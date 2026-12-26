@@ -897,7 +897,6 @@ export default function TournamentBracketScreen(props: TournamentBracketScreenPr
         onNavigate={props.onNavigate}
         onOpenAuth={props.onOpenAuth}
         onSignOut={props.onSignOut}
-        activeColor="var(--accent-amber)"
         compactChrome={isWaitingRoom}
       />
       <div className={`tb-shell${isWaitingRoom ? ' tb-shell--waiting' : ''}`}>

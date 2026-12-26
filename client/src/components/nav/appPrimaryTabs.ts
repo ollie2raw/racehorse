@@ -91,5 +91,14 @@ export const AREA_ACCENT: Record<PrimaryArea, string> = {
 export function getNavAccent(mode: AppMode | undefined, area: PrimaryArea): string {
   return (mode && MODE_NAV_ACCENT[mode]) || AREA_ACCENT[area];
 }
+/**
+ * Accent of the brand ring and rating star: always the one the active top-nav tab uses, so the three never differ.
+ * Screens outside the five primary areas (Home, Settings, legal) have no area accent and keep their own hint.
+ */
+export function getChromeAccent(mode: AppMode | undefined, area: PrimaryArea | null | undefined, screenHint?: string): string | undefined {
+  if (area) return getNavAccent(mode, area);
+  return screenHint ?? (mode ? MODE_NAV_ACCENT[mode] : undefined);
+}
+
 /** Idle top-nav destinations are neutral; the active one takes the accent of the current mode (getNavAccent). */
 export const NAV_IDLE_COLOR = 'var(--text-secondary)';

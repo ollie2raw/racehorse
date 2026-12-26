@@ -212,7 +212,7 @@ export function PuzzleRushLeaderboardScreen({
   return (
     <div className="rh-hub-screen dfl-page pr-board">
       <div className="rh-hub-shell">
-        <GlobalNav currentMode="puzzleRush" onNavigate={onNavigate} activeColor="var(--tier-standard)" />
+        <GlobalNav currentMode="puzzleRush" onNavigate={onNavigate} />
 
         <div className="rh-hub-body">
           <div className="rh-hub-inner dfl-inner">
