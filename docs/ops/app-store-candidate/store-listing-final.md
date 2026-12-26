@@ -108,7 +108,7 @@ conservative answer is given and flagged.
 | Real-money gambling, contests | None | Tournaments are off and carry no prizes in any case |
 | Unrestricted web access | **No** | No in-app browser; Privacy, Terms and Support are in-app reading pages |
 | Messaging / chat between users | **No** | Preset emotes only; no free text anywhere |
-| User-generated content | **Owner decision.** Recommended: **No** | The only user-authored text players see is another player's username. If Apple's wording counts usernames, answer Yes and rely on report and block, both present |
+| User-generated content | **Owner ruling 2026-12-26:** usernames only, with report, block and filter (not a flat No) | The only user-authored text players see is another player's username; the filter, report and block are all present. Confirm Apple's wording at submission |
 | Parental controls, age assurance | None | |
 
 Expected result: **4+** with the answers above. The live Terms page (checked 2026-12-20) says "You must be 13 or older to create an
