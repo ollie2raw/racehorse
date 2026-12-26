@@ -43,6 +43,7 @@ import {
 import type { UseBotMatchBootstrapResult } from './useBotMatchBootstrap.ts';
 import type { UseBotMatchRefsResult } from './useBotMatchRefs.ts';
 import type { UseGuidedLessonBootResult } from '../../guided/index.ts';
+import { SHORT_LANDSCAPE_MAX_HEIGHT } from '../../../../config/responsivePolicy.js';
 
 export type BoardToastOptions = {
   sticky?: boolean;
@@ -403,7 +404,7 @@ export function useMatchPresentation({
       const isLandscape = window.innerWidth > window.innerHeight;
       if (isLandscape) {
         // Landscape: size from the real tray, gap and zoom (see rackTileSizing.ts), not a fixed cap.
-        const isShortLandscape = window.innerHeight <= 430;
+        const isShortLandscape = window.innerHeight <= SHORT_LANDSCAPE_MAX_HEIGHT;
         setHandTileSize(
           resolveLandscapeRackHalfWidth({
             tileCount,

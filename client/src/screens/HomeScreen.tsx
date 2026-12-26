@@ -142,7 +142,7 @@ function StatusRow({
   if (status === 'started') {
     return (
       <div className="home-card-status mt-6 flex items-center gap-3 text-[15px]">
-        <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border" style={{ borderColor: `${color}a6` }}>
+        <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border" style={{ borderColor: `color-mix(in srgb, ${color} 65%, transparent)` }}>
           <div className="h-2 w-2 rounded-full" style={{ backgroundColor: accentColor }} />
         </span>
         <span className="font-medium" style={{ color: accentColor }}>In Progress</span>

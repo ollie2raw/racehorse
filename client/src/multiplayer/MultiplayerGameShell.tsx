@@ -543,7 +543,7 @@ function MultiplayerGameShellComponent({
       const isLandscape = window.innerWidth > window.innerHeight;
       if (isLandscape) {
         // Landscape: size from the real tray, gap and zoom (see rackTileSizing.ts), not a fixed cap.
-        const isShortLandscape = window.matchMedia?.('(orientation: landscape) and (max-height: 430px)').matches ?? false;
+        const isShortLandscape = window.matchMedia?.('(orientation: landscape) and (max-height: 440px)').matches ?? false;
         setHandTileSize(
           resolveLandscapeRackHalfWidth({
             tileCount,
@@ -913,7 +913,7 @@ function MultiplayerGameShellComponent({
   const isHandActive = Boolean(state) && !state?.handOver && !state?.gameOver;
   // Compact landscape (667-843px): split as soon as one more tile would not fit one row; 844+ keeps the fixed limit of 8.
   const compactRowLimit = typeof window !== 'undefined'
-    ? compactSingleRowLimit(window.innerWidth, window.matchMedia?.('(orientation: landscape) and (max-height: 430px)').matches ?? false)
+    ? compactSingleRowLimit(window.innerWidth, window.matchMedia?.('(orientation: landscape) and (max-height: 440px)').matches ?? false)
     : undefined;
   const handCompactStacked = myHand.length > (compactRowLimit ?? 8);
   const opponentId = state?.playerIds.find((pid) => pid !== you) ?? null;

@@ -344,8 +344,8 @@
 
 /* Desktop/tablet: the hero art sat too far right and its subject clipped at the
    card edge. Drop the horizontal nudge; vertical framing is unchanged. Phone
-   landscape (max-height 430px) keeps its tuned framing and baselines. */
-@media (min-height: 431px) {
+   landscape (max-height 440px) keeps its tuned framing and baselines. */
+@media (min-height: 441px) {
   .home-main.sp-solo-main:not(.learn-hub-main) .daily-fritz-card-container .sp-solo-mode-card__art {
     transform: scale(1.14) translate(0, 3%);
   }
@@ -360,8 +360,8 @@
    ghost and Journey's helmet sat on top of the description and stats. Give the art
    the right-hand side of the card and the copy the left, so they never overlap. The
    art subject is right-weighted, so cropping the slot keeps it in frame; phone
-   landscape (max-height 430px) and the stacked phone layouts keep their own framing. */
-@media (min-width: 769px) and (min-height: 431px) {
+   landscape (max-height 440px) and the stacked phone layouts keep their own framing. */
+@media (min-width: 769px) and (min-height: 441px) {
   .home-main.sp-solo-main:not(.learn-hub-main) .sp-solo-grid .sp-solo-mode-card__text {
     max-width: 54%;
   }
