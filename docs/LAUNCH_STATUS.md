@@ -203,7 +203,7 @@ D-U-N-S number is issued. Apple's holiday closure (around 24 to 27 December) is 
 ## 7. What to do first (in order)
 
 1. Start O1 today. It is the only item with a multi-week lead time; O3, the first signed build and everything after it wait on it.
-2. In the same sitting, O4 (Render plan) is superseded 2026-12-26 by the SPEND GATE (`docs/multiplayer-status.md` section 8), so decide, O5 (backups) and O12 (the three server flags), and commission O2 (icon). These are decisions, not work.
+2. In the same sitting, O4 (Render plan) is superseded 2026-12-26 by the SPEND GATE (`docs/multiplayer-status.md` section 8), so decide O5 (backups) and O12 (the three server flags), and commission O2 (icon). These are decisions, not work.
 3. Review #604 and decide whether hidden surfaces leave the iOS binary for 1.0.
 4. Set up O6 (mailbox, SMTP), then O9 (real `.env.ios` and legal values), and in parallel O7 (apply the moderation and E2 migrations, run the 14-item live check) and O8 (privacy decision).
 5. When O1 clears: O3 (signing, bundle ID, App Store Connect record).
