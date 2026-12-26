@@ -476,10 +476,7 @@ export default function RacehorseHomeScreen({
                   <span className="relative z-10 flex-shrink-0" style={{ color: tab.color }}>
                     <TabIcon icon={tab.icon} color={tab.color} size={26} />
                   </span>
-                  <span
-                    className="relative z-10 text-[19px] font-bold tracking-[-0.01em]"
-                    style={{ color: tab.color }}
-                  >
+                  <span className="home-mode-tab__label relative z-10 text-[19px] font-bold tracking-[-0.01em]">
                     {tab.label}
                   </span>
                 </button>

@@ -451,7 +451,6 @@ export default function DailyFritzLeaderboardScreen({
       <div className="rh-hub-shell">
         <GlobalNav
           currentMode="leaderboard"
-          activeColor="var(--tier-elite)"
           solidDarkChrome
           onNavigate={(mode) => {
             if (mode === 'home') {

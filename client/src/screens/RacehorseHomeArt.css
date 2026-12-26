@@ -1242,11 +1242,17 @@
   }
 }
 
-/* Home mode row: each tab carries its own accent (--tab-color, set per tab in HomeScreen.tsx): a quiet edge at rest, a glow on hover and
-   keyboard focus. Not inside a viewport media block: native landscape (under 600px tall) shows this row too. Border and shadow only,
+/* Home mode row: each tab carries its own accent (--tab-color, set per tab in HomeScreen.tsx): at rest only the icon is coloured (the label
+   is neutral, no edge); hover and keyboard focus take the accent label and a glow. Not inside a viewport media block: native landscape (under 600px tall) shows this row too. Border and shadow only,
    no gradient; the tab's existing colour transition obeys the reduced-motion rule below. Home has no "current" tab. */
-.home-mode-tabs button {
-  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--tab-color) 45%, transparent);
+/* Selector as specific as the media-block label rule above, and later, so the neutral label wins over its `color: inherit`. */
+.home-mode-tabs button > span.home-mode-tab__label {
+  color: var(--text-secondary);
+}
+
+.home-mode-tabs button:hover > span.home-mode-tab__label,
+.home-mode-tabs button:focus-visible > span.home-mode-tab__label {
+  color: var(--tab-color);
 }
 
 .home-mode-tabs button:hover,

@@ -435,7 +435,6 @@ export default function TournamentHubScreen(props: TournamentHubScreenProps) {
         onNavigate={props.onNavigate}
         onOpenAuth={props.onOpenAuth}
         onSignOut={props.onSignOut}
-        activeColor="var(--accent-amber)"
       />
       <div className="th-shell">
         <div className="th-toolbar">
