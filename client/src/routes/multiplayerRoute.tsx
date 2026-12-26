@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { ScreenLoader } from '../ui/ScreenLoader';
+import { ToastLiveRegion } from '../ui/ToastLiveRegion';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import type {
   AppRoutesShellProps,
@@ -35,7 +36,7 @@ export function MultiplayerRoute({
 
   return withAuthModals(
     <div ref={appRootRef} className={appRootClassName}>
-      {toast && <div className="toast">{toast}</div>}
+      <ToastLiveRegion toast={toast} />
       {friendInvitePopup}
 
       {error && (
