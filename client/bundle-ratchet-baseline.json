@@ -1,5 +1,5 @@
 {
-  "total": 3583799,
+  "total": 3585291,
   "initialJs": {
     "raw": 1250145,
     "gzip": 380977,
@@ -41,7 +41,7 @@
     "HomeScreen": 32988,
     "LearnHome": 14572,
     "LearnHowToPlayRacehorse": 36370,
-    "LegalScreen": 24880,
+    "LegalScreen": 26372,
     "lesson-v2": 35536,
     "LiveMatchScreen": 37499,
     "MatchFoundOverlay": 12455,

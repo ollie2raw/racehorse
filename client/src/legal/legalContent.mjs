@@ -72,13 +72,13 @@ const PRIVACY_POLICY_BASE = {
           'Reports and blocks: if you report or block a player, we store who reported or blocked whom, the reason you picked from a fixed list (inappropriate username, harassment, cheating or other) and whether it came from a profile or a live match. Reports never contain text you type.',
           'Tournament history, if you take part in tournaments.',
         ],
-        'In-match reactions are a fixed set of preset emotes. There is no free-text chat.',
+        'In-match reactions are a fixed set of preset emotes. There is no free-text chat, and usernames are the only content you create that others see.',
         'Automatically, while you use Racehorse:',
         [
-          'Product analytics (PostHog): named events such as a game being opened or completed, the share button being tapped, and steps in a tournament, with details like the mode and date. Each event also carries whether you are on the website or the iOS app, and basic device information: operating system, browser or app, screen size, the page you were on and the page that sent you there. PostHog stores an analytics identifier on your device; when you sign in, it is linked to your account id. Automatic click capture is switched off.',
+          'Product analytics (PostHog): named events such as a game being opened or completed, the share button being tapped, steps in a tournament, and steps in learning to play, starting the guided match and creating an account, with details like the mode and date and the app version. The sign-up events record only that sign-up was submitted or completed and whether verification was pending, never your email, username or password. Each event also carries whether you are on the website or the iOS app, and basic device information: operating system, browser or app, screen size, the page you were on and the page that sent you there. PostHog stores an analytics identifier on your device: on the website, in your browser’s local storage and in a cookie; in the iOS app, on the device. When you sign in, it is linked to your account id. Automatic click capture is switched off.',
           'Diagnostics (Sentry): error reports and a sample of performance measurements from the app and the game server, including device and browser details. Error reports from the app are not tagged with your account. Error reports from the game server can include your account id, and may include your IP address; passwords, sign-in tokens and email fields are filtered out before they are sent.',
           'Speed measurements (our own game server): a few timings, such as how long a screen takes to appear after you tap, sent without any identifier. The paragraph after this list says exactly what is sent.',
-          'Logs: our hosting providers keep standard request logs, which include IP addresses, and our sign-in provider keeps authentication logs. The game server also uses IP addresses briefly, in memory, to limit abusive request rates.',
+          'Logs: our hosting providers keep standard request logs, which include IP addresses, and our sign-in provider keeps authentication logs. The game server uses IP addresses briefly, in memory, to limit abusive request rates. When it refuses a request for exceeding a rate limit, our server application log may record the network address and forwarding headers, kept for the retention period of our hosting provider’s logs.',
         ],
         'Speed measurements. Each time you open or reload Racehorse there is about a one in four chance that the app measures a few timings during that visit: how long a screen takes to appear after you tap, how long it takes before you can play your first tile in a match and after a hand ends, how long the game server takes to answer when you join a room or signal that you are ready for the next hand, and how quickly the app reacted to your taps. When you switch to another app or leave, it may send a small summary of those timings to our game server, at most once every 20 minutes and no more than three times per visit. The summary contains only: those timings in milliseconds (how many, the middle value and the slowest); which part of the app they come from (Daily Fritz, Play vs Fritz, multiplayer, or the menus); the app version; whether you are on the website or in the iOS or Android app; and a rough description of your device: phone, tablet or computer, a band for the size of your screen, a band for its memory where your browser shares that, and the connection speed class your browser reports, such as 4g. It does not contain your account, username, email, IP address, room codes, moves or any identifier, and the app stores nothing on your device for it. Our game server adds each summary to totals for the hour, for everyone together and for each of those descriptions separately (never combined), and keeps only those running totals, never the summary itself; a group still under five waits in server memory until it reaches five or the server restarts. A total is written to our logs or stored in our database only if at least five summaries went into it; smaller groups are folded into an "other" group, and a group that is still under five is held back. The hourly totals are written to our server logs (kept for as long as our hosting provider keeps logs) and may be stored in our database, where they are deleted after 12 months. Like any request, the summary reaches our server from your IP address and the usual request details such as your browser’s user-agent: our application does not record those with these measurements; our hosting provider, like any web host, may log requests.',
         'On your device we store your sign-in session, preferences such as sound, the analytics identifier, and what is needed to recover an interrupted match.',
@@ -90,12 +90,27 @@ const PRIVACY_POLICY_BASE = {
       blocks: [
         [
           'To run your account: sign-in, password resets and email changes.',
-          'To show your username, ratings, results, friends and activity to you and to other players, including on leaderboards and public profiles.',
+          'To show your username, ratings, results and activity to you and to other players, including on leaderboards and on player profiles.',
           'To match you with opponents, verify results and keep games fair.',
           'To enforce blocks and review reports.',
           'To understand which parts of Racehorse are used, so we can improve them.',
           'To find and fix errors and performance problems, and to protect the service from abuse.',
         ],
+      ],
+    },
+    {
+      id: 'who-can-see-it',
+      heading: 'What other people can see',
+      blocks: [
+        'Readable without signing in:',
+        [
+          'The activity feed: usernames, account ids, results, scores, rating changes and tournament placements.',
+          'Leaderboards: usernames, account ids, ratings, games played and puzzle scores.',
+          'A player’s rating, peak rating, rank, ranked games played and current win streak, by account id.',
+          'The summary of the ghost built from your play, by username or account id: rating, scores, play style, and positions and moves of recent games with dates. Other players can play against it.',
+        ],
+        'Readable by a signed-in player viewing your profile: your record, puzzle and Fritz results, your ten latest matches, whether you are online or in a game, and your head-to-head with them.',
+        'Blocking does not remove you from leaderboards or the activity feed they see, or hide your profile from them.',
       ],
     },
     {
@@ -147,9 +162,9 @@ const PRIVACY_POLICY_BASE = {
           'Your friends, your game history and ratings, your Daily Fritz and Puzzle Rush runs, and ghost profiles built from your play.',
           'Reports you filed, reports about you, and blocks in either direction.',
         ],
-        'Some information survives in a form that no longer links to your account:',
+        'Some information survives after deletion:',
         [
-          'Results of games you played against other people stay in their history, so their records and ratings still add up. Your account id is removed from shared match results, or no longer points to any account; you appear as an unknown player.',
+          'Results of games you played against other people stay in their history. You appear there as an unknown player, but some match records and logs may still hold your username or account id.',
           'Activity-feed entries in other players’ feeds about a game against you may still show the username you had at the time.',
           'Records already held by PostHog and Sentry, and provider logs, are not removed by in-app deletion. They are kept for those services’ retention periods. Contact us if you have questions about them.',
         ],
@@ -205,6 +220,7 @@ const GUEST_COLLECTION_BLOCKS = [
     'Your games, streak and history are saved to that guest account, the same way they are for any account. They stay on it until you create an account, when they become part of your account, or until the guest account is removed.',
     'Your guest session is kept on your device. If you clear your browser data or delete the app, you lose access to it and to the games saved on it.',
     'Guests do not appear on leaderboards and cannot enter tournaments.',
+    'The analytics events for creating an account also record whether you started as a guest.',
   ],
 ];
 const GUEST_RETENTION_BLOCK =
@@ -258,7 +274,7 @@ export const TERMS_OF_USE = {
       id: 'usernames',
       heading: 'Usernames',
       blocks: [
-        'Your username is public. It must not impersonate someone else, and must not be offensive, hateful, sexual or harassing. Racehorse filters some names automatically, but the filter is not the whole rule: we may ask you to change a username, or change or remove it ourselves, if it breaks these terms.',
+        'Your username is visible to other players. It must not impersonate someone else, and must not be offensive, hateful, sexual or harassing. Racehorse filters some names automatically, but the filter is not the whole rule: we may ask you to change a username, or change or remove it ourselves, if it breaks these terms.',
       ],
     },
     {
@@ -267,7 +283,7 @@ export const TERMS_OF_USE = {
       blocks: [
         'Racehorse has no tolerance for objectionable content or abusive behaviour. That includes harassment, threats, hateful or sexual usernames, and anything else that makes the game unsafe or unwelcome for other players.',
         'Racehorse is a competitive game; keep the competition in the game. Do not harass, threaten, abuse or target other players, including through usernames, reactions or repeated unwanted friend requests or invites.',
-        'If someone makes the game worse for you, use Report or Block on their profile, or Report from the reactions menu during a match. Blocking stops friend requests and invites between you, ends any friendship, keeps you out of each other’s matches, and hides them from your activity feed. We review every report and aim to act on it within 24 hours. You will see a confirmation that your report was sent, but we do not tell you what action we took against another player, and we cannot promise a particular outcome.',
+        'If someone makes the game worse for you, use Report or Block on their profile, or Report from the reactions menu during a match. Blocking stops friend requests, invites, Quick Match pairing and joining each other’s private rooms, ends any friendship, and hides them from your activity feed. A tournament bracket can still pair you, without reactions. We review every report and aim to act on it within 24 hours. You will see a confirmation that your report was sent, but we do not tell you what action we took against another player, and we cannot promise a particular outcome.',
       ],
     },
     {
@@ -405,7 +421,7 @@ export const SUPPORT_PAGE = {
           'Can’t connect: check your internet connection, then reload the page or close and reopen the app.',
           'Dropped mid-match: Racehorse tries to reconnect you automatically. If it doesn’t, reopen the app or page straight away; your seat is held for a short time.',
           'Private matches: one player creates a Private Match in Multiplayer and shares the room code; the other enters it under “Join with code”. A code only works while its room is open.',
-          'Can’t find or invite someone: if either of you has blocked the other, friend requests, invites and matches between you are not possible.',
+          'Can’t find or invite someone: if either of you has blocked the other, friend requests, invites, Quick Match and private rooms between you are not possible.',
         ],
       ],
     },
@@ -414,7 +430,7 @@ export const SUPPORT_PAGE = {
       heading: 'Reporting and blocking',
       blocks: [
         [
-          'On a player’s profile: use Report to choose a reason, or Block to stop friend requests, invites and matches between you and hide them from your feed. You can unblock from the same place.',
+          'On a player’s profile: use Report to choose a reason, or Block to stop friend requests, invites, Quick Match pairing and private rooms between you and hide them from your feed. You can unblock from the same place.',
           'During a match: open the reactions menu and choose Report.',
         ],
         'Reports use a fixed list of reasons and never include text you type. The player is not told who reported them. We review every report and aim to act on it within 24 hours. You will see a confirmation that your report was sent, but we do not tell you what action we took against another player.',
