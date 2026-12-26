@@ -18,6 +18,9 @@ const SIZES = [
 ] as const;
 type Size = (typeof SIZES)[number];
 
+// The dev server compiles on first request, so the first render is slow on a loaded machine; every later wait is the default.
+const FIRST_RENDER = 45_000;
+
 const VIEWER_ID = '00000000-0000-4000-8000-0000000000a1';
 const MAYA_ID = '00000000-0000-4000-8000-0000000000b2';
 const SAM_ID = '00000000-0000-4000-8000-0000000000c3';
@@ -188,12 +191,13 @@ const sentTo = (world: World, method: string, pathPart: string) => world.sent.fi
 
 for (const size of SIZES) {
   test.describe(`social flows at ${size.name}`, () => {
+    test.setTimeout(90_000);
     test.describe('friends screen', () => {
       test('add by username posts a pending request and shows it as pending', async ({ page }) => {
         const world = newWorld();
         await open(page, size, world, '/friends');
         const input = page.getByPlaceholder('Add by username…');
-        await expect(input).toBeVisible({ timeout: 15_000 });
+        await expect(input).toBeVisible({ timeout: FIRST_RENDER });
         // The pending row is what the next load of the table shows after the insert.
         await input.fill('@Maya');
         world.friends = [];
@@ -208,7 +212,7 @@ for (const size of SIZES) {
         const world = newWorld();
         await open(page, size, world, '/friends');
         const input = page.getByPlaceholder('Add by username…');
-        await expect(input).toBeVisible({ timeout: 15_000 });
+        await expect(input).toBeVisible({ timeout: FIRST_RENDER });
         await input.fill('nobody_here');
         await page.getByRole('button', { name: 'Add', exact: true }).click();
         await expect(page.locator('.friends-page-error')).toHaveText('User not found.');
@@ -220,7 +224,7 @@ for (const size of SIZES) {
         world.existing = { id: 'r-1', user_id: VIEWER_ID, friend_user_id: MAYA_ID, status: 'pending', created_at: '2099-01-01T00:00:00Z' };
         await open(page, size, world, '/friends');
         const input = page.getByPlaceholder('Add by username…');
-        await expect(input).toBeVisible({ timeout: 15_000 });
+        await expect(input).toBeVisible({ timeout: FIRST_RENDER });
         await input.fill('maya');
         await page.getByRole('button', { name: 'Add', exact: true }).click();
         await expect(page.locator('.friends-page-error')).toHaveText('Friend request already pending.');
@@ -242,7 +246,7 @@ for (const size of SIZES) {
         ];
         await open(page, size, world, '/friends');
         const requests = page.locator('.friends-page-row--request');
-        await expect(requests).toHaveCount(2, { timeout: 15_000 });
+        await expect(requests).toHaveCount(2, { timeout: FIRST_RENDER });
         await expect(page.getByText('No friends yet. Add someone above.')).toBeVisible();
 
         await requests.filter({ hasText: '@maya' }).getByRole('button', { name: 'Accept' }).click();
@@ -267,7 +271,7 @@ for (const size of SIZES) {
         await context.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => undefined);
         await open(page, size, world, '/friends');
         const copy = page.getByRole('button', { name: 'Copy my username' });
-        await expect(copy).toBeVisible({ timeout: 15_000 });
+        await expect(copy).toBeVisible({ timeout: FIRST_RENDER });
         await copy.click();
         await expect(page.locator('.rh-invite-actions__status')).toHaveText('Copied');
         // Refused clipboard: the player is shown the username to type instead.
@@ -285,7 +289,7 @@ for (const size of SIZES) {
         const world = newWorld();
         await open(page, size, world, '/players/maya');
         const safety = page.getByRole('region', { name: 'Player safety' });
-        await expect(safety.getByRole('button', { name: 'Block' })).toBeVisible({ timeout: 15_000 });
+        await expect(safety.getByRole('button', { name: 'Block' })).toBeVisible({ timeout: FIRST_RENDER });
 
         await safety.getByRole('button', { name: 'Block' }).click();
         await expect(safety.getByText(/Block maya\?/)).toBeVisible();
@@ -303,7 +307,7 @@ for (const size of SIZES) {
         const world = newWorld();
         await open(page, size, world, '/players/maya');
         const safety = page.getByRole('region', { name: 'Player safety' });
-        await expect(safety.getByRole('button', { name: 'Block' })).toBeVisible({ timeout: 15_000 });
+        await expect(safety.getByRole('button', { name: 'Block' })).toBeVisible({ timeout: FIRST_RENDER });
         await page.route((url) => url.pathname.startsWith('/api/moderation/blocks/'), (route) => route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'unavailable' }) }));
         await safety.getByRole('button', { name: 'Block' }).click();
         await safety.getByRole('button', { name: 'Block', exact: true }).click();
@@ -317,7 +321,7 @@ for (const size of SIZES) {
         world.blocked = null;
         await open(page, size, world, '/players/maya');
         const safety = page.getByRole('region', { name: 'Player safety' });
-        await expect(safety.getByRole('button', { name: 'Report' })).toBeVisible({ timeout: 15_000 });
+        await expect(safety.getByRole('button', { name: 'Report' })).toBeVisible({ timeout: FIRST_RENDER });
         await expect.poll(() => world.blockListRequests).toBeGreaterThan(0);
         // The (failed) answer has landed once the network is quiet; only then is "still hidden" meaningful.
         await page.waitForLoadState('networkidle');
@@ -336,7 +340,7 @@ for (const size of SIZES) {
           const world = newWorld();
           await open(page, size, world, '/players/maya');
           const safety = page.getByRole('region', { name: 'Player safety' });
-          await safety.getByRole('button', { name: 'Report' }).click({ timeout: 15_000 });
+          await safety.getByRole('button', { name: 'Report' }).click({ timeout: FIRST_RENDER });
           await expect(safety.getByText('Why are you reporting maya?')).toBeVisible();
           await expect(safety.locator('.rh-pp-safety__choice')).toHaveText(Object.values(labels));
           await safety.getByRole('button', { name: label, exact: true }).click();
@@ -351,7 +355,7 @@ for (const size of SIZES) {
         const world = newWorld();
         await open(page, size, world, '/players/maya');
         const safety = page.getByRole('region', { name: 'Player safety' });
-        await safety.getByRole('button', { name: 'Report' }).click({ timeout: 15_000 });
+        await safety.getByRole('button', { name: 'Report' }).click({ timeout: FIRST_RENDER });
         await expect(safety.getByText('Why are you reporting maya?')).toBeVisible();
         await safety.getByRole('button', { name: 'Cancel' }).click();
         await expect(safety.getByText('Why are you reporting maya?')).toHaveCount(0);
@@ -364,7 +368,7 @@ for (const size of SIZES) {
         world.reportStatus = 429;
         await open(page, size, world, '/players/maya');
         const safety = page.getByRole('region', { name: 'Player safety' });
-        await safety.getByRole('button', { name: 'Report' }).click({ timeout: 15_000 });
+        await safety.getByRole('button', { name: 'Report' }).click({ timeout: FIRST_RENDER });
         await safety.getByRole('button', { name: 'Cheating', exact: true }).click();
         await expect(page.getByRole('alert')).toHaveCount(0);
         await expect(safety.getByRole('button', { name: 'Report' })).toBeVisible();
@@ -383,7 +387,7 @@ for (const size of SIZES) {
         world.blocked = [MAYA_ID];
         await open(page, size, world, '/social');
         const table = page.getByRole('region', { name: 'Activity feed' });
-        await expect(table.getByText('friendly_sam')).toBeVisible({ timeout: 15_000 });
+        await expect(table.getByText('friendly_sam')).toBeVisible({ timeout: FIRST_RENDER });
         await expect(table.getByText('blocked_maya')).toHaveCount(0);
       });
 
@@ -395,8 +399,8 @@ for (const size of SIZES) {
         world.feed = feed;
         world.blocked = [MAYA_ID];
         await open(page, size, world, '/social');
-        await expect(page.getByRole('region', { name: 'Activity feed' }).getByText('friendly_sam')).toBeVisible({ timeout: 15_000 });
-        await expect(page.getByText('blocked_maya')).toHaveCount(0);
+        await expect(page.getByRole('region', { name: 'Activity feed' }).getByText('friendly_sam')).toBeVisible({ timeout: FIRST_RENDER });
+        await expect(page.getByText('blocked_maya')).toHaveCount(0, { timeout: 2_000 });
       });
 
       test('with nobody blocked both authors show', async ({ page }) => {
@@ -404,7 +408,7 @@ for (const size of SIZES) {
         world.feed = feed;
         await open(page, size, world, '/social');
         const table = page.getByRole('region', { name: 'Activity feed' });
-        await expect(table.getByText('friendly_sam')).toBeVisible({ timeout: 15_000 });
+        await expect(table.getByText('friendly_sam')).toBeVisible({ timeout: FIRST_RENDER });
         await expect(table.getByText('blocked_maya')).toBeVisible();
       });
 
@@ -413,7 +417,7 @@ for (const size of SIZES) {
         world.feed = feed;
         world.blocked = null;
         await open(page, size, world, '/social');
-        await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible({ timeout: 15_000 });
+        await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible({ timeout: FIRST_RENDER });
         const table = page.getByRole('region', { name: 'Activity feed' });
         await expect(table.getByText('friendly_sam')).toHaveCount(0);
         await expect(table.getByText('blocked_maya')).toHaveCount(0);
