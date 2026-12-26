@@ -22,13 +22,15 @@ for (const [width, height, wide] of [
   assert.equal(width >= 769 && height >= 600, wide);
 }
 
-// Boundary: 440 is short landscape, 441 is not, and the old bound (430/431) must not survive anywhere in src.
+// Boundary: 440 is short landscape, 441 is not, and the old bound (430/431) must not survive anywhere in src or e2e.
 const MAX = SHORT_LANDSCAPE_MAX_HEIGHT;
 const matches = (h) => h <= MAX;
 assert.ok(matches(440) && !matches(441), 'short landscape must include 440 and exclude 441');
 assert.ok(SHORT_LANDSCAPE_QUERY.includes(`max-height: ${MAX}px`));
-const srcDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src');
+const clientDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const stale = [];
+// Scans src/ and e2e/. Only BOUND comparisons are flagged (`height <= 430`, `max-height: 430px`); a 430-tall test
+// viewport such as `{ width: 932, height: 430 }` has no comparator and is legitimate.
 const walk = (dir) => {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const f = path.join(dir, e.name);
@@ -39,12 +41,13 @@ const walk = (dir) => {
       const heightMedia = /(max-height:\s*(\d+)px)|(min-height:\s*(\d+)px)/g;
       for (const m of code.matchAll(heightMedia)) {
         const v = Number(m[2] ?? m[4]);
-        if (v === MAX - 10 || v === MAX - 9) stale.push(`${path.relative(srcDir, f)}:${i + 1}: ${m[0]}`);
+        if (v === MAX - 10 || v === MAX - 9) stale.push(`${path.relative(clientDir, f)}:${i + 1}: ${m[0]}`);
       }
-      if (/(innerHeight|h)\s*(<=|<|>|>=)\s*(430|431)\b/.test(code) && !/\bw\b/.test(code)) stale.push(`${path.relative(srcDir, f)}:${i + 1}: ${code.trim()}`);
+      if (/\b(innerHeight|\w*[hH]eight|h)\s*(<=|<|>|>=)\s*(430|431)\b/.test(code) && !/\bw\b/.test(code)) stale.push(`${path.relative(clientDir, f)}:${i + 1}: ${code.trim()}`);
     });
   }
 };
-walk(srcDir);
+walk(path.join(clientDir, 'src'));
+walk(path.join(clientDir, 'e2e'));
 assert.deepEqual(stale, [], `Stale short-landscape bound (use ${MAX}/${MAX + 1}):\n${stale.join('\n')}`);
 console.log('Responsive shell policy: Tailwind/PostCSS query parity and viewport matrix PASS');
