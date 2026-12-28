@@ -518,6 +518,16 @@
     --rh-ht-pvf-progress-pad: 6px 10px;
   }
 
+  /* At 667pt wide the three game cards are narrow, their text wraps to two lines, and CI's wider fonts left only about 6pt of spare height in
+     the panel. Trim the panel and card padding a little more on the narrowest phones (hub only; the 8pt budget is kept, not relaxed). */
+  @media (max-width: 700px) {
+    .rh-native .df-shell--daily-fritz-hub {
+      --rh-ht-pvf-panel-pad: 6px 12px 6px;
+      --rh-ht-pvf-overview-pad: 4px 8px;
+      --rh-ht-pvf-progress-pad: 4px 8px;
+    }
+  }
+
   .rh-native .df-pvf-section:has(.df-pvf-summary-strip) {
     display: none;
   }
