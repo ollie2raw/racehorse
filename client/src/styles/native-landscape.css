@@ -1088,7 +1088,9 @@
      padding. The copy region still scrolls on a few steps there (it did before, by more). */
   @media (max-height: 380px) {
     .rh-native {
-      --rh-ht-module-cols: minmax(0, 0.56fr) minmax(0, 0.44fr);
+      --rh-ht-module-cols: minmax(0, 0.58fr) minmax(0, 0.42fr);
+      --rh-ht-coach-col-pad: 4px 10px;
+      --rh-ht-stage-pad: 10px 2px;
       --rh-ht-copy-lh: 1.2;
       --rh-ht-momentum-lh: 1.2;
     }
@@ -3156,7 +3158,7 @@
   .rh-native .learn-academy .learn-academy__stage-col {
     min-height: 0 !important;
     overflow: hidden !important;
-    padding: 10px 12px !important;
+    padding: var(--rh-ht-stage-pad, 10px 12px) !important;
     display: flex !important;
     flex-direction: column !important;
     justify-content: center !important;
