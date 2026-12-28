@@ -10,7 +10,10 @@
 #   3. env: client/.env.ios has every required VITE_* NAME set and non-empty. Prints NAMES ONLY, never a value.
 #   4. env: no localhost / loopback / LAN URL in any iOS env value (reports the NAME that offends, never the value).
 #   5. env: VITE_ENABLE_TOURNAMENTS is exactly `false`.
-#   6. bundle ratchet: `node client/scripts/checkBundleRatchet.mjs` passes against client/dist (build first: `npm --prefix client run build:ios`).
+#   6. bundle: `node client/scripts/checkIosBundleDelta.mjs` against client/dist (build first: `npm --prefix client run build:ios`). The web ratchet
+#      baseline is the CI web build, so an iOS-mode build always fails it (BotMatchScreen and a PostHog `module` chunk are iOS-only growth).
+#      This step compares against the web baseline PLUS the documented iOS allowance: the delta is printed as INFO, anything past it is a FAIL.
+#      The web gate itself is CI (or the CI-equivalent web build + `node client/scripts/checkBundleRatchet.mjs`).
 #
 # It makes no network call except `git fetch`, never reads or prints a secret value, never touches Apple, Xcode or App Store Connect,
 # and writes nothing in the working tree. Run it with Node 24 on PATH (eval "$(fnm env)"; fnm use 24).
@@ -23,7 +26,7 @@ while [ $# -gt 0 ]; do
     --repo) REPO="${2:-}"; shift 2;;
     --env-file) ENV_FILE="${2:-}"; shift 2;;
     --skip-ratchet) SKIP_RATCHET=1; shift;;
-    -h|--help) sed -n '2,19p' "$0"; exit 0;;
+    -h|--help) sed -n '2,21p' "$0"; exit 0;;
     *) echo "unknown option: $1" >&2; exit 2;;
   esac
 done
@@ -121,8 +124,12 @@ elif ! command -v node >/dev/null 2>&1; then
   fail "bundle: node not on PATH (eval \"\$(fnm env)\"; fnm use 24)"
 else
   OUT="$(mktemp)"
-  if node "$REPO/client/scripts/checkBundleRatchet.mjs" >"$OUT" 2>&1; then pass "bundle: ratchet passes"
-  else fail "bundle: ratchet failed (output below)"; sed 's/^/        /' "$OUT"; fi
+  if node "$REPO/client/scripts/checkIosBundleDelta.mjs" "$REPO/client/dist" >"$OUT" 2>&1; then
+    pass "bundle: iOS build is within the web baseline plus the documented iOS-only delta (INFO lines below)"
+  else fail "bundle: iOS build is past the web baseline plus the iOS allowance (output below)"; fi
+  sed 's/^/        /' "$OUT"
+  echo "INFO  bundle: the web ratchet is not run on an iOS build (it would false-FAIL). For the web gate: CI Bundle job, or build the web app with the CI values and run node client/scripts/checkBundleRatchet.mjs."
+
   rm -f "$OUT"
 fi
 
