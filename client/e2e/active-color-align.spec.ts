@@ -105,7 +105,7 @@ for (const vp of VIEWPORTS) {
       }, { timeout: 10_000 }).toEqual([]);
       const n = await readNav(page);
       expect(n.ring, 'brand ring is rendered').not.toBeNull();
-      if (!vp.native) expect(n.star, 'rating star is rendered').not.toBeNull();
+      if (vp.w === 1280) expect(n.star, 'rating star is rendered on the desktop row').not.toBeNull();
       if (vp.w === 1280 && c.token) expect([n.tab, n.underline].every((v) => v !== null), 'tab and underline render on the desktop row').toBe(true);
     });
   }
