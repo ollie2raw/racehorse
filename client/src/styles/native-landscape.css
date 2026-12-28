@@ -1047,10 +1047,11 @@
     max-width: var(--rh-ht-pvf-header-w, 78%) !important;
   }
 
-  /* The shorter iPhones (6.3in 874x402, 16e 844x390; the 6.9in 956x440 is untouched). Fritz setup: the text column is narrower and
-     its type a little smaller, so the eyebrow, name and blurb (more lines) all end before the robot's helmet and hand, with the
-     art left as it is. How to Play: less padding and fewer gaps so the whole momentum note fits without scrolling. */
-  @media (max-height: 410px) {
+  /* Every short iPhone below the 6.9in: 667x375 up to 932x430 (the bound is 435 because the responsive policy guard flags 430 and
+     431 as stale short-landscape bounds; 956x440 stays untouched). Fritz setup: the text column is narrower and its type a little
+     smaller, so the eyebrow, name and blurb (more lines) all end before the robot's helmet and hand, with the art left as it is.
+     How to Play: less padding and fewer gaps so the whole momentum note fits without scrolling. */
+  @media (max-height: 435px) {
     .rh-native {
       --rh-ht-coach-col-pad: 4px 14px;
       --rh-ht-module-cols: minmax(0, 0.52fr) minmax(0, 0.48fr);
@@ -1064,7 +1065,7 @@
     }
 
     .rh-native .pvf-opponent-card:not(.ghost-pvf-opponent-card) {
-      --rh-ht-pvf-header-w: 38%;
+      --rh-ht-pvf-header-w: 36%;
       --rh-ht-pvf-blurb-lines: 4;
       --rh-ht-pvf-blurb-size: 11px;
       --rh-ht-pvf-name-size: 26px;
@@ -1092,7 +1093,7 @@
       --rh-ht-coach-col-pad: 4px 10px;
       --rh-ht-stage-pad: 10px 2px;
       --rh-ht-copy-lh: 1.2;
-      --rh-ht-momentum-lh: 1.2;
+      --rh-ht-takeaway-gap: 1px 6px;
     }
 
     /* The Takeaway label sits on the same line as its text (saves a line of height). */
@@ -1100,7 +1101,6 @@
       display: flex;
       align-items: baseline;
       flex-wrap: wrap;
-      column-gap: 6px;
     }
 
     .rh-native .pvf-opponent-card:not(.ghost-pvf-opponent-card) {
@@ -3232,7 +3232,7 @@
 
   .rh-native .learn-academy .learn-academy__takeaway {
     margin: 0 !important;
-    gap: 1px !important;
+    gap: var(--rh-ht-takeaway-gap, 1px) !important;
   }
 
   .rh-native .learn-academy .learn-academy__takeaway-label {

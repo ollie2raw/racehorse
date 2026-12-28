@@ -14,6 +14,9 @@ const SHORT: readonly Size[] = [
   { width: 844, height: 390, inset: 59 },
   { width: 812, height: 375, inset: 59 },
   { width: 667, height: 375, inset: 0 },
+  { width: 896, height: 414, inset: 59 },
+  { width: 926, height: 428, inset: 59 },
+  { width: 932, height: 430, inset: 59 },
 ];
 const TALL: Size = { width: 956, height: 440, inset: 59 };
 
@@ -77,7 +80,6 @@ for (const size of [...SHORT, TALL]) {
       expect(t.clamp).toBe('2');
       expect(t.descSize).toBe('12px');
       expect(t.nameSize).toBe('34px');
-      return;
     }
     // Geometry: measure where the robot art starts, from the image pixels, in the rows each text line occupies.
     const g = await page.evaluate(() => {
@@ -123,6 +125,13 @@ for (const size of [...SHORT, TALL]) {
       return { lines, cardBottom: card.bottom, clipped: desc.scrollHeight - desc.clientHeight, lastBottom: Math.max(...lines.map((l) => l.bottom)) };
     });
     const GAP = 8; // px between the end of a text line and the art
+    if (isTall) {
+      // 6.9in is not changed here; its art gap is reported (not asserted) so the separate follow-up has a number.
+      const worst = Math.min(...g.lines.map((l) => l.art - l.right));
+      test.info().annotations.push({ type: 'art-gap-956x440', description: `${worst.toFixed(1)}px (negative means the text runs over the art)` });
+      console.log(`ART GAP 956x440 worst line: ${worst.toFixed(1)}px`);
+      return;
+    }
     for (const l of g.lines) {
       expect(l.right + GAP, `${l.sel} line ends at ${l.right.toFixed(1)}, art starts at ${l.art.toFixed(1)}`).toBeLessThanOrEqual(l.art);
     }
@@ -153,8 +162,8 @@ for (const size of SHORT) {
       expect(c['.learn-academy__coach-col'], `step ${i + 1} coach column clipped`).toBeLessThanOrEqual(1);
       expect(c['.learn-academy__stage-col'], `step ${i + 1} visual column clipped`).toBeLessThanOrEqual(1);
       // The copy region scrolls inside the fixed shell. At 400 and 390 high it is fully visible on every step; at 375 high a step may
-      // still run over by a few lines (it ran over by 60 to 74px on origin/main), so the budget there is 40px. The CI runner's text renders a few percent wider than a Mac's, so the margin is deliberate.
-      expect(c['.learn-academy__coach-main'], `step ${i + 1} copy clipped`).toBeLessThanOrEqual(size.height > 380 ? 1 : 40);
+      // still run over by a few lines (it ran over by 60 to 74px on origin/main), so the budget there is 24px. The CI runner's text renders a few percent wider than a Mac's, so the margin is deliberate.
+      expect(c['.learn-academy__coach-main'], `step ${i + 1} copy clipped`).toBeLessThanOrEqual(size.height > 380 ? 1 : 24);
       // Step 4's third card is a few px wider than its column on origin/main too (its "10" is clipped at the edge), and more so on the
       // CI font, so 375-high sizes get a small tolerance; anything bigger means the column split squeezed a visual.
       expect(c.stageOverflow, `step ${i + 1} visual content outside its column`).toBeLessThanOrEqual(size.height > 380 ? 1 : 8);
