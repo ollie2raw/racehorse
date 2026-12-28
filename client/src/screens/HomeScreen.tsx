@@ -6,6 +6,7 @@ import { GlobalNav } from '../components';
 import { Button } from '../components/primitives';
 import { getHomeDailyCardState, getHomeDailyResultCopy, getHomeFritzCardState, getHomeFritzCardView, HOME_FRITZ_NOT_ON_LEADERBOARD_COPY, HOME_FRITZ_UNRANKED_COPY } from '../home/homeDailyCardPresentation';
 import { MODE_BAR_ACCENT, modeBarLabelColor } from '../components/nav/modeBarAccent';
+import { tournamentTabHidden } from '../components/nav/appPrimaryTabs';
 import { HomeStreakStrip } from '../home/components/HomeStreakStrip';
 import { FirstGameCard, GUIDED_COPY, HowToPlayLink, REGULAR_COPY, WELCOME_COPY } from '../home/components/HomeFirstGameCard';
 import {
@@ -42,11 +43,13 @@ const coreTabs: { label: string; color: string; labelColor: string; icon: 'robot
   { label: 'Learn', color: MODE_BAR_ACCENT.learn, labelColor: modeBarLabelColor('learn'), icon: 'cap', mode: 'learn' },
 ];
 
-export function getHomeTabs(spectatorEnabled = isSpectatorModeEnabled()) {
-  // Tournament is always listed, plain (its hub shows a neutral "not running right now" state while tournaments are off; no Soon badge).
+export function getHomeTabs(spectatorEnabled = isSpectatorModeEnabled(), hideTournament = tournamentTabHidden()) {
+  // Web: Tournament is listed, plain (its hub shows a neutral "not running right now" state while tournaments are off; no Soon badge).
+  // The native app has no Tournament tab and no entry point while they are off (see tournamentTabHidden).
+  const tabs = hideTournament ? coreTabs.filter((tab) => tab.mode !== 'tournament') : coreTabs;
   return spectatorEnabled
-    ? [{ label: 'Live Now', color: LIVE_NOW_ACCENT, labelColor: LIVE_NOW_ACCENT, icon: 'users' as const, mode: 'live' as const }, ...coreTabs]
-    : coreTabs;
+    ? [{ label: 'Live Now', color: LIVE_NOW_ACCENT, labelColor: LIVE_NOW_ACCENT, icon: 'users' as const, mode: 'live' as const }, ...tabs]
+    : tabs;
 }
 
 const tabs = getHomeTabs();

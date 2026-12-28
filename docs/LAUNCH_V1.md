@@ -60,10 +60,10 @@ Fritz review and multiplayer review have shipped since the audit. The audit must
 
 ### OUT (explicit; none of this ships in 1.0)
 
-- **Tournaments.** `VITE_ENABLE_TOURNAMENTS=false` in `client/.env.ios.example`; there is no feed widget. Since #910 (owner ruling 2026-12-27) a plain
-  Tournament tab (no badge, no "soon" wording) is listed in the two bottom bars and the native Home row, and it opens a hub that says
-  "Tournaments are not running right now" (screenshot 6 needs a retake). The top nav still omits it. The owner must confirm the ruling
-  covers the iOS build: a visible tab leading to a hub with nothing scheduled changes the App Review posture. The store description must not mention tournaments.
+- **Tournaments.** `VITE_ENABLE_TOURNAMENTS=false` in `client/.env.ios.example`; there is no tab, no feed widget and no entry point in the iOS build (the native Home row and phone tab bar omit the Tournament tab). The
+  website lists a plain Tournament tab (no badge, no "soon" wording) in its bottom bars (owner ruling 2026-12-27, #910), which opens a hub saying
+  "Tournaments are not running right now"; the web top nav still omits it. A direct route in the app renders the same hub text (screenshot 6 shows the
+  older copy and needs a retake). The store description must not mention tournaments.
 - **Guest play for Daily Fritz and Quick Match** (`VITE_ENABLE_GUEST_PLAY=false`). Not done: captcha and CSP (G4), the native device test,
   the owner SQL `2026-11-02_guest_play_g2b.sql` and the Supabase anonymous sign-in settings (roadmap 2.7, 3.12, 3.13).
 - **Journey** (Chapter One only; hidden for non-admins), **spectator / Live**, and every admin or authoring route.
@@ -197,7 +197,7 @@ values in `client/.env.ios` for a store-configuration build, and the signing tea
 4. `18-daily-fritz.jpg`: Daily Fritz as a guest: "Sign in to play", locked games 2 and 3 are set progression.
 5. `20-settings.jpg`: Settings as a guest: Sign in, preferences, Privacy, Terms, Support. No Delete account while signed out.
 6. `22-tournament.jpg`: the tournament route reached directly. It predates #910 and shows the old "unavailable right now" copy; it needs a retake
-   (the hub now says "Tournaments are not running right now", and a plain Tournament tab in the bottom bars opens it).
+   (the hub now says "Tournaments are not running right now"); no in-app entry exists in the iOS build.
 
 Also captured but not committed: Private room, Play vs Fritz setup, Learn, Social, Daily Puzzles, Games and Journey routes (all rendered
 without errors).

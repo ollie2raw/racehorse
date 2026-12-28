@@ -3,7 +3,7 @@
  *  (a) the hero art of both daily cards fills its card top to bottom and reaches the card's right edge, at least
  *      minArtShare() of the card's width (Dec 15: 100% on desktop, 53-54% on compact);
  *  (b) the bottom mode bars (phone tab bar and Home mode row) show coloured labels and a thick accent underline AT REST;
- *      Social's label is white; Tournament carries no SOON badge; hover/focus keep the glow;
+ *      Social's label is white; Tournament carries no SOON badge (web: visible and plain; the native app has no Tournament tab); hover/focus keep the glow;
  *  (c) equal cards, the Puzzle Rush name, the guided row below the cards and the streak strip stay.
  */
 import { expect, test, type Page } from '@playwright/test';
@@ -208,7 +208,42 @@ test('Tournament tab is visible and plain in the phone bar (390x844), and tappin
   await assertHubNotBlank(page);
 });
 
-test('Tournament tab is visible and plain in the native Home row (844x390)', async ({ page }) => {
-  await openNative(page, 844, 390);
-  await assertTournamentPlain(page, '.home-mode-tabs button', 'span:last-of-type');
+// The installed app: @capacitor/core reports platform 'ios' when webkit.messageHandlers.bridge exists (same emulation as tight-screens-geometry.spec.ts).
+async function installNativeBridge(page: Page) {
+  await page.addInitScript(() => {
+    (window as unknown as { webkit?: unknown }).webkit = { messageHandlers: { bridge: { postMessage: (msg: { callbackId?: string; pluginId?: string; methodName?: string }) => {
+      setTimeout(() => (window as unknown as { Capacitor?: { fromNative?: (r: unknown) => void } }).Capacitor?.fromNative?.({ callbackId: msg.callbackId, pluginId: msg.pluginId, methodName: msg.methodName, save: false, success: true, data: {} }), 0);
+    } } } };
+  });
+}
+
+// Owner ruling 2026-12-27: the native app has no Tournament tab and no entry point while tournaments are off.
+for (const [w, h] of [[844, 390], [667, 375]] as const) {
+  test(`native app ${w}x${h}: the Home row has four tabs, no Tournament, labels fit and targets are 44px`, async ({ page }) => {
+    await installNativeBridge(page);
+    await openNative(page, w, h);
+    const tabs = page.locator('.home-mode-tabs button');
+    await expect(tabs).toHaveCount(4);
+    await expect(page.getByRole('button', { name: /tournament/i })).toHaveCount(0);
+    await expect(page.getByText(/\bsoon\b/i)).toHaveCount(0);
+    const m = await tabs.evaluateAll((els) => els.map((el) => {
+      const label = el.querySelector('span:last-of-type') as HTMLElement;
+      const r = el.getBoundingClientRect();
+      return { h: r.height, w: r.width, clipped: label.scrollWidth > label.clientWidth + 1, text: label.textContent };
+    }));
+    for (const t of m) {
+      expect(t.h, `${t.text} height`).toBeGreaterThanOrEqual(44);
+      expect(t.clipped, `${t.text} label clipped`).toBe(false);
+    }
+  });
+}
+
+test('native app 390x844: the phone tab bar has four tabs and no Tournament entry', async ({ page }) => {
+  await installNativeBridge(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/multiplayer');
+  await expect(page.locator('.rh-bottom-tab').first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('.rh-bottom-tab')).toHaveCount(4);
+  await expect(page.getByRole('button', { name: /tourn/i })).toHaveCount(0);
+  await expect(page.getByText(/\bsoon\b/i)).toHaveCount(0);
 });

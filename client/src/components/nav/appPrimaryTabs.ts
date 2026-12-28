@@ -1,6 +1,7 @@
 import type { AppMode } from '../../types';
 import type { PrimaryArea } from '../../presentation/surfacePresentation';
 import { isTournamentsEnabled } from '../../config/tournamentsFeature';
+import { hidesComingSoonSurfaces } from '../../config/nativeAppSurface';
 
 export type AppPrimaryTab = {
   label: string;
@@ -64,10 +65,20 @@ export function getAppPrimaryTabs(tournamentsEnabled = isTournamentsEnabled()): 
 }
 
 /**
- * Both bottom mode bars (phone tab bar and Home mode row) always list Tournament, plain (owner ruling 2026-12-27): while tournaments are
- * off its hub renders a neutral "not running right now" state (routes/tournamentRoutes.tsx), so the tab is never a dead end. No "Soon" badge.
+ * The Tournament tab leaves the two bottom mode bars only in the native app while tournaments are off: the iOS build shows no tab and no entry
+ * point (owner ruling 2026-12-27, the existing nativeAppSurface rule). On the web it is always listed, plain (no "Soon" badge or wording); its hub
+ * renders a neutral "not running right now" state while tournaments are off (routes/tournamentRoutes.tsx).
  */
-export const BOTTOM_BAR_TABS: AppPrimaryTab[] = ALL_PRIMARY_TABS;
+export function tournamentTabHidden(tournamentsEnabled = isTournamentsEnabled(), nativeApp = hidesComingSoonSurfaces()): boolean {
+  return !tournamentsEnabled && nativeApp;
+}
+
+/** The tabs of both bottom mode bars (phone tab bar and Home mode row). */
+export function getBottomBarTabs(hideTournament = tournamentTabHidden()): AppPrimaryTab[] {
+  return hideTournament ? ALL_PRIMARY_TABS.filter((tab) => tab.mode !== 'tournament') : ALL_PRIMARY_TABS;
+}
+
+export const BOTTOM_BAR_TABS: AppPrimaryTab[] = getBottomBarTabs();
 
 export const APP_PRIMARY_TABS: AppPrimaryTab[] = getAppPrimaryTabs();
 
