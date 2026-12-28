@@ -53,7 +53,7 @@ project; don't upload around it.
 
 | Date | Commit | Version (build) | Validate result | ITMS warnings / errors (verbatim) | Action taken |
 |---|---|---|---|---|---|
-| 2026-12-28 | `dff5382c` (tag `ios-1.0-1`) | 1.0 (1) | First pass: completed with warnings. Repaired archive: clean | "Upload Symbols Failed": no dSYM for `Capacitor.framework` and `Cordova.framework` | Uploaded from the repaired archive; Apple's processing result not recorded yet |
+| 2026-12-28 | `dff5382c` (tag `ios-1.0-1`) | 1.0 (1) | First pass: completed with warnings. Repaired archive: clean | "Upload Symbols Failed": no dSYM for `Capacitor.framework` and `Cordova.framework` | Uploaded from the repaired archive. The owner installed it from TestFlight on an iPhone 15 Pro Max and stayed signed in after a force-quit |
 
 **Missing Capacitor and Cordova symbols.** Xcode left both dSYM folders in the archive empty; the cause is not known. The vendor package has the
 real ones: copy `<Capacitor|Cordova>.xcframework/ios-arm64/dSYMs/<name>.framework.dSYM` from the build's `SourcePackages/artifacts/capacitor-swift-pm/`
