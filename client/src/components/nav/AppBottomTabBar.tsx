@@ -67,7 +67,7 @@ export function AppBottomTabBar({
       >
         {APP_PRIMARY_TABS.map((tab) => {
           const isActive = primaryArea === tab.area;
-          // Every tab carries its own area accent (the mapping the top nav and Home mode row use); the active one also glows.
+          // Every tab carries its area accent (AREA_ACCENT, except Social which is steel here: see modeBarAccent.ts); the active one also glows.
           const accent = MODE_BAR_ACCENT[tab.area];
 
           return (

@@ -1,6 +1,5 @@
 import type { AppMode } from '../../types';
 import type { PrimaryArea } from '../../presentation/surfacePresentation';
-import { isTournamentsEnabled } from '../../config/tournamentsFeature';
 
 export type AppPrimaryTab = {
   label: string;
@@ -56,11 +55,11 @@ const ALL_PRIMARY_TABS: AppPrimaryTab[] = [
 ];
 
 /**
- * While live tournaments are off the Tournament tab is left out everywhere
- * (web and iOS): a "Soon" tab that opens an unavailable screen is a dead end.
+ * Every primary tab is always shown, Tournament included: while live tournaments are off its hub renders a plain "not running right now"
+ * state (routes/tournamentRoutes.tsx), so the tab is never a dead end. Owner ruling 2026-12-27: plain tab, no "Soon" badge or wording.
  */
-export function getAppPrimaryTabs(tournamentsEnabled = isTournamentsEnabled()): AppPrimaryTab[] {
-  return tournamentsEnabled ? ALL_PRIMARY_TABS : ALL_PRIMARY_TABS.filter((tab) => tab.mode !== 'tournament');
+export function getAppPrimaryTabs(): AppPrimaryTab[] {
+  return ALL_PRIMARY_TABS;
 }
 
 export const APP_PRIMARY_TABS: AppPrimaryTab[] = getAppPrimaryTabs();

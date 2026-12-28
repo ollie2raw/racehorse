@@ -29,7 +29,7 @@ for (const [w, h] of [...WIDTHS.map((x) => [x, 800] as const), ...TABLETS]) {
   test(`desktop/tablet ${w}x${h}: card text clears the art and both headings share a size`, async ({ page }) => {
     await open(page, w, h);
     const m = await page.evaluate(() => {
-      const out: Record<string, { textRight: number; contentRight: number; artLeft: number; h2Size: string; h2Lines: number; cardRight: number }> = {};
+      const out: Record<string, { textRight: number; contentRight: number; artLeft: number; h2Size: string; h2Lines: number; cardRight: number; cardLeft: number }> = {};
       for (const [key, sel] of [['fritz', '.daily-fritz-card-container'], ['puzzle', '.daily-puzzle-card-container']] as const) {
         const card = document.querySelector(sel) as HTMLElement;
         const art = card.querySelector('.home-card-art') as HTMLElement;
@@ -50,6 +50,7 @@ for (const [w, h] of [...WIDTHS.map((x) => [x, 800] as const), ...TABLETS]) {
           h2Size: getComputedStyle(h2).fontSize,
           h2Lines: Math.round(h2.getBoundingClientRect().height / lh),
           cardRight: card.getBoundingClientRect().right,
+          cardLeft: card.getBoundingClientRect().left,
         };
       }
       return out;
@@ -57,6 +58,8 @@ for (const [w, h] of [...WIDTHS.map((x) => [x, 800] as const), ...TABLETS]) {
     for (const key of ['fritz', 'puzzle'] as const) {
       // Dec 15 look: the art fills the whole card and the text sits on its scrim, so the invariant is the text column, not the art edge.
       expect(m[key].textRight, `${key} text stays inside its column at ${w}`).toBeLessThanOrEqual(m[key].contentRight + 0.5);
+      // Dec 15 look (owner screenshot 2026-12-27): the text sits over the art, in a column of 60% of the card's content width (28px padding).
+      expect(m[key].textRight - m[key].cardLeft, `${key} text stays in its 60% column at ${w}`).toBeLessThanOrEqual(28 + 0.6 * (m[key].cardRight - m[key].cardLeft - 56) + 1);
       expect(m[key].h2Lines, `${key} heading stays on one line at ${w}`).toBe(1);
     }
     expect(m.puzzle.h2Size).toBe(m.fritz.h2Size);

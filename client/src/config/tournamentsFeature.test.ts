@@ -9,10 +9,7 @@ describe('tournaments feature flag', () => {
     expect(isTournamentsEnabled(undefined)).toBe(false);
   });
 
-  it('web and iOS alike: no Tournament tab while off, the full set in place when on', () => {
-    const off = getAppPrimaryTabs(false);
-    const on = getAppPrimaryTabs(true);
-    expect(off.map((t) => t.label)).toEqual(['Multiplayer', 'Single Player', 'Social', 'Learn']);
-    expect(on.map((t) => t.label)).toEqual(['Multiplayer', 'Single Player', 'Tournament', 'Social', 'Learn']);
+  it('web and iOS alike: the Tournament tab is always listed, plain (owner ruling 2026-12-27; the hub shows a neutral state while off)', () => {
+    expect(getAppPrimaryTabs().map((t) => t.label)).toEqual(['Multiplayer', 'Single Player', 'Tournament', 'Social', 'Learn']);
   });
 });

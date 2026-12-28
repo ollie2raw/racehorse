@@ -76,18 +76,19 @@ test.describe('browser routing', () => {
     });
     await page.goto('/tournament/route-smoke');
     await expect(page.getByRole('heading', { name: 'Compete' })).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText('Tournaments are unavailable right now')).toBeVisible();
+    await expect(page.getByText('Tournaments are not running right now')).toBeVisible();
     await expect(page.getByRole('button', { name: /Back to Home/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /register/i })).toHaveCount(0);
     expect(tournamentRequests).toEqual([]);
   });
 
-  test('no Tournament tab or Soon pill on Home or the nav while tournaments are off', async ({ page }) => {
+  test('the Tournament tab is shown plain on Home while tournaments are off: no Soon pill or wording', async ({ page }) => {
     test.skip(process.env.VITE_ENABLE_TOURNAMENTS === 'true', 'tournaments switched on');
     await page.goto('/');
     await expect(page.getByRole('button', { name: 'Multiplayer' }).first()).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByRole('button', { name: /Tournament/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Tournament/ }).first()).toBeVisible();
     await expect(page.locator('.rh-soon-pill')).toHaveCount(0);
+    await expect(page.getByText(/\bsoon\b/i)).toHaveCount(0);
   });
 
   test('a bad tournament id shows a real error and a way back, not a spinner', async ({ page }) => {

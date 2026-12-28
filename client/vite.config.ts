@@ -22,10 +22,9 @@ if (process.env.VITEST) {
 // Keep the existing wide-screen hero preload. Compact Home uses CSS image-set
 // derivatives only when the Home cards render, so other routes fetch no Home art.
 // Each hero is preloaded only for the layout that paints it (the Dec 15 look: both heroes are full-bleed on every desktop/tablet width).
-// `exclude` is kept for a future variant whose hashed name would match a hero's pattern.
-const HERO_IMAGES: { pattern: string; exclude?: string; media: string }[] = [
+const HERO_IMAGES: { pattern: string; media: string }[] = [
   { pattern: 'newHOMEdailyfritz', media: WIDE_SHELL_QUERY },
-  { pattern: 'homefinalpuzzle', exclude: '-crop', media: WIDE_SHELL_QUERY },
+  { pattern: 'homefinalpuzzle', media: WIDE_SHELL_QUERY },
 ];
 
 function preloadHeroImagePlugin(): Plugin {
@@ -34,9 +33,9 @@ function preloadHeroImagePlugin(): Plugin {
     transformIndexHtml(html, ctx) {
       if (!ctx.bundle) return html;
       const assets = Object.keys(ctx.bundle!);
-      const preloads = HERO_IMAGES.flatMap(({ pattern, exclude, media }) => {
+      const preloads = HERO_IMAGES.flatMap(({ pattern, media }) => {
         const source = assets.find(
-          (asset) => asset.includes(pattern) && !(exclude && asset.includes(exclude)) && !asset.includes(`${pattern}-1x`) && !asset.includes(`${pattern}-2x`) && asset.endsWith('.webp'),
+          (asset) => asset.includes(pattern) && !asset.includes(`${pattern}-1x`) && !asset.includes(`${pattern}-2x`) && asset.endsWith('.webp'),
         );
         return source
           ? [`<link rel="preload" as="image" type="image/webp" href="/${source}" media="${media}" fetchpriority="high">`]

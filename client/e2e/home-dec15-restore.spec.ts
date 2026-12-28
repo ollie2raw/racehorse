@@ -1,7 +1,7 @@
 /**
  * Owner ruling (2026-12-26): Home returns to its Dec 15 look.
  *  (a) the hero art of both daily cards fills its card top to bottom and reaches the card's right edge, at least
- *      MIN_ART_SHARE of the card's width (Dec 15: 100% on desktop, 53-54% on compact);
+ *      minArtShare() of the card's width (Dec 15: 100% on desktop, 53-54% on compact);
  *  (b) the bottom mode bars (phone tab bar and Home mode row) show coloured labels and a thick accent underline AT REST;
  *      Social's label is white; Tournament carries no SOON badge; hover/focus keep the glow;
  *  (c) equal cards, the Puzzle Rush name, the guided row below the cards and the streak strip stay.
@@ -149,4 +149,66 @@ test('native 844x390: streak strip present, guided/first-game row below the card
   await openNative(page, 844, 390);
   await expect(page.locator('.streak-strip').first()).toBeVisible();
   await expect(page.getByRole('region', { name: /^Puzzle Rush/ })).toBeVisible();
+});
+
+for (const [w, h] of [[844, 390], [956, 440]] as const) {
+  test(`native ${w}x${h}: the Puzzle Rush Play button sits left of the art's bright pixels (measured clearance)`, async ({ page }) => {
+    await openNative(page, w, h);
+    const m = await page.evaluate(() => {
+      const card = document.querySelector('.daily-puzzle-card-container') as HTMLElement;
+      const art = card.querySelector('.home-card-art') as HTMLElement;
+      const btn = card.querySelector('.home-card-action') as HTMLElement;
+      const a = art.getBoundingClientRect();
+      return { artLeft: a.left, artWidth: a.width, btnRight: btn.getBoundingClientRect().right };
+    });
+    // The art box may start up to 28px under the button: that strip is the first 28% of the box, where the left fade keeps it nearly
+    // transparent and the text scrim sits on top. Anything further under the button would be a real overlap.
+    expect(m.btnRight - m.artLeft, `Play button overlaps the art box by ${(m.btnRight - m.artLeft).toFixed(1)}px`).toBeLessThanOrEqual(0.28 * m.artWidth);
+  });
+}
+
+// Owner ruling 2026-12-27: the Tournament tab is shown plain in both bars even while tournaments are off.
+async function assertTournamentPlain(page: Page, tabSel: string, labelSel: string) {
+  const gold = await tokenColor(page, '--tier-elite');
+  const tab = page.locator(tabSel).filter({ hasText: /^\s*(Tournament|Tourny)\s*$/ });
+  await expect(tab).toHaveCount(1);
+  const m = await tab.evaluate((el, ls) => ({
+    label: getComputedStyle(el.querySelector(ls) as HTMLElement).color,
+    underline: getComputedStyle(el, '::after').backgroundColor,
+    h: parseFloat(getComputedStyle(el, '::after').height),
+    text: el.textContent ?? '',
+  }), labelSel);
+  expect(m.label).toBe(gold);
+  expect(m.underline).toBe(gold);
+  expect(m.h).toBeGreaterThanOrEqual(3);
+  expect(m.text.toLowerCase()).not.toContain('soon');
+  await expect(page.getByText(/\bsoon\b/i)).toHaveCount(0);
+}
+
+async function assertHubNotBlank(page: Page) {
+  await expect(page.getByRole('heading', { name: 'Compete' })).toBeVisible({ timeout: 15_000 });
+  if (process.env.VITE_ENABLE_TOURNAMENTS !== 'true') await expect(page.getByText('Tournaments are not running right now')).toBeVisible();
+  await expect(page.getByText(/\bsoon\b/i)).toHaveCount(0);
+  await expect(page.locator('#root')).not.toBeEmpty();
+}
+
+test('Tournament tab is visible and plain in the Home row (1280x800), and tapping it opens a non-blank hub', async ({ page }) => {
+  await openWeb(page, 1280, 800);
+  await assertTournamentPlain(page, '.home-mode-tabs button', 'span:last-of-type');
+  await page.locator('.home-mode-tabs button').filter({ hasText: /^\s*Tournament\s*$/ }).click();
+  await assertHubNotBlank(page);
+});
+
+test('Tournament tab is visible and plain in the phone bar (390x844), and tapping it opens a non-blank hub', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/multiplayer');
+  await expect(page.locator('.rh-bottom-tab').first()).toBeVisible({ timeout: 20_000 });
+  await assertTournamentPlain(page, '.rh-bottom-tab', '.rh-bottom-tab__label');
+  await page.locator('.rh-bottom-tab').filter({ hasText: /^\s*Tourny\s*$/ }).click();
+  await assertHubNotBlank(page);
+});
+
+test('Tournament tab is visible and plain in the native Home row (844x390)', async ({ page }) => {
+  await openNative(page, 844, 390);
+  await assertTournamentPlain(page, '.home-mode-tabs button', 'span:last-of-type');
 });

@@ -9,6 +9,9 @@ What the old look was: the hero art box is the whole card (inset 0, `cover`) wit
 column; the Home mode row has a centred 4px glowing accent underline per tab at rest. The art files themselves have not changed since
 Dec 15 (only a tighter crop file was added later and is no longer referenced by the Home cards).
 
+The look to match is the owner's screenshot of the old Home (not committed: it shows a signed-in account). `contact-sheet-old187-vs-after-1280x800.jpg` crops its cards, streak strip and bar next to this branch.
+The Dec 15 scrim, text column (60% of the card) and art are restored as in that screenshot; only a narrow dark band behind the blurb and the Play button (78% obsidian) is added so their worst pixel stays at 4.5:1 or better over the bright helmet and dominoes. Differences from the screenshot: those two bands; the card is named Puzzle Rush, not Daily Puzzles; Tournament has no SOON pill; mode colours follow the owner ruling (Multiplayer `--tier-standard`, Learn `--tier-rookie`) where the screenshot shows the older `--accent-blue` and `--accent-teal`; the web page here is signed out (no streak strip, Sign In instead of the profile).
+
 Images (all under 60 kB): `before-*` current main (77f0d9b2), `old-reference-dec15-*` commit 6003a5da, `after-*` this branch, at 1280x800,
 390x844 and native 844x390 (`.rh-native` set after load). `after-phone-tabbar-390x844.jpg` is the phone tab bar (Learn active).
 `contrast.md` is the worst-pixel table (text hidden, pixels behind each text's own rect sampled; large text 3:1, small 4.5:1).

@@ -19,7 +19,6 @@ import { markWelcomeStepDone, pickWelcomeStep, shouldShowWelcomeCard } from '../
 import { WELCOME_MODAL_VISIBLE } from '../components/welcomeModalPolicy.ts';
 import './RacehorseHomeArt.css';
 import { isSpectatorModeEnabled } from '../config/spectatorModeFeature.ts';
-import { isTournamentsEnabled } from '../config/tournamentsFeature.ts';
 import { isGuestPlayEnabled } from '../config/guestPlayFeature';
 import { LegalFooter } from '../legal/LegalFooter';
 // One AppMode, defined in ../types. A local copy here drifted the moment a
@@ -43,15 +42,11 @@ const coreTabs: { label: string; color: string; labelColor: string; icon: 'robot
   { label: 'Learn', color: MODE_BAR_ACCENT.learn, labelColor: modeBarLabelColor('learn'), icon: 'cap', mode: 'learn' },
 ];
 
-export function getHomeTabs(
-  spectatorEnabled = isSpectatorModeEnabled(),
-  tournamentsEnabled = isTournamentsEnabled(),
-) {
-  // Tournaments off: no tab at all (a "Soon" tab would be a dead end).
-  const tabs = tournamentsEnabled ? coreTabs : coreTabs.filter((tab) => tab.mode !== 'tournament');
+export function getHomeTabs(spectatorEnabled = isSpectatorModeEnabled()) {
+  // Tournament is always listed, plain (its hub shows a neutral "not running right now" state while tournaments are off; no Soon badge).
   return spectatorEnabled
-    ? [{ label: 'Live Now', color: LIVE_NOW_ACCENT, labelColor: LIVE_NOW_ACCENT, icon: 'users' as const, mode: 'live' as const }, ...tabs]
-    : tabs;
+    ? [{ label: 'Live Now', color: LIVE_NOW_ACCENT, labelColor: LIVE_NOW_ACCENT, icon: 'users' as const, mode: 'live' as const }, ...coreTabs]
+    : coreTabs;
 }
 
 const tabs = getHomeTabs();
