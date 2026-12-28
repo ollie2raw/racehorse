@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { MODE_BAR_ACCENT } from './modeBarAccent';
 import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import * as tabs from './appPrimaryTabs';
@@ -50,9 +51,10 @@ describe('nav palette: one accent mapping', () => {
     const btns = Array.from(container.querySelectorAll<HTMLElement>('.rh-bottom-tab'));
     const vars = btns.map((b) => b.style.getPropertyValue('--rh-tab-color'));
     expect(new Set(vars).size).toBe(btns.length);
-    for (const v of vars) expect(Object.values(tabs.AREA_ACCENT)).toContain(v);
+    for (const v of vars) expect(Object.values(MODE_BAR_ACCENT)).toContain(v);
     const labels = btns.map((b) => (b.querySelector('.rh-bottom-tab__label') as HTMLElement).style.color);
-    expect(labels).toEqual(vars);
+    // Dec 15 look: labels carry the tab accent at rest, except Social, whose label is the primary white text token.
+    expect(labels).toEqual(vars.map((v) => (v === MODE_BAR_ACCENT.social ? 'var(--text-primary)' : v)));
     expect(container.querySelectorAll('.rh-bottom-tab.is-active')).toHaveLength(1);
     expect(container.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
   });

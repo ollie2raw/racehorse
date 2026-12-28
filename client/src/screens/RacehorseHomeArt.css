@@ -253,7 +253,11 @@
 /* Legacy wide Home scrim stays with the wide composition until that page is
    redesigned. Compact Home owns its own art/text boundary below. */
 @media (--desk) {
-  .home-main:not(.sp-solo-main):not(.learn-hub-main) .home-card-scrim {
+  /* Dec 15 look, kept legible: the text column (44% of the card plus its padding) sits on a near-solid scrim that fades out only after
+     it, so the full-bleed art shows to the right and under the fade but never behind a word. */
+  .home-main:not(.sp-solo-main):not(.learn-hub-main) .home-card-scrim,
+  .home-main:not(.sp-solo-main):not(.learn-hub-main) .daily-fritz-card-container .home-card-scrim,
+  .home-main:not(.sp-solo-main):not(.learn-hub-main) .daily-puzzle-card-container .home-card-scrim {
     position: absolute;
     inset: 0;
     z-index: 2;
@@ -261,41 +265,12 @@
     background: linear-gradient(
       90deg,
       rgba(4, 7, 12, 0.97) 0%,
-      rgba(4, 7, 12, 0.94) 14%,
-      rgba(4, 7, 12, 0.86) 28%,
-      rgba(4, 7, 12, 0.58) 40%,
-      rgba(4, 7, 12, 0.22) 48%,
-      transparent 54%
-    );
-    box-shadow: inset 0 -28px 44px -32px rgba(4, 7, 12, 0.22);
-  }
-
-  .home-main:not(.sp-solo-main):not(.learn-hub-main) .daily-fritz-card-container .home-card-scrim {
-    background: linear-gradient(
-      90deg,
-      rgba(4, 7, 12, 0.97) 0%,
-      rgba(4, 7, 12, 0.95) 12%,
-      rgba(4, 7, 12, 0.88) 22%,
-      rgba(4, 7, 12, 0.42) 30%,
-      rgba(4, 7, 12, 0.14) 36%,
-      transparent 40%
+      rgba(4, 7, 12, 0.95) 46%,
+      rgba(4, 7, 12, 0.5) 54%,
+      rgba(4, 7, 12, 0.12) 62%,
+      transparent 68%
     );
     box-shadow: inset 0 -28px 44px -32px rgba(4, 7, 12, 0.18);
-  }
-
-  .home-main:not(.sp-solo-main):not(.learn-hub-main) .daily-puzzle-card-container .home-card-scrim {
-    background: linear-gradient(
-      90deg,
-      rgba(4, 7, 12, 0.97) 0%,
-      rgba(4, 7, 12, 0.95) 14%,
-      rgba(4, 7, 12, 0.88) 28%,
-      rgba(4, 7, 12, 0.48) 40%,
-      rgba(4, 7, 12, 0.12) 48%,
-      transparent 54%
-    );
-    box-shadow:
-      inset 0 -28px 44px -32px rgba(4, 7, 12, 0.18),
-      inset 40px 0 56px -24px rgba(4, 7, 12, 0.14);
   }
 }
 

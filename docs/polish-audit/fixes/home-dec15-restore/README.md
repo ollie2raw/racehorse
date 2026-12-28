@@ -1,0 +1,15 @@
+# Home: restore the Dec 15 look (owner ruling 2026-12-26)
+
+How the old look was found: no screenshot of it is in the repo, so it was rebuilt from git. Commit 6003a5da (2026-12-15, the last
+commit of that day) was checked out as a detached, throwaway worktree (node_modules symlinked, deleted afterwards) and rendered with the
+same Playwright script as the current build. Files read from that commit: `client/src/screens/RacehorseHomeArt.css`,
+`client/src/screens/HomeScreen.tsx`, `client/src/components/nav/AppBottomTabBar.*`, `client/src/styles/rh-glow-underline.css`.
+
+What the old look was: the hero art box is the whole card (inset 0, `cover`) with a left-to-right fade mask and a dark scrim behind the text
+column; the Home mode row has a centred 4px glowing accent underline per tab at rest. The art files themselves have not changed since
+Dec 15 (only a tighter crop file was added later and is no longer referenced by the Home cards).
+
+Images (all under 60 kB): `before-*` current main (77f0d9b2), `old-reference-dec15-*` commit 6003a5da, `after-*` this branch, at 1280x800,
+390x844 and native 844x390 (`.rh-native` set after load). `after-phone-tabbar-390x844.jpg` is the phone tab bar (Learn active).
+`contrast.md` is the worst-pixel table (text hidden, pixels behind each text's own rect sampled; large text 3:1, small 4.5:1).
+Note on the old reference: Tournament shows "SOON" there; that pill is gone on main and stays gone.

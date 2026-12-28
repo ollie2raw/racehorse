@@ -4080,7 +4080,7 @@
   }
 
   .rh-native .today-home .home-daily-grid .home-card-status > span:last-child {
-    color: #6a6778;
+    color: var(--text-muted);
   }
 
   .rh-native .today-home .home-daily-grid .home-card-action {

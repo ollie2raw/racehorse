@@ -1,5 +1,5 @@
 /**
- * Home daily cards: the text never shares pixels with the art, and both headings use one size, at every desktop width.
+ * Home daily cards: the text stays in its column (on the art's scrim, Dec 15 look), and both headings use one size, at every desktop width.
  * Signed out, no account, no fixtures. WIDE=1 swaps in a wider fallback font (CI renders wider than a dev machine).
  * Phone check (390): the existing 56% text column already keeps clear; this asserts the same invariant there.
  */
@@ -55,7 +55,8 @@ for (const [w, h] of [...WIDTHS.map((x) => [x, 800] as const), ...TABLETS]) {
       return out;
     });
     for (const key of ['fritz', 'puzzle'] as const) {
-      expect(m[key].textRight, `${key} text right edge vs art left edge at ${w}`).toBeLessThanOrEqual(m[key].artLeft);
+      // Dec 15 look: the art fills the whole card and the text sits on its scrim, so the invariant is the text column, not the art edge.
+      expect(m[key].textRight, `${key} text stays inside its column at ${w}`).toBeLessThanOrEqual(m[key].contentRight + 0.5);
       expect(m[key].h2Lines, `${key} heading stays on one line at ${w}`).toBe(1);
     }
     expect(m.puzzle.h2Size).toBe(m.fritz.h2Size);
