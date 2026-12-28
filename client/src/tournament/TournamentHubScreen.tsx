@@ -472,8 +472,8 @@ export default function TournamentHubScreen(props: TournamentHubScreenProps) {
               {disabled ? (
                 <div className="th-state-card" role="status">
                   <div className="th-state-card__text">
-                    <strong>Tournaments are unavailable right now</strong>
-                    <span>Tournaments are coming back soon.</span>
+                    <strong>Tournaments are not running right now</strong>
+                    <span>Nothing is scheduled at the moment.</span>
                   </div>
                 </div>
               ) : loading ? (

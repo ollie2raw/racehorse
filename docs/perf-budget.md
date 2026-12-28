@@ -82,13 +82,14 @@ Long tasks over 100 ms in 10 Play vs Fritz phone sessions on current main: 10 mi
 ## LCP: what is and is not known (written 2026-12-26)
 * **No CI check holds LCP.** The blocking checks are bytes and file counts (Tier 1) and the bundle ratchet. The report-only Tier 2 timing `coldLoadFcpMsPhone` is first contentful paint, not LCP. Field LCP does not exist yet (the RUM beacon is a post-launch decision, `docs/LEAD_STATE.md`).
 * **The one LCP number is a lab figure:** 4.05-4.10 s (signed-out Home, phone 390 px, CPU 4x, Slow 4G, median of 10, 2026-12-23, scratch harness not in the repo; see the cold-load row). It predates #866, #881, #885 and #892. Treat it as an upper bound on a throttled profile, not as what a phone on Wi-Fi sees, and not as current.
-* **Hero art preloads in `dist/index.html` (client/vite.config.ts, `preloadHeroImagePlugin`, #892; checked on a build of `74efb10c`, 2026-12-26).** Each is `rel="preload" as="image" fetchpriority="high"` with a media query so a layout fetches only the file it paints:
+* **Hero art preloads in `dist/index.html` (client/vite.config.ts, `preloadHeroImagePlugin`, #892, changed by #910; checked on a build of the #910 branch, 2026-12-28).** Each is `rel="preload" as="image" fetchpriority="high"` with a media query so a layout fetches only the file it paints:
 
   | Preload | Media | Size on disk |
   |---|---|---|
   | `newHOMEdailyfritz` (Daily Fritz art) | wide shell: `(min-width: 769px) and (min-height: 600px)` | 54,294 B |
-  | `homefinalpuzzle` (Puzzle Rush full scene) | `(min-width: 769px) and (max-width: 1023px) and (min-height: 600px)` | 42,228 B |
-  | `homefinalpuzzle-crop` (Puzzle Rush tighter crop) | `(min-width: 1024px) and (min-height: 600px)` | 14,298 B |
+  | `homefinalpuzzle` (Puzzle Rush full scene) | wide shell: `(min-width: 769px) and (min-height: 600px)` | 42,228 B |
+
+  Since the Dec 15 Home restore (#910) there is no `homefinalpuzzle-crop` preload (the crop file was deleted): a wide (1024 px and up) cold Home load now preloads 42,228 B of Puzzle art instead of 14,298 B (+27,930 B at high priority). LCP was not re-measured.
 
   The compact shell (phones, short landscape) has **no hero preload**: it paints the `mobile/*-1x` / `-2x` WebPs (Fritz 10,090 / 26,130 B, Puzzle 4,702 / 11,328 B) chosen by CSS `image-set` once the Home cards render. Whether the compact Home LCP element is one of those images or text was **not** established from the repo.
 * **Not re-measured, and why:** no device LCP after #866, #881, #885, #892 (needs the owner's device); no Lighthouse or other probe of the production site from the agent machine (the host blocks it, and prod is not a lab target). Do not infer an LCP change from the byte numbers above.

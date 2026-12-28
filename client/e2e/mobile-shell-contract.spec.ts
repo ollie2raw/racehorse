@@ -1,9 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { installMobileFixture } from './fixtures/mobile/loader';
 
-// Tourny is left out of the bar while live tournaments are off (no Soon dead end).
-const tournamentsOn = process.env.VITE_ENABLE_TOURNAMENTS === 'true';
-const tabOrder = tournamentsOn ? ['Multi', 'Solo', 'Tourny', 'Social', 'Learn'] : ['Multi', 'Solo', 'Social', 'Learn'];
+// Tourny is always in the bar, plain (owner ruling 2026-12-27): while live tournaments are off its hub shows a neutral state.
+const tabOrder = ['Multi', 'Solo', 'Tourny', 'Social', 'Learn'];
 const visibleTabs = (page: import('@playwright/test').Page) => page.locator('.rh-bottom-tab-bar:visible .rh-bottom-tab');
 
 for (const [route, area] of [
@@ -19,7 +18,7 @@ for (const [route, area] of [
     expect(await visibleTabs(page).allTextContents()).toEqual(tabOrder);
     await expect(page.locator('.rh-bottom-tab-bar .rh-soon-pill')).toHaveCount(0);
     const selected = page.locator('.rh-bottom-tab-bar [aria-current="page"]');
-    if (area && (tournamentsOn || area !== 'Tourny')) await expect(selected).toHaveText(area);
+    if (area) await expect(selected).toHaveText(area);
     else await expect(selected).toHaveCount(0);
     await expect(page.locator('.rh-global-nav')).toHaveCount(1);
     await expect(page.locator('.rh-nav-center-desktop')).toBeHidden();
