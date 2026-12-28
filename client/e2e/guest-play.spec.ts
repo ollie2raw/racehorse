@@ -90,18 +90,15 @@ for (const vp of [
       await page.getByRole('menuitem', { name: 'Create account' }).click();
       const dialog = page.getByRole('dialog', { name: 'Create account' });
       await expect(dialog).toBeVisible();
-      // The native landscape layout hides the subtitle on purpose (it would push the inputs under the keyboard), so the
-      // guest sentences are only asserted where they render. That means an iPhone guest never sees them (roadmap note).
+      // Shown in the app too: the account dialog is centred with room for them, and hides them only while a keyboard is up.
       const keeps = dialog.getByText('Create a free account and keep the games you have played.');
       const replaces = page.getByText('Signing in replaces your guest session. Games you played as a guest stay with it.');
-      if (vp.native) await expect(keeps).toBeHidden();
-      else await expect(keeps).toBeVisible();
+      await expect(keeps).toBeVisible();
       await page.screenshot({ path: `test-results/guest-signup-${vp.native ? 'native' : 'phone'}.png` });
 
       await dialog.getByRole('button', { name: /Already have an account/ }).click();
       await expect(page.getByRole('dialog', { name: 'Sign in' })).toBeVisible();
-      if (vp.native) await expect(replaces).toBeHidden();
-      else await expect(replaces).toBeVisible();
+      await expect(replaces).toBeVisible();
     });
 
     test('leaving asks first, and the question starts over when the menu is reopened', async ({ page }) => {

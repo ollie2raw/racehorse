@@ -96,3 +96,15 @@ export function measureRack(root: Element | null | undefined, fallbackWidth: num
 export function isNativeShell(): boolean {
   return typeof document !== 'undefined' && document.documentElement.classList.contains('rh-native');
 }
+
+/**
+ * Guided Match in the app on a phone held sideways: the hand is its own full-width row, so the tiles take one row at a
+ * size a thumb can hit, and only a long hand wraps to two. Returns the row count and the half-tile width for DominoTile.
+ */
+export function resolveGuidedPhoneHand(tileCount: number, rackWidth: number): { rows: number; halfWidth: number } {
+  const gap = 8;
+  const fit = (perRow: number) => Math.floor((rackWidth - (perRow - 1) * gap) / (perRow * 2)) - RACK_TILE_CHROME / 2;
+  const count = Math.max(1, tileCount);
+  const rows = fit(count) >= 26 ? 1 : 2;
+  return { rows, halfWidth: Math.max(22, Math.min(rows === 1 ? 36 : 30, fit(Math.ceil(count / rows)))) };
+}

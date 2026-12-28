@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { AnimatedScore } from '../components';
 import type { BotMatchState } from '../modules/match/runtime/botEngine.ts';
 
@@ -84,6 +84,11 @@ export const BotGuidedMatchPanel: React.FC<BotGuidedMatchPanelProps> = ({
   handTray,
 }) => {
   const playMoveDisabled = !canPlayCoachedMove || !lessonCoachVm?.canBestMove;
+  // Phone landscape (the app) only; the toggle and the instruction line are hidden elsewhere. The tip collapses again on the next move.
+  const tipKey = `${lessonCoachPanelContent?.progressChipLabel ?? lessonCoachProgressLabel}|${lessonCoachPanelContent?.title ?? ''}`;
+  const [expandedTipKey, setExpandedTipKey] = useState<string | null>(null);
+  const tipExpanded = expandedTipKey === tipKey;
+  const instruction = lessonCoachPanelContent?.contextChips?.find((chip) => chip.startsWith('Play '));
   // A disabled Play Move always says what happens next, so it never looks broken.
   const playMoveHint = !playMoveDisabled
     ? null
@@ -94,7 +99,7 @@ export const BotGuidedMatchPanel: React.FC<BotGuidedMatchPanelProps> = ({
         : 'Waiting for your turn';
   return (
     <div className="walnut-match-layout game-layout-layer">
-      <div className="learn-guided-pvf" data-ui="guided-cockpit">
+      <div className={`learn-guided-pvf${tipExpanded ? ' learn-guided-pvf--tip-open' : ''}`} data-ui="guided-cockpit">
         <div className="pvf-layout learn-guided-pvf__layout">
           <aside className="pvf-left-col learn-guided-pvf__left">
             <button
@@ -134,9 +139,13 @@ export const BotGuidedMatchPanel: React.FC<BotGuidedMatchPanelProps> = ({
 
                 <div className="learn-guided-hero-card__divider" aria-hidden="true" />
 
+                {instruction ? (
+                  <p className="learn-guided-hero-card__instruction" data-ui="guided-instruction">{instruction}</p>
+                ) : null}
+
                 <div className="learn-guided-hero-card__body-wrap">
                   <div className="learn-guided-hero-card__body">
-                    {lessonCoachPanelContent?.showMore ? (
+                    {lessonCoachPanelContent?.showMore && !tipExpanded ? (
                       <p className="learn-guided-hero-card__paragraph learn-guided-hero-card__paragraph--preview">
                         {lessonCoachPanelContent.previewText}
                       </p>
@@ -162,6 +171,15 @@ export const BotGuidedMatchPanel: React.FC<BotGuidedMatchPanelProps> = ({
                     </div>
                   ) : null}
                 </div>
+                <button
+                  type="button"
+                  className="learn-guided-hero-card__tip-toggle"
+                  data-ui="guided-coach-toggle"
+                  aria-expanded={tipExpanded}
+                  onClick={() => setExpandedTipKey(tipExpanded ? null : tipKey)}
+                >
+                  {tipExpanded ? 'Less' : 'Full tip'}
+                </button>
                 {lessonCoachPanelContent?.showFooter ? (
                   <div className="learn-guided-hero-card__footer learn-guided-hero-card__footer--actions-only" aria-label="Lesson utilities">
                     <div className="learn-guided-hero-card__action-row">

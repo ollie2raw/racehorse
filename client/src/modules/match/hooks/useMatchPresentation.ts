@@ -14,7 +14,7 @@ import {
 } from '../runtime/botEngine.ts';
 import { asPlayMoves } from '../../../game/tileUtils.ts';
 import { compactSingleRowLimit } from '../../../match/compactLandscape.ts';
-import { isNativeShell, measureRack, resolveLandscapeRackHalfWidth } from '../../../match/rackTileSizing.ts';
+import { isNativeShell, measureRack, resolveGuidedPhoneHand, resolveLandscapeRackHalfWidth } from '../../../match/rackTileSizing.ts';
 import {
   playMatchLoseSound,
   playMatchWinSound,
@@ -368,6 +368,12 @@ export function useMatchPresentation({
       if (lessonLayoutMode) {
         const tileCount = Math.max(1, match.players.you.hand.length);
         const handDeck = handAreaRef.current?.closest('[data-ui="live-hand-deck"]') as HTMLElement | null;
+        if (isNativeShell() && window.innerWidth > window.innerHeight && window.innerHeight <= SHORT_LANDSCAPE_MAX_HEIGHT) {
+          const phoneHand = resolveGuidedPhoneHand(tileCount, (handDeck?.clientWidth || window.innerWidth - 56) - 24);
+          setLessonHandRowCount(phoneHand.rows);
+          setHandTileSize(phoneHand.halfWidth);
+          return;
+        }
         const containerWidth = handDeck?.clientWidth
           ? Math.max(handDeck.clientWidth - 36, 220)
           : Math.max(window.innerWidth - 56, 220);

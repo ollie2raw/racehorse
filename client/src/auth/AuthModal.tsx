@@ -12,6 +12,7 @@ import { LegalLink } from '../legal/LegalLinks';
 import { trackFunnel } from '../onboardingFunnel/trackFunnel';
 import type { LegalMode } from '../legal/legalModes';
 import { PASSWORD_RESET_SENT_MESSAGE } from './authErrors';
+import { useKeyboardViewport } from './useKeyboardViewport';
 import './authModal.css';
 
 const AUTH_MODAL_SUBMIT_TIMEOUT_MS = 16000;
@@ -118,6 +119,16 @@ export default function AuthModal({
   }, [open, submitting, handleClose]);
 
   const dialogRef = useDialogFocus(open);
+  const keyboard = useKeyboardViewport(open);
+  // With a keyboard up the dialog fits the visible area; if the card is still taller than that, keep the submit button in view.
+  const cardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const card = cardRef.current;
+    const submitButton = card?.querySelector<HTMLElement>('.auth-modal-submit');
+    if (!keyboard || !submitButton || !card) return;
+    const hidden = submitButton.getBoundingClientRect().bottom + 8 - card.getBoundingClientRect().bottom;
+    if (hidden > 0) card.scrollTop += hidden;
+  }, [keyboard, mode, error, notice]);
   const canSubmit = useMemo(() => {
     if (!supabaseEnabled) return false;
     if (submitting) return false;
@@ -181,9 +192,12 @@ export default function AuthModal({
       aria-label={mode === 'verify' ? 'Verify email' : mode === 'signup' ? 'Create account' : 'Sign in'}
       onPointerDown={handleOverlayPointerDown}
       onClick={handleOverlayClick}
-      className="auth-modal-overlay"
+      className="auth-modal-overlay auth-modal-overlay--account"
+      data-keyboard={keyboard ? 'up' : undefined}
+      style={keyboard ? { top: keyboard.top, height: keyboard.height, bottom: 'auto' } : undefined}
     >
       <div
+        ref={cardRef}
         className={`auth-modal-card${mode === 'signup' ? ' auth-modal-card--wide' : ''}`}
       >
         <div className="auth-modal-head">

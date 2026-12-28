@@ -488,3 +488,101 @@
   position: absolute;
   inset: -9px -8px;
 }
+
+/* ── Keyboard up ─────────────────────────────────────────────────────
+   AuthModal sizes this overlay to the area the keyboard leaves (useKeyboardViewport), so the card is capped to the overlay,
+   not to the window. */
+.auth-modal-overlay[data-keyboard='up'] {
+  padding-block: 8px;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.auth-modal-overlay[data-keyboard='up'] .auth-modal-card {
+  max-height: 100%;
+}
+
+/* Sideways there are about 170px: title, fields side by side, any error, then the button. Everything else follows below it in
+   the card's scroll. */
+@media (--short-landscape) {
+  .auth-modal-overlay.auth-modal-overlay--account[data-keyboard='up'] .auth-modal-card {
+    width: min(640px, 100%);
+    padding: 6px 16px;
+  }
+
+  .auth-modal-overlay.auth-modal-overlay--account[data-keyboard='up'] :is(.auth-modal-label, .auth-modal-subtitle) {
+    display: none;
+  }
+
+  .auth-modal-overlay.auth-modal-overlay--account[data-keyboard='up'] .auth-modal-head {
+    position: absolute;
+    top: 2px;
+    right: 10px;
+    margin: 0;
+  }
+
+  .auth-modal-overlay.auth-modal-overlay--account[data-keyboard='up'] .auth-modal-close {
+    width: 28px;
+    height: 28px;
+  }
+
+  .auth-modal-overlay.auth-modal-overlay--account[data-keyboard='up'] .auth-modal-title {
+    margin: 0 0 4px;
+    font-size: 16px;
+    line-height: 22px;
+  }
+
+  .auth-modal-overlay.auth-modal-overlay--account[data-keyboard='up'] .auth-modal-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 10px;
+  }
+
+  .auth-modal-overlay.auth-modal-overlay--account[data-keyboard='up'] .auth-modal-card--wide .auth-modal-form {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .auth-modal-overlay.auth-modal-overlay--account[data-keyboard='up'] .auth-modal-fields {
+    display: contents;
+  }
+
+  .auth-modal-overlay.auth-modal-overlay--account[data-keyboard='up'] .auth-modal-form > :not(.auth-modal-fields),
+  .auth-modal-overlay.auth-modal-overlay--account[data-keyboard='up'] .auth-modal-forgot {
+    grid-column: 1 / -1;
+  }
+
+  /* "Forgot password?" drops under the button. */
+  .auth-modal-overlay.auth-modal-overlay--account[data-keyboard='up'] :is(.auth-modal-forgot, .auth-modal-legal) {
+    order: 1;
+    justify-self: end;
+  }
+
+  .auth-modal-overlay.auth-modal-overlay--account[data-keyboard='up'] .auth-modal-field {
+    gap: 2px;
+  }
+
+  .auth-modal-overlay.auth-modal-overlay--account[data-keyboard='up'] .auth-modal-input {
+    height: 40px;
+  }
+
+  .auth-modal-overlay.auth-modal-overlay--account[data-keyboard='up'] .auth-inline-error,
+  .auth-modal-overlay.auth-modal-overlay--account[data-keyboard='up'] .auth-inline-success {
+    margin: 0;
+    padding: 2px 10px;
+    font-size: 12px;
+  }
+
+  .auth-modal-overlay.auth-modal-overlay--account[data-keyboard='up'] .auth-modal-submit {
+    margin: 0;
+    height: 44px;
+  }
+
+  .auth-modal-overlay.auth-modal-overlay--account[data-keyboard='up'] .auth-modal-legal {
+    margin: 0;
+    justify-self: center;
+  }
+
+  /* The "sign-in is unavailable" notice sits above the form. */
+  .auth-modal-overlay.auth-modal-overlay--account[data-keyboard='up'] .auth-modal-card > .auth-inline-error {
+    margin-bottom: 4px;
+  }
+}
