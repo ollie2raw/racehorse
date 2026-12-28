@@ -36,10 +36,7 @@ const SCREENS: Screen[] = [
   { name: 'Puzzle Rush hub', route: '/puzzle-rush', signedIn: true },
   { name: 'Learn hub', route: '/learn' },
   { name: 'How to Play', route: '/learn/how-to-play', scrolls: true },
-  { name: 'Guided game, first card', route: '/', scrolls: true /* long coaching prose scrolls inside the card */,
-    // The app's collapsed coach shows the start of the tip with an ellipsis; "Full tip" opens all of it
-    // (native-guided-signin-landscape.spec.ts checks that the opened tip is complete).
-    allow: ['p.learn-guided-hero-card__paragraph "At the start of a hand'], after: async (page) => { await page.getByRole('button', { name: /play a guided game/i }).first().click(); await page.locator('.learn-guided-hero-card__title').first().waitFor({ state: 'visible', timeout: 20_000 }); await layoutSettled(page); } },
+  { name: 'Guided game, first card', route: '/', scrolls: true /* long coaching prose scrolls inside the card */, after: async (page) => { await page.getByRole('button', { name: /play a guided game/i }).first().click(); await page.locator('.learn-guided-hero-card__title').first().waitFor({ state: 'visible', timeout: 20_000 }); await layoutSettled(page); } },
   { name: 'Single Player hub', route: '/solo', scrolls: true /* snap carousel at <=700pt, next card peeks (SinglePlayerModes.css) */ },
   { name: 'Play vs Fritz setup', route: '/solo/fritz' },
   // The hub shows a skeleton, then swaps in its panel while the entrance animation runs; its own ready state is the Play button visible with a box

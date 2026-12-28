@@ -111,7 +111,21 @@ for (const size of LANDSCAPE) {
     expect(exit.x + exit.width, 'Exit game and Play Move do not overlap').toBeLessThanOrEqual((await play.boundingBox())!.x);
     expect((await play.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await expectInsideViewport(size, title, 'coach title');
-    await expect(page.locator('[data-ui="guided-instruction"]')).toHaveText(/^Play \d-\d$/);
+    // The collapsed tip is all there: nothing clamped, and it ends on a sentence or on a whole word.
+    const short = page.locator('.learn-guided-hero-card__short');
+    const expectWholeTip = async () => {
+      const shown = await short.evaluate((p) => ({
+        text: p.textContent ?? '',
+        cut: p.scrollHeight > p.clientHeight + 1,
+        full: document.querySelector('.learn-guided-hero-card__paragraph')?.textContent ?? '',
+      }));
+      expect(shown.cut, `tip cut off: ${shown.text}`).toBe(false);
+      const words = shown.text.replace(/…$/, '');
+      expect(shown.text, 'ends a sentence or says it goes on').toMatch(/[.!?…]$/);
+      if (shown.text.endsWith('…') && shown.full.startsWith(words)) expect(shown.full.charAt(words.length), 'ends on a whole word').toMatch(/\s|^$/);
+    };
+    await expectWholeTip();
+    await expect(page.locator('.learn-guided-hero-card__instruction')).toHaveText(/^Play \d-\d$/);
 
     // Three coached moves in: tiles on the board are measured on a real position.
     for (let move = 0; move < 4; move += 1) {
@@ -120,13 +134,25 @@ for (const size of LANDSCAPE) {
       await expect.poll(async () => (await geometry(page)).placed.length, { timeout: 30_000 }).toBeGreaterThan(move);
     }
     await expect(play).toBeEnabled({ timeout: 40_000 });
+    await expectWholeTip();
     const mid = await geometry(page);
     expect(Math.min(...mid.placed), 'placed tile long side').toBeGreaterThanOrEqual(size.placed);
 
     // Expanding shows the whole tip and leaves the hand, Play Move and the board usable.
-    const toggle = page.locator('[data-ui="guided-coach-toggle"]');
+    const toggle = page.locator('.learn-guided-hero-card__tip-toggle');
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    // A 30px pill with a 44pt target, set as far from its corner as the move chip is from the other.
+    const corner = await toggle.evaluate((button) => {
+      const b = button.getBoundingClientRect();
+      const card = document.querySelector('.learn-guided-hero-card')!.getBoundingClientRect();
+      const chip = document.querySelector('.learn-guided-hero-card__progress-chip')!.getBoundingClientRect();
+      let target = 0;
+      for (let y = Math.floor(b.top) - 12; y <= b.bottom + 12; y += 1) if (document.elementFromPoint(b.x + b.width / 2, y + 0.5) === button) target += 1;
+      return { target, top: b.top - card.top, chipTop: chip.top - card.top, right: card.right - b.right, chipLeft: chip.left - card.left };
+    });
+    expect(corner.target, '"Full tip" tap height').toBeGreaterThanOrEqual(44);
+    expect(Math.abs(corner.top - corner.chipTop), 'top inset').toBeLessThanOrEqual(1);
+    expect(Math.abs(corner.right - corner.chipLeft), 'side inset').toBeLessThanOrEqual(1);
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     const expanded = await geometry(page);
@@ -188,12 +214,25 @@ async function switchTo(page: Page, mode: 'signin' | 'signup') {
   await expect(dialog).toHaveAttribute('aria-label', wanted);
 }
 
-async function expectSubmitVisible(page: Page, visible: number, label: string) {
-  const submit = page.locator('.auth-modal-overlay button[type="submit"]');
-  await expect
-    .poll(async () => { const b = (await submit.boundingBox())!; return b.y >= 0 && b.y + b.height <= visible + 0.5; }, { message: label })
-    .toBe(true);
+/** Whole elements: inside the visible area AND inside the card, so neither the keyboard nor the card's edge cuts them. */
+async function expectWhole(page: Page, selectors: string[], visible: number, label: string) {
+  for (const selector of selectors) {
+    await expect
+      .poll(() => page.evaluate(({ selector, visible }) => {
+        const element = document.querySelector(`.auth-modal-overlay ${selector}`);
+        if (!element) return `missing`;
+        const b = element.getBoundingClientRect();
+        const card = document.querySelector('.auth-modal-card')!.getBoundingClientRect();
+        const floor = Math.min(visible, card.bottom);
+        return b.height > 0 && b.top >= Math.max(0, card.top) - 0.5 && b.bottom <= floor + 0.5 ? 'whole' : `cut: ${b.top}-${b.bottom}, floor ${floor}`;
+      }, { selector, visible }), { message: `${label}: ${selector}` })
+      .toBe('whole');
+  }
 }
+
+const SUBMIT = 'button[type="submit"]';
+/** The line that has to stay with the button: the reset link when signing in, the consent when creating an account. */
+const COMPANION = { signin: '.auth-modal-forgot', signup: '.auth-modal-legal' } as const;
 
 for (const size of LANDSCAPE) {
   test(`auth ${size.w}x${size.h} native: centred at rest, submit above the keyboard`, async ({ page }) => {
@@ -206,11 +245,11 @@ for (const size of LANDSCAPE) {
       const below = size.h - (card.y + card.height);
       expect(Math.abs(above - below), `${mode}: card centred at rest (gap ${above} above, ${below} below)`).toBeLessThanOrEqual(24);
       expect(card.y).toBeGreaterThanOrEqual(0);
-      await expectSubmitVisible(page, size.h, `${mode}: submit on screen at rest`);
+      await expectWhole(page, [SUBMIT, COMPANION[mode]], size.h, `${mode} at rest`);
 
       await dialog.locator('input[type="password"]').focus();
       await setKeyboard(page, VISIBLE_WITH_KEYBOARD);
-      await expectSubmitVisible(page, VISIBLE_WITH_KEYBOARD, `${mode}: submit above the emulated keyboard`);
+      await expectWhole(page, [SUBMIT, COMPANION[mode]], VISIBLE_WITH_KEYBOARD, `${mode}, emulated keyboard`);
       await setKeyboard(page, null);
       await dialog.locator('input[type="password"]').blur();
     }
@@ -225,7 +264,7 @@ for (const phone of [{ w: 390, h: 844 }, { w: 430, h: 932 }]) {
       await switchTo(page, mode);
       await dialog.locator('input[type="password"]').focus();
       await setKeyboard(page, visible);
-      await expectSubmitVisible(page, visible, `${mode}: submit above the emulated keyboard`);
+      await expectWhole(page, [SUBMIT, COMPANION[mode]], visible, `${mode}, emulated keyboard`);
       await setKeyboard(page, null);
     }
   });

@@ -20,7 +20,7 @@ describe('useKeyboardViewport', () => {
     const viewport = fakeViewport(430);
     vi.stubGlobal('visualViewport', viewport);
     const { result } = renderHook(() => useKeyboardViewport(true));
-    expect(result.current).toBeNull();
+    expect(result.current).toBeUndefined();
     act(() => {
       viewport.height = 180;
       viewport.offsetTop = 12;
@@ -31,13 +31,13 @@ describe('useKeyboardViewport', () => {
       viewport.height = 390; // browser chrome, not a keyboard
       viewport.dispatchEvent(new Event('resize'));
     });
-    expect(result.current).toBeNull();
+    expect(result.current).toBeUndefined();
   });
 
   it('ignores pinch zoom and does nothing while inactive', () => {
     vi.stubGlobal('visualViewport', fakeViewport(200, 2));
-    expect(renderHook(() => useKeyboardViewport(true)).result.current).toBeNull();
+    expect(renderHook(() => useKeyboardViewport(true)).result.current).toBeUndefined();
     vi.stubGlobal('visualViewport', fakeViewport(200));
-    expect(renderHook(() => useKeyboardViewport(false)).result.current).toBeNull();
+    expect(renderHook(() => useKeyboardViewport(false)).result.current).toBeUndefined();
   });
 });

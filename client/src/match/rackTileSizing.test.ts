@@ -4,7 +4,6 @@ import {
   RACK_TILE_CHROME,
   rackFitHalfWidth,
   rackTileCap,
-  resolveGuidedPhoneHand,
   resolveLandscapeRackHalfWidth,
   type RackSizingInput,
 } from './rackTileSizing';
@@ -103,18 +102,5 @@ describe('landscape rack tile sizing', () => {
     // 7 tiles, 820px tray, 12px gap, no zoom: (820 - 72) / 7 = 106.86 outer -> half 50
     expect(rackFitHalfWidth(7, 820, 12, 1)).toBe(50);
     expect(rackFitHalfWidth(7, 820, 12, 0.82)).toBe(62);
-  });
-});
-
-describe('resolveGuidedPhoneHand (Guided Match in the app, sideways)', () => {
-  it('keeps an opening hand on one row with thumb-sized tiles at every iPhone width', () => {
-    for (const rack of [610, 790, 870]) expect(resolveGuidedPhoneHand(7, rack)).toEqual({ rows: 1, halfWidth: 36 });
-  });
-
-  it('wraps a long hand to two rows rather than shrinking it below a tap target', () => {
-    const hand = resolveGuidedPhoneHand(14, 610);
-    expect(hand.rows).toBe(2);
-    expect(hand.halfWidth).toBeGreaterThanOrEqual(22);
-    expect(7 * (hand.halfWidth * 2 + 6) + 6 * 8).toBeLessThanOrEqual(610);
   });
 });

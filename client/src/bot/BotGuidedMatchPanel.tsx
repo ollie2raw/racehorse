@@ -83,12 +83,16 @@ export const BotGuidedMatchPanel: React.FC<BotGuidedMatchPanelProps> = ({
   boardStage,
   handTray,
 }) => {
+  'use no memo'; // keeps the lazy match chunk small; every render here follows a change in match props anyway
   const playMoveDisabled = !canPlayCoachedMove || !lessonCoachVm?.canBestMove;
-  // Phone landscape (the app) only; the toggle and the instruction line are hidden elsewhere. The tip collapses again on the next move.
-  const tipKey = `${lessonCoachPanelContent?.progressChipLabel ?? lessonCoachProgressLabel}|${lessonCoachPanelContent?.title ?? ''}`;
-  const [expandedTipKey, setExpandedTipKey] = useState<string | null>(null);
-  const tipExpanded = expandedTipKey === tipKey;
+  // Phone landscape (the app) only; the toggle and the instruction line are hidden elsewhere.
+  const [tipExpanded, setTipExpanded] = useState(false);
   const instruction = lessonCoachPanelContent?.contextChips?.find((chip) => chip.startsWith('Play '));
+  // The collapsed tip is its first sentence, or whole words of it: never cut mid-word.
+  const tip = lessonCoachPanelContent?.bodyParagraphs?.[0] ?? '';
+  const sentence = /^.*?[.!?](?=\s|$)/.exec(tip)?.[0] ?? tip;
+  const max = window.innerHeight > 400 ? 150 : 120;
+  const shortTip = sentence.length > max ? `${sentence.slice(0, sentence.lastIndexOf(' ', max))}…` : sentence;
   // A disabled Play Move always says what happens next, so it never looks broken.
   const playMoveHint = !playMoveDisabled
     ? null
@@ -99,7 +103,7 @@ export const BotGuidedMatchPanel: React.FC<BotGuidedMatchPanelProps> = ({
         : 'Waiting for your turn';
   return (
     <div className="walnut-match-layout game-layout-layer">
-      <div className={`learn-guided-pvf${tipExpanded ? ' learn-guided-pvf--tip-open' : ''}`} data-ui="guided-cockpit">
+      <div className="learn-guided-pvf" data-ui="guided-cockpit">
         <div className="pvf-layout learn-guided-pvf__layout">
           <aside className="pvf-left-col learn-guided-pvf__left">
             <button
@@ -140,8 +144,10 @@ export const BotGuidedMatchPanel: React.FC<BotGuidedMatchPanelProps> = ({
                 <div className="learn-guided-hero-card__divider" aria-hidden="true" />
 
                 {instruction ? (
-                  <p className="learn-guided-hero-card__instruction" data-ui="guided-instruction">{instruction}</p>
+                  <p className="learn-guided-hero-card__instruction">{instruction}</p>
                 ) : null}
+
+                <p className="learn-guided-hero-card__short">{shortTip}</p>
 
                 <div className="learn-guided-hero-card__body-wrap">
                   <div className="learn-guided-hero-card__body">
@@ -174,9 +180,8 @@ export const BotGuidedMatchPanel: React.FC<BotGuidedMatchPanelProps> = ({
                 <button
                   type="button"
                   className="learn-guided-hero-card__tip-toggle"
-                  data-ui="guided-coach-toggle"
                   aria-expanded={tipExpanded}
-                  onClick={() => setExpandedTipKey(tipExpanded ? null : tipKey)}
+                  onClick={() => setTipExpanded(!tipExpanded)}
                 >
                   {tipExpanded ? 'Less' : 'Full tip'}
                 </button>

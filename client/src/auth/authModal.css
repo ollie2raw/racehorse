@@ -501,88 +501,112 @@
   max-height: 100%;
 }
 
-/* Sideways there are about 170px: title, fields side by side, any error, then the button. Everything else follows below it in
-   the card's scroll. */
+/* Only what is needed to type and submit: title, fields, any error, the button and the line that goes with it. Sideways about
+   170px stay visible, so the fields go side by side and that line ("Forgot password?", the Terms consent) sits beside the button. */
+.auth-modal-overlay[data-keyboard='up'][data-keyboard] {
+  padding-block: 4px;
+}
+
+.auth-modal-overlay:has(.auth-modal-form)[data-keyboard='up'] .auth-modal-card {
+  padding: 4px 16px 6px;
+}
+
+.auth-modal-overlay:has(.auth-modal-form)[data-keyboard='up'] :is(.auth-modal-label, .auth-modal-subtitle) {
+  display: none;
+}
+
+.auth-modal-overlay:has(.auth-modal-form)[data-keyboard='up'] .auth-modal-head {
+  position: absolute;
+  top: 2px;
+  right: 10px;
+  margin: 0;
+}
+
+.auth-modal-overlay:has(.auth-modal-form)[data-keyboard='up'] .auth-modal-close {
+  width: 28px;
+  height: 28px;
+}
+
+.auth-modal-overlay:has(.auth-modal-form)[data-keyboard='up'] .auth-modal-title {
+  margin: 0 0 2px;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.auth-modal-overlay:has(.auth-modal-form)[data-keyboard='up'] .auth-modal-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px 10px;
+}
+
+.auth-modal-overlay:has(.auth-modal-form)[data-keyboard='up'] .auth-modal-fields {
+  display: contents;
+}
+
+/* After the button in the grid, though it comes before it in the form. */
+.auth-modal-overlay:has(.auth-modal-form)[data-keyboard='up'] :is(.auth-modal-forgot, .auth-modal-legal) {
+  order: 1;
+  align-self: center;
+  justify-self: center;
+}
+
+.auth-modal-overlay:has(.auth-modal-form)[data-keyboard='up'] .auth-modal-field {
+  gap: 2px;
+}
+
+.auth-modal-overlay:has(.auth-modal-form)[data-keyboard='up'] .auth-modal-input {
+  height: 40px;
+}
+
+.auth-modal-overlay:has(.auth-modal-form)[data-keyboard='up'] :is(.auth-inline-error, .auth-inline-success) {
+  margin: 0;
+  padding: 1px 10px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.auth-modal-overlay:has(.auth-modal-form)[data-keyboard='up'] .auth-modal-submit {
+  margin: 0;
+  height: 44px;
+}
+
+.auth-modal-overlay:has(.auth-modal-form)[data-keyboard='up'] .auth-modal-legal {
+  margin: 0;
+  line-height: 1.35;
+}
+
+/* The "sign-in is unavailable" notice sits above the form. */
+.auth-modal-overlay:has(.auth-modal-form)[data-keyboard='up'] .auth-modal-card > .auth-inline-error {
+  margin-bottom: 2px;
+}
+
 @media (--short-landscape) {
-  .auth-modal-overlay.auth-modal-overlay--account[data-keyboard='up'] .auth-modal-card {
+  .auth-modal-overlay:has(.auth-modal-form)[data-keyboard='up'] .auth-modal-card {
     width: min(640px, 100%);
-    padding: 6px 16px;
   }
 
-  .auth-modal-overlay.auth-modal-overlay--account[data-keyboard='up'] :is(.auth-modal-label, .auth-modal-subtitle) {
-    display: none;
-  }
-
-  .auth-modal-overlay.auth-modal-overlay--account[data-keyboard='up'] .auth-modal-head {
-    position: absolute;
-    top: 2px;
-    right: 10px;
-    margin: 0;
-  }
-
-  .auth-modal-overlay.auth-modal-overlay--account[data-keyboard='up'] .auth-modal-close {
-    width: 28px;
-    height: 28px;
-  }
-
-  .auth-modal-overlay.auth-modal-overlay--account[data-keyboard='up'] .auth-modal-title {
-    margin: 0 0 4px;
-    font-size: 16px;
-    line-height: 22px;
-  }
-
-  .auth-modal-overlay.auth-modal-overlay--account[data-keyboard='up'] .auth-modal-form {
-    display: grid;
+  .auth-modal-overlay:has(.auth-modal-form)[data-keyboard='up'] .auth-modal-form {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px 10px;
   }
 
-  .auth-modal-overlay.auth-modal-overlay--account[data-keyboard='up'] .auth-modal-card--wide .auth-modal-form {
+  .auth-modal-overlay:has(.auth-modal-form)[data-keyboard='up'] .auth-modal-card--wide .auth-modal-form {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .auth-modal-overlay.auth-modal-overlay--account[data-keyboard='up'] .auth-modal-fields {
-    display: contents;
-  }
-
-  .auth-modal-overlay.auth-modal-overlay--account[data-keyboard='up'] .auth-modal-form > :not(.auth-modal-fields),
-  .auth-modal-overlay.auth-modal-overlay--account[data-keyboard='up'] .auth-modal-forgot {
+  .auth-modal-overlay:has(.auth-modal-form)[data-keyboard='up'] .auth-modal-form > :is(.auth-inline-error, .auth-inline-success) {
     grid-column: 1 / -1;
   }
 
-  /* "Forgot password?" drops under the button. */
-  .auth-modal-overlay.auth-modal-overlay--account[data-keyboard='up'] :is(.auth-modal-forgot, .auth-modal-legal) {
-    order: 1;
-    justify-self: end;
+  .auth-modal-overlay:has(.auth-modal-form)[data-keyboard='up'] .auth-modal-fields > .auth-modal-forgot {
+    grid-column: auto;
   }
 
-  .auth-modal-overlay.auth-modal-overlay--account[data-keyboard='up'] .auth-modal-field {
-    gap: 2px;
+  .auth-modal-overlay:has(.auth-modal-form)[data-keyboard='up'] .auth-modal-card--wide .auth-modal-submit {
+    grid-column: span 2;
   }
 
-  .auth-modal-overlay.auth-modal-overlay--account[data-keyboard='up'] .auth-modal-input {
-    height: 40px;
-  }
-
-  .auth-modal-overlay.auth-modal-overlay--account[data-keyboard='up'] .auth-inline-error,
-  .auth-modal-overlay.auth-modal-overlay--account[data-keyboard='up'] .auth-inline-success {
-    margin: 0;
-    padding: 2px 10px;
-    font-size: 12px;
-  }
-
-  .auth-modal-overlay.auth-modal-overlay--account[data-keyboard='up'] .auth-modal-submit {
-    margin: 0;
-    height: 44px;
-  }
-
-  .auth-modal-overlay.auth-modal-overlay--account[data-keyboard='up'] .auth-modal-legal {
-    margin: 0;
-    justify-self: center;
-  }
-
-  /* The "sign-in is unavailable" notice sits above the form. */
-  .auth-modal-overlay.auth-modal-overlay--account[data-keyboard='up'] .auth-modal-card > .auth-inline-error {
-    margin-bottom: 4px;
+  /* Switching between sign in and create account waits for the keyboard to close: half a line of it showed below. */
+  .auth-modal-overlay:has(.auth-modal-form)[data-keyboard='up'] .auth-modal-card > .auth-modal-toggle {
+    display: none;
   }
 }

@@ -14,7 +14,7 @@ import {
 } from '../runtime/botEngine.ts';
 import { asPlayMoves } from '../../../game/tileUtils.ts';
 import { compactSingleRowLimit } from '../../../match/compactLandscape.ts';
-import { isNativeShell, measureRack, resolveGuidedPhoneHand, resolveLandscapeRackHalfWidth } from '../../../match/rackTileSizing.ts';
+import { isNativeShell, measureRack, resolveLandscapeRackHalfWidth } from '../../../match/rackTileSizing.ts';
 import {
   playMatchLoseSound,
   playMatchWinSound,
@@ -368,10 +368,13 @@ export function useMatchPresentation({
       if (lessonLayoutMode) {
         const tileCount = Math.max(1, match.players.you.hand.length);
         const handDeck = handAreaRef.current?.closest('[data-ui="live-hand-deck"]') as HTMLElement | null;
-        if (isNativeShell() && window.innerWidth > window.innerHeight && window.innerHeight <= SHORT_LANDSCAPE_MAX_HEIGHT) {
-          const phoneHand = resolveGuidedPhoneHand(tileCount, (handDeck?.clientWidth || window.innerWidth - 56) - 24);
-          setLessonHandRowCount(phoneHand.rows);
-          setHandTileSize(phoneHand.halfWidth);
+        if (isNativeShell() && window.innerHeight <= SHORT_LANDSCAPE_MAX_HEIGHT) {
+          // The hand is its own full-width row: one line of thumb-sized tiles, two only for a long hand.
+          const rows = tileCount > 9 ? 2 : 1;
+          const perRow = Math.ceil(tileCount / rows);
+          const rack = (handDeck?.clientWidth || window.innerWidth - 56) - 24;
+          setLessonHandRowCount(rows);
+          setHandTileSize(Math.min(36, Math.floor((rack - (perRow - 1) * 8) / (perRow * 2)) - 3));
           return;
         }
         const containerWidth = handDeck?.clientWidth
