@@ -145,7 +145,7 @@ for (const size of HUB_SIZES) {
       if (!panel) return -1;
       const cs = getComputedStyle(panel);
       const kids = Array.from(panel.children).filter((el) => getComputedStyle(el).display !== 'none') as HTMLElement[];
-      const need = kids.reduce((acc, el) => acc + el.getBoundingClientRect().height, 0) + (parseFloat(cs.rowGap) || 0) * (kids.length - 1) + (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+      const need = kids.reduce((acc, el) => acc + el.getBoundingClientRect().height, 0) + (parseFloat(cs.rowGap) || 0) * (kids.length - 1) + (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) + (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
       return Math.round((panel.getBoundingClientRect().height - need) * 10) / 10;
     });
     expect(spare, 'spare height inside the hub panel').toBeGreaterThanOrEqual(MIN_SPARE_PX);
