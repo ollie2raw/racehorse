@@ -310,7 +310,6 @@ export default function MatchmakingScreen(props: MatchmakingScreenProps) {
         onNavigate={props.onNavigate}
         onOpenAuth={props.onOpenAuth}
         onSignOut={props.onSignOut}
-        activeColor="var(--tier-standard)"
       />
 
       <div className="mp-hub-shell mp-hub-shell--pvf">

@@ -86,7 +86,6 @@ export function DailyFritzHubView({
         onNavigate={onNavigate}
         onOpenAuth={onOpenAuth}
         onSignOut={onSignOut}
-        activeColor="var(--tier-elite)"
       />
 
       <main className="df-shell df-shell--daily-fritz">
