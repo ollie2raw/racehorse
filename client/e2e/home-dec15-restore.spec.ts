@@ -3,7 +3,7 @@
  *  (a) the hero art of both daily cards fills its card top to bottom and reaches the card's right edge, at least
  *      minArtShare() of the card's width (Dec 15: 100% on desktop, 53-54% on compact);
  *  (b) the bottom mode bars (phone tab bar and Home mode row) show coloured labels and a thick accent underline AT REST;
- *      Social's label is white; Tournament carries no SOON badge (web: visible and plain; the native app has no Tournament tab); hover/focus keep the glow;
+ *      Social's label is white; Tournament carries no SOON badge (web: visible and plain; the native app has no Tournament tab); hover and focus step down to one thin underline (no glow);
  *  (c) equal cards, the Puzzle Rush name, the guided row below the cards and the streak strip stay.
  */
 import { expect, test, type Page } from '@playwright/test';
@@ -107,9 +107,13 @@ async function assertBar(page: Page, tabSel: string, labelSel: string, accentVar
   expect(await page.getByText(/^soon$/i).count()).toBe(0);
   for (let i = 0; i < count; i += 1) {
     await tabs.nth(i).focus();
-    const shadow = await tabs.nth(i).evaluate(async (el) => { await Promise.all(el.getAnimations().map((a) => a.finished)); return getComputedStyle(el).boxShadow; });
-    expect(shadow, `tab ${i} glow on focus`).not.toBe('none');
-    if (!rest[i].active) expect(shadow, `tab ${i} glow differs from rest`).not.toBe(rest[i].shadow);
+    // Home polish: focus on a tab that is not current steps the thick rest bar down to a thin underline with no glow (one indicator, never two
+    // stacked); the current tab keeps its thick underline.
+    const after = await tabs.nth(i).evaluate(async (el) => { await Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)); const a = getComputedStyle(el, '::after'); return { h: a.height, shadow: a.boxShadow, tab: getComputedStyle(el).boxShadow }; });
+    if (rest[i].active) expect(after.h, `tab ${i} current tab keeps the thick underline on focus`).toBe('4px');
+    else expect(after.h, `tab ${i} thin underline on focus`).toBe('2px');
+    expect(after.shadow, `tab ${i} no bar glow on focus`).toBe('none');
+    expect(after.tab, `tab ${i} no inset glow on focus`).toBe('none');
   }
 }
 

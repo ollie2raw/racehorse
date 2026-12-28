@@ -81,28 +81,29 @@ async function assertModeRowAccents(page: Page) {
   expect(new Set(idle.map((t) => t.edge)).size, 'each tab has its own edge colour at rest').toBe(count);
   for (const t of idle) expect(t.edge, 'resting edge').not.toBe('rgba(0, 0, 0, 0)');
 
-  const glowing: string[] = [];
+  // Hover, focus and press share one thin underline (home-polish): the focus cue is the tab's own accent outline, with no inset glow.
+  const rings: string[] = [];
   for (let i = 0; i < count; i += 1) {
     await tabs.nth(i).focus();
-    // The rest state is now an underline, so the glow transitions in from no shadow: read it once the transition has finished.
-    const shadow = await tabs.nth(i).evaluate(async (el) => { await Promise.all(el.getAnimations().map((a) => a.finished)); return getComputedStyle(el).boxShadow; });
-    expect(shadow, `tab ${i} glow when focused`).not.toBe('none');
-    expect(shadow, `tab ${i} glow differs from its resting edge`).not.toBe(idle[i].shadow);
-    glowing.push(shadow);
+    const m = await tabs.nth(i).evaluate(async (el) => { await Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)); const cs = getComputedStyle(el); return { shadow: cs.boxShadow, ring: cs.outlineColor, style: cs.outlineStyle, thin: getComputedStyle(el, '::after').height }; });
+    expect(m.shadow, `tab ${i} has no inset glow when focused`).toBe('none');
+    expect(m.style, `tab ${i} focus ring`).toBe('solid');
+    expect(m.thin, `tab ${i} thin underline when focused`).toBe('2px');
+    rings.push(m.ring);
   }
-  expect(new Set(glowing).size, 'the glow colour differs per tab').toBe(count);
+  expect(new Set(rings).size, 'the focus ring colour differs per tab').toBe(count);
   await page.locator('body').click({ position: { x: 5, y: 5 } });
   await tabs.nth(1).hover();
-  expect(await tabs.nth(1).evaluate(async (el) => { await Promise.all(el.getAnimations().map((a) => a.finished)); return getComputedStyle(el).boxShadow; })).not.toBe(idle[1].shadow);
+  expect(await tabs.nth(1).evaluate(async (el) => { await Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)); return getComputedStyle(el, '::after').height; })).toBe('2px');
 }
 
-test('bottom mode bar (web 1280x800): each tab has its own accent and the focused tab glows', async ({ page }) => {
+test('bottom mode bar (web 1280x800): each tab has its own accent and the focused tab keeps a thin underline and an accent ring', async ({ page }) => {
   await openWeb(page, 1280, 800);
   await assertModeRowAccents(page);
 });
 
 for (const [w, h] of [[844, 390], [956, 440]] as const) {
-  test(`bottom mode bar (native landscape ${w}x${h}): each tab has its own accent and the focused tab glows`, async ({ page }) => {
+  test(`bottom mode bar (native landscape ${w}x${h}): each tab has its own accent and the focused tab keeps a thin underline and an accent ring`, async ({ page }) => {
     await openNative(page, w, h);
     await assertModeRowAccents(page);
   });
@@ -124,7 +125,7 @@ test('top nav accent follows the mode: Daily Fritz gold, Puzzle Rush blue', asyn
   expect(blue).not.toBe(gold);
 });
 
-test('phone bottom tab bar (390): each tab has its own accent, the active tab glows and keeps aria-current', async ({ page }) => {
+test('phone bottom tab bar (390): each tab has its own accent, the active tab keeps aria-current', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/multiplayer');
   const tabs = page.locator('.rh-bottom-tab');
@@ -147,7 +148,7 @@ test('phone bottom tab bar (390): each tab has its own accent, the active tab gl
   const active = m.filter((t) => t.active);
   expect(active).toHaveLength(1);
   expect(active[0].current).toBe('page');
-  expect(active[0].shadow).not.toBe('none');
-  expect(active[0].shadow).not.toBe(m.find((t) => !t.active)!.shadow);
+  // The current tab is marked by shape (2px top bar, asserted in home-polish.spec.ts) and a tint, not by an inset glow.
+  expect(active[0].shadow).toBe('none');
   for (const t of m) expect(t.h).toBeGreaterThanOrEqual(44);
 });
