@@ -7,6 +7,7 @@ on:
   pull_request:
     branches:
       - main
+      - 'tmp/gate-proof-base'
   # The FULL suite (every Playwright shard, the MP soak, migrations on every server change, review-engine on every server change, mobile reachability,
   # quarantine) runs on pushes to main, nightly and on demand. A pull request runs the FAST gate (see docs/ci-fast-gate.md).
   schedule:
