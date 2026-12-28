@@ -4085,6 +4085,11 @@
     margin: 0 16px;
   }
 
+  /* The signed-out invitation is a compact centred row (HomeFirstGameCard.css), so it keeps auto side margins here. */
+  .rh-native .today-home .rh-guided-entry {
+    margin-inline: auto;
+  }
+
   /* The strip needs the room these take; the daily cards must keep their Play button on screen. The card only shows to
      a brand-new player: no streak and no days completed, so the strip holds nothing to act on (signed out it is a sign-in
      prompt, and the header already carries the one Sign In). */

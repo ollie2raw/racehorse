@@ -16,24 +16,76 @@
   box-shadow: none;
 }
 
-/* The signed-out entry is the same quiet row as the first-game card: the label takes the row and the rules link sits in the same row,
-   not floating beside it. */
+/* The signed-out entry is the one invitation on Home: a framed row in the Rookie green (the token for new players and positive progression),
+   with a solid green primary action and a quiet text link beside it. It stays below the two hero cards and smaller than they are, so it
+   reads as "start here" without competing with them. Flat fills and a hairline frame only: no gradient, no glow. */
+.rh-guided-entry {
+  gap: 4px 8px;
+  padding: 4px;
+  border: 1px solid rgba(var(--tier-rookie-rgb), 0.42);
+  border-radius: var(--radius-control);
+  background: rgba(var(--tier-rookie-rgb), 0.07);
+}
+
 .rh-guided-entry > * {
   flex: 1 1 auto;
 }
 
 .rh-guided-entry > .rh-first-game__howto {
   flex: 0 1 auto;
+  padding-inline: 12px;
 }
 
-/* The label is the action, not a second framed button: a quiet row has one hairline and no frames. */
+/* Primary: solid Rookie green with obsidian text (contrast about 11:1). */
 .rh-guided-entry > .rh-btn--tier-rookie {
-  justify-content: flex-start;
+  justify-content: center;
   border-color: transparent;
-  background: transparent;
+  border-radius: var(--radius-control);
+  background: var(--tier-rookie);
   box-shadow: none;
-  text-align: start;
-  padding-inline: 0 8px;
+  color: var(--bg-obsidian);
+  text-align: center;
+  padding-inline: 20px;
+  transition:
+    transform 120ms cubic-bezier(0.2, 0, 0, 1),
+    filter 120ms ease;
+}
+
+.rh-guided-entry > .rh-btn--tier-rookie:hover {
+  background: var(--tier-rookie);
+  box-shadow: none;
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.rh-guided-entry > .rh-btn--tier-rookie:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+.rh-guided-entry > .rh-btn--tier-rookie:active {
+  transform: scale(0.97);
+}
+
+.rh-guided-entry > .rh-first-game__howto:hover {
+  color: var(--text-primary);
+}
+
+.rh-guided-entry > .rh-first-game__howto:focus-visible {
+  outline: 2px solid rgba(var(--tier-rookie-rgb), 0.9);
+  outline-offset: 2px;
+  border-radius: var(--radius-control);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rh-guided-entry > .rh-btn--tier-rookie {
+    transition: none;
+  }
+
+  .rh-guided-entry > .rh-btn--tier-rookie:hover,
+  .rh-guided-entry > .rh-btn--tier-rookie:active {
+    transform: none;
+  }
 }
 
 /* The kicker repeats the region label: kept for screen readers, not drawn, so the entry stays one line of copy. */
@@ -121,6 +173,20 @@
     margin: 12px 56px 0;
   }
 
+  /* The wide row is a centred invitation, not a bar across the page: a 60px primary and the link, capped width. */
+  .rh-guided-entry {
+    justify-content: center;
+    gap: 12px;
+    width: fit-content;
+    max-width: calc(100% - 112px);
+    margin-inline: auto;
+    padding-inline-end: 8px;
+  }
+
+  .rh-guided-entry > * {
+    flex: 0 1 auto;
+  }
+
   .rh-first-game__text {
     font-size: 15px;
   }
@@ -134,8 +200,18 @@
     padding-block: 2px;
   }
 
+  /* Short landscapes: one compact centred row (primary at its own width, link beside it), not a slab across the screen. */
   .rh-guided-entry {
+    justify-content: center;
+    gap: 8px;
     padding: 0;
+    width: fit-content;
+    max-width: calc(100% - 32px);
+    margin-inline: auto;
+  }
+
+  .rh-guided-entry > * {
+    flex: 0 1 auto;
   }
 
   .rh-first-game__text {
