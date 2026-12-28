@@ -103,7 +103,6 @@ export default function PrivateMatchLobbyScreen({
         onNavigate={onNavigate}
         onOpenAuth={onOpenAuth}
         onSignOut={onSignOut}
-        activeColor="var(--tier-standard)"
       />
 
       <div className="mp-hub-shell mp-hub-shell--pvf">
