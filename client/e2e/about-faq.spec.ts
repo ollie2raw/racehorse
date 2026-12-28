@@ -45,3 +45,4 @@ test('the footer Support link reaches the FAQ', async ({ page }) => {
   await expect(page).toHaveURL(/\/support$/);
   await expect(page.getByRole('heading', { level: 2, name: 'How does Puzzle Rush work?' })).toBeAttached();
 });
+// gate proof: harmless comment
