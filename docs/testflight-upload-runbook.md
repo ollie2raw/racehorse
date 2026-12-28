@@ -4,7 +4,7 @@ For the first TestFlight upload (target 2026-12-30, hard stop 2027-01-08) and ev
 The long reference is [ops/testflight-first-build.md](ops/testflight-first-build.md): it holds the identifiers table, the full list of upload
 errors, the demo-account steps and the two-iPhone recording checklist. Where this page and the project files disagree, the project files win.
 
-Public repo rules: this page lists variable **names** only. Never paste a password, Apple ID, email address, team ID, certificate, key or any
+Public repo rules: this page lists variable **names** only. Never paste a password, Apple ID, email address, certificate, key or any
 `VITE_*` value into a commit, PR, issue or doc. Nothing here is run against App Store Connect by an agent: every step marked
 **OWNER STEP** is done by the owner, by hand, in Xcode or App Store Connect.
 
@@ -57,8 +57,10 @@ Run from the repo checkout on the Mac that will archive. Use absolute paths; `RE
    consistency, bundle id, `Info.plist`, the privacy manifest being in the App target, no dev configuration, and the env guards. [repo]
 6. **Preflight script:** `bash REPO/scripts/testflightPreflight.sh`. Read-only. It exits non-zero and prints `FAIL` lines if any of these is
    wrong: on `main` and clean (and equal to `origin/main`), build number higher than the last `ios-*` tag, the 11 env names present
-   (names printed, never values), no localhost or LAN URL in any `VITE_*` value, tournaments flag exactly `false`, and the bundle ratchet
-   passes against `client/dist` (so it must run **after** step 4). Any `FAIL`: stop, fix, run again. Do not archive on a failure.
+   (names printed, never values), no localhost or LAN URL in any `VITE_*` value, tournaments flag exactly `false`, and the iOS bundle
+   check passes against `client/dist` (so it must run **after** step 4). That check is the web baseline plus a small documented iOS-only
+   allowance (`BotMatchScreen` and the PostHog `module` chunk), printed as INFO; it is not the web ratchet, which an iOS build would always
+   fail (do not read iOS sizes against `bundle-ratchet-baseline.json`). The web gate is CI. Any `FAIL`: stop, fix, run again. Do not archive on a failure.
    (If step 4 left the tree dirty, for example a changed `client/ios/App/CapApp-SPM/Package.swift`, the script fails on purpose: see
    `ops/testflight-first-build.md` 5b about a stale install.)
 7. **Disk and Xcode.** At least 10 GiB free for an archive [repo: lane rule is 5.5 GiB for lanes; the archive itself needs more headroom,
@@ -78,11 +80,10 @@ Run from the repo checkout on the Mac that will archive. Use absolute paths; `RE
    `ops/testflight-first-build.md` "Keychain entitlement"]
    Why it matters: without a signed entitlement the session cannot be stored, so the app falls back to signed-out after every relaunch.
    You cannot prove the entitlement from Xcode alone; the real proof is step 5.4 below.
-4. `DEVELOPMENT_TEAM` is not set in `project.pbxproj` on `main` today (0 matches, checked 2026-12-28), although the owner ruled on
-   2026-12-23 that it is committed. Picking the team in step 2 makes Xcode write it. Afterwards `git status` will show a changed
-   `project.pbxproj`: tell the agent, who commits that one line through a PR (ideally merged to `main` before archiving, so the archive is
-   from `main`). The preflight in section 1 runs before this change; if you re-run it with only that line dirty it fails on the git checks
-   by design. Better: pick the team once, merge that one line, and then do section 1 on the clean result.
+4. `DEVELOPMENT_TEAM` is committed in `client/ios/App/App.xcodeproj/project.pbxproj` (App target, Debug and Release; owner ruling
+   2026-12-23, approved for the public repo 2026-12-28: a team ID is an identifier, not a secret). `CODE_SIGN_STYLE` stays Automatic. In
+   step 2 confirm Signing & Capabilities shows your team already selected; if Xcode rewrites that line, stop and tell the agent. Archive from
+   a clean `main`, so `git status` must show no change to `project.pbxproj`.
 
 ## 3. Privacy manifest and App Privacy answers  (owner reads; answers are entered by the OWNER in App Store Connect)
 

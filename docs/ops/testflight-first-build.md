@@ -5,7 +5,7 @@ stitches together facts that already live in [ios-release-build.md](ios-release-
 [app-store-candidate/testflight-candidate.md](app-store-candidate/testflight-candidate.md) and
 [app-store-candidate/apple-owner-checklist.md](app-store-candidate/apple-owner-checklist.md); where they disagree, the project files win.
 
-Public repo rules: never put a password, Apple ID, email address, team ID, certificate or any `VITE_*` value into a commit, PR, issue
+Public repo rules: never put a password, Apple ID, email address, certificate or any `VITE_*` value into a commit, PR, issue
 or doc. This page lists variable **names** only.
 
 **Evidence labels.** Each fact is tagged **[repo]** (read from the files named, on 2026-12-23) or **[Apple, unverified]** (Apple behaviour
@@ -41,7 +41,7 @@ from memory or older repo docs; nothing here was run in Xcode or App Store Conne
 | Version (`CFBundleShortVersionString`) | `1.0` = `MARKETING_VERSION` | `project.pbxproj` lines 314 and 336 |
 | Build (`CFBundleVersion`) | `1` = `CURRENT_PROJECT_VERSION` | `project.pbxproj` lines 307 and 329 |
 | Devices / orientation / minimum iOS | iPhone only (`TARGETED_DEVICE_FAMILY = 1`), landscape only, iOS 16.4 | `project.pbxproj`, `Info.plist` |
-| Signing style | `CODE_SIGN_STYLE = Automatic`; `DEVELOPMENT_TEAM` is **not set** (0 matches) | `project.pbxproj` |
+| Signing style | `CODE_SIGN_STYLE = Automatic`; `DEVELOPMENT_TEAM` is set in the App target Debug and Release (committed 2026-12-28) | `project.pbxproj` |
 
 **Rules [Apple, unverified but standard]:** the version must stay the same or rise; every upload of the same version needs a **higher
 build number than any earlier upload**, even one that failed processing or was deleted. A reused build number is rejected.
@@ -82,8 +82,8 @@ contact details (section 6). [Apple, unverified]
    `UIBackgroundModes`, no `NS*UsageDescription` keys in `Info.plist`. **Do not add any capability** in the Capabilities tab. [repo]
 4. The sign-in session is stored by the in-repo Keychain plugin. It only works in a **team-signed** build; an unsigned or ad-hoc build
    fails closed to signed out (`testflight-qa-checklist.md`). So test only from TestFlight. [repo]
-5. Xcode writes `DEVELOPMENT_TEAM = <team>` into `project.pbxproj`. Tell the agent before committing it; whether the team ID goes in the
-   public repo is the owner's call (it is not a credential, but this page does not decide for you).
+5. `DEVELOPMENT_TEAM` is already committed in `project.pbxproj` (owner ruling 2026-12-23; a team ID is an identifier, not a credential).
+   Confirm Xcode shows your team selected and leaves `project.pbxproj` unchanged.
 
 ## 5. Build the web bundle, sync, archive, upload
 
@@ -222,7 +222,7 @@ Status: **ready** = nothing more to do; **needs-owner** = only the owner can; **
 | `ITSAppUsesNonExemptEncryption = NO` in `Info.plist` | ready | Answer the encryption question only if asked (5c) | needs-owner |
 | `PrivacyInfo.xcprivacy` (UserDefaults `CA92.1`, collected data types) in the App target | ready | Confirm PostHog "Discard client IP data" and Sentry "Prevent Storing of IP Addresses" are both on (the manifest declares no location, see 5c step 3; if either is off, Coarse Location must be declared again); App Privacy answers later | needs-owner |
 | No entitlements file, no usage-description keys, no background modes | ready (nothing to add) | Do not add capabilities | ready |
-| `DEVELOPMENT_TEAM` in `project.pbxproj` | needs-owner (Xcode writes it); agent commits it only if the owner agrees | Pick the team | needs-owner |
+| `DEVELOPMENT_TEAM` in `project.pbxproj` | done: committed 2026-12-28 (owner ruling 2026-12-23) | Confirm the team shows in Xcode | done |
 | App icon: 1024x1024 opaque RGB PNG in the catalog | **done in code**: the R mark replaced the stock placeholder; `iosProjectSettings.test.ts` pins 1024x1024, no alpha, flat obsidian corners, mark inside the central 80%, and not-the-Capacitor-hash | Look at it on a device and run Validate App in Organizer (not verifiable without Xcode) | needs-owner (device check only) |
 | Launch screen: plain navy `LaunchScreen.storyboard` | ready (a mark on it is optional) | Decide whether to add a splash mark | needs-owner |
 | Version `1.0` and build `1` | ready for the first upload | Raise Build before every later upload; record in the upload log | needs-owner |

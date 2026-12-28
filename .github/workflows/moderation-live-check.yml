@@ -1,0 +1,44 @@
+# Live moderation surface check (client/tooling/moderation-live-check/moderationLiveCheck.mjs). On demand only: no schedule, no push or pull_request trigger, so it
+# is not part of CI Gate and cannot block a merge. From the runner it only does GET requests and opens PUBLIC pages as a signed-out visitor in headless Chromium:
+# the shipped client scripts (report, block and username-filter strings), the Terms, Support and Privacy wording, and the sign-up form (looked at, never filled or
+# submitted). No sign-in, no secrets, no writes, no reports sent, no production data. Anything that needs an account is reported UNREACHABLE and is checked by hand
+# (docs/moderation-live-check.md). Fails only on a FAIL row. The report is written to the job summary.
+name: Live moderation surface check
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: Client URL (default production)
+        required: false
+        default: 'https://playracehorse.com'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: moderation-live-check
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Live moderation surface check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - name: Install Chromium
+        run: npx playwright install chromium --with-deps
+      - name: Check the live moderation surface (read-only)
+        env:
+          BASE_URL: ${{ inputs.base_url || 'https://playracehorse.com' }}
+        run: node client/tooling/moderation-live-check/moderationLiveCheck.mjs --base-url "$BASE_URL"
