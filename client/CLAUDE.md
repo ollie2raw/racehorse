@@ -226,7 +226,7 @@ CSS for a screen lives next to its component file.
 
 ## CSS Rules
 
-- **Never use `!important`.** If you need to override something, fix the specificity properly.
+- **Do not ADD new `!important`.** If you need to override something, fix the specificity properly. The existing stylesheets still carry about 1,700 of them; `npm run check:css-ratchet` (`scripts/checkCssRatchet.mjs`) counts them per file against `css-ratchet-baseline.json`, so a count may only stay or shrink. Removing one is welcome; run `--update` in the same PR.
 - **Never write a new `:root {}` block.** All tokens live in `src/styles/tokens.css` only.
 - **Never import CSS from a different feature module.** Each feature's CSS is scoped to that feature.
 - **Never load a new Google Font.** The two permitted fonts (Barlow Condensed, Outfit) are already loaded globally.
@@ -262,6 +262,6 @@ The answer must be yes to all of these:
 - [ ] Tokens used — no hardcoded hex values
 - [ ] `<Button>` primitive used — no raw `<button>` elements
 - [ ] Motion is restrained — 120ms, no bounce
-- [ ] No `!important` added
+- [ ] No new `!important` added (css-ratchet passes)
 - [ ] No new fonts introduced
 - [ ] Matches the visual language of HomeScreen and PlayVsFritz

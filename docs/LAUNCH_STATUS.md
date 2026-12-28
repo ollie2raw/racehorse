@@ -17,7 +17,7 @@ What changed since 2026-12-18, each with its evidence. Anything I could not chec
 |---|---|---|---|
 | #604 (hidden surfaces out of the iOS build) | open draft | **merged 2026-12-20** | `gh pr view 604` |
 | #607 (sleep removals) | open | **merged 2026-12-20** | `gh pr view 607` |
-| Open-PR rule | "at most three" | **removed.** Merge tiers A/B/C in `CLAUDE.md`; Tier C (ratings, persistence, rules, matchmaking, auth, migrations, Daily Fritz verifier) waits for the owner | `CLAUDE.md` "Merge tiers" |
+| Open-PR rule | "at most three" | **removed.** Merge tiers A/B/C are defined in `CLAUDE.md` (copy: `docs/LANE_COMMON.md`); Tier C waits for the owner | `CLAUDE.md` "Merge tiers" |
 | Branch protection | not mentioned | **off**: the GitHub API answers "Branch not protected" and `allow_auto_merge` is false, so `gh pr merge --auto` merges immediately. Merges are done by hand after CI Gate is green until the owner turns it on | `gh api repos/ollie2raw/racehorse/branches/main/protection`, 2026-12-21 |
 | E5 bundle headroom ("about 20 B") | tight | web-build ratchet baseline is now **3486.1 kB** (#623) and **3492.4 kB** with the Quick Match offer (#632). The tolerance is 1.0 kB per PR, so headroom is still effectively zero: every client change needs a labelled `BASELINE` commit. The #604 saving (-185 kB) is in the iOS build, which the web ratchet does not measure | `client/bundle-ratchet-baseline.json`; #604 |
 | Quick Match "Play Fritz instead (unrated)" (#632) | not listed | **merged, flag OFF** (`VITE_ENABLE_QUICKMATCH_FRITZ_OFFER`). **Owner accepted its bundle cost: +6.5 kB raw, +2.4 kB gzip** (2026-12-21). Not seen on a phone; keep the flag off until the device pass | #632; `docs/quick-match-fritz-backfill-implementation.md` |
