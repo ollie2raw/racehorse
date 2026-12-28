@@ -90,4 +90,32 @@ describe('Home, real hook + real screen', () => {
     expect(screen.queryByText(/start your streak/i)).toBeNull();
     expect(screen.queryByText('/ 7 Days')).toBeNull();
   });
+
+  describe('a summary below the Fritz streak for the same day', () => {
+    const wrong = () => ({ ...summary({}), currentStreakCount: 0, weeklyCompletedCount: 0 });
+    beforeEach(() => {
+      loaders.loadDailyFritz.mockResolvedValue({ state: 'unstarted', outcome: null, rank: null, currentGame: null, streak: 4, runDate: '2026-07-10' });
+      loaders.loadRanking.mockResolvedValue({ rating: 800, peakRating: 800, globalRank: null, rankedGamesPlayed: 0, currentWinStreak: 0, provisional: true });
+    });
+
+    it('says the streak is unavailable, with Retry, when asking again fails (never an endless loading strip)', async () => {
+      loaders.loadDailySummary.mockResolvedValueOnce(wrong()).mockRejectedValue(new Error('offline'));
+      mount();
+      await waitFor(() => expect(loaders.loadDailySummary).toHaveBeenCalledTimes(2));
+      const strip = within(await screen.findByRole('region', { name: 'Daily streak status' }));
+      expect(strip.getByText('Streak unavailable right now')).toBeTruthy();
+      expect(strip.getByRole('button', { name: 'Retry' })).toBeTruthy();
+      expect(screen.queryByText(/start your streak/i)).toBeNull();
+    });
+
+    it('shows the loading strip while asking again, then the right streak', async () => {
+      let answer!: (data: unknown) => void;
+      loaders.loadDailySummary.mockResolvedValueOnce(wrong()).mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+      mount();
+      await waitFor(() => expect(loaders.loadDailySummary).toHaveBeenCalledTimes(2));
+      expect(screen.getByRole('region', { name: 'Loading daily summary streak info' })).toBeTruthy();
+      answer(summary({}));
+      expect(await screen.findByText('Daily streak: 4 days')).toBeTruthy();
+    });
+  });
 });

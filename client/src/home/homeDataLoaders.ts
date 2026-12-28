@@ -23,8 +23,8 @@ import type {
 
 export type HomeTournamentSnapshot = Parameters<typeof normalizeTournament>[0];
 
-export async function loadDailySummary() {
-  return normalizeDailySummary(await getHomeDailySummary());
+export async function loadDailySummary(options?: { fresh?: boolean }) {
+  return normalizeDailySummary(await getHomeDailySummary(options));
 }
 
 export async function loadDailyFritz(authenticated: boolean): Promise<DailyFritzModel> {
