@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getAppPrimaryTabs } from '../components/nav/appPrimaryTabs';
+import { BOTTOM_BAR_TABS, getAppPrimaryTabs, getBottomBarTabs, tournamentTabHidden } from '../components/nav/appPrimaryTabs';
 import { isTournamentsEnabled, parseTournamentsFlag } from './tournamentsFeature';
 
 describe('tournaments feature flag', () => {
@@ -9,10 +9,17 @@ describe('tournaments feature flag', () => {
     expect(isTournamentsEnabled(undefined)).toBe(false);
   });
 
-  it('web and iOS alike: no Tournament tab while off, the full set in place when on', () => {
-    const off = getAppPrimaryTabs(false);
-    const on = getAppPrimaryTabs(true);
-    expect(off.map((t) => t.label)).toEqual(['Multiplayer', 'Single Player', 'Social', 'Learn']);
-    expect(on.map((t) => t.label)).toEqual(['Multiplayer', 'Single Player', 'Tournament', 'Social', 'Learn']);
+  it('top nav: no Tournament tab while off, the full set when on', () => {
+    expect(getAppPrimaryTabs(false).map((t) => t.label)).toEqual(['Multiplayer', 'Single Player', 'Social', 'Learn']);
+    expect(getAppPrimaryTabs(true).map((t) => t.label)).toEqual(['Multiplayer', 'Single Player', 'Tournament', 'Social', 'Learn']);
+  });
+
+  it('bottom bars: the web lists a plain Tournament tab while off (the hub shows a neutral state); the native app has none and no entry point', () => {
+    expect(tournamentTabHidden(false, false)).toBe(false);
+    expect(tournamentTabHidden(false, true)).toBe(true);
+    expect(tournamentTabHidden(true, true)).toBe(false);
+    expect(getBottomBarTabs(false).map((t) => t.label)).toEqual(['Multiplayer', 'Single Player', 'Tournament', 'Social', 'Learn']);
+    expect(getBottomBarTabs(true).map((t) => t.label)).toEqual(['Multiplayer', 'Single Player', 'Social', 'Learn']);
+    expect(BOTTOM_BAR_TABS.map((t) => t.label)).toContain('Tournament'); // the unit-test platform is not native
   });
 });

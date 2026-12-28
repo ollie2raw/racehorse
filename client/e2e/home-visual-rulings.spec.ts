@@ -73,17 +73,19 @@ async function assertModeRowAccents(page: Page) {
   expect(count).toBeGreaterThanOrEqual(4);
   const idle = await tabs.evaluateAll((els) => els.map((el) => {
     const label = el.querySelector('span:last-of-type') as HTMLElement;
-    return { label: getComputedStyle(label).color, shadow: getComputedStyle(el).boxShadow, accent: getComputedStyle(el).getPropertyValue('--tab-color').trim() };
+    return { label: getComputedStyle(label).color, shadow: getComputedStyle(el).boxShadow, edge: getComputedStyle(el, '::after').backgroundColor, accent: getComputedStyle(el).getPropertyValue('--tab-color').trim() };
   }));
   expect(new Set(idle.map((t) => t.label)).size, 'each tab label has its own colour').toBe(count);
   expect(new Set(idle.map((t) => t.accent)).size, 'each tab exposes its own accent variable').toBe(count);
-  expect(new Set(idle.map((t) => t.shadow)).size, 'each tab has its own edge colour at rest').toBe(count);
-  for (const t of idle) expect(t.shadow, 'resting edge').not.toBe('none');
+  // Dec 15 look: the resting edge is a thick underline (the ::after bar), not a box-shadow.
+  expect(new Set(idle.map((t) => t.edge)).size, 'each tab has its own edge colour at rest').toBe(count);
+  for (const t of idle) expect(t.edge, 'resting edge').not.toBe('rgba(0, 0, 0, 0)');
 
   const glowing: string[] = [];
   for (let i = 0; i < count; i += 1) {
     await tabs.nth(i).focus();
-    const shadow = await tabs.nth(i).evaluate((el) => getComputedStyle(el).boxShadow);
+    // The rest state is now an underline, so the glow transitions in from no shadow: read it once the transition has finished.
+    const shadow = await tabs.nth(i).evaluate(async (el) => { await Promise.all(el.getAnimations().map((a) => a.finished)); return getComputedStyle(el).boxShadow; });
     expect(shadow, `tab ${i} glow when focused`).not.toBe('none');
     expect(shadow, `tab ${i} glow differs from its resting edge`).not.toBe(idle[i].shadow);
     glowing.push(shadow);
@@ -91,7 +93,7 @@ async function assertModeRowAccents(page: Page) {
   expect(new Set(glowing).size, 'the glow colour differs per tab').toBe(count);
   await page.locator('body').click({ position: { x: 5, y: 5 } });
   await tabs.nth(1).hover();
-  expect(await tabs.nth(1).evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe(idle[1].shadow);
+  expect(await tabs.nth(1).evaluate(async (el) => { await Promise.all(el.getAnimations().map((a) => a.finished)); return getComputedStyle(el).boxShadow; })).not.toBe(idle[1].shadow);
 }
 
 test('bottom mode bar (web 1280x800): each tab has its own accent and the focused tab glows', async ({ page }) => {

@@ -53,12 +53,11 @@ Class every PR before opening it, and write the tier in the PR description.
 - **Tier C: ratings, persistence, game rules and scoring, matchmaking, auth, migrations, the Daily Fritz verifier.** Open the PR and wait for the owner's read. Never merge it.
 - A PR that spans tiers takes the highest tier among its files.
 - Always: no failing check is overridden or skipped; one PR merges at a time (GitHub's merge queue order, not several by hand at once).
-- **Auto-merge (owner-set 2026-12-20).** **Only valid while GitHub enforces CI Gate:** `main` needs branch protection (or a ruleset) requiring the
-  `CI Gate` check, and repo settings need `allow_auto_merge`. On 2026-12-21 neither was set, so `gh pr merge --auto` merged PRs #620 and #629
-  immediately, before CI had finished. Until `gh api repos/ollie2raw/racehorse/branches/main/protection` shows CI Gate as required, do NOT use
-  `--auto`: merge by hand once `gh pr checks` shows every check green. When it is enforced: for every Tier A and Tier B PR, enable auto-merge
-  (`gh pr merge --auto --squash`) as soon as it has its independent review (Tier A has none to wait for) and the definition of done is stated. Do not poll it and do not wait on it: start the next
-  independent task. Tier C PRs are never auto-merged. If CI fails after auto-merge is armed, read the failure; do not re-arm over it.
+- **Auto-merge is NOT enabled.** Do not enable or use it (`gh pr merge --auto`) without separate written owner authorization. If it is ever
+  authorized, both must hold first: `gh api repos/ollie2raw/racehorse --jq .allow_auto_merge` prints `true`, and the ruleset requires `CI Gate`
+  (today the ruleset "main protection" requires CI Gate with no bypass actors; `allow_auto_merge` is false). Background: on 2026-12-21 `--auto`
+  merged PRs #620 and #629 before CI had finished, because nothing was enforced. Merge by hand once `gh pr checks` shows `CI Gate` and every
+  other check green. Tier C PRs are never merged by agents. Lane rules live in `docs/LANE_COMMON.md`.
 - **Health checks once per batch.** After a batch of code merges (anything that deploys the server or the client), check `/healthz`, `/ready`,
   `/health`, the Vercel deploy and the public daily endpoints once, on the last merge of the batch; if anything is unhealthy, stop and tell the
   owner. Docs-only and tests-only merges need no health check.

@@ -22,9 +22,9 @@ async function assertReachable(page: Page, viewport: { width: number; height: nu
   const compact = viewport.width < 769 || viewport.height < 600;
   if (compact) {
     await expect(nav).toBeVisible();
-    // Four tabs: Tournament is left out while tournaments are off (#738), which is how this dev server runs.
-    await expect(nav.locator('button')).toHaveCount(4);
-    await expect(nav.getByRole('button', { name: /tourn/i })).toHaveCount(0);
+    // Five tabs: Tournament is always shown, plain (owner ruling 2026-12-27), even while tournaments are off.
+    await expect(nav.locator('button')).toHaveCount(5);
+    await expect(nav.getByRole('button', { name: /tourn/i })).toHaveCount(1);
     await expect(nav.locator('[aria-current="page"]')).toHaveCount(0);
   }
   const navBox = compact ? await nav.boundingBox() : null;

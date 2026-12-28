@@ -8,6 +8,7 @@
  * what a screen renders from its own markup is audited, not data.
  */
 import { expect, test, type Page } from '@playwright/test';
+import { waitForScreenReady } from './helpers/waitForScreenReady';
 import { auditLayout, summarise, type LayoutAudit } from './support/layoutAudit';
 
 const SIZES = [
@@ -38,7 +39,17 @@ const SCREENS: Screen[] = [
   { name: 'Guided game, first card', route: '/', scrolls: true /* long coaching prose scrolls inside the card */, after: async (page) => { await page.getByRole('button', { name: /play a guided game/i }).first().click(); await page.locator('.learn-guided-hero-card__title').first().waitFor({ state: 'visible', timeout: 20_000 }); await layoutSettled(page); } },
   { name: 'Single Player hub', route: '/solo', scrolls: true /* snap carousel at <=700pt, next card peeks (SinglePlayerModes.css) */ },
   { name: 'Play vs Fritz setup', route: '/solo/fritz' },
-  { name: 'Daily Fritz hub', route: '/daily-fritz', signedIn: true },
+  // The hub shows a skeleton, then swaps in its panel while the entrance animation runs; its own ready state is the Play button visible with a box
+  // (and a panel box) that has stopped moving. layoutSettled alone (12 still frames) was missed once on a loaded CI runner at 844x390.
+  { name: 'Daily Fritz hub', route: '/daily-fritz', signedIn: true, after: async (page) => {
+    const play = page.getByRole('button', { name: /Play Today's Set/ });
+    // The server rate-limits /api/daily-fritz/today to 20 per minute per IP: a run that loads this hub more often than that (the -g filter on
+    // this one test at x10 does, 30 loads in about a minute) gets the "Couldn't load Daily Fritz" card and never shows the button. The full
+    // spec spreads the 30 loads over minutes, as the CI gate does.
+    await play.waitFor({ state: 'visible', timeout: 20_000 });
+    await waitForScreenReady(page, { target: play });
+    await waitForScreenReady(page, { target: '.df-pvf-control-panel' });
+  } },
 ];
 
 /** Resolves once no element has moved or resized for ~12 frames (entrance animations and data swaps done); gives up after 6 s. */
@@ -68,7 +79,7 @@ async function open(page: Page, size: (typeof SIZES)[number], screen: Screen) {
         }
       } catch { /* storage blocked */ }
       // The installed app: @capacitor/core reports platform 'ios' when webkit.messageHandlers.bridge exists, which switches the app to its native
-      // layout (no tournament tab, native Home, narrower cards). Without it the native class alone gives a layout the app never shows.
+      // layout (native Home, narrower cards). Without it the native class alone gives a layout the app never shows.
       try {
         (window as unknown as { webkit?: unknown }).webkit = { messageHandlers: { bridge: { postMessage: (msg: { callbackId?: string; pluginId?: string; methodName?: string }) => {
           setTimeout(() => (window as unknown as { Capacitor?: { fromNative?: (r: unknown) => void } }).Capacitor?.fromNative?.({ callbackId: msg.callbackId, pluginId: msg.pluginId, methodName: msg.methodName, save: false, success: true, data: {} }), 0);
@@ -100,7 +111,10 @@ function problems(a: LayoutAudit, screen: Screen): string[] {
 for (const size of SIZES) {
   test.describe(`tight screens at ${size.w}x${size.h}`, () => {
     for (const screen of SCREENS) {
-      test(`${screen.name}: fits (no overlap, no cut-off copy, controls on screen)`, async ({ page }) => {
+      // @quarantine (owner: coordinator, 2026-12-28, expires 2027-01-04): Daily Fritz hub at 844x390 failed 1 of 10 repeats in one CI run with the
+      // primary button 68% visible, cut by section.pvf-control-panel (entrance-animation / data-swap race). Follow-up fix: wait for the hub's entrance
+      // to finish before auditing. Only this test is quarantined; every other screen and size stays blocking.
+      test(`${screen.name}: fits (no overlap, no cut-off copy, controls on screen)`, { tag: screen.name === 'Daily Fritz hub' && size.w === 844 ? '@quarantine' : [] }, async ({ page }) => {
         await open(page, size, screen);
         const audit = await auditLayout(page, screen.root ?? 'body');
         expect(problems(audit, screen), `${screen.name} at ${size.w}x${size.h}`).toEqual([]);

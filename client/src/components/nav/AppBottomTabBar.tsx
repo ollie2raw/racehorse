@@ -1,7 +1,8 @@
 import type { CSSProperties } from 'react';
 import type { AppMode } from '../../types';
 import type { PrimaryArea } from '../../presentation/surfacePresentation';
-import { APP_PRIMARY_TABS, AREA_ACCENT } from './appPrimaryTabs';
+import { BOTTOM_BAR_TABS } from './appPrimaryTabs';
+import { MODE_BAR_ACCENT, modeBarLabelColor } from './modeBarAccent';
 import './AppBottomTabBar.css';
 
 interface AppBottomTabBarProps {
@@ -62,12 +63,12 @@ export function AppBottomTabBar({
     >
       <div
         className="rh-bottom-tab-bar__inner"
-        style={{ '--rh-tab-count': APP_PRIMARY_TABS.length } as CSSProperties}
+        style={{ '--rh-tab-count': BOTTOM_BAR_TABS.length } as CSSProperties}
       >
-        {APP_PRIMARY_TABS.map((tab) => {
+        {BOTTOM_BAR_TABS.map((tab) => {
           const isActive = primaryArea === tab.area;
-          // Every tab carries its own area accent (the mapping the top nav and Home mode row use); the active one also glows.
-          const accent = AREA_ACCENT[tab.area];
+          // Every tab carries its area accent (AREA_ACCENT, except Social which is steel here: see modeBarAccent.ts); the active one also glows.
+          const accent = MODE_BAR_ACCENT[tab.area];
 
           return (
             <button
@@ -81,7 +82,7 @@ export function AppBottomTabBar({
               <span className="rh-bottom-tab__icon">
                 <TabIcon label={tab.label} color={accent} />
               </span>
-              <span className="rh-bottom-tab__label" style={{ color: accent }}>
+              <span className="rh-bottom-tab__label" style={{ color: modeBarLabelColor(tab.area) }}>
                 {tab.shortLabel}
               </span>
             </button>
