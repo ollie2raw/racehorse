@@ -2,7 +2,7 @@
 
 Owner actions: see `docs/OWNER_ACTIONS.md` (one page, exact clicks).
 
-Last updated: 2026-12-26 early Pacific (run AE: Keychain P0 #880, large-iPhone landscape #882, Home tokens/ring #881 #884, re-shoot script #883, spectating ruling #879 merged; Home B #885 and two test PRs #886 #887 in CI; capability trial installed). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
+Last updated: 2026-12-28 (seed reveal verified, tournaments dark, username migration applied, #888 to #912 merged, owner rulings of 12-28). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
 
 ## Product in three lines
 Racehorse is a premium, competitive dominoes game: race the Fritz bot to 60, ranked multiplayer, a Daily Fritz challenge and Puzzle Rush, free to play (solo needs no account).
@@ -14,7 +14,9 @@ Launch gate is `docs/LAUNCH_V1.md` and `docs/ops/launch-gate-audit-2026-12-24.md
 |---|---|---|
 | Server release | `e7acc943` (no server merges since); `liveRooms` 0 (read `.reviewYield.liveRoomsNow`), `/healthz` `/ready` `/health` 200 | 2026-12-24 ~14:40 PST |
 | Live web client | last client merges: #827 `efae1e31` (root font), #820 `7c108e9a` (iOS build leaves the Journey screen out), #811 `827b7d8f`. Vercel is NOT polled from the lead machine (its challenge blocks our IP); the GitHub-runner `Post-deploy check` (run 51607539042, 2026-12-24 14:48 UTC) passed every row | 2026-12-24 |
-| Daily seed | ARMED (owner: leave armed): cutover 2026-12-27 00:00 Pacific; reveal after 12-28 02:00 Pacific; secret backed up and read-policy migration applied (Dec 23); public `GET /api/daily-fritz/seed-commitments` live; HMAC cutover Sunday 2026-12-27 Pacific (`DAILY_FRITZ_HMAC_SEED_FROM`); rollback before then: delete that variable in Render; archive repo `ollie2raw/racehorse-daily-seeds` mirrors commitments by deploy key (first snapshot proven 2026-12-24) | 2026-12-24 |
+| Daily seed | Cutover happened 2026-12-27 00:00 Pacific (scheme hmac-sha256-v1, first_date 2026-12-27). Reveal check on 2026-12-28: the revealed 2026-12-27 seed hashed to the published commitment `006bb94fe22eeb5cb47661e72f0a6dabedf7a51c9f0768d1b2d94242447b5bf6` = MATCH. Rollback window closed: fix forward only. Public `GET /api/daily-fritz/seed-commitments` live; archive repo `ollie2raw/racehorse-daily-seeds` mirrors commitments | 2026-12-28 |
+| Tournaments | `TOURNAMENTS_ENABLED=false` on Render, verified live 2026-12-28: `/api/tournaments/upcoming` returns `disabled:true`, features false. Intent: dark until after launch | 2026-12-28 |
+| Username policy migration | Applied in production (owner read-only SELECT: policy function, profiles trigger and signup function all true); docs #903, header #904 | 2026-12-26 / 12-28 |
 | Daily Fritz flag `DAILY_FRITZ_TRANSACTIONAL_COMMANDS` | ON, stays on (rollback does not freeze players: `docs/ops/daily-fritz-transactional-rollback.md`) | owner ruling |
 
 How to check without credentials: `curl https://racehorse.onrender.com/health` (release, liveRooms), `/healthz`, `/ready`, `/api/daily-fritz/today` must answer 401 signed out; the live client embeds its commit hash in `https://playracehorse.com/assets/index-*.js`.
@@ -25,10 +27,8 @@ Update this table from `gh pr list --state open`.
 |---|---|---|---|
 | #676 | synthetic production health check | A | HELD until the owner adds the four secrets |
 | #809 | `schema.sql`/policy manifest for the #802 close-insert migration | C | DRAFT: merge only after the owner applies that migration |
-| #844 | Privacy Policy wording matches the code (legal copy) | B | HELD: wording approved by the owner, merge only after the Vercel legal-name fix; effective date = ship date in Vercel and `client/.env.ios` (same release); funnel flag stays OFF |
-| #885 | Home B moves (guided row below the daily cards, wider Fritz card, 390x844 signed out no scroll) | B | CI running; independent review: approve with nits; merge first of the batch |
-| #886 | guard + e2e follow-up for the short-landscape bound (430 literal in solo-visual-conformance) | A | CI running |
-| #887 | e2e spec: Home completed View Results at 667x375/844x390/956x440 | A | CI running |
+| #844 | Privacy Policy wording matches the code (legal copy) | B | OPEN, HELD (checked 2026-12-28): wording approved by the owner, merge only after the Vercel legal-name fix; effective date = ship date in Vercel and `client/.env.ios` (same release); funnel flag stays OFF |
+| #910 | Home: restore the Dec 15 look (full-bleed hero art, coloured mode bars, thick underlines) | B | OPEN (not merged) |
 
 ## Launch gate (status 2026-12-24; evidence in `docs/ops/launch-gate-audit-2026-12-24.md`)
 | Gate | Status |
@@ -118,6 +118,12 @@ The merge train #702 merged on 2026-12-22 (commit `37ba1a51`); its 12 constituen
 Closed 2026-12-22, branches kept: #688 (`test/quickmatch-play-moves`), #694 (`ci/loadtest-hosted-target`), #697 (`fix/leaveroom-clip`), #690 (`proposal/guided-board-tile-size`), #695 (`wip/owner-journey-dec11`).
 Later lessons (night): after a merge other PRs conflict on shared files (envSchema, roomSession, the quarantine register, the baseline JSON): merge main and keep both sides. A PR that merges at an OLD head silently drops later pushes (#854): open a new PR for the rest. macOS `sed -i` leaves `-e` backup files (one reached main via #853, removed by #856): use `sed -i ''`. A lane running specs x10 can hold the heavy lock for over an hour: queue lanes accordingly and never delete the lock. An API rate limit and a DNS outage each killed several authors at once: authors must commit and push early; resume them via SendMessage. A `Playwright changed specs x10` job times out at 30 minutes if a PR touches a full-match spec (do not edit comments in long specs). Only shard 1 runs on PRs: changes to Home/Solo/Learn layout or fonts must run the home-*, tight-screens and native layout specs locally x10 with a wide fallback font.
 
+
+## Update 2026-12-28 (run summary; properties only)
+- **Merged since the 12-26 refresh (#888 to #912):** #888 #889 #890 #891 #892 #893 #894 #896 #897 #898 #899 #900 #901 #902 #903 #904 #905 #906 #909 #911 #912 (docs, Home and nav accent work, native short-landscape fixes, a11y, social e2e). Open and not merged: #910 (Home look restore), #844 (Privacy wording, held as above).
+- **Owner rulings 2026-12-28 (do not re-ask):** the Tournament tab is visible on web and hidden on the iOS build; the Ghost art shift and the 26px 956x440 Fritz name are approved; UGC answer usernames ship only with report, block and filter; profile visibility is disclosed in wording only; the P2 queue (remove unreferenced images and similar) is not started.
+- **Schedule:** freeze the week of 2027-01-18, submit 2027-01-22; first TestFlight upload target 2026-12-30, hard stop 2027-01-08.
+- **Restart plan:** the owner restarts Claude Code after this batch; a post-restart verification script exists and is run first.
 
 ## Parked, with the reason
 - Closed, branches kept: #695 (owner's own unreviewed Journey work, not wired into the app), #690 (needs the device pass), #688/#694/#697 (measurement, staging and the Leave Room fix are cut from scope). #676: starts a 15-minute scheduled run that would refill the CI queue; also needs owner secrets. #678: needs the #681 migration applied first (an unapplied function only logs a warning, but the owner asked to wait).
