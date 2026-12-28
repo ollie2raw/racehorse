@@ -28,7 +28,7 @@ set -euo pipefail
 
 DRY=0; DATE="$(date +%F)"; ENV_IOS=""; EXPECT=""; WAIT=25; MINWAIT=8; KEEP=0; ONLY=""; ROUTE_ONLY=""; CLONE=""; OWNER=0
 MIN_FREE_KIB=$((11 * 512 * 1024))   # 5.5 GiB
-BUNDLE="com.racehorse.dominoes"
+BUNDLE="com.playracehorse.dominoes"
 REMOTE="https://github.com/ollie2raw/racehorse.git"
 MAIN_CHECKOUT="/Users/olivermorid/racehorse-dominoes"
 

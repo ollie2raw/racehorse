@@ -29,7 +29,7 @@ check), `docs/ios-device-checklist.md` (audio, lifecycle, feel).
 | Item | Value | Source |
 |---|---|---|
 | App | Racehorse Dominoes; home-screen label `Racehorse` | `docs/ops/app-store-candidate/apple-handoff.md:33` |
-| Bundle ID | `com.racehorse.dominoes` | `client/capacitor.config.ts:4`; `client/ios/App/App.xcodeproj/project.pbxproj:316,337` |
+| Bundle ID | `com.playracehorse.dominoes` | `client/capacitor.config.ts:4`; `client/ios/App/App.xcodeproj/project.pbxproj:316,337` |
 | Version / build | `MARKETING_VERSION 1.0`, `CURRENT_PROJECT_VERSION 1`. Raise the build for every upload, never reuse one | `project.pbxproj:307,314`; `apple-handoff.md:64` |
 | Minimum iOS | 16.4. iPhone only, landscape only | `project.pbxproj:309`; `docs/LAUNCH_V1.md:43` |
 | How the build is made | `npm run build:ios` in `client/`, then Xcode Archive, Validate, Distribute, Upload | `docs/ops/ios-release-build.md:39-72`; `docs/ops/app-store-candidate/testflight-candidate.md:11-36` |
@@ -271,7 +271,7 @@ the repo. Who: **Owner** = only the account holder can act; **Eng** = a repo cha
 |---|---|---|---|---|
 | 1 | Apple Developer Program enrolment, active membership, Team ID; accept the latest agreement | missing | Owner | `LAUNCH_STATUS.md:17-18,61`; `apple-owner-checklist.md:10-17`; `LAUNCH_V1.md:85` (lead times are estimates) |
 | 2 | Apple ID added to Xcode Settings > Accounts | missing (none, as of 2026-10-18) | Owner | `apple-handoff.md:13,27,114` |
-| 3 | Explicit App ID `com.racehorse.dominoes` | missing | Owner (Xcode can do it) | `apple-owner-checklist.md:21-24`; `apple-handoff.md:115` |
+| 3 | Explicit App ID `com.playracehorse.dominoes` | missing | Owner (Xcode can do it) | `apple-owner-checklist.md:21-24`; `apple-handoff.md:115` |
 | 4 | Signing certificates, provisioning profiles, `DEVELOPMENT_TEAM` | missing (0 identities, no profiles, no team, as of 2026-10-18; two months old, recheck) | Owner | `apple-handoff.md:11-16,26-29`; `apple-owner-checklist.md:25-31` |
 | 5 | App Store Connect app record (name, SKU, language, bundle ID) | missing | Owner | `apple-owner-checklist.md:35-41`; `LAUNCH_STATUS.md:124` |
 | 6 | Final 1024x1024 icon (opaque, sRGB, no alpha) and `generateBrandAssets.mjs` run | missing, stock Capacitor art. Artwork is the Owner's, running the script and committing is Eng | Both | `apple-handoff.md:28,40-53`; `LAUNCH_V1.md:86` |

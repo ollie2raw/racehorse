@@ -32,7 +32,7 @@ needs a D-U-N-S number and moves everything 2 to 4 weeks right: `docs/LAUNCH_STA
 ## Week of 2027-01-04
 | # | What | Source |
 |---|---|---|
-| 13 | Signing: Apple ID in Xcode, App ID `com.racehorse.dominoes`, certificates and profiles, App Store Connect record (needs enrolment active) | DP 2 to 5 |
+| 13 | Signing: Apple ID in Xcode, App ID `com.playracehorse.dominoes`, certificates and profiles, App Store Connect record (needs enrolment active) | DP 2 to 5 |
 | 14 | Real `client/.env.ios` and the five `VITE_LEGAL_*` values; I then run `npm run build:ios` for the first time | DP 8 |
 | 15 | Signed archive, upload, Internal Testing group with both testers (and test accounts A, B, C with reachable inboxes) | DP 9, 10, 19 |
 | 16 | Enter the App Privacy answers once M1 (Coarse Location vs the policy) is decided | DP 23, 24 |

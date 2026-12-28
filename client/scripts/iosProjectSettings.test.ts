@@ -113,7 +113,7 @@ describe('App Store submission assets and native security wiring', () => {
 
   it('the home-screen label is the short "Racehorse" (the product name "Racehorse Dominoes" truncated as "RacehorseDomi…"); the bundle ID is untouched', () => {
     expect(plist).toMatch(/<key>CFBundleDisplayName<\/key>\s*<string>Racehorse<\/string>/);
-    expect(pbxproj).toContain('PRODUCT_BUNDLE_IDENTIFIER = com.racehorse.dominoes;');
+    expect(pbxproj).toContain('PRODUCT_BUNDLE_IDENTIFIER = com.playracehorse.dominoes;');
   });
 });
 
@@ -153,7 +153,7 @@ describe('Release build hygiene (what a TestFlight build must not carry)', () =>
   it('Capacitor logs nothing: the bridge would otherwise print plugin payloads, including the stored session, from a Release build', async () => {
     const { default: config } = await import('../capacitor.config');
     expect(config.loggingBehavior).toBe('none');
-    expect(config.appId).toBe('com.racehorse.dominoes');
+    expect(config.appId).toBe('com.playracehorse.dominoes');
   });
 });
 

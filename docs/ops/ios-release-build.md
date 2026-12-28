@@ -75,7 +75,7 @@ Then in Xcode: bump **Build** (Target → General), select **Any iOS Device
 
 | Setting | Value |
 |---|---|
-| Bundle ID | `com.racehorse.dominoes` |
+| Bundle ID | `com.playracehorse.dominoes` |
 | Devices | **iPhone only** (`TARGETED_DEVICE_FAMILY = 1`), landscape only |
 | Minimum iOS | 16.4 |
 | Privacy manifest | `App/PrivacyInfo.xcprivacy` in the App target's Resources |

@@ -34,7 +34,7 @@ from memory or older repo docs; nothing here was run in Xcode or App Store Conne
 
 | Item | Value | Source |
 |---|---|---|
-| Bundle identifier | `com.racehorse.dominoes` (one target, App, both Debug and Release) | `project.pbxproj` lines 316 and 337; `capacitor.config.ts` `appId` |
+| Bundle identifier | `com.playracehorse.dominoes` (one target, App, both Debug and Release) | `project.pbxproj` lines 316 and 337; `capacitor.config.ts` `appId` |
 | Home-screen label | `Racehorse` | `Info.plist` `CFBundleDisplayName` |
 | Capacitor app name | `Racehorse Dominoes` | `capacitor.config.ts` `appName` |
 | Store name to enter | `Racehorse Dominoes` (30 characters or fewer; pick another if taken) | `apple-owner-checklist.md` C |
@@ -60,7 +60,7 @@ appstoreconnect.apple.com > Apps > **+** > New App. [Apple, unverified: field na
 | Platforms | iOS |
 | Name | `Racehorse Dominoes` |
 | Primary language | English (U.S.) |
-| Bundle ID | `com.racehorse.dominoes` (it appears in the dropdown once registered; with automatic signing Xcode registers it on first signing, or register an explicit App ID under Certificates, Identifiers & Profiles. No capabilities.) |
+| Bundle ID | `com.playracehorse.dominoes` (it appears in the dropdown once registered; with automatic signing Xcode registers it on first signing, or register an explicit App ID under Certificates, Identifiers & Profiles. No capabilities.) |
 | SKU | `racehorse-dominoes-ios` (internal, never shown, cannot change later) |
 | User access | Full access |
 
@@ -77,7 +77,8 @@ contact details (section 6). [Apple, unverified]
    `packages/capacitor-keychain-storage` (`client/ios/App/CapApp-SPM/Package.swift`). [repo]
 2. Target **App** > Signing & Capabilities > tick **Automatically manage signing** (already the project default) > **Team**: pick the
    owner's team. Xcode registers the App ID and creates the certificate and profile. [Apple, unverified]
-3. **Capabilities actually used: none.** There is no `.entitlements` file in `client/ios` (checked: none found), no push, no Sign in
+3. **Capabilities to add: none.** `client/ios/App/App/App.entitlements` exists and declares `keychain-access-groups` (see "Keychain
+   entitlement" below); keep it. There is no push, no Sign in
    with Apple (sign-in is email and password only, no OAuth in the code, `LAUNCH_V1.md` R7), no associated domains, no
    `UIBackgroundModes`, no `NS*UsageDescription` keys in `Info.plist`. **Do not add any capability** in the Capabilities tab. [repo]
 4. The sign-in session is stored by the in-repo Keychain plugin. It only works in a **team-signed** build; an unsigned or ad-hoc build
@@ -130,7 +131,7 @@ on any FAIL. It never prints an env value, only variable names. It checks:
 | Check | What it reads |
 |---|---|
 | Version and build | `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` are one well-formed value in every configuration |
-| Bundle id | `com.racehorse.dominoes` in Xcode and in `capacitor.config.ts` |
+| Bundle id | `com.playracehorse.dominoes` in Xcode and in `capacitor.config.ts` |
 | `Info.plist` | version, build and id come from the Xcode settings; display name; launch storyboard; `ITSAppUsesNonExemptEncryption` false; landscape only; no empty `NS*UsageDescription`; no App Transport Security exceptions |
 | Privacy manifest | present, in the App target Resources, tracking false, UserDefaults `CA92.1`, collected data types present |
 | No dev configuration | no Release configuration inherits `debug.xcconfig` (`CAPACITOR_DEBUG = true`); no `server.url` (including the shorthand form) and no cleartext setting; Capacitor logging `none`; no localhost or LAN URL in the iOS files |
@@ -182,7 +183,7 @@ It is not part of CI (CI has no `.env.ios`); CI runs its unit test, `client/scri
 | Build number rejected or "already used" | Reused `CFBundleVersion` for this version. Raise **Build** (section 2), archive again |
 | Icon error (alpha or wrong size; ITMS-90717 style) | The icon must be 1024x1024, opaque, no alpha. The committed file is 1024x1024 RGB 8-bit (checked), and it is now the Racehorse R mark (brass-and-ivory R on `--bg-obsidian` #04070c, made with `generateBrandAssets.mjs` from the existing `icon-512.png` art; previews in `docs/polish-audit/fixes/app-icon/`). Xcode Validate App on the icon is not yet run (needs the archive) |
 | Privacy manifest / required-reason API warning (ITMS-91053 style) | The App target declares `UserDefaults` with `CA92.1` in `PrivacyInfo.xcprivacy` (Capacitor Preferences). Compare the Privacy Report; do not remove declarations to silence a warning |
-| "Invalid Bundle" / bundle ID not found | The App ID is not registered, or the record's Bundle ID differs. Both must be `com.racehorse.dominoes` |
+| "Invalid Bundle" / bundle ID not found | The App ID is not registered, or the record's Bundle ID differs. Both must be `com.playracehorse.dominoes` |
 | No signing identity / "No account for team" | Not signed in to Xcode, or team not selected (sections 1 and 4) |
 | Beta SDK / unsupported Xcode | Use a release Xcode current enough for Apple's rule (section 1) |
 | Missing `Info.plist` key complaints (e.g. an `NS...UsageDescription`) | None should be needed: the app requests no permission. If Apple names one, find which API is linked before adding text |
@@ -218,7 +219,7 @@ Status: **ready** = nothing more to do; **needs-owner** = only the owner can; **
 |---|---|---|---|
 | This runbook, `ios-release-build.md`, `ios-values-guide.md`, `device-matrix.md`, `DEVICE_PASS.md` | ready | Open Xcode, sign in with the Apple ID, select the team (sections 1, 4) | needs-owner |
 | `build:ios` script with env, legal and bundle guards, then `cap sync ios` and the SPM platform pin | ready (dry-run complete with dummy keys, [ios-build-dry-run-2026-12-23.md](ios-build-dry-run-2026-12-23.md); never run with the real keys) | Create `client/.env.ios` and type the `VITE_*` values (5a) | needs-owner |
-| Bundle ID `com.racehorse.dominoes`, automatic signing style, iOS 16.4, iPhone landscape only | ready | Register the App ID (or let Xcode) and create the App Store Connect record (3) | needs-owner |
+| Bundle ID `com.playracehorse.dominoes`, automatic signing style, iOS 16.4, iPhone landscape only | ready | Register the App ID (or let Xcode) and create the App Store Connect record (3) | needs-owner |
 | `ITSAppUsesNonExemptEncryption = NO` in `Info.plist` | ready | Answer the encryption question only if asked (5c) | needs-owner |
 | `PrivacyInfo.xcprivacy` (UserDefaults `CA92.1`, collected data types) in the App target | ready | Confirm PostHog "Discard client IP data" and Sentry "Prevent Storing of IP Addresses" are both on (the manifest declares no location, see 5c step 3; if either is off, Coarse Location must be declared again); App Privacy answers later | needs-owner |
 | No entitlements file, no usage-description keys, no background modes | ready (nothing to add) | Do not add capabilities | ready |
@@ -281,7 +282,7 @@ outside the repo and was deleted afterwards. Public repo: variable names only; n
 | `build:ios` | exit 0 in 41 s (this includes `tsc -b`, `vite build --mode ios`, prerender of 22 routes, source-map removal, bundle guard: 181 files scanned, production origins only, no service-role key; then `cap sync ios` and the SPM platform pin to 16.4) |
 | Archive | `xcodebuild archive`, scheme App, Release, `generic/platform=iOS`, `CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO`: `** ARCHIVE SUCCEEDED **` in 20 s (the machine was busy with other work; one non-fatal warning: App Intents metadata extraction skipped, no AppIntents dependency) |
 | Size | archive 24 MB; `App.app` 16 MB, of which `public/` (the web bundle) 15 MB in 253 files; binary arm64 only; `Frameworks/` holds Capacitor and Cordova |
-| `Info.plist` as packaged | `CFBundleIdentifier` `com.racehorse.dominoes`; version `1.0`, build `1`; display name `Racehorse`; `MinimumOSVersion` 16.4; `UIDeviceFamily` [1] (iPhone); `UIRequiredDeviceCapabilities` arm64; `ITSAppUsesNonExemptEncryption` false; orientations landscape left and right only; no `NS*UsageDescription` keys, no `NSAppTransportSecurity`, no `UIBackgroundModes`. A `UISupportedInterfaceOrientations~ipad` key (landscape only) is also present; harmless for an iPhone-only target |
+| `Info.plist` as packaged | `CFBundleIdentifier` `com.playracehorse.dominoes`; version `1.0`, build `1`; display name `Racehorse`; `MinimumOSVersion` 16.4; `UIDeviceFamily` [1] (iPhone); `UIRequiredDeviceCapabilities` arm64; `ITSAppUsesNonExemptEncryption` false; orientations landscape left and right only; no `NS*UsageDescription` keys, no `NSAppTransportSecurity`, no `UIBackgroundModes`. A `UISupportedInterfaceOrientations~ipad` key (landscape only) is also present; harmless for an iPhone-only target |
 | Entitlements | The `.app` is "not signed at all", so there are none to read: an unsigned build proves the absence of a repo `.entitlements` file only, not what Xcode will embed when signing |
 | Privacy manifest as packaged | `PrivacyInfo.xcprivacy` present in `App.app`: UserDefaults with reason `CA92.1`; collected types email address, user ID, gameplay content, other user content, product interaction (all linked, none tracking); no location type. **Superseded: `main` now declares eight types** (crash data, performance data and other diagnostic data added), see dry-run 2 below |
 | Web bundle vs the ratchet | **Not the same build.** `checkBundleRatchet.mjs` (baseline from the CI-equivalent `npm run build`) reports growth on this iOS-mode build: `BotMatchScreen` 258.4 to 271.1 kB and a new 263.2 kB chunk `module`. The `--mode ios` build differs from the CI build, and this machine used an older shared install, so this is not evidence of a regression; it is also not evidence of a match. Not verified: the cause |
@@ -314,7 +315,7 @@ deleted afterwards. Variable names only; no value was read out or recorded.
 | 5. Plugins and `Package.swift` | `cap sync ios` ran as the last step of `build:ios` and listed **four** plugins: `@capacitor/haptics@8.0.2`, `@capacitor/preferences@8.0.1`, `@capacitor/share@8.0.4`, `@racehorse/capacitor-keychain-storage@0.1.0`. `git status --short` in the clone printed **nothing**, so `client/ios/App/CapApp-SPM/Package.swift` has no diff (it still names `CapacitorShare`). `cap sync` was not run a second time |
 | 6. Archive | `xcodebuild archive -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO`, run from `client/ios/App`: `** ARCHIVE SUCCEEDED **` in 22 s (own derived-data and package folders, so the packages resolved fresh). One non-fatal warning: App Intents metadata extraction skipped (no AppIntents dependency) |
 | 6b. Size | archive 24 MB, `App.app` 16 MB, of which `public/` 15 MB; `Frameworks/` holds Capacitor and Cordova |
-| 6c. `Info.plist` as packaged | id `com.racehorse.dominoes`; version `1.0`, build `1`; display name `Racehorse`; `MinimumOSVersion` 16.4; `UIDeviceFamily` [1]; `ITSAppUsesNonExemptEncryption` false; orientations landscape left and right only; no `NS*UsageDescription`, no `NSAppTransportSecurity`, no `UIBackgroundModes` |
+| 6c. `Info.plist` as packaged | id `com.playracehorse.dominoes`; version `1.0`, build `1`; display name `Racehorse`; `MinimumOSVersion` 16.4; `UIDeviceFamily` [1]; `ITSAppUsesNonExemptEncryption` false; orientations landscape left and right only; no `NS*UsageDescription`, no `NSAppTransportSecurity`, no `UIBackgroundModes` |
 | 6d. Privacy manifest as packaged | tracking false; UserDefaults with `CA92.1`; **eight** collected types, all linked and none tracking: email address, user ID, gameplay content, other user content, product interaction, crash data, performance data, other diagnostic data |
 | 6e. Native share plugin | `SharePlugin.swift` was compiled for arm64 (`CapacitorShare.build` under the Release archive intermediates) and `capacitor.config.json` in the app lists `SharePlugin` in `packageClassList` beside Haptics, Preferences and KeychainStorage. This is the first Release-configuration compile of it |
 | 6f. Dev or local URLs | `capacitor.config.json` has no `server` or `url` and `loggingBehavior` is `none`. No LAN address and no tunnel host in `public/`. `http://localhost` (twice) and `http://localhost:9999` occur in the web bundle; the second is the Supabase client default seen in the earlier dry run. Pattern search only, minified code not read |
