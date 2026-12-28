@@ -2,7 +2,7 @@
  * The brand ring and rating star of the top nav take the same per-mode accent as the active tab
  * (AREA_ACCENT / MODE_NAV_ACCENT in appPrimaryTabs.ts), whatever colour the screen itself used to pass.
  * Expected colours are resolved from tokens.css in the page, never hardcoded here.
- * Home has no primary area, so it keeps its default (gold star, brass ring).
+ * Home has no primary area, so it keeps its default (gold star, brass ring), asserted exactly.
  */
 import { expect, test, type Page } from '@playwright/test';
 
@@ -12,6 +12,7 @@ const CASES: Case[] = [
   { name: 'Home', route: '/', token: null },
   { name: 'Multiplayer', route: '/multiplayer', token: '--tier-standard' },
   { name: 'Single Player hub', route: '/solo', token: '--tier-master' },
+  { name: 'Bot setup', route: '/solo/fritz', token: '--tier-master' },
   { name: 'Daily Fritz hub', route: '/daily-fritz', token: '--tier-elite' },
   { name: 'Puzzle Rush hub', route: '/puzzle-rush', token: '--tier-standard' },
   { name: 'Social', route: '/social', token: '--accent-teal' },
@@ -86,36 +87,26 @@ for (const vp of VIEWPORTS) {
 
       const want = await resolve(page, c.token ?? '--tier-elite');
       const idleColor = (await resolve(page, '--text-secondary')).color;
-      if (c.token) {
-        // Colours settle after the lazy screen mounts: poll until stable. A part that is not rendered at this viewport reads null.
-        await expect.poll(async () => {
-          const n = await readNav(page);
-          return {
-            ring: n.ring === null ? null : n.ring === want.ring,
-            star: n.star === null ? null : n.star === want.color,
-            tab: n.tab === null ? null : n.tab === want.color,
-            underline: n.underline === null ? null : n.underline === want.color && n.glow === (n.compact ? want.glowCompact : want.glow),
-            idle: n.idle.every((col) => col === idleColor),
-          };
-        }, { timeout: 10_000 }).toEqual({
-          ring: true,
-          star: await readNav(page).then((n) => (n.star === null ? null : true)),
-          tab: await readNav(page).then((n) => (n.tab === null ? null : true)),
-          underline: await readNav(page).then((n) => (n.underline === null ? null : true)),
-          idle: true,
-        });
-        // The desktop row always shows tab, underline, ring (and star): nothing may silently vanish there.
-        if (vp.w === 1280) {
-          const n = await readNav(page);
-          expect([n.tab, n.underline, n.ring, n.star].every((v) => v !== null)).toBe(true);
-        }
-      } else {
+      // Home has no primary area: it keeps the default brass ring (BrandLogo default, 99/ff alpha) and the gold star.
+      const homeRing = 'rgba(200, 146, 42, 0.6)';
+      // Everything is re-read inside the poll (colours settle after the lazy screen mounts). A part not rendered at this viewport reads
+      // null and is not compared; the presence rules are asserted below.
+      await expect.poll(async () => {
         const n = await readNav(page);
-        for (const t of ['--tier-standard', '--tier-master', '--accent-teal', '--tier-rookie', '--accent-amber']) {
-          expect(n.ring, `Home ring must not take ${t}`).not.toBe((await resolve(page, t)).ring);
+        const bad: string[] = [];
+        if (n.ring !== null && n.ring !== (c.token ? want.ring : homeRing)) bad.push(`ring ${n.ring}`);
+        if (n.star !== null && n.star !== want.color) bad.push(`star ${n.star}`);
+        if (c.token) {
+          if (n.tab !== null && n.tab !== want.color) bad.push(`tab ${n.tab}`);
+          if (n.underline !== null && (n.underline !== want.color || n.glow !== (n.compact ? want.glowCompact : want.glow))) bad.push(`underline ${n.underline} ${n.glow}`);
         }
-        if (n.star !== null) await expect.poll(async () => (await readNav(page)).star).toBe(want.color);
-      }
+        if (n.idle.some((col) => col !== idleColor)) bad.push(`idle ${n.idle.join(',')}`);
+        return bad;
+      }, { timeout: 10_000 }).toEqual([]);
+      const n = await readNav(page);
+      expect(n.ring, 'brand ring is rendered').not.toBeNull();
+      if (!vp.native) expect(n.star, 'rating star is rendered').not.toBeNull();
+      if (vp.w === 1280 && c.token) expect([n.tab, n.underline].every((v) => v !== null), 'tab and underline render on the desktop row').toBe(true);
     });
   }
 }

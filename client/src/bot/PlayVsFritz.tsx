@@ -201,7 +201,6 @@ export default function PlayVsFritz({
         onNavigate={onNavigate || ((mode) => mode === 'home' ? onBack() : undefined)} 
         onOpenAuth={onOpenAuth}
         onSignOut={onSignOut}
-        activeColor={dynamicColor}
       />
       
       <main className="pvf-layout">
