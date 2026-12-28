@@ -2,7 +2,9 @@
  * Home polish (owner brief 2026-12-28), computed-style checks:
  *  (1) the hero cards (Daily Fritz, Puzzle Rush) carry no text-shadow and no filter on their heading and description, in every layout;
  *  (2) the signed-out guided entry is an invitation: a solid Rookie-green primary (44px, obsidian text) and a quiet secondary link (44px, no fill);
- *  (3) hover, focus and the current tab show ONE thin underline: the thick rest bar steps down to 2px with no glow and no inset line.
+ *  (3) hover and focus on a tab that is not current show ONE thin underline (the thick rest bar steps down to 2px, no glow, no inset line); the current
+ *      tab keeps its thick underline, hovered or not, with no extra glow and a tint;
+ *  (4) signed-in new players (welcome and first-game cards) get the same green invitation as the signed-out entry.
  */
 import { expect, test, type Page } from '@playwright/test';
 import { installMobileFixture } from './fixtures/mobile/loader';
@@ -110,45 +112,45 @@ async function underline(tab: import('@playwright/test').Locator) {
   return tab.evaluate(async (el) => {
     await Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished));
     const a = getComputedStyle(el, '::after');
-    return { h: a.height, shadow: a.boxShadow, bg: a.backgroundColor, tabShadow: getComputedStyle(el).boxShadow };
+    return { h: a.height, l: a.left, shadow: a.boxShadow, bg: a.backgroundColor, tabShadow: getComputedStyle(el).boxShadow, tabBg: getComputedStyle(el).backgroundColor, label: getComputedStyle(el.querySelector('.rh-bottom-tab__label, span:last-of-type') as HTMLElement).filter };
   });
 }
 
-async function assertOneThinUnderline(page: Page, tabs: import('@playwright/test').Locator) {
-  const n = await tabs.count();
-  expect(n).toBeGreaterThanOrEqual(4);
-  const rest = await underline(tabs.nth(1));
+/** Resting tab: thick bar. Hover and focus: thin underline, no glow, no inset line, focus keeps its outline. */
+async function assertRestingTabHoverFocus(page: Page, tabs: import('@playwright/test').Locator, restIdx: number, focusIdx: number) {
+  const rest = await underline(tabs.nth(restIdx));
   expect(rest.h, 'thick bar at rest (Dec 15 ruling)').toBe('4px');
-  await tabs.nth(1).hover();
-  const hover = await underline(tabs.nth(1));
+  await tabs.nth(restIdx).hover();
+  const hover = await underline(tabs.nth(restIdx));
   expect(hover.h, 'hover: thin underline').toBe('2px');
   expect(hover.shadow, 'hover: no glow on the bar').toBe('none');
   expect(hover.tabShadow, 'hover: no inset line or glow on the tab').toBe('none');
   expect(hover.bg, 'the underline keeps the tab colour').toBe(rest.bg);
+  expect(hover.label, 'hover: label brightens').toContain('brightness');
   await page.mouse.move(2, 2);
-  await tabs.nth(2).focus();
+  await tabs.nth(focusIdx).focus();
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Tab');
-  const focus = await underline(tabs.nth(2));
+  const focus = await underline(tabs.nth(focusIdx));
   expect(focus.h).toBe('2px');
   expect(focus.shadow).toBe('none');
   expect(focus.tabShadow).toBe('none');
-  const ring = await tabs.nth(2).evaluate((el) => { const cs = getComputedStyle(el); return { s: cs.outlineStyle, w: cs.outlineWidth }; });
+  const ring = await tabs.nth(focusIdx).evaluate((el) => { const cs = getComputedStyle(el); return { s: cs.outlineStyle, w: cs.outlineWidth }; });
   expect(ring.s, 'focus-visible keeps its outline').toBe('solid');
   expect(ring.w).toBe('2px');
 }
 
-test('Home mode row (web 1280x800): hover and focus show one thin underline, no glow', async ({ page }) => {
+test('Home mode row (web 1280x800, no current tab): hover and focus show one thin underline, no glow', async ({ page }) => {
   await openHome(page, 1280, 800);
-  await assertOneThinUnderline(page, page.locator('.home-mode-tabs button'));
+  await assertRestingTabHoverFocus(page, page.locator('.home-mode-tabs button'), 1, 2);
 });
 
-test('Home mode row (native 844x390): hover and focus show one thin underline, no glow', async ({ page }) => {
+test('Home mode row (native 844x390, no current tab): hover and focus show one thin underline, no glow', async ({ page }) => {
   await openHome(page, 844, 390, { native: true });
-  await assertOneThinUnderline(page, page.locator('.home-mode-tabs button'));
+  await assertRestingTabHoverFocus(page, page.locator('.home-mode-tabs button'), 1, 2);
 });
 
-test('phone tab bar (390x844): hover, focus and the current tab share the thin underline; active adds a tint and the top bar', async ({ page }) => {
+test('phone tab bar (390x844): resting tabs thin on hover/focus; the current tab keeps its thick underline hovered or not', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/multiplayer');
   const tabs = page.locator('.rh-bottom-tab');
@@ -156,20 +158,83 @@ test('phone tab bar (390x844): hover, focus and the current tab share the thin u
   const activeIdx = await tabs.evaluateAll((els) => els.findIndex((e) => e.classList.contains('is-active')));
   expect(activeIdx).toBeGreaterThanOrEqual(0);
   const other = activeIdx === 1 ? 2 : 1;
-  await assertOneThinUnderline(page, tabs);
+  const other2 = other === 2 ? 3 : 2;
+  await assertRestingTabHoverFocus(page, tabs, other, other2);
   await page.mouse.move(2, 2);
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   const active = await underline(tabs.nth(activeIdx));
-  await tabs.nth(other).hover();
-  const hover = await underline(tabs.nth(other));
-  expect(active.h, 'active underline equals the hover underline').toBe(hover.h);
-  expect(active.shadow).toBe(hover.shadow);
-  expect(active.tabShadow).toBe('none');
+  expect(active.h, 'current tab keeps the thick underline').toBe('4px');
+  expect(active.shadow, 'no glow on the current tab').toBe('none');
+  expect(active.tabShadow, 'no inset glow on the current tab').toBe('none');
+  expect(active.tabBg, 'current tab is tinted').not.toBe('rgba(0, 0, 0, 0)');
+  const top = await tabs.nth(activeIdx).evaluate((el) => getComputedStyle(el, '::before').height);
+  expect(top, 'current tab keeps its 2px top bar (shape, not only hue)').toBe('2px');
   await tabs.nth(activeIdx).hover();
   const both = await underline(tabs.nth(activeIdx));
-  expect(both.h).toBe(active.h);
+  expect(both.h, 'active+hover: still the thick underline, no thin/thick stacking').toBe('4px');
+  expect(both.l, 'active+hover: same bar geometry').toBe(active.l);
   expect(both.shadow).toBe('none');
-  const top = await tabs.nth(activeIdx).evaluate((el) => getComputedStyle(el, '::before').height);
-  expect(top, 'active keeps its 2px top bar (shape, not only hue)').toBe('2px');
-  const tint = await tabs.nth(activeIdx).evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect(tint).not.toBe('rgba(0, 0, 0, 0)');
+  expect(both.tabShadow, 'active+hover: no extra glow').toBe('none');
+  expect(both.label, 'active+hover: label responds').toContain('brightness');
+  expect(both.tabBg, 'active+hover: tint responds').not.toBe(active.tabBg);
 });
+
+// Signed-in new players: the welcome card (brand-new account) and the first regular game card share the signed-out invitation's look.
+async function openNewPlayer(page: Page, w: number, h: number, opts: { native?: boolean; card: 'welcome' | 'regular' }) {
+  await page.setViewportSize({ width: w, height: h });
+  await installMobileFixture(page, 'home/not-played');
+  await page.route((url) => url.pathname === '/api/home/daily-summary', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        ok: true, today: '2026-09-25', weeklyCompletedCount: 0, currentStreakCount: 0, todayComplete: false,
+        week: ['21', '22', '23', '24', '25', '26', '27'].map((d, i) => ({
+          dateKey: `2026-09-${d}`, label: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i],
+          fritzCompleted: false, puzzleCompleted: false, complete: false, isToday: d === '25', isFuture: i > 4,
+        })),
+      }),
+    }));
+  await page.addInitScript((card) => {
+    window.localStorage.removeItem('rh_first_game_card_done_v1');
+    if (card === 'regular') window.localStorage.setItem('rh_first_regular_game_v1', 'offered');
+  }, opts.card);
+  await page.goto('/');
+  await page.locator('.rh-first-game').waitFor();
+  if (opts.native) await page.evaluate(() => document.documentElement.classList.add('rh-native'));
+  await page.evaluate(() => document.fonts.ready);
+}
+
+for (const card of ['welcome', 'regular'] as const) {
+  for (const l of [LAYOUTS[0], LAYOUTS[2], LAYOUTS[3], LAYOUTS[4]]) {
+    test(`signed-in ${card} card: green invitation, solid primary, quiet secondary (${l.name})`, async ({ page }) => {
+      await openNewPlayer(page, l.w, l.h, { native: 'native' in l, card });
+      const green = await token(page, '--tier-rookie');
+      const obsidian = await token(page, '--bg-obsidian');
+      const row = page.locator('.rh-first-game');
+      await expect(row).toBeVisible();
+      const frame = await row.evaluate((el) => { const cs = getComputedStyle(el); return { border: cs.borderTopColor, bw: cs.borderTopWidth, bg: cs.backgroundColor, r: cs.borderTopLeftRadius }; });
+      expect(frame.bw).toBe('1px');
+      expect(frame.border).toMatch(/^color\(srgb 0\.29\d* 0\.87\d* 0\.50\d* \/ 0\.42\)$|^rgba\(74, 222, 128, 0\.42\)$/);
+      expect(frame.r).toBe('4px');
+      const primary = row.locator('.rh-first-game__actions > .rh-btn--tier-rookie');
+      const p = await primary.evaluate((el) => { const cs = getComputedStyle(el); return { bg: cs.backgroundColor, color: cs.color, h: el.getBoundingClientRect().height, img: cs.backgroundImage, shadow: cs.boxShadow }; });
+      expect(p.bg).toBe(green);
+      expect(p.color).toBe(obsidian);
+      expect(p.img).toBe('none');
+      expect(p.shadow).toBe('none');
+      expect(p.h).toBeGreaterThanOrEqual(44);
+      const notNow = row.getByRole('button', { name: 'Not now' });
+      const n = await notNow.evaluate((el) => { const cs = getComputedStyle(el); return { bg: cs.backgroundColor, h: el.getBoundingClientRect().height }; });
+      expect(n.bg, 'secondary has no fill').toBe('rgba(0, 0, 0, 0)');
+      expect(n.h).toBeGreaterThanOrEqual(44);
+      // Still below both hero cards and smaller than them.
+      const m = await page.evaluate(() => {
+        const r = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+        return { f: r('.daily-fritz-card-container'), p: r('.daily-puzzle-card-container'), g: r('.rh-first-game') };
+      });
+      expect(m.g.top).toBeGreaterThanOrEqual(Math.max(m.f.bottom, m.p.bottom) - 1);
+      expect(m.g.height, 'the invitation stays smaller than a hero card').toBeLessThan(m.f.height * 0.75);
+    });
+  }
+}

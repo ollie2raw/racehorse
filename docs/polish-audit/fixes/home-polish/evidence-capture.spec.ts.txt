@@ -158,3 +158,28 @@ if (!ONLY || ONLY === 'nav') {
     });
   }
 }
+
+// Signed-in new-player cards (welcome for a brand-new account, "Ready for a real game" after the guided match), close-ups plus contrast.
+if (!ONLY || ONLY === 'cards') for (const card of ['welcome', 'regular'] as const) for (const [w, h, native] of [[1280, 800, false], [390, 844, false], [844, 390, true]] as const) {
+  test(`signed-in ${card} card ${w}x${h}`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: w, height: h });
+    await installMobileFixture(page, 'home/not-played');
+    await page.route((url) => url.pathname === '/api/home/daily-summary', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, today: '2026-09-25', weeklyCompletedCount: 0, currentStreakCount: 0, todayComplete: false, week: ['21', '22', '23', '24', '25', '26', '27'].map((d, i) => ({ dateKey: `2026-09-${d}`, label: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i], fritzCompleted: false, puzzleCompleted: false, complete: false, isToday: d === '25', isFuture: i > 4 })) }) }));
+    await page.addInitScript((c) => { localStorage.setItem('hasSeenWelcome', '1'); localStorage.removeItem('rh_first_game_card_done_v1'); if (c === 'regular') localStorage.setItem('rh_first_regular_game_v1', 'offered'); }, card);
+    await page.goto('/');
+    await page.locator('.rh-first-game').waitFor();
+    if (native) await page.evaluate(() => document.documentElement.classList.add('rh-native'));
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(900);
+    const b = (await page.locator('.rh-first-game').boundingBox())!;
+    await shoot(page, `${TAG}-card-${card}-${w}x${h}.jpg`, { clip: { x: Math.max(0, b.x - 16), y: Math.max(0, b.y - 80), width: Math.min(w, b.width + 32), height: Math.min(h - Math.max(0, b.y - 80), b.height + 110) } });
+    if (!native || card === 'welcome') await shoot(page, `${TAG}-card-${card}-page-${w}x${h}.jpg`);
+    const out: string[] = [];
+    const row = page.locator('.rh-first-game');
+    await measureEl(page, `${card} card ${w}x${h}`, row.locator('.rh-first-game__actions > .rh-btn--tier-rookie'), 'primary', out);
+    await measureEl(page, `${card} card ${w}x${h}`, row.getByRole('button', { name: 'Not now' }), 'secondary', out);
+    await measureEl(page, `${card} card ${w}x${h}`, row.locator('.rh-first-game__text'), 'copy', out);
+    fs.appendFileSync(`${OUT}/${TAG}-cards-signedin.md`, out.join('\n') + '\n');
+  });
+}

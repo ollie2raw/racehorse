@@ -98,9 +98,7 @@ async function assertBar(page: Page, tabSel: string, labelSel: string, accentVar
   }), [labelSel, accentVar]);
   for (const t of rest) {
     expect(t.text.toLowerCase(), 'no SOON badge').not.toContain('soon');
-    // The current tab (phone bar only) shares the hover underline: thin, with its top bar and tint marking it (home-polish).
-    if (t.active) expect(t.underlineH, `${t.text} current-tab underline`).toBe(2);
-    else expect(t.underlineH, `${t.text} underline thickness at rest`).toBeGreaterThanOrEqual(3);
+    expect(t.underlineH, `${t.text} underline thickness at rest`).toBeGreaterThanOrEqual(3);
     expect(t.underlineBg, `${t.text} underline is not transparent`).not.toBe('rgba(0, 0, 0, 0)');
     if (/social/i.test(t.text)) expect(t.label).toBe(white);
     else expect(t.label, `${t.text} label is not white at rest`).not.toBe(white);
@@ -109,9 +107,11 @@ async function assertBar(page: Page, tabSel: string, labelSel: string, accentVar
   expect(await page.getByText(/^soon$/i).count()).toBe(0);
   for (let i = 0; i < count; i += 1) {
     await tabs.nth(i).focus();
-    // Home polish: focus steps the thick rest bar down to a thin underline with no glow (one indicator, never two stacked).
+    // Home polish: focus on a tab that is not current steps the thick rest bar down to a thin underline with no glow (one indicator, never two
+    // stacked); the current tab keeps its thick underline.
     const after = await tabs.nth(i).evaluate(async (el) => { await Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)); const a = getComputedStyle(el, '::after'); return { h: a.height, shadow: a.boxShadow, tab: getComputedStyle(el).boxShadow }; });
-    expect(after.h, `tab ${i} thin underline on focus`).toBe('2px');
+    if (rest[i].active) expect(after.h, `tab ${i} current tab keeps the thick underline on focus`).toBe('4px');
+    else expect(after.h, `tab ${i} thin underline on focus`).toBe('2px');
     expect(after.shadow, `tab ${i} no bar glow on focus`).toBe('none');
     expect(after.tab, `tab ${i} no inset glow on focus`).toBe('none');
   }

@@ -1,5 +1,5 @@
-/* The guided / first-game / welcome entry is one quiet row (a hairline above it, no frame or glow) directly below the two daily
-   cards, at every size: it ranks third after Daily Fritz and Puzzle Rush. Phone layout is the base; desktop layers on with the
+/* The guided / first-game / welcome entry is one slim row directly below the two daily
+   cards (framed in Rookie green, see the invitation block below), at every size: it ranks third after Daily Fritz and Puzzle Rush. Phone layout is the base; desktop layers on with the
    app-wide width query. */
 .rh-first-game,
 .rh-guided-entry {
@@ -16,15 +16,21 @@
   box-shadow: none;
 }
 
-/* The signed-out entry is the one invitation on Home: a framed row in the Rookie green (the token for new players and positive progression),
-   with a solid green primary action and a quiet text link beside it. It stays below the two hero cards and smaller than they are, so it
-   reads as "start here" without competing with them. Flat fills and a hairline frame only: no gradient, no glow. */
+/* One invitation for every new player, signed out (guided entry) or signed in (welcome and first-game cards): a hairline frame in the
+   Rookie green (the token for new players and positive progression) on a faint green tint, a solid green primary action, and quiet
+   secondary actions (underlined text link, ghost "Not now"). It stays below the two hero cards and smaller than they are, so it reads as
+   "start here" without competing with them. Flat fills and a hairline frame only: no gradient, no glow. */
+.rh-first-game,
 .rh-guided-entry {
   gap: 4px 8px;
   padding: 4px;
   border: 1px solid rgba(var(--tier-rookie-rgb), 0.42);
   border-radius: var(--radius-control);
   background: rgba(var(--tier-rookie-rgb), 0.07);
+}
+
+.rh-first-game {
+  padding-inline-start: 12px;
 }
 
 .rh-guided-entry > * {
@@ -37,7 +43,8 @@
 }
 
 /* Primary: solid Rookie green with obsidian text (contrast about 11:1). */
-.rh-guided-entry > .rh-btn--tier-rookie {
+.rh-guided-entry > .rh-btn--tier-rookie,
+.rh-first-game__actions > .rh-btn--tier-rookie {
   justify-content: center;
   border-color: transparent;
   border-radius: var(--radius-control);
@@ -51,26 +58,37 @@
     filter 120ms ease;
 }
 
-.rh-guided-entry > .rh-btn--tier-rookie:hover {
+.rh-guided-entry > .rh-btn--tier-rookie:hover,
+.rh-first-game__actions > .rh-btn--tier-rookie:hover {
   background: var(--tier-rookie);
   box-shadow: none;
   filter: brightness(1.08);
   transform: translateY(-1px);
 }
 
-.rh-guided-entry > .rh-btn--tier-rookie:focus-visible {
+.rh-guided-entry > .rh-btn--tier-rookie:focus-visible,
+.rh-first-game__actions > .rh-btn--tier-rookie:focus-visible {
   outline: 2px solid var(--text-primary);
   outline-offset: 2px;
 }
 
-.rh-guided-entry > .rh-btn--tier-rookie:active {
+.rh-guided-entry > .rh-btn--tier-rookie:active,
+.rh-first-game__actions > .rh-btn--tier-rookie:active {
   transform: scale(0.97);
 }
 
+.rh-first-game__actions > .rh-btn--ghost {
+  border-color: transparent;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.rh-first-game__actions > .rh-btn--ghost:hover,
 .rh-guided-entry > .rh-first-game__howto:hover {
   color: var(--text-primary);
 }
 
+.rh-first-game__actions > .rh-btn--ghost:focus-visible,
 .rh-guided-entry > .rh-first-game__howto:focus-visible {
   outline: 2px solid rgba(var(--tier-rookie-rgb), 0.9);
   outline-offset: 2px;
@@ -78,12 +96,15 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rh-guided-entry > .rh-btn--tier-rookie {
+  .rh-guided-entry > .rh-btn--tier-rookie,
+  .rh-first-game__actions > .rh-btn--tier-rookie {
     transition: none;
   }
 
   .rh-guided-entry > .rh-btn--tier-rookie:hover,
-  .rh-guided-entry > .rh-btn--tier-rookie:active {
+  .rh-guided-entry > .rh-btn--tier-rookie:active,
+  .rh-first-game__actions > .rh-btn--tier-rookie:hover,
+  .rh-first-game__actions > .rh-btn--tier-rookie:active {
     transform: none;
   }
 }
