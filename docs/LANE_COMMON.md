@@ -15,13 +15,14 @@ Class every PR before opening it and write the tier in the PR body. The highest 
 
 | Tier | Covers | Who merges |
 |---|---|---|
-| A | docs, tests, CI, tooling, baseline-only commits | per `CLAUDE.md`, once green |
-| B | client-only UI, CSS and copy | per `CLAUDE.md`, once green, after an independent review and the definition of done |
+| A | docs, tests, CI, tooling, baseline-only commits | the coordinator, once `CI Gate` is green (auto-merge allowed, see below) |
+| B | client-only UI, CSS and copy | the coordinator, after an independent review, a full dispatch on the head and the definition of done (auto-merge only if not risky) |
 | C | ratings, persistence, game rules and scoring, matchmaking, auth, migrations, the Daily Fritz verifier | the owner only. A lane opens the PR and stops. Never merge it |
 
 Additions that apply on top of `CLAUDE.md`:
-- No automatic merging (`gh pr merge --auto`) without separate written owner authorization (see `CLAUDE.md`). A lane never
-  enables it.
+- Auto-merge is enabled (owner, 2026-12-28) for Tier A and NON-RISKY Tier B PRs only. Risky paths (`RISKY_PATH_PATTERNS` in
+  `client/scripts/ciGate.mjs`) and all Tier C are hand-merged by the coordinator after a full dispatch on the exact head. **A lane NEVER
+  arms auto-merge and NEVER merges: the coordinator only.** Nothing is armed after a new push without re-checking.
 - A risky Tier B or Tier C PR (rules, persistence, migrations, anything under `packages/`, workflow files) needs a successful
   full-suite dispatch on its head commit before merge. The fast PR gate does not run everything. Say in the PR which run proved it.
 - Owner screenshot OK: a Tier B PR with a visible design change stays DRAFT until the owner has seen the screenshots and said OK.
@@ -85,9 +86,9 @@ call and exits when it ends, so an owner file written in one call and read in a 
 7. Merge `origin/main` into your branch; never rebase, never force-push, no `git -c` identity overrides, no email address in any
    command or file except the public support mailbox.
 8. A hook or permission denial is a rule, not an obstacle: stop that action and report what it blocked.
-9. **CI Gate.** `CI Gate` is the one required check. After #919 merges it is the fast PR gate (a smaller set of jobs per PR; the
-   full suite runs on pushes to main, nightly and by manual dispatch), described in `docs/ci-fast-gate.md`. Until #919 merges, the
-   gate runs the full set. Either way, no failing check is overridden or skipped, and a failed job is re-run at most once.
+9. **CI Gate.** `CI Gate` is the one required check and is the FAST pull-request gate (a smaller set of jobs per PR plus the changed-spec
+   repeat-10; the full suite runs on pushes to main, nightly and by manual dispatch), described in `docs/ci-fast-gate.md`. No failing
+   check is overridden or skipped, and a failed job is re-run at most once.
 10. **One owner per screen area.** Two lanes never edit the same screen's files at once. State the area in the PR; the coordinator
     assigns it. If your diff would touch an area another open PR owns, stop and report instead of racing it.
 11. **Quarantine.** A Playwright spec that fails on attempt 1 and passes on retry, or fails with no related change, in at least 2

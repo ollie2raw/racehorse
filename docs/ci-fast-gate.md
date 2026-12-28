@@ -45,3 +45,6 @@ The PR Playwright smoke job no longer runs `npm run build --prefix server` (it o
 
 ## Fast gate v2 (2026-12-28)
 The single Playwright smoke job was removed from the pull-request path (table above). review-engine and Migrations Apply Clean still run on a pull request when the diff touches their paths. Measured over the last 15 completed pull-request runs before this change: see the PR body for the timing table. The `client/e2e/pr-smoke.txt` list is no longer read by a pull request; it is kept for a later re-add.
+
+## Auto-merge (owner-authorized 2026-12-28)
+`allow_auto_merge` is on and the ruleset "main protection" requires `CI Gate` (no bypass, 0 approvals, code-owner review off), so an armed PR waits for the fast gate. Only the coordinator arms it, and only for Tier A and non-risky Tier B PRs. A Tier B PR needs a successful full dispatch on its exact head first, because the pull-request run no longer runs the Playwright shards. Risky-path PRs (`RISKY_PATH_PATTERNS` in `client/scripts/ciGate.mjs`) and all Tier C PRs are hand-merged after a successful full dispatch on the same head. A new push disarms nothing by itself: re-check before leaving anything armed. Policy text: `CLAUDE.md`, Merge tiers.
