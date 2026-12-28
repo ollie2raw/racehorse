@@ -53,7 +53,12 @@ project; don't upload around it.
 
 | Date | Commit | Version (build) | Validate result | ITMS warnings / errors (verbatim) | Action taken |
 |---|---|---|---|---|---|
-| | | 1.0 ( ) | | | |
+| 2026-12-28 | `dff5382c` (tag `ios-1.0-1`) | 1.0 (1) | First pass: completed with warnings. Repaired archive: clean | "Upload Symbols Failed": no dSYM for `Capacitor.framework` and `Cordova.framework` | Uploaded from the repaired archive; Apple's processing result not recorded yet |
+
+**Missing Capacitor and Cordova symbols.** Xcode left both dSYM folders in the archive empty; the cause is not known. The vendor package has the
+real ones: copy `<Capacitor|Cordova>.xcframework/ios-arm64/dSYMs/<name>.framework.dSYM` from the build's `SourcePackages/artifacts/capacitor-swift-pm/`
+into the archive's `dSYMs/`, and check with `dwarfdump --uuid` that each matches the framework inside the app. The app and its signature do not
+change. Do this for every new archive, before Validate, until the cause is fixed.
 
 Former watch item, resolved: `UIRequiredDeviceCapabilities` is now `arm64`
 (pinned by `client/scripts/iosProjectSettings.test.ts`), so Validate should not flag it.
