@@ -163,7 +163,6 @@ export function PuzzleRushHubView({
           onNavigate={onNavigate}
           onOpenAuth={onOpenAuth}
           onSignOut={onSignOut}
-          activeColor="var(--tier-standard)"
           compactChrome
         />
       ) : null}

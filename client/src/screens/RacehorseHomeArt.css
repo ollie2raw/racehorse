@@ -778,19 +778,14 @@
 
 /* ── Desktop layer ──────────────────────────────────────────────── */
 @media (min-width: 769px) and (min-height: 600px) {
-  /* Text and art never share pixels: the text column is a share of the card's content width, and the art starts where that
-     column (plus a 12px gap) ends. 28px is the card's side padding (desk:px-7 in HomeScreen.tsx). */
+  /* The text column is a share of the card's content width (card padding 28px, desk:px-7 in HomeScreen.tsx). The art fills the whole card
+     and the scrim below keeps that column solid, so text never sits over bright art. */
   .daily-fritz-card-container {
-    --home-text-share: 0.44;
+    --home-text-share: 0.6;
   }
 
   .daily-puzzle-card-container {
-    --home-text-share: 0.44;
-  }
-
-  /* The art box is narrower than the card now: keep its focal tile (the arrow) and the cross in the window. */
-  .home-card-art--puzzle {
-    background-position: 96% center;
+    --home-text-share: 0.6;
   }
 
   .home-card-text {
@@ -806,8 +801,18 @@
     max-width: 100%;
   }
 
-  .home-card-art {
-    inset: 0 0 0 calc(28px + (100% - 56px) * var(--home-text-share) + 12px);
+  /* The Dec 15 look lets the left text sit over the bright art. A narrow dark band behind just the blurb and the Play button keeps their
+     worst pixel at 4.5:1 or better (measured, docs/polish-audit/fixes/home-dec15-restore/contrast.md); the art shows everywhere else. */
+  .home-card-description {
+    width: fit-content;
+    margin-inline: -8px;
+    padding: 2px 8px;
+    border-radius: var(--radius-control);
+    background: color-mix(in srgb, var(--bg-obsidian) 78%, transparent);
+  }
+
+  .home-card-text .home-card-action {
+    background: color-mix(in srgb, var(--bg-obsidian) 78%, transparent);
   }
 
   .home-shell .mx-14 {
@@ -880,29 +885,6 @@
   }
 }
 
-/* Side by side (1024+), Daily Fritz is the wider, featured card, so Puzzle Rush's column is narrower: its text takes a larger share
-   of it so the same-size heading still sits on one line. Below 1024 the cards stack and keep the 0.44 share. */
-@media (min-width: 1024px) and (min-height: 600px) {
-  .daily-puzzle-card-container {
-    --home-text-share: 0.6;
-  }
-
-  /* That narrower art box (about 190px) showed only the arrow tile of the full scene. A tighter crop of the same scene (the orange tile, the vertical
-     stack and the arrow), with its edges faded into the card inside the image itself, is fitted to the box width. The stacked 769-1023 layout and the
-     phone crops keep their own assets. */
-  .home-card-art--puzzle {
-    background-image: url("../assets/home/homefinalpuzzle-crop.webp");
-    background-position: 50% center;
-    background-size: 100% auto;
-    mask-image: none;
-    -webkit-mask-image: none;
-  }
-
-  .home-card-art--puzzle::after {
-    background: none;
-  }
-}
-
 /* Tablet widths: a 127px column cannot hold the title, so the two cards stack: a real vertical stack (rows size to their cards, the
    grid no longer holds the desktop single-row height), each card at least 250px tall. Placed after the desktop grid rule on purpose. */
 @media (min-width: 769px) and (max-width: 1023px) and (min-height: 600px) {
@@ -953,7 +935,7 @@
   .today-home .home-daily-grid {
     display: grid;
     flex: 1 0 157px;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
     min-height: 157px;
     margin: 0;
@@ -1248,11 +1230,69 @@
   }
 }
 
+/* Home mode row, Dec 15 look: each tab carries its own accent (--tab-color, set per tab in HomeScreen.tsx): a thick accent underline at rest, a
+   glow on hover and keyboard focus. Not inside a viewport media block: native landscape (under 600px tall) shows this row too. Border and shadow
+   only, no gradient; the tab's existing colour transition obeys the reduced-motion rule below. Home has no "current" tab. */
+.home-mode-tabs button::after {
+  content: '';
+  position: absolute;
+  left: 25%;
+  right: 25%;
+  bottom: 0;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  pointer-events: none;
+  background: var(--tab-color);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--tab-color) 55%, transparent);
+}
+
+/* Hover, keyboard focus and press: the thick rest bar steps down to a thin 2px underline (wider than at rest) with no glow and no inset line, so two bars
+   never stack; the label brightens a touch (the page's own faint white tint stays). Same rule as the phone bar. */
+.home-mode-tabs button::after {
+  transition: height 120ms cubic-bezier(0.2, 0, 0, 1), left 120ms cubic-bezier(0.2, 0, 0, 1), right 120ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.home-mode-tabs button:focus-visible::after,
+.home-mode-tabs button:active::after {
+  left: 14%;
+  right: 14%;
+  height: 2px;
+  box-shadow: none;
+}
+
+.home-mode-tabs button:focus-visible > span:last-of-type,
+.home-mode-tabs button:active > span:last-of-type {
+  filter: brightness(1.12);
+}
+
+/* Hover only where a pointer can hover: a tap on a touch screen must not leave the thin underline or brighter label stuck. */
+@media (hover: hover) {
+  .home-mode-tabs button:hover::after {
+    left: 14%;
+    right: 14%;
+    height: 2px;
+    box-shadow: none;
+  }
+
+  .home-mode-tabs button:hover > span:last-of-type {
+    filter: brightness(1.12);
+  }
+}
+
+.home-mode-tabs button:focus-visible {
+  outline: 2px solid var(--tab-color);
+  outline-offset: -4px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .daily-fritz-card-container,
   .daily-puzzle-card-container,
   .home-mode-tabs button {
     transition: none !important;
+  }
+
+  .home-mode-tabs button::after {
+    transition: none;
   }
 
   .home-journey-entry__map-node--current {

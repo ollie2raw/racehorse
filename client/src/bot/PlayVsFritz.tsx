@@ -201,10 +201,9 @@ export default function PlayVsFritz({
         onNavigate={onNavigate || ((mode) => mode === 'home' ? onBack() : undefined)} 
         onOpenAuth={onOpenAuth}
         onSignOut={onSignOut}
-        activeColor={dynamicColor}
       />
       
-      <div className="pvf-layout">
+      <main className="pvf-layout">
         {/* ===== LEFT COLUMN (Title + Fritz Card) ===== */}
         <div className="pvf-left-col">
           <button className="pvf-back-btn rh-back-button" data-rh-parent-back onClick={onBack}>
@@ -418,7 +417,7 @@ export default function PlayVsFritz({
             </button>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

@@ -145,6 +145,11 @@ describe('Release build hygiene (what a TestFlight build must not carry)', () =>
     expect(pbxproj).not.toMatch(/CODE_SIGN_IDENTITY\[sdk=iphoneos\*\] = "?(iPhone Distribution|Apple Distribution)/);
   });
 
+  it('commits the signing team on the App target Debug and Release only (owner ruling 2026-12-23: an identifier, not a secret)', () => {
+    expect(pbxproj.match(/DEVELOPMENT_TEAM = [A-Z0-9]{10};/g)).toHaveLength(2);
+    expect(pbxproj).not.toMatch(/DEVELOPMENT_TEAM = "?";/);
+  });
+
   it('Capacitor logs nothing: the bridge would otherwise print plugin payloads, including the stored session, from a Release build', async () => {
     const { default: config } = await import('../capacitor.config');
     expect(config.loggingBehavior).toBe('none');

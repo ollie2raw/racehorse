@@ -22,9 +22,9 @@ async function assertReachable(page: Page, viewport: { width: number; height: nu
   const compact = viewport.width < 769 || viewport.height < 600;
   if (compact) {
     await expect(nav).toBeVisible();
-    // Four tabs: Tournament is left out while tournaments are off (#738), which is how this dev server runs.
-    await expect(nav.locator('button')).toHaveCount(4);
-    await expect(nav.getByRole('button', { name: /tourn/i })).toHaveCount(0);
+    // Five tabs: Tournament is always shown, plain (owner ruling 2026-12-27), even while tournaments are off.
+    await expect(nav.locator('button')).toHaveCount(5);
+    await expect(nav.getByRole('button', { name: /tourn/i })).toHaveCount(1);
     await expect(nav.locator('[aria-current="page"]')).toHaveCount(0);
   }
   const navBox = compact ? await nav.boundingBox() : null;
@@ -57,8 +57,7 @@ for (const state of ['home/not-played', 'home/completed'] as const) {
     expect(cards[0]).not.toBeNull();
     expect(cards[1]).not.toBeNull();
     if (cards[0] && cards[1]) {
-      // Daily Fritz is the featured card: wider than Puzzle Rush (the two were equal-width before Home variant B).
-      expect(cards[0].width).toBeGreaterThan(cards[1].width + 3);
+      expect(Math.abs(cards[0].width - cards[1].width)).toBeLessThan(3);
       const gap = cards[1].x - cards[0].x - cards[0].width;
       expect(gap).toBeGreaterThanOrEqual(9);
       expect(gap).toBeLessThanOrEqual(16);

@@ -1,0 +1,3 @@
+# Owner review for the CI definition and the gate that decides what may merge (CODEOWNERS has no effect on merging until the repository setting "require review from Code Owners" is enabled).
+/.github/ @ollie2raw
+/client/scripts/ciGate* @ollie2raw

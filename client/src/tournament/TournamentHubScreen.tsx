@@ -435,7 +435,6 @@ export default function TournamentHubScreen(props: TournamentHubScreenProps) {
         onNavigate={props.onNavigate}
         onOpenAuth={props.onOpenAuth}
         onSignOut={props.onSignOut}
-        activeColor="var(--accent-amber)"
       />
       <div className="th-shell">
         <div className="th-toolbar">
@@ -473,8 +472,8 @@ export default function TournamentHubScreen(props: TournamentHubScreenProps) {
               {disabled ? (
                 <div className="th-state-card" role="status">
                   <div className="th-state-card__text">
-                    <strong>Tournaments are unavailable right now</strong>
-                    <span>Tournaments are coming back soon.</span>
+                    <strong>Tournaments are not running right now</strong>
+                    <span>Nothing is scheduled at the moment.</span>
                   </div>
                 </div>
               ) : loading ? (

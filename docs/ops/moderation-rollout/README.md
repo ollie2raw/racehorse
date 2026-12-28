@@ -1,7 +1,9 @@
 # Moderation migrations — production rollout
 
-Owner-run. Nothing here has been applied to production. Both migrations are
-applied and tested on the dev project.
+Owner-run. Migration 1 (username policy) is applied in production, owner-verified by
+read-only SELECT 2026-12-26 (policy function, profiles trigger, signup function uses
+the policy). Migration 2 is not recorded here as applied (see `docs/LAUNCH_STATUS.md` O7).
+Both migrations are applied and tested on the dev project.
 
 | Order | Migration | What it adds |
 |---|---|---|

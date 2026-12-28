@@ -70,10 +70,10 @@
   --rh-img-media-opacity: 1;
 }
 
-/* ─── Overlay text readability (shadow only — no panels) ─── */
+/* ─── Overlay text readability (shadow only — no panels) ───
+   Not on Home: the Home hero cards carry no text-shadow or drop-shadow; their text sits on the image-level scrims in RacehorseHomeArt.css. */
 
 .rh-overlay-text--heading,
-.home-main:not(.sp-solo-main) .home-card-content h2,
 .sp-solo-main .sp-solo-mode-card__text h2,
 .sp-solo-main .home-card-content h2,
 .learn-hub-main .sp-solo-mode-card__text h2,
@@ -84,7 +84,6 @@
 }
 
 .rh-overlay-text--body,
-.home-main:not(.sp-solo-main) .home-card-content p,
 .sp-solo-main .sp-solo-mode-card__text p,
 .sp-solo-main .home-card-content p,
 .learn-hub-main .sp-solo-mode-card__text p,

@@ -3,7 +3,7 @@
 Source: the principal audit at commit `d49e00a`, turned into lanes by the lead. This file is the working copy of the program; the status of each lane lives in `docs/LEAD_STATE.md` (coordinator-owned), not here.
 
 ## Standing rules (unchanged)
-- 4 concurrent author lanes (reviewers read-only via `gh api`, not counted). Tier A (docs/tests/CI), Tier B (client UI/copy), Tier C (ratings, persistence, game rules and scoring, matchmaking, auth, migrations, the Daily Fritz verifier): open the PR and wait for the owner, never merge.
+- 4 concurrent author lanes (reviewers read-only via `gh api`, not counted). Tiers A, B and C are defined in `CLAUDE.md` "Merge tiers" (summary: `docs/LANE_COMMON.md`); Tier C: open the PR and wait for the owner, never merge.
 - Merges are serial and green. Server merges only when `/health` shows `reviewYield.liveRooms` 0 immediately before. No production database access, no secrets handled by agents (the owner applies migrations and sets secrets; agents draft the steps). Heavy work takes the heavy lock; broad vitest uses `--maxWorkers=3`.
 - Public repo: PR text, commits and docs never describe how to exploit a gap (design docs say what the property is and how it is tested, not the attack steps).
 - Every lane delivers: evidence, a failing test first (shown failing on old code), independent review, an honest "Not verified" list, and at most 3 owner decisions. A rating-rule change needs a lead note first. No rewrite, no Redis, no new framework. Wave 3 builds do not start before the v1 freeze without a lead ruling.

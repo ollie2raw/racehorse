@@ -13,11 +13,12 @@ on:
     - cron: '23 4 * * *'
   workflow_dispatch:
 
-# One CI run per pull-request branch: a newer push cancels the older, superseded run (2026-12-22: with about 20 open PRs and several pushes each,
-# dozens of 30-job runs queued behind each other on the 20-job runner limit). A push to main is grouped by its own SHA, so it is never cancelled.
+# One CI run per pull request: a newer push cancels the older, superseded run (2026-12-22: with about 20 open PRs and several pushes each,
+# dozens of runs queued behind each other on the 20-job runner limit). Only pull_request runs are ever cancelled. Pushes to main, the nightly
+# and manual dispatch each get their own group (run_id), so none of them can cancel another, even when a nightly and a push share one SHA.
 concurrency:
-  group: ci-${{ github.event_name == 'pull_request' && github.head_ref || github.sha }}
-  cancel-in-progress: true
+  group: ${{ github.event_name == 'pull_request' && format('ci-pr-{0}', github.event.pull_request.number) || format('ci-{0}-{1}', github.event_name, github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   server:
@@ -189,6 +190,7 @@ jobs:
       full: ${{ steps.check.outputs.full }}
       review_engine_required: ${{ steps.check.outputs.review_engine_required }}
       migrations_required: ${{ steps.check.outputs.migrations_required }}
+      risky: ${{ steps.check.outputs.risky }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -216,12 +218,13 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           if [ "${{ github.event_name }}" != "pull_request" ]; then
-            echo "Not a pull_request event -- always running everything."
+            echo "Not a pull_request event -- the FULL suite runs."
             echo "e2e_required=true" >> "$GITHUB_OUTPUT"
             echo "server_required=true" >> "$GITHUB_OUTPUT"
             echo "full=true" >> "$GITHUB_OUTPUT"
             echo "review_engine_required=true" >> "$GITHUB_OUTPUT"
             echo "migrations_required=true" >> "$GITHUB_OUTPUT"
+            echo "risky=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -282,14 +285,31 @@ jobs:
             docs_only=false
           fi
 
-          # FAST GATE (pull requests): the full-suite jobs below are skipped unless this diff needs them.
-          #   review-engine tests: only when packages/, the root package files or the workflows changed (it depends on game-core and itself only).
-          #   migrations apply clean: only when supabase/ or the migration verifier or the workflows changed.
+          # FAST GATE (pull requests): the Playwright shards, the soak and mobile reachability run only in the full suite (push to main, nightly, manual
+          # dispatch). review-engine tests and migrations apply clean also run on a PR whose diff touches their paths:
+          #   review-engine tests: packages/, the root package files or the workflows (it depends on game-core and itself only).
+          #   migrations apply clean: supabase/, the migration verifier or the workflows.
           review_engine_required=false
           migrations_required=false
           if echo "$changed_files" | grep -qE '^(packages/|package\.json$|package-lock\.json$|\.github/)'; then review_engine_required=true; fi
           if echo "$changed_files" | grep -qE '^(supabase/|server/scripts/verifyMigrationsApplyClean|\.github/)'; then migrations_required=true; fi
           if [ "$seen_any" = "false" ]; then review_engine_required=true; migrations_required=true; fi
+          # RISKY PATHS: the list lives in ONE place (RISKY_PATH_PATTERNS in client/scripts/ciGate.mjs). A diff that touches one needs a successful
+          # full dispatch run on this exact head before CI Gate passes. An empty diff counts as risky.
+          # SELF-EDIT: the list is evaluated by BOTH the head copy and the BASE copy of ciGate.mjs, so a PR that deletes patterns is still judged by the old list.
+          # Anything but an explicit "false" from either (a crash, an unreadable base copy) counts as risky.
+          risky=true
+          if [ "$seen_any" = "true" ]; then
+            head_r=$(echo "$changed_files" | node client/scripts/ciGate.mjs --risky || true)
+            if git show "$BASE_SHA:client/scripts/ciGate.mjs" > "$RUNNER_TEMP/ciGateBase.mjs" 2>/dev/null; then
+              base_r=$(echo "$changed_files" | node "$RUNNER_TEMP/ciGateBase.mjs" --risky 2>/dev/null || true)
+            else
+              base_r=unreadable
+            fi
+            if [ "$head_r" = "false" ] && [ "$base_r" = "false" ]; then risky=false; fi
+            echo "risky check: head=$head_r base=$base_r"
+          fi
+          echo "risky=$risky" >> "$GITHUB_OUTPUT"
           echo "full=false" >> "$GITHUB_OUTPUT"
           echo "review_engine_required=$review_engine_required" >> "$GITHUB_OUTPUT"
           echo "migrations_required=$migrations_required" >> "$GITHUB_OUTPUT"
@@ -307,7 +327,8 @@ jobs:
             echo "Every changed path is docs or non-shipping -- E2E skipped."
           fi
 
-  # review-engine's vitest suite as 4 parallel jobs (it was one 10-minute step inside Server Validation). Required whenever the server is required.
+  # review-engine's vitest suite as 4 parallel jobs (it was one 10-minute step inside Server Validation). Runs on the full suite, and on a pull request only when
+  # the diff touches packages/, the root package files or the workflows.
   review-engine-shards:
     name: review-engine tests (shard ${{ matrix.shard }}/4)
     needs: [changes]
@@ -381,21 +402,20 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=8192
         run: npx vitest run --shard=${{ matrix.shard }}/4
 
-  # Playwright E2E runs as 4 parallel shards (Playwright's --shard, balanced per test because fullyParallel is on in CI), plus one parallel job
-  # for the 10x no-retry repeat of changed specs, and a small join job (`e2e`, still named "Playwright E2E") that merges the shard reports and fails if
-  # any shard failed. CI Gate needs all three, so a failed shard fails the gate; a docs-only run skips all of them and the gate accepts that.
+  # Playwright E2E runs as 4 parallel shards (Playwright's --shard, balanced per test because fullyParallel is on in CI) on the FULL suite only (push to main,
+  # nightly, manual dispatch), plus one job for the 10x no-retry repeat of changed specs (pull requests), and a small join job (`e2e`, still named
+  # "Playwright E2E") that merges the shard reports on full runs. CI Gate reads the shards and the repeat directly: a failed shard fails a full run's gate.
   e2e-shards:
     name: Playwright E2E (shard ${{ matrix.shard }}/4)
     needs: [changes]
-    if: needs.changes.outputs.e2e_required == 'true'
+    # The four shards are FULL-SUITE only (push to main, nightly, manual dispatch); a pull request gets the changed-spec repeat (`e2e-repeat`) instead.
+    if: needs.changes.outputs.e2e_required == 'true' && needs.changes.outputs.full == 'true'
     runs-on: ubuntu-latest
-    # A hung pull-request run fails in 15 minutes; the full suite on main keeps 45.
-    timeout-minutes: ${{ needs.changes.outputs.full == 'true' && 45 || 15 }}
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        # A pull request runs ONE job: the core-flow smoke list (client/e2e/pr-smoke.txt) plus the changed-spec repeat; main, nightly and manual runs run all four shards.
-        shard: ${{ fromJSON(needs.changes.outputs.full == 'true' && '[1,2,3,4]' || '[1]') }}
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -431,9 +451,7 @@ jobs:
       - name: Build review-engine
         run: npm run build -w @racehorse/review-engine
 
-      # The server build only feeds the socket smoke and rematch specs, which are in the full suite (main, nightly, manual), not in the PR smoke list.
       - name: Build server (socket smoke + rematch E2E need dist scoring helpers)
-        if: needs.changes.outputs.full == 'true'
         run: npm run build --prefix server
 
       - name: Get installed Playwright version
@@ -466,14 +484,7 @@ jobs:
           SUPABASE_SERVICE_KEY: ${{ secrets.DEV_SUPABASE_SERVICE_KEY }}
           MP_PRIVATE_CERT_MODE: '1'
         run: |
-          if [ "${{ needs.changes.outputs.full }}" = "true" ]; then
-            npm run e2e -- --shard=${{ matrix.shard }}/4 --reporter=blob,github
-          else
-            # Pull request: the core-flow smoke list only (a missing file fails here, loudly).
-            SPECS=$(grep -v '^#' e2e/pr-smoke.txt | grep -v '^$' | tr '\n' ' ')
-            for f in $SPECS; do test -f "$f" || { echo "pr-smoke.txt names a missing spec: $f"; exit 1; }; done
-            npm run e2e -- $SPECS --reporter=blob,github
-          fi
+          npm run e2e -- --shard=${{ matrix.shard }}/4 --reporter=blob,github
 
       - name: Upload shard report
         if: always()
@@ -597,7 +608,7 @@ jobs:
   e2e:
     name: Playwright E2E
     needs: [changes, e2e-shards, e2e-repeat]
-    if: always() && needs.changes.outputs.e2e_required == 'true'
+    if: always() && needs.changes.outputs.e2e_required == 'true' && needs.changes.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -955,8 +966,8 @@ jobs:
   migrations-apply-clean:
     name: Migrations Apply Clean
     # Every supabase/*.sql and migration applies to an EMPTY database in byte order, and the result has no hard security-posture failure
-    # (server/scripts/verifyMigrationsApplyClean.sh). A local disposable Postgres service: no Supabase project, no secrets. Gated like Server
-    # Validation: skipped on a docs-only diff, required otherwise (see ci-gate / ciGate.mjs).
+    # (server/scripts/verifyMigrationsApplyClean.sh). A local disposable Postgres service: no Supabase project, no secrets. Runs on the full suite and,
+    # on a pull request, when the diff touches supabase/, the verifier or the workflows (see `changes` and ciGate.mjs).
     needs: [changes]
     if: needs.changes.outputs.server_required == 'true' && needs.changes.outputs.migrations_required == 'true'
     runs-on: ubuntu-latest
@@ -1061,6 +1072,10 @@ jobs:
   ci-gate:
     name: CI Gate
     if: always()
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
     needs: [changes, lint-and-static, unit-tests, unit-shards, build-and-audit, mobile-reachability, server, server-shards, review-engine-shards, e2e-shards, e2e-repeat, mp-private-soak, migrations-apply-clean]
     runs-on: ubuntu-latest
     steps:
@@ -1068,7 +1083,51 @@ jobs:
         with:
           sparse-checkout: client/scripts/ciGate.mjs
           sparse-checkout-cone-mode: false
+      # RISKY-PATH FULL RUN: a pull request that touches a risky path (RISKY_PATH_PATTERNS in ciGate.mjs) needs a workflow_dispatch CI run for the SAME head SHA
+      # that completed with conclusion success. Mechanical backstop, not a replacement for review. Re-run this job after dispatching.
+      - name: Look up a successful full dispatch run on this head
+        id: dispatch
+        timeout-minutes: 3
+        if: github.event_name == 'pull_request' && needs.changes.outputs.risky == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          n=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$HEAD_SHA&event=workflow_dispatch&status=completed&per_page=100" --jq '[.workflow_runs[] | select(.conclusion == "success" and .head_sha == "'"$HEAD_SHA"'")] | length')
+          echo "Successful completed workflow_dispatch CI runs on $HEAD_SHA: $n"
+          echo "full_run_on_head=$([ "$n" -gt 0 ] && echo success || echo none)" >> "$GITHUB_OUTPUT"
       - name: Every needed job passed, or was skipped only because the diff did not need it
         env:
           NEEDS_JSON: ${{ toJSON(needs) }}
+          FULL_RUN_ON_HEAD: ${{ steps.dispatch.outputs.full_run_on_head }}
+          HEAD_REF: ${{ github.head_ref }}
         run: node client/scripts/ciGate.mjs
+
+  # FAILURE SURFACE for the full suite: on a push to main, the nightly or a manual run, names every job that failed or was cancelled in the run summary
+  # (no notification, no secrets). The gate above covers the blocking jobs; this one also lists the non-blocking ones. Limit: the quarantine job's test step is
+  # continue-on-error (it never reads as failed), so its failures are NOT named here; they are in the Playwright Quarantine job's own run summary.
+  full-run-report:
+    name: Full run report
+    if: always() && github.event_name != 'pull_request'
+    permissions: {}
+    needs: [changes, lint-and-static, unit-tests, unit-shards, build-and-audit, mobile-reachability, server, server-shards, review-engine-shards, e2e-shards, e2e, e2e-quarantine, tournament-e2e, mp-private-soak, migrations-apply-clean, ci-gate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Name the failing jobs in the run summary
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: |
+          node -e '
+            const needs = JSON.parse(process.env.NEEDS_JSON);
+            const bad = Object.entries(needs).filter(([, v]) => v.result === "failure" || v.result === "cancelled");
+            const lines = ["## Full CI run (" + process.env.GITHUB_EVENT_NAME + ")", ""];
+            if (bad.length === 0) lines.push("All jobs passed or were skipped by design.");
+            else {
+              lines.push("**" + bad.length + " job(s) did not pass. Treat a red main as stop-the-line.**", "");
+              for (const [job, v] of bad) lines.push("- `" + job + "`: " + v.result);
+            }
+            require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
+            console.log(lines.join("\n"));
+          '

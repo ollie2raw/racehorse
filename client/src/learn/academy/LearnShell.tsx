@@ -48,7 +48,6 @@ export function LearnShell({
 
         <GlobalNav
           currentMode="learn"
-          activeColor="var(--accent-green)"
           onNavigate={(mode) => {
             if (mode === 'home') {
               onNavigate?.('home');

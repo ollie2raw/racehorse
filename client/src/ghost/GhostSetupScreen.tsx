@@ -248,7 +248,6 @@ export default function GhostSetupScreen({
         onNavigate={onNavigate || ((mode) => (mode === 'home' ? onBack() : undefined))}
         onOpenAuth={onOpenAuth}
         onSignOut={onSignOut}
-        activeColor={GHOST_ACCENT}
       />
 
       <div className="pvf-layout">

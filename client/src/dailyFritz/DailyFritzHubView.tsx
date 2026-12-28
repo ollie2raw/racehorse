@@ -86,10 +86,9 @@ export function DailyFritzHubView({
         onNavigate={onNavigate}
         onOpenAuth={onOpenAuth}
         onSignOut={onSignOut}
-        activeColor="var(--tier-elite)"
       />
 
-      <main className="df-shell df-shell--daily-fritz">
+      <main className="df-shell df-shell--daily-fritz df-shell--daily-fritz-hub">
         <div className="df-layout df-pvf-layout">
           <div className="df-pvf-left-col">
             <button type="button" className="df-back-btn df-pvf-back-btn rh-back-button" data-rh-parent-back onClick={onBack}>

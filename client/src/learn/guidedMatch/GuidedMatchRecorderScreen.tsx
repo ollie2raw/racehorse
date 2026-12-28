@@ -584,7 +584,6 @@ export default function GuidedMatchRecorderScreen({
       <div className="guided-match-recorder__shell">
         <GlobalNav
           currentMode="learn"
-          activeColor="var(--tier-rookie)"
           onNavigate={(mode) => {
             if (mode === 'home') {
               onBack();

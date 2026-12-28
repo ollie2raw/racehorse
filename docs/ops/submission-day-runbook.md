@@ -6,7 +6,7 @@ disagreement is a bug in this page. Nothing here was run: no Xcode, no App Store
 dashboard was touched to write it.
 
 Public repo rules: no password, Apple ID, email address (the support address that is already public on the site is the only exception),
-team ID, account ID, certificate or `VITE_*` value belongs in this file, a commit, a PR or an issue. Every private value is a `<TOKEN>`
+account ID, certificate or `VITE_*` value belongs in this file, a commit, a PR or an issue. Every private value is a `<TOKEN>`
 the owner fills in privately, in App Store Connect only.
 
 ## 0. How to read this page
@@ -89,7 +89,7 @@ Do not enter metadata "to be ready" against a build that has not passed.
 | Change | Merges during the freeze? |
 |---|---|
 | A P0 fix (crash, data loss, security or privacy fault, broken first run, broken IN flow, failure of an App Review guideline in `LAUNCH_V1.md` section 2c) | Yes: own PR, usual gates, bundle impact stated. It changes the tested artefact: re-run the affected flows on both phones and **restart the main-green count** (section 5) |
-| Tier C (ratings, persistence, rules, matchmaking, auth, migrations, Daily Fritz verifier) | Only as a P0, and only after the owner has read it; never auto-merged |
+| Tier C (defined in `CLAUDE.md` "Merge tiers") | Only as a P0, and only after the owner has read it; never auto-merged |
 | P1 and P2 | No. P1 is "fixed before submission only if under a day and inside IN scope", which the freeze ends; both go to the roadmap with a line and a date |
 | New scope, "while I'm here", polish, refactors, new flags turned on | No |
 | `VITE_*` flag flips or any Vercel / Render environment change that alters the shipped build | Treat as a code change: it changes what the build does. Ask first |
@@ -167,7 +167,7 @@ Copy the git-ignored `client/.env.ios` into `<RELEASE_DIR>/client/` from the own
 | Where it is set | Xcode: target App > General > Identity (edits both configurations), or both `CURRENT_PROJECT_VERSION` lines in `client/ios/App/App.xcodeproj/project.pbxproj`. No bump script exists | same |
 | Which build is submitted | the one in the upload log marked as having passed the gate; it is selected on the version page in App Store Connect | `apple-owner-checklist.md` F |
 | Bump after R | **Recommendation:** reserve the final build number in R itself (a one-line `pbxproj` change in the last client PR, before 2027-01-17). If a later upload needs a higher number, change it in Xcode and commit only those lines. A bump commit under `client/` is a code merge for the count in section 5 unless the owner rules otherwise | [unverified] |
-| `DEVELOPMENT_TEAM` | Xcode writes the team into `project.pbxproj` when signing. Do not commit it without the owner's explicit say-so (public repo) | `testflight-first-build.md` section 4 |
+| `DEVELOPMENT_TEAM` | Committed in `project.pbxproj` (owner ruling 2026-12-23, approved for the public repo 2026-12-28); keep it unchanged | `testflight-first-build.md` section 4 |
 
 ### 6.4 Pre-upload checks, in this order
 

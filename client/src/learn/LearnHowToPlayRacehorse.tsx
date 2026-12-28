@@ -77,7 +77,7 @@ export default function LearnHowToPlayRacehorse({
     // the flex fight, crushes the shell to zero height and then gets clipped.
     // One scroll container instead: the lesson keeps a full viewport, the
     // article lives below it and is reached by scrolling.
-    <div className="rh-htp-page">
+    <main className="rh-htp-page">
       <div className="rh-htp-page__lesson">
         <LearnShell
           page={page}
@@ -110,6 +110,6 @@ export default function LearnHowToPlayRacehorse({
           the prerendered page serves, so a reader and a crawler get one
           version rather than two. */}
       <HowToPlayArticle />
-    </div>
+    </main>
   );
 }

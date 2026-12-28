@@ -502,9 +502,30 @@
     height: auto !important;
     max-height: none !important;
     margin: 0 !important;
-    padding: 10px 14px 12px !important;
+    padding: var(--rh-ht-pvf-panel-pad, 10px 14px 12px) !important;
     gap: 8px;
     overflow: hidden;
+  }
+
+  /* Daily Fritz hub slack. The hub panel is held to the screen height, so it has no room for font differences: on CI's wider system fonts the
+     "Same for all" tile wrapped to a second line and pushed the Play button out of the panel. The deal tile gets the widest column (it holds the
+     longest value) and the panel and cards give back a few points of padding, which leaves spare height for a wrapped line. Scoped to the Daily
+     Fritz hub's own class (`df-shell--daily-fritz-hub`): Puzzle Rush reuses `df-shell--daily-fritz`, so that class is not enough. */
+  .rh-native .df-shell--daily-fritz-hub {
+    --rh-ht-pvf-overview-cols: minmax(0, 0.85fr) minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
+    --rh-ht-pvf-panel-pad: 8px 14px 8px;
+    --rh-ht-pvf-overview-pad: 5px 8px;
+    --rh-ht-pvf-progress-pad: 6px 10px;
+  }
+
+  /* At 667pt wide the three game cards are narrow, their text wraps to two lines, and CI's wider fonts left only about 6pt of spare height in
+     the panel. Trim the panel and card padding a little more on the narrowest phones (hub only; the 8pt budget is kept, not relaxed). */
+  @media (max-width: 700px) {
+    .rh-native .df-shell--daily-fritz-hub {
+      --rh-ht-pvf-panel-pad: 6px 12px 6px;
+      --rh-ht-pvf-overview-pad: 4px 8px;
+      --rh-ht-pvf-progress-pad: 4px 8px;
+    }
   }
 
   .rh-native .df-pvf-section:has(.df-pvf-summary-strip) {
@@ -520,7 +541,7 @@
   }
 
   .rh-native .df-pvf-overview-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    grid-template-columns: var(--rh-ht-pvf-overview-cols, repeat(4, minmax(0, 1fr))) !important;
     gap: 6px;
   }
 
@@ -537,7 +558,7 @@
   }
 
   .rh-native .df-pvf-overview-card {
-    padding: 6px 10px !important;
+    padding: var(--rh-ht-pvf-overview-pad, 6px 10px) !important;
   }
 
   .rh-native .df-pvf-overview-body {
@@ -561,7 +582,7 @@
   }
 
   .rh-native .df-pvf-progress-card {
-    padding: 8px 10px;
+    padding: var(--rh-ht-pvf-progress-pad, 8px 10px);
   }
 
   .rh-native .df-pvf-progress-eyebrow {
@@ -637,6 +658,33 @@
 
     .rh-native .df-pvf-control-panel .fritz-section-label {
       display: none;
+    }
+  }
+
+  /* Daily Fritz hub only (not Puzzle Rush, which shares the shell and panel classes): the same compact tier from 381 to 400pt tall, so the
+     844x390 class (iPhone Pro landscape) gets the room too. There the panel had about 3pt to spare, too little for a wrapped line. */
+  @media (min-height: 381px) and (max-height: 400px) {
+    .rh-native .df-shell--daily-fritz-hub .pvf-control-panel.df-pvf-control-panel {
+      gap: 6px;
+    }
+
+    .rh-native .df-shell--daily-fritz-hub .df-pvf-control-panel .df-pvf-section {
+      gap: 4px;
+    }
+
+    .rh-native .df-shell--daily-fritz-hub .df-pvf-control-panel .fritz-section-label {
+      display: none;
+    }
+  }
+
+  /* The Daily Fritz hint under each game card ("Only if needed", "After Game 1") wraps to two lines rather than being cut, up to 900pt wide:
+     the three cards are about 100pt wide there and a wider system font does not fit the text on one line. */
+  @media (min-width: 701px) and (max-width: 900px) {
+    .rh-native .df-shell--daily-fritz-hub .df-pvf-progress-hint {
+      overflow: visible;
+      white-space: normal;
+      text-overflow: clip;
+      line-height: 1.2;
     }
   }
 
@@ -1038,17 +1086,115 @@
   .rh-native .rh-presentation .pvf-card-description {
     display: -webkit-box;
     overflow: hidden;
-    font-size: 12px !important;
+    font-size: var(--rh-ht-pvf-blurb-size, 12px) !important;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: var(--rh-ht-pvf-blurb-lines, 2);
   }
 
   .rh-native .rh-presentation .pvf-card-header {
-    max-width: 78% !important;
+    max-width: var(--rh-ht-pvf-header-w, 78%) !important;
+  }
+
+  /* Every short iPhone, 667x375 up to the 6.9in 956x440: the opponent cards (Fritz and Ghost) get a narrower text column and a little
+     smaller type with more blurb lines, so the eyebrow, name and blurb all end before the art (the robot's helmet and hand, the ghost's
+     hood), with the art left as it is. */
+  @media (--short-landscape) {
+    .rh-native .pvf-opponent-card:not(.ghost-pvf-opponent-card) {
+      --rh-ht-pvf-header-w: 36%;
+      --rh-ht-pvf-blurb-lines: 4;
+      --rh-ht-pvf-blurb-size: 11px;
+      --rh-ht-pvf-name-size: 26px;
+    }
+
+    .rh-native .pvf-opponent-card:not(.ghost-pvf-opponent-card) .pvf-card-content {
+      padding: 14px;
+    }
+
+    .rh-native .pvf-opponent-card:not(.ghost-pvf-opponent-card) .pvf-card-eyebrow {
+      white-space: nowrap;
+    }
+
+    .rh-native .pvf-opponent-card:not(.ghost-pvf-opponent-card) .pvf-card-description {
+      line-height: 1.3;
+    }
+
+    /* Ghost setup: the same treatment, and the art sits further right so the hood stays clear of the text. */
+    .rh-native .ghost-pvf-opponent-card {
+      --rh-ht-pvf-header-w: 42%;
+      --rh-ht-pvf-blurb-lines: 4;
+      --rh-ht-pvf-blurb-size: 11px;
+      --rh-ht-pvf-name-size: 26px;
+      --rh-ht-ghost-art-x: 0%;
+      --rh-ht-ghost-art-scale: 1;
+    }
+
+    .rh-native .ghost-pvf-root .ghost-pvf-opponent-card .pvf-card-content {
+      padding: 14px;
+    }
+
+    .rh-native .ghost-pvf-root .ghost-pvf-opponent-card .pvf-card-eyebrow {
+      white-space: nowrap;
+    }
+
+    .rh-native .ghost-pvf-root .ghost-pvf-opponent-card .pvf-card-description {
+      max-width: none;
+      margin-top: 6px;
+      line-height: 1.3;
+      -webkit-line-clamp: var(--rh-ht-pvf-blurb-lines, 2);
+    }
+  }
+
+  /* How to Play on every short iPhone below the 6.9in (667x375 up to 932x430; the bound is 435 because the responsive policy guard
+     flags 430 and 431 as stale short-landscape bounds; 956x440 keeps its roomier values): less padding and fewer gaps so the whole
+     momentum note fits without scrolling. */
+  @media (max-height: 435px) {
+    .rh-native {
+      --rh-ht-coach-col-pad: 4px 14px;
+      --rh-ht-module-cols: minmax(0, 0.52fr) minmax(0, 0.48fr);
+      --rh-ht-title-size: 16px;
+      --rh-ht-beat-li-pad: 0px;
+      --rh-ht-momentum-lh: 1.2;
+      --rh-ht-coach-gap: 3px;
+      --rh-ht-beats-pad: 4px 10px;
+      --rh-ht-beats-gap: 1px;
+      --rh-ht-momentum-pad: 3px 9px;
+    }
+  }
+
+  /* The 375-high phones (812x375, 667x375) have less room again, and How to Play copy may not go under 11px (tiny-text-and-targets
+     spec): a wider copy column and tighter lines there; on Fritz setup a narrower text column, an 11px eyebrow and tighter card
+     padding. The copy region still scrolls on a few steps there (it did before, by more). */
+  @media (max-height: 380px) {
+    .rh-native {
+      --rh-ht-module-cols: minmax(0, 0.58fr) minmax(0, 0.42fr);
+      --rh-ht-coach-col-pad: 4px 10px;
+      --rh-ht-stage-pad: 10px 2px;
+      --rh-ht-copy-lh: 1.2;
+      --rh-ht-takeaway-gap: 1px 6px;
+    }
+
+    /* The Takeaway label sits on the same line as its text (saves a line of height). */
+    .rh-native .learn-academy .learn-academy__takeaway {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+    }
+
+    .rh-native .pvf-opponent-card:not(.ghost-pvf-opponent-card) {
+      --rh-ht-pvf-header-w: 30%;
+    }
+
+    .rh-native .pvf-opponent-card:not(.ghost-pvf-opponent-card) .pvf-card-content {
+      padding: 10px;
+    }
+
+    .rh-native .pvf-opponent-card:not(.ghost-pvf-opponent-card) .pvf-card-eyebrow {
+      font-size: 11px;
+    }
   }
 
   .rh-native .rh-presentation .pvf-card-name {
-    font-size: 34px !important;
+    font-size: var(--rh-ht-pvf-name-size, 34px) !important;
   }
 
   .rh-native .rh-presentation .pvf-layout > .pvf-control-panel {
@@ -2720,13 +2866,13 @@
   }
 
   .rh-native .rh-settings-section .rh-btn {
-    height: 28px !important;
+    height: var(--touch-min) !important;
     min-height: 0 !important;
     padding: 0 14px !important;
     font-size: 11px !important;
   }
 
-  /* Update password sits right under the two fields; its 44px hit area (touch-slop.css) reaches 8px above it, so keep that clear of them. */
+  /* Update password sits right under the two fields: a little air above it so the button does not touch their inputs. */
   .rh-native .rh-settings-section:has(> .rh-settings-field + .rh-settings-field) > .rh-btn {
     margin-top: 6px;
   }
@@ -3070,7 +3216,7 @@
   /* Two columns like desktop (the narrow-screen rule stacks them): coach
      copy left, visual right. */
   .rh-native .learn-academy .learn-academy__module-inner {
-    grid-template-columns: minmax(0, 0.46fr) minmax(0, 0.54fr) !important;
+    grid-template-columns: var(--rh-ht-module-cols, minmax(0, 0.46fr) minmax(0, 0.54fr)) !important;
     grid-template-rows: minmax(0, 1fr) !important;
   }
 
@@ -3081,7 +3227,7 @@
   .rh-native .learn-academy .learn-academy__coach-col {
     min-height: 0 !important;
     overflow: hidden !important;
-    padding: 10px 14px !important;
+    padding: var(--rh-ht-coach-col-pad, 10px 14px) !important;
     border-bottom: 0 !important;
     border-right: 1px solid rgba(255, 255, 255, 0.07) !important;
   }
@@ -3089,14 +3235,14 @@
   .rh-native .learn-academy .learn-academy__stage-col {
     min-height: 0 !important;
     overflow: hidden !important;
-    padding: 10px 12px !important;
+    padding: var(--rh-ht-stage-pad, 10px 12px) !important;
     display: flex !important;
     flex-direction: column !important;
     justify-content: center !important;
   }
 
   .rh-native .learn-academy .learn-academy__coach {
-    gap: 5px !important;
+    gap: var(--rh-ht-coach-gap, 5px) !important;
   }
 
   .rh-native .learn-academy .learn-academy__header {
@@ -3109,14 +3255,14 @@
   }
 
   .rh-native .learn-academy .learn-academy__title {
-    font-size: 19px !important;
+    font-size: var(--rh-ht-title-size, 19px) !important;
     line-height: 1.05 !important;
     margin: 0 !important;
   }
 
   /* Copy sits in its own region so it can never run under the takeaway. */
   .rh-native .learn-academy .learn-academy__coach-main {
-    gap: 5px !important;
+    gap: var(--rh-ht-coach-gap, 5px) !important;
     /* Scrolls rather than clips: on a 375pt-tall screen the "momentum swings" callout was cut to a sliver (0% visible at 667). */
     overflow: hidden auto !important;
     scrollbar-width: none;
@@ -3124,30 +3270,30 @@
 
   .rh-native .learn-academy .learn-academy__lede {
     font-size: 11px !important;
-    line-height: 1.3 !important;
+    line-height: var(--rh-ht-copy-lh, 1.3) !important;
     margin: 0 !important;
   }
 
   .rh-native .learn-academy .learn-academy__beats {
     flex: 0 0 auto !important;
     justify-content: flex-start !important;
-    padding: 6px 10px !important;
-    gap: 3px !important;
+    padding: var(--rh-ht-beats-pad, 6px 10px) !important;
+    gap: var(--rh-ht-beats-gap, 3px) !important;
     margin: 0 !important;
   }
 
   .rh-native .learn-academy .learn-academy__beats li {
     font-size: 11px !important;
-    line-height: 1.25 !important;
+    line-height: var(--rh-ht-copy-lh, 1.25) !important;
     padding-left: 14px !important;
-    padding-block: 1px !important;
+    padding-block: var(--rh-ht-beat-li-pad, 1px) !important;
   }
 
   .rh-native .learn-academy .learn-academy__momentum {
-    padding: 5px 9px !important;
+    padding: var(--rh-ht-momentum-pad, 5px 9px) !important;
     margin: 0 !important;
     font-size: 11px !important;
-    line-height: 1.3 !important;
+    line-height: var(--rh-ht-momentum-lh, 1.3) !important;
   }
 
   .rh-native .learn-academy .learn-academy__coach-ctas {
@@ -3163,7 +3309,7 @@
 
   .rh-native .learn-academy .learn-academy__takeaway {
     margin: 0 !important;
-    gap: 1px !important;
+    gap: var(--rh-ht-takeaway-gap, 1px) !important;
   }
 
   .rh-native .learn-academy .learn-academy__takeaway-label {
@@ -3987,6 +4133,11 @@
     margin: 0 16px;
   }
 
+  /* The signed-out invitation is a compact centred row (HomeFirstGameCard.css), so it keeps auto side margins here. */
+  .rh-native .today-home .rh-guided-entry {
+    margin-inline: auto;
+  }
+
   /* The strip needs the room these take; the daily cards must keep their Play button on screen. The card only shows to
      a brand-new player: no streak and no days completed, so the strip holds nothing to act on (signed out it is a sign-in
      prompt, and the header already carries the one Sign In). */
@@ -4080,7 +4231,7 @@
   }
 
   .rh-native .today-home .home-daily-grid .home-card-status > span:last-child {
-    color: #6a6778;
+    color: var(--text-muted);
   }
 
   .rh-native .today-home .home-daily-grid .home-card-action {
@@ -4188,18 +4339,6 @@
     border: 0;
     padding: 0 0 0 2px;
     font-size: 12px;
-  }
-
-  /* Puzzle art: the full-scene cover crop put the vertical stack and a tile behind the Play button. Use the tighter crop (its edges are faded
-     inside the image) in a narrower box that starts where the button ends, fitted to the box width; the left mask is off because the image
-     fades itself. */
-  .rh-native .today-home .home-card-art--puzzle {
-    background-image: url('../assets/home/homefinalpuzzle-crop.webp');
-    background-size: 100% auto !important;
-    background-position: 50% 50% !important;
-    width: 44%;
-    mask-image: none;
-    -webkit-mask-image: none;
   }
 
   /* ── Home section tabs ─────────────────────────────────────────────

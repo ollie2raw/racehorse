@@ -369,7 +369,6 @@ export default function ActivityFeedScreen({
   return (
     <HubViewportPage
       currentMode="feed"
-      activeColor="var(--tier-elite)"
       className="rh-sf-page rh-sf-screen rh-sb-page"
       onNavigate={(mode) => {
         if (mode === 'home') {

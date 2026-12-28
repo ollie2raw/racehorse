@@ -60,8 +60,10 @@ Fritz review and multiplayer review have shipped since the audit. The audit must
 
 ### OUT (explicit; none of this ships in 1.0)
 
-- **Tournaments.** `VITE_ENABLE_TOURNAMENTS=false` in `client/.env.ios.example`; there is no tab, no feed widget and no entry point. A
-  direct route renders "Tournaments are unavailable right now" (screenshot 6). The store description must not mention tournaments.
+- **Tournaments.** `VITE_ENABLE_TOURNAMENTS=false` in `client/.env.ios.example`; there is no tab, no feed widget and no entry point in the iOS build (the native Home row and phone tab bar omit the Tournament tab). The
+  website lists a plain Tournament tab (no badge, no "soon" wording) in its bottom bars (owner ruling 2026-12-27, #910), which opens a hub saying
+  "Tournaments are not running right now"; the web top nav still omits it. A direct route in the app renders the same hub text (screenshot 6 shows the
+  older copy and needs a retake). The store description must not mention tournaments.
 - **Guest play for Daily Fritz and Quick Match** (`VITE_ENABLE_GUEST_PLAY=false`). Not done: captcha and CSP (G4), the native device test,
   the owner SQL `2026-11-02_guest_play_g2b.sql` and the Supabase anonymous sign-in settings (roadmap 2.7, 3.12, 3.13).
 - **Journey** (Chapter One only; hidden for non-admins), **spectator / Live**, and every admin or authoring route.
@@ -87,9 +89,9 @@ Only items that stop an honest submission or the first week of players. Lead tim
 | O4 | **Render plan.** The free instance sleeps after about 15 minutes, lags at about 4 live matches, and stops serving for the rest of the month after 5 GB of bandwidth if no card is on file (about 430 live matches). A reviewer who opens a sleeping server sees a broken app. Choose a paid always-on plan before submission | a decision plus 30 minutes | `hosting-cost-plan.md` C3 (price is Unverified); launch follow-up audit **Superseded 2026-12-26:** owner ruling 2026-12-24 is to stay on free Render with the `/ping` keep-awake; no paid plan before the SPEND GATE (`docs/LEAD_STATE.md`). |
 | O5 | **Supabase backups.** Whether automated backups exist has never been verified (dashboard, Database, Backups). Decide paid plan or a scheduled `pg_dump` before real players | 1 day | `multiplayer-status.md` section 6 |
 | O6 | Support mailbox receiving mail, Supabase custom SMTP, Site URL `https://playracehorse.com` and its Redirect URLs, so password reset works from the app | 1 to 2 days (DNS, mailbox) | `support-and-smtp-runbook.md` |
-| O7 | **Migrations reported applied by the owner: handled-status migration 2026-12-23 and anonymise-on-deletion migration 2026-12-22 (owner-reported, not verified from the repo).** Apply the production moderation migrations, then run the 14-item live check with two test accounts (Guideline 1.2 evidence) | 1 day | `production-test-accounts.md`, `moderation-live-check.md` (in `docs/ops/`) |
+| O7 | **Migrations reported applied by the owner: handled-status migration 2026-12-23 and anonymise-on-deletion migration 2026-12-22 (owner-reported, not verified from the repo). The username policy migration (`2026-10-12_username_policy.sql`) is applied in production, owner-verified by read-only SELECT 2026-12-26 (policy function, profiles trigger, signup function uses the policy).** Apply the remaining production moderation migrations, then run the 14-item live check with two test accounts (Guideline 1.2 evidence) | 1 day | `production-test-accounts.md`, `moderation-live-check.md` (in `docs/ops/`); automated signed-out half and results table: `docs/moderation-live-check.md` |
 | O8 | **RESOLVED 2026-12-23 (owner-reported):** PostHog IP discard on, GeoIP paused, Sentry IP prevention on; Coarse Location dropped in #764. Re-check before each release. Original: Privacy: decide Coarse Location (PostHog IP setting). As of 2026-10-16 the manifest, the policy text (`discarded`) and the unverifiable dashboard settings disagreed; also decide whether the speed-measurement beacon changes the Performance Data purposes. The manifest, the App Privacy answers and the policy must change together | 1 day | `posthog-location-decision.md`; `apple-owner-checklist.md` D |
-| O9a | Daily Fritz seed commitment (secret HMAC seed): cutover ARMED for 2026-12-27 00:00 America/Los_Angeles (08:00 UTC), stays armed (owner decision 2026-12-25); migration and secret backup done 2026-12-23. Owner checks: archive snapshot 2026-12-26, reveal vs commitment after 2026-12-28 10:00 UTC (`docs/OWNER_ACTIONS.md` row 18b) | minutes | `docs/ops/daily-seed-owner-steps.md` |
+| O9a | Daily Fritz seed commitment (secret HMAC seed): DONE. Cutover happened 2026-12-27; reveal check on 2026-12-28 matched the published commitment; rollback window closed, fix forward only (`docs/OWNER_ACTIONS.md` row 18b) | minutes | `docs/ops/daily-seed-owner-steps.md` |
 | O9 | Seller name `Oliver Javad Morid` and the support mailbox confirmed by the owner 2026-12-24; the policy date must still be bumped on web and iOS together when the policy copy changes. Real `VITE_LEGAL_*` values (operator, support email, minimum age, policy date) and the real `.env.ios`; the release guard refuses anything else | 1 day | `legal-release-configuration.md`; `ios-release-build.md` |
 | O10 | Real-device TestFlight pass on two iPhones (device matrix, cold-start timing, moderation check on device, and the on-device LCP check: iPhone, 5 cold loads, median, `docs/lcp-device-measurement.md`; owner ruling 2026-12-26) | 3 to 5 days including fixes | `device-matrix.md`, `testflight-qa-checklist.md` |
 | O11 | Demo account(s) for App Review (see R5), review notes, 6.9" landscape screenshots (2868x1320), App Privacy answers, "Manually release this version" | 2 to 3 days | `apple-owner-checklist.md` E, F |
@@ -165,7 +167,7 @@ December is Unverified.
 |---|---|---|
 | 1 (21 Dec) | O1 enrolment started; O2 icon commissioned; O4 and O5 decided; D1 to D4 decided | Merge #583 and #582 after CI; close #352 and settle #353; fix E1 (Home layout) and E2 (allow-list); re-run the native surface audit (E3) |
 | 2 (28 Dec) | O6 mailbox and SMTP; O8 privacy decision; O9 real legal values | E4 wording; implement D1 and D3 as decided; re-run the simulator screenshots (section 5) after E1 |
-| 3 (4 Jan) | O3 signing and App Store Connect record; first signed archive, Privacy Report check, internal TestFlight; O7 moderation migrations and live check | Fix what the archive and the moderation check find |
+| 3 (4 Jan) | O3 signing and App Store Connect record; first signed archive, Privacy Report check, internal TestFlight (checklist: `docs/testflight-upload-runbook.md`; preflight: `scripts/testflightPreflight.sh`); O7 moderation migrations and live check | Fix what the archive and the moderation check find |
 | 4 (11 Jan) | O10 device matrix on two real iPhones; O2 icon in; screenshots (O11) | Fixes from the device pass only; no new scope |
 | 5 (18 Jan) | Demo accounts, review notes, App Privacy answers, final build, **submit** (target Friday 22 Jan, "Manually release") | Freeze: only P0 fixes (section 6) |
 
@@ -194,7 +196,8 @@ values in `client/.env.ios` for a store-configuration build, and the signing tea
 3. `14-solo.jpg`: Single Player hub. Clean.
 4. `18-daily-fritz.jpg`: Daily Fritz as a guest: "Sign in to play", locked games 2 and 3 are set progression.
 5. `20-settings.jpg`: Settings as a guest: Sign in, preferences, Privacy, Terms, Support. No Delete account while signed out.
-6. `22-tournament.jpg`: the tournament route reached directly. It says "unavailable right now"; no in-app entry exists.
+6. `22-tournament.jpg`: the tournament route reached directly. It predates #910 and shows the old "unavailable right now" copy; it needs a retake
+   (the hub now says "Tournaments are not running right now"); no in-app entry exists in the iOS build.
 
 Also captured but not committed: Private room, Play vs Fritz setup, Learn, Social, Daily Puzzles, Games and Journey routes (all rendered
 without errors).

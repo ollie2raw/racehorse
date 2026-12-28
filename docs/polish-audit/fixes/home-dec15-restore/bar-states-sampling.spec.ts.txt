@@ -1,0 +1,61 @@
+// Evidence tool, not a CI spec: copy to client/e2e/*.spec.ts and run with EVID_OUT=<dir> (see README.md in this folder).
+import { test, type Page } from '@playwright/test';
+import fs from 'node:fs';
+import { installMobileFixture } from './fixtures/mobile/loader';
+const OUT = process.env.EVID_OUT ?? '/tmp/evid-states';
+fs.mkdirSync(OUT, { recursive: true });
+async function worst(page: Page, buf: Buffer, fg: string) {
+  return page.evaluate(async ([b64, fgc]) => {
+    const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    const bmp = await createImageBitmap(new Blob([u], { type: 'image/png' }));
+    const cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height;
+    const cx = cv.getContext('2d')!; cx.drawImage(bmp, 0, 0);
+    const d = cx.getImageData(0, 0, bmp.width, bmp.height).data;
+    const m = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)/.exec(fgc)!; const f = [+m[1], +m[2], +m[3]];
+    const L = (c: number[]) => { const g = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * g[0] + 0.7152 * g[1] + 0.0722 * g[2]; };
+    let w = 99; const l1 = L(f);
+    for (let i = 0; i < d.length; i += 4) { const l2 = L([d[i], d[i + 1], d[i + 2]]); const r = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05); if (r < w) w = r; }
+    return w;
+  }, [buf.toString('base64'), fg] as const);
+}
+async function measureTab(page: Page, tabSel: string, labelSel: string, i: number, state: string, name: string, out: string[]) {
+  const tab = page.locator(tabSel).nth(i);
+  await page.mouse.move(2, 2);
+  await tab.evaluate((el) => (el as HTMLElement).blur());
+  if (state === 'focus') await tab.focus();
+  if (state === 'hover') await tab.hover();
+  if (state === 'active') await tab.evaluate((el) => el.classList.add('is-active'));
+  await tab.evaluate(async (el) => { await Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)); });
+  const label = tab.locator(labelSel).first();
+  const info = await label.evaluate((e) => { const cs = getComputedStyle(e); const rg = document.createRange(); rg.selectNodeContents(e); const r = rg.getBoundingClientRect(); return { color: cs.color, x: r.x, y: r.y, w: r.width, h: r.height, t: (e.textContent ?? '').trim(), fs: parseFloat(cs.fontSize) }; });
+  const st = await page.addStyleTag({ content: 'html body :not(#a):not(#b):not(#c):not(#d){color:transparent !important;text-shadow:none !important} svg{visibility:hidden !important}' });
+  const buf = await page.screenshot({ clip: { x: info.x, y: info.y, width: info.w, height: info.h } });
+  await st.evaluate((s) => s.remove());
+  const w = await worst(page, buf, info.color);
+  out.push(`| ${name} | ${info.t} | ${state} | ${info.fs}px | ${info.color} | ${w.toFixed(2)} | ${w >= 4.5 ? 'pass' : 'FAIL'} |`);
+}
+for (const [name, w, h, native, tabSel, labelSel, path] of [
+  ['phone bar 390x844', 390, 844, false, '.rh-bottom-tab', '.rh-bottom-tab__label', '/learn'],
+  ['Home row 1280x800', 1280, 800, false, '.home-mode-tabs button', 'span:last-of-type', '/'],
+  ['Home row native 844x390', 844, 390, true, '.home-mode-tabs button', 'span:last-of-type', '/'],
+] as const) {
+  test(`states ${name}`, async ({ page }) => {
+    test.setTimeout(180_000);
+    await page.addInitScript(() => { localStorage.setItem('hasSeenWelcome', '1'); localStorage.setItem('rh_first_game_card_done_v1', '1'); });
+    await page.setViewportSize({ width: w, height: h });
+    if (native) await installMobileFixture(page, 'home/not-played');
+    await page.goto(path);
+    await page.locator('#root').waitFor();
+    if (native) await page.evaluate(() => document.documentElement.classList.add('rh-native'));
+    await page.locator(tabSel).first().waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    const out: string[] = [];
+    const n = await page.locator(tabSel).count();
+    for (const state of ['rest', 'hover', 'focus', 'active'] as const) {
+      if (state === 'active' && !name.startsWith('phone')) continue;
+      for (let i = 0; i < n; i++) await measureTab(page, tabSel, labelSel, i, state, name, out);
+    }
+    fs.appendFileSync(`${OUT}/states.md`, out.join('\n') + '\n');
+    if (name.startsWith('phone')) { await page.mouse.move(2, 2); await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur()); await page.locator('.rh-bottom-tab').first().evaluate((el) => el.classList.remove('is-active')); await page.screenshot({ path: `${OUT}/after-phone-tabbar-390x844.jpg`, type: 'jpeg', quality: 50, clip: { x: 0, y: h - 80, width: 390, height: 80 } }); }
+  });
+}

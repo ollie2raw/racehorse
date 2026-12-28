@@ -5,7 +5,8 @@ import { getLocalDateKey } from '../dailyPuzzle/date';
 import { GlobalNav } from '../components';
 import { Button } from '../components/primitives';
 import { getHomeDailyCardState, getHomeDailyResultCopy, getHomeFritzCardState, getHomeFritzCardView, HOME_FRITZ_NOT_ON_LEADERBOARD_COPY, HOME_FRITZ_UNRANKED_COPY } from '../home/homeDailyCardPresentation';
-import { NAV_IDLE_COLOR } from '../components/nav/appPrimaryTabs';
+import { MODE_BAR_ACCENT, modeBarLabelColor } from '../components/nav/modeBarAccent';
+import { tournamentTabHidden } from '../components/nav/appPrimaryTabs';
 import { HomeStreakStrip } from '../home/components/HomeStreakStrip';
 import { FirstGameCard, GUIDED_COPY, HowToPlayLink, REGULAR_COPY, WELCOME_COPY } from '../home/components/HomeFirstGameCard';
 import {
@@ -19,7 +20,6 @@ import { markWelcomeStepDone, pickWelcomeStep, shouldShowWelcomeCard } from '../
 import { WELCOME_MODAL_VISIBLE } from '../components/welcomeModalPolicy.ts';
 import './RacehorseHomeArt.css';
 import { isSpectatorModeEnabled } from '../config/spectatorModeFeature.ts';
-import { isTournamentsEnabled } from '../config/tournamentsFeature.ts';
 import { isGuestPlayEnabled } from '../config/guestPlayFeature';
 import { LegalFooter } from '../legal/LegalFooter';
 // One AppMode, defined in ../types. A local copy here drifted the moment a
@@ -31,25 +31,24 @@ export const HOME_SIGNED_OUT_HERO = 'Competitive dominoes. Race Fritz to 60. Fre
 /** Permanent signed-out way into the free guided match (the first-game card is dismissible; this is not). */
 export const HOME_GUIDED_ENTRY_LABEL = 'New here? Play the guided match \u2014 free';
 
-// The mode row is navigation, so it uses the one neutral nav colour (no per-destination rainbow).
-const TAB_COLOR = NAV_IDLE_COLOR;
+// Each destination in the mode row takes its area's accent (the same mapping the top nav uses).
+// Live Now (spectator flag) is not a primary area: its own token, so no two tabs share a colour.
+const LIVE_NOW_ACCENT = 'var(--accent-blue)';
 
-const coreTabs: { label: string; color: string; icon: 'robot' | 'users' | 'cap' | 'trophy' | 'medal'; mode: AppMode }[] = [
-  { label: 'Multiplayer', color: TAB_COLOR, icon: 'users', mode: 'multiplayer' },
-  { label: 'Single Player', color: TAB_COLOR, icon: 'robot', mode: 'singlePlayerHub' },
-  { label: 'Tournament', color: TAB_COLOR, icon: 'trophy', mode: 'tournament' },
-  { label: 'Social', color: TAB_COLOR, icon: 'medal', mode: 'feed' },
-  { label: 'Learn', color: TAB_COLOR, icon: 'cap', mode: 'learn' },
+const coreTabs: { label: string; color: string; labelColor: string; icon: 'robot' | 'users' | 'cap' | 'trophy' | 'medal'; mode: AppMode }[] = [
+  { label: 'Multiplayer', color: MODE_BAR_ACCENT.multiplayer, labelColor: modeBarLabelColor('multiplayer'), icon: 'users', mode: 'multiplayer' },
+  { label: 'Single Player', color: MODE_BAR_ACCENT.solo, labelColor: modeBarLabelColor('solo'), icon: 'robot', mode: 'singlePlayerHub' },
+  { label: 'Tournament', color: MODE_BAR_ACCENT.tournament, labelColor: modeBarLabelColor('tournament'), icon: 'trophy', mode: 'tournament' },
+  { label: 'Social', color: MODE_BAR_ACCENT.social, labelColor: modeBarLabelColor('social'), icon: 'medal', mode: 'feed' },
+  { label: 'Learn', color: MODE_BAR_ACCENT.learn, labelColor: modeBarLabelColor('learn'), icon: 'cap', mode: 'learn' },
 ];
 
-export function getHomeTabs(
-  spectatorEnabled = isSpectatorModeEnabled(),
-  tournamentsEnabled = isTournamentsEnabled(),
-) {
-  // Tournaments off: no tab at all (a "Soon" tab would be a dead end).
-  const tabs = tournamentsEnabled ? coreTabs : coreTabs.filter((tab) => tab.mode !== 'tournament');
+export function getHomeTabs(spectatorEnabled = isSpectatorModeEnabled(), hideTournament = tournamentTabHidden()) {
+  // Web: Tournament is listed, plain (its hub shows a neutral "not running right now" state while tournaments are off; no Soon badge).
+  // The native app has no Tournament tab and no entry point while they are off (see tournamentTabHidden).
+  const tabs = hideTournament ? coreTabs.filter((tab) => tab.mode !== 'tournament') : coreTabs;
   return spectatorEnabled
-    ? [{ label: 'Live Now', color: TAB_COLOR, icon: 'users' as const, mode: 'live' as const }, ...tabs]
+    ? [{ label: 'Live Now', color: LIVE_NOW_ACCENT, labelColor: LIVE_NOW_ACCENT, icon: 'users' as const, mode: 'live' as const }, ...tabs]
     : tabs;
 }
 
@@ -337,7 +336,7 @@ export default function RacehorseHomeScreen({
             <p className="home-subtitle mt-2 px-4 text-[15px] font-normal text-[color:var(--home-subtitle)] opacity-90 desk:mt-3 desk:px-0 desk:text-[20px]">{signedOut ? HOME_SIGNED_OUT_HERO : 'Two ways to test your strategy. One daily tradition.'}</p>
           </div>
 
-          <div className="home-daily-grid mt-4 grid grid-cols-1 gap-4 px-4 desk:mt-6 desk:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] desk:gap-5 desk:px-14">
+          <div className="home-daily-grid mt-4 grid grid-cols-1 gap-4 px-4 desk:mt-6 desk:grid-cols-2 desk:gap-5 desk:px-14">
             <section className={`daily-fritz-card-container relative overflow-hidden rounded-[20px] rounded-tl-[5px] px-5 py-5 desk:px-7 desk:py-8${fritzCompleted ? ' daily-card--completed' : ''}`} aria-label={fritzCompleted ? 'Daily Fritz completed results' : 'Daily Fritz'}>
               <div className="home-card-art home-card-art--fritz" aria-hidden="true" />
               <div className="home-card-scrim" aria-hidden="true" />
@@ -477,7 +476,7 @@ export default function RacehorseHomeScreen({
                   </span>
                   <span
                     className="relative z-10 text-[19px] font-bold tracking-[-0.01em]"
-                    style={{ color: tab.color }}
+                    style={{ color: tab.labelColor }}
                   >
                     {tab.label}
                   </span>

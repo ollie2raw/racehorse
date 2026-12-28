@@ -17,8 +17,8 @@ What changed since 2026-12-18, each with its evidence. Anything I could not chec
 |---|---|---|---|
 | #604 (hidden surfaces out of the iOS build) | open draft | **merged 2026-12-20** | `gh pr view 604` |
 | #607 (sleep removals) | open | **merged 2026-12-20** | `gh pr view 607` |
-| Open-PR rule | "at most three" | **removed.** Merge tiers A/B/C in `CLAUDE.md`; Tier C (ratings, persistence, rules, matchmaking, auth, migrations, Daily Fritz verifier) waits for the owner | `CLAUDE.md` "Merge tiers" |
-| Branch protection | not mentioned | **off**: the GitHub API answers "Branch not protected" and `allow_auto_merge` is false, so `gh pr merge --auto` merges immediately. Merges are done by hand after CI Gate is green until the owner turns it on | `gh api repos/ollie2raw/racehorse/branches/main/protection`, 2026-12-21 |
+| Open-PR rule | "at most three" | **removed.** Merge tiers A/B/C are defined in `CLAUDE.md` (copy: `docs/LANE_COMMON.md`); Tier C waits for the owner | `CLAUDE.md` "Merge tiers" |
+| Branch protection | not mentioned | **on (corrected 2026-12-28)**: the ruleset "main protection" is active and requires `CI Gate`; `allow_auto_merge` is on (owner-authorized 2026-12-28, Tier A and non-risky Tier B only, coordinator arms). The 2026-12-21 reading ("not protected") is stale | `gh api repos/ollie2raw/racehorse/rulesets`, `CLAUDE.md` |
 | E5 bundle headroom ("about 20 B") | tight | web-build ratchet baseline is now **3486.1 kB** (#623) and **3492.4 kB** with the Quick Match offer (#632). The tolerance is 1.0 kB per PR, so headroom is still effectively zero: every client change needs a labelled `BASELINE` commit. The #604 saving (-185 kB) is in the iOS build, which the web ratchet does not measure | `client/bundle-ratchet-baseline.json`; #604 |
 | Quick Match "Play Fritz instead (unrated)" (#632) | not listed | **merged, flag OFF** (`VITE_ENABLE_QUICKMATCH_FRITZ_OFFER`). **Owner accepted its bundle cost: +6.5 kB raw, +2.4 kB gzip** (2026-12-21). Not seen on a phone; keep the flag off until the device pass | #632; `docs/quick-match-fritz-backfill-implementation.md` |
 | Self-hosted fonts (#620) | not listed | **merged and live**: production loads three woff2 files from its own origin and makes zero Google Fonts requests (checked in headless Chromium, 2026-12-21). Privacy item M3 is resolved | `docs/ops/app-store-candidate/app-privacy-answers.md` |
@@ -94,7 +94,7 @@ Lead times are LAUNCH_V1's estimates (Unverified) unless a source is named. "Sta
 | O4 | Render plan: choose an always-on paid plan | a decision plus 30 minutes | nothing | The free instance sleeps after about 15 minutes; a reviewer opening a sleeping server sees a broken app. `docs/ops/hosting-cost-plan.md` assumes the free plan plus a `/ping` keep-awake monitor; if that monitor is kept and proven to hold the instance awake, O4 may be unnecessary (LAUNCH_V1 does not say so), but the 5 GB bandwidth cap and the lag at about 4 live matches remain **Superseded 2026-12-26:** owner ruling is to stay on free Render with the `/ping` keep-awake until the SPEND GATE; see `docs/OWNER_ACTIONS.md`. |
 | O5 | Supabase backups: verify automated backups exist or schedule `pg_dump` | 1 day | nothing | never verified |
 | O6 | Support mailbox, Supabase custom SMTP, Site URL `https://playracehorse.com` and redirect URLs | 1 to 2 days (DNS, mailbox) | nothing | password reset from the app, and the 24-hour report response Apple expects (R3) |
-| O7 | Apply the production moderation migrations, then the 14-item live check with two test accounts; the E2 migration is already applied (2026-12-21) | 1 day | nothing | Guideline 1.2 evidence |
+| O7 | Username policy migration applied in production, owner-verified by read-only SELECT 2026-12-26 (policy function, profiles trigger, signup function uses the policy). Apply the remaining production moderation migrations, then the 14-item live check with two test accounts; the E2 migration is already applied (2026-12-21) | 1 day | nothing | Guideline 1.2 evidence |
 | O8 | Privacy: PostHog Coarse Location decision, speed-beacon purpose; manifest, App Privacy answers and policy must agree | 1 day | nothing | R4 |
 | O9 | Real `VITE_LEGAL_*` values and the real `client/.env.ios` | 1 day | the support address chosen (my inference; LAUNCH_V1 puts O6 and O9 both in week 2) | the release guard refuses anything else |
 | O10 | Real-device TestFlight pass on two iPhones (device matrix, cold start, moderation on device) | 3 to 5 days including fixes | O1, O3, O9, and O7 (the on-device moderation check) and O4 (an awake server); the icon (O2) and privacy manifest (O8) belong in the first build | closes R11 and tests D2 |
@@ -110,7 +110,7 @@ Lead times are LAUNCH_V1's estimates (Unverified) unless a source is named. "Sta
 |---|---|---|
 | R1 | 4.2 minimum functionality | Unverified, medium-low. Say it is a game with native Keychain, haptics and a landscape layout; attach a gameplay recording (needs a real device or a simulator with taps) |
 | R2 | 5.1.1(v) account deletion | Verified in code; **not run on production** (O7 cleanup does it). 2026-12-22: #656 merged (Settings says what stays; every failure has a plain message and Try again, never claiming "nothing was deleted" when that is not certain); E2 applied; device-data wipe is open PR #671; rating the opponent's win when a player deletes mid-match is open PR #663 (needs owner decision) |
-| R3 | 1.2 user-generated content | Partly verified. Open: O7 live check, O6 mailbox, a named person reading `user_reports` within 24 hours. Owner answer 2026-12-26: usernames only, with report, block and filter |
+| R3 | 1.2 user-generated content | Partly verified. Username policy applied in production (owner-verified by read-only SELECT 2026-12-26). Open: O7 live check, O6 mailbox, a named person reading `user_reports` within 24 hours. Owner answer 2026-12-26: usernames only, with report, block and filter |
 | R4 | 5.1 privacy labels | Open (O8) |
 | R5 | 2.1 completeness: demo account, working backend | Open (O11, O4) |
 | R6 | 5.1.1(ii) no forced login | Verified, low risk |
@@ -159,7 +159,7 @@ Tick an item only when the evidence exists. Order is the order to do them.
 - [ ] O4: always-on Render plan chosen and live; `/ready` stays 200 after 20 minutes idle **Superseded 2026-12-26** by the SPEND GATE: stay on free Render with the `/ping` keep-awake (`docs/multiplayer-status.md` section 8; `docs/OWNER_ACTIONS.md`).
 - [ ] O5: Supabase backups verified or a scheduled dump in place
 - [ ] O6: support mailbox receives mail; Supabase SMTP, Site URL and redirect URLs set; a password reset from the app arrives
-- [ ] O7: moderation migrations applied; the 14-item live check passed with two accounts (**still open**); ~~the E2 migration applied~~ done 2026-12-21, and the weekly security check shows 0 findings (to confirm on its next run)
+- [ ] O7: moderation migrations applied (username policy done, owner-verified 2026-12-26; the rest not proven); the 14-item live check passed with two accounts (**still open**); ~~the E2 migration applied~~ done 2026-12-21, and the weekly security check shows 0 findings (to confirm on its next run)
 - [ ] O8: privacy manifest, App Privacy answers and policy text agree
 
 **The build**

@@ -1,5 +1,5 @@
 /**
- * Home daily cards: the text never shares pixels with the art, and both headings use one size, at every desktop width.
+ * Home daily cards: the text stays in its column (on the art's scrim, Dec 15 look), and both headings use one size, at every desktop width.
  * Signed out, no account, no fixtures. WIDE=1 swaps in a wider fallback font (CI renders wider than a dev machine).
  * Phone check (390): the existing 56% text column already keeps clear; this asserts the same invariant there.
  */
@@ -26,10 +26,10 @@ async function open(page: import('@playwright/test').Page, w: number, h: number)
 }
 
 for (const [w, h] of [...WIDTHS.map((x) => [x, 800] as const), ...TABLETS]) {
-  test(`desktop/tablet ${w}x${h}: card text clears the art and both headings share a size`, async ({ page }) => {
+  test(`desktop/tablet ${w}x${h}: card text stays in its 60% column and both headings share a size`, async ({ page }) => {
     await open(page, w, h);
     const m = await page.evaluate(() => {
-      const out: Record<string, { textRight: number; contentRight: number; artLeft: number; h2Size: string; h2Lines: number; cardRight: number }> = {};
+      const out: Record<string, { textRight: number; contentRight: number; artLeft: number; h2Size: string; h2Lines: number; cardRight: number; cardLeft: number }> = {};
       for (const [key, sel] of [['fritz', '.daily-fritz-card-container'], ['puzzle', '.daily-puzzle-card-container']] as const) {
         const card = document.querySelector(sel) as HTMLElement;
         const art = card.querySelector('.home-card-art') as HTMLElement;
@@ -50,12 +50,16 @@ for (const [w, h] of [...WIDTHS.map((x) => [x, 800] as const), ...TABLETS]) {
           h2Size: getComputedStyle(h2).fontSize,
           h2Lines: Math.round(h2.getBoundingClientRect().height / lh),
           cardRight: card.getBoundingClientRect().right,
+          cardLeft: card.getBoundingClientRect().left,
         };
       }
       return out;
     });
     for (const key of ['fritz', 'puzzle'] as const) {
-      expect(m[key].textRight, `${key} text right edge vs art left edge at ${w}`).toBeLessThanOrEqual(m[key].artLeft);
+      // Dec 15 look: the art fills the whole card and the text sits on its scrim, so the invariant is the text column, not the art edge.
+      expect(m[key].textRight, `${key} text stays inside its column at ${w}`).toBeLessThanOrEqual(m[key].contentRight + 0.5);
+      // Dec 15 look (owner screenshot 2026-12-27): the text sits over the art, in a column of 60% of the card's content width (28px padding).
+      expect(m[key].textRight - m[key].cardLeft, `${key} text stays in its 60% column at ${w}`).toBeLessThanOrEqual(28 + 0.6 * (m[key].cardRight - m[key].cardLeft - 56) + 1);
       expect(m[key].h2Lines, `${key} heading stays on one line at ${w}`).toBe(1);
     }
     expect(m.puzzle.h2Size).toBe(m.fritz.h2Size);
@@ -102,7 +106,7 @@ test('phone 390: card text stays clear of the art and headings share a size', as
   expect(m.puzzle.h2Right).toBeLessThanOrEqual(m.puzzle.artLeft + 0.5);
 });
 
-test('Home mode row: no underline bars, and every cell shares one neutral colour (computed style)', async ({ page }) => {
+test('Home mode row: no underline bars, and every cell has its own accent colour (computed style)', async ({ page }) => {
   await open(page, 1280, 800);
   await expect(page.locator('.home-mode-tabs .rh-glow-underline')).toHaveCount(0);
   const colours = await page.locator('.home-mode-tabs button').evaluateAll((els) => els.map((el) => {
@@ -110,7 +114,7 @@ test('Home mode row: no underline bars, and every cell shares one neutral colour
     return getComputedStyle(label).color;
   }));
   expect(colours.length).toBeGreaterThanOrEqual(4);
-  expect(new Set(colours).size).toBe(1);
+  expect(new Set(colours).size).toBe(colours.length);
 });
 
 test('phone bottom tab bar: the active tab has a non-colour cue (top bar) and aria-current', async ({ page }) => {
