@@ -57,8 +57,10 @@ Run from the repo checkout on the Mac that will archive. Use absolute paths; `RE
    consistency, bundle id, `Info.plist`, the privacy manifest being in the App target, no dev configuration, and the env guards. [repo]
 6. **Preflight script:** `bash REPO/scripts/testflightPreflight.sh`. Read-only. It exits non-zero and prints `FAIL` lines if any of these is
    wrong: on `main` and clean (and equal to `origin/main`), build number higher than the last `ios-*` tag, the 11 env names present
-   (names printed, never values), no localhost or LAN URL in any `VITE_*` value, tournaments flag exactly `false`, and the bundle ratchet
-   passes against `client/dist` (so it must run **after** step 4). Any `FAIL`: stop, fix, run again. Do not archive on a failure.
+   (names printed, never values), no localhost or LAN URL in any `VITE_*` value, tournaments flag exactly `false`, and the iOS bundle
+   check passes against `client/dist` (so it must run **after** step 4). That check is the web baseline plus a small documented iOS-only
+   allowance (`BotMatchScreen` and the PostHog `module` chunk), printed as INFO; it is not the web ratchet, which an iOS build would always
+   fail (do not read iOS sizes against `bundle-ratchet-baseline.json`). The web gate is CI. Any `FAIL`: stop, fix, run again. Do not archive on a failure.
    (If step 4 left the tree dirty, for example a changed `client/ios/App/CapApp-SPM/Package.swift`, the script fails on purpose: see
    `ops/testflight-first-build.md` 5b about a stale install.)
 7. **Disk and Xcode.** At least 10 GiB free for an archive [repo: lane rule is 5.5 GiB for lanes; the archive itself needs more headroom,
