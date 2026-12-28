@@ -165,7 +165,7 @@ December is Unverified.
 |---|---|---|
 | 1 (21 Dec) | O1 enrolment started; O2 icon commissioned; O4 and O5 decided; D1 to D4 decided | Merge #583 and #582 after CI; close #352 and settle #353; fix E1 (Home layout) and E2 (allow-list); re-run the native surface audit (E3) |
 | 2 (28 Dec) | O6 mailbox and SMTP; O8 privacy decision; O9 real legal values | E4 wording; implement D1 and D3 as decided; re-run the simulator screenshots (section 5) after E1 |
-| 3 (4 Jan) | O3 signing and App Store Connect record; first signed archive, Privacy Report check, internal TestFlight; O7 moderation migrations and live check | Fix what the archive and the moderation check find |
+| 3 (4 Jan) | O3 signing and App Store Connect record; first signed archive, Privacy Report check, internal TestFlight (checklist: `docs/testflight-upload-runbook.md`; preflight: `scripts/testflightPreflight.sh`); O7 moderation migrations and live check | Fix what the archive and the moderation check find |
 | 4 (11 Jan) | O10 device matrix on two real iPhones; O2 icon in; screenshots (O11) | Fixes from the device pass only; no new scope |
 | 5 (18 Jan) | Demo accounts, review notes, App Privacy answers, final build, **submit** (target Friday 22 Jan, "Manually release") | Freeze: only P0 fixes (section 6) |
 
