@@ -1,0 +1,53 @@
+# Live top-nav accent check (client/tooling/live-nav-accent/liveNavAccentCheck.mjs). On demand only: no schedule, no push or pull_request trigger, so it is
+# not part of CI Gate and cannot block a merge. It opens PUBLIC routes of the deployed client as a signed-out visitor in headless Chromium and reads computed
+# styles (selected tab text and underline, brand ring, phone bottom-bar label) against the mode accent tokens the page itself defines. Read-only and
+# account-free: no sign-in, no dev auth, no writes, no secrets, no production data. Fails only on a FAIL row; UNREACHABLE rows (needs an account) do not fail it.
+# The report is written to the job summary.
+name: Live nav accent check
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: Client URL (default production)
+        required: false
+        default: 'https://playracehorse.com'
+        type: string
+      expect_sha:
+        description: Optional commit the live client must carry (ties the check to a deploy)
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-nav-accent-check
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Live nav accent check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - name: Install Chromium
+        run: npx playwright install chromium --with-deps
+      - name: Check the live nav accents (read-only)
+        env:
+          BASE_URL: ${{ inputs.base_url || 'https://playracehorse.com' }}
+          EXPECT_SHA: ${{ inputs.expect_sha }}
+        run: |
+          args=(--base-url "$BASE_URL")
+          if [ -n "$EXPECT_SHA" ]; then args+=(--expect-sha "$EXPECT_SHA"); fi
+          node client/tooling/live-nav-accent/liveNavAccentCheck.mjs "${args[@]}"
