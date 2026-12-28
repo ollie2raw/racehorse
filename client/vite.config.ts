@@ -21,12 +21,11 @@ if (process.env.VITEST) {
 
 // Keep the existing wide-screen hero preload. Compact Home uses CSS image-set
 // derivatives only when the Home cards render, so other routes fetch no Home art.
-// Each hero is preloaded only for the layout that paints it. Puzzle Rush uses the full scene while the cards stack (769-1023) and a tighter crop
-// from 1024 up, so the two files get disjoint media queries. `exclude` keeps the crop's hashed name from matching the full scene's pattern.
+// Each hero is preloaded only for the layout that paints it (the Dec 15 look: both heroes are full-bleed on every desktop/tablet width).
+// `exclude` is kept for a future variant whose hashed name would match a hero's pattern.
 const HERO_IMAGES: { pattern: string; exclude?: string; media: string }[] = [
   { pattern: 'newHOMEdailyfritz', media: WIDE_SHELL_QUERY },
-  { pattern: 'homefinalpuzzle', exclude: '-crop', media: '(min-width: 769px) and (max-width: 1023px) and (min-height: 600px)' },
-  { pattern: 'homefinalpuzzle-crop', media: '(min-width: 1024px) and (min-height: 600px)' },
+  { pattern: 'homefinalpuzzle', exclude: '-crop', media: WIDE_SHELL_QUERY },
 ];
 
 function preloadHeroImagePlugin(): Plugin {

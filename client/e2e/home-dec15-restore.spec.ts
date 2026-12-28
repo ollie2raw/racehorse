@@ -107,7 +107,7 @@ async function assertBar(page: Page, tabSel: string, labelSel: string, accentVar
   expect(await page.getByText(/^soon$/i).count()).toBe(0);
   for (let i = 0; i < count; i += 1) {
     await tabs.nth(i).focus();
-    const shadow = await tabs.nth(i).evaluate((el) => getComputedStyle(el).boxShadow);
+    const shadow = await tabs.nth(i).evaluate(async (el) => { await Promise.all(el.getAnimations().map((a) => a.finished)); return getComputedStyle(el).boxShadow; });
     expect(shadow, `tab ${i} glow on focus`).not.toBe('none');
     if (!rest[i].active) expect(shadow, `tab ${i} glow differs from rest`).not.toBe(rest[i].shadow);
   }
