@@ -48,16 +48,21 @@ report it; do not carry on.
 
 ### Merge tiers (owner-set 2026-12-20; replace the old 3-open-PR cap and merge limits)
 Class every PR before opening it, and write the tier in the PR description.
-- **Tier A: docs, tests, CI, tooling, baseline-only commits.** Merge it yourself when green.
-- **Tier B: client-only UI, CSS and copy.** Merge it yourself when green, after an independent review and the definition of done below. The owner audits afterward.
+- **Tier A: docs, tests, CI, tooling, baseline-only commits.** Merged (or auto-merged) by the coordinator when `CI Gate` is green.
+- **Tier B: client-only UI, CSS and copy.** Merged by the coordinator when `CI Gate` is green, after an independent review, a successful full dispatch on the head (the fast gate does not run the Playwright shards) and the definition of done below; a visible design change also needs the owner's screenshot OK. The owner audits afterward.
 - **Tier C: ratings, persistence, game rules and scoring, matchmaking, auth, migrations, the Daily Fritz verifier.** Open the PR and wait for the owner's read. Never merge it.
 - A PR that spans tiers takes the highest tier among its files.
 - Always: no failing check is overridden or skipped; one PR merges at a time (GitHub's merge queue order, not several by hand at once).
-- **Auto-merge is NOT enabled.** Do not enable or use it (`gh pr merge --auto`) without separate written owner authorization. If it is ever
-  authorized, both must hold first: `gh api repos/ollie2raw/racehorse --jq .allow_auto_merge` prints `true`, and the ruleset requires `CI Gate`
-  (today the ruleset "main protection" requires CI Gate with no bypass actors; `allow_auto_merge` is false). Background: on 2026-12-21 `--auto`
-  merged PRs #620 and #629 before CI had finished, because nothing was enforced. Merge by hand once `gh pr checks` shows `CI Gate` and every
-  other check green. Tier C PRs are never merged by agents. Lane rules live in `docs/LANE_COMMON.md`.
+- **Auto-merge (owner-authorized 2026-12-28).** The repo setting `allow_auto_merge` is on and the ruleset "main protection" requires `CI Gate`
+  (no bypass, 0 approvals, code-owner review off). Auto-merge (`gh pr merge --auto --squash`) is allowed ONLY for Tier A PRs and NON-RISKY
+  Tier B PRs, and ONLY the coordinator arms or merges anything; an author lane never does. A Tier B PR needs an independent review, a
+  successful full `workflow_dispatch` CI run on its exact head (pull-request runs no longer run the Playwright shards), and, for a visible
+  design change, the owner's screenshot OK before it leaves draft. RISKY PRs (the paths in `RISKY_PATH_PATTERNS` in
+  `client/scripts/ciGate.mjs`: `.github/`, `client/scripts/ciGate*`, `packages/`, `supabase/`, package files, `server/src|sql|workers|scripts`,
+  `server/package.json`) and ALL Tier C PRs are never auto-merged: the coordinator hand-merges them after a successful full dispatch on the
+  exact head and, for B and C, an independent review (Tier C also needs the owner's read). Nothing may stay armed after a new push without
+  re-checking. Background: on 2026-12-21 `--auto` merged PRs #620 and #629 before CI had finished, because nothing was enforced; that is why
+  `CI Gate` must stay a required check. Lane rules live in `docs/LANE_COMMON.md`.
 - **Health checks once per batch.** After a batch of code merges (anything that deploys the server or the client), check `/healthz`, `/ready`,
   `/health`, the Vercel deploy and the public daily endpoints once, on the last merge of the batch; if anything is unhealthy, stop and tell the
   owner. Docs-only and tests-only merges need no health check.
@@ -87,8 +92,10 @@ A change is done when all of these are true, and the PR says so item by item (wr
 
 1. **A failing test existed first** (shown failing on the old code), and the change adds no flaky test. A new or changed Playwright spec
    must pass 10 times in a row with no retries; CI enforces this for specs a PR touches (`--repeat-each=10 --retries=0`).
-2. **CI Gate is green with no check skipped or overridden.** A failed job is re-run at most once; a second failure is read and
-   explained, not re-run.
+2. **CI Gate is green with no check skipped or overridden.** `CI Gate` is the FAST gate on a pull request (fast jobs plus the changed-spec
+   repeat-10); the full Playwright shards, review-engine, migrations, soak, reachability and quarantine run on push to main, nightly and
+   `workflow_dispatch`. A risky-path or Tier B PR also needs a successful full dispatch on the same head. A failed job is re-run at most
+   once; a second failure is read and explained, not re-run.
 3. **Bundle impact is stated.** If the ratchet fails (it tolerates 1,000 B of growth before failing), one commit labelled `BASELINE` raises
    only what was measured with the CI-equivalent build, never more than 1.5 kB per PR, with the before and after numbers.
 4. **Behaviour that touches rated games, money-like paths or persistence ships with a kill switch** (an env flag registered in

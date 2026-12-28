@@ -2,7 +2,7 @@
 
 Owner actions: see `docs/OWNER_ACTIONS.md` (one page, exact clicks).
 
-Last updated: 2026-12-28 (seed reveal verified, tournaments dark, username migration applied, #888 to #912 merged, owner rulings of 12-28). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
+Last updated: 2026-12-28 (#919 merged, auto-merge enabled, seed reveal verified, tournaments dark, username migration applied, #888 to #912 merged, owner rulings of 12-28). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
 
 ## Product in three lines
 Racehorse is a premium, competitive dominoes game: race the Fritz bot to 60, ranked multiplayer, a Daily Fritz challenge and Puzzle Rush, free to play (solo needs no account).
@@ -61,7 +61,7 @@ Update this table from `gh pr list --state open`.
 
 ## Rulings 2026-12-24 (never re-ask)
 - **SPEND GATE:** no paid upgrades (Supabase Pro, Vercel paid, Render Standard/S1, paid Sentry, hosted staging) until the code is best AND the product is 100% marketing-ready; do not raise paying as a decision. Free-tier mitigations only.
-- Branch protection exists: ruleset 30398125 "main protection" (active, no bypass, deletion and force-push blocked, PR required with 0 approvals, required check `CI Gate`). The repo setting "Allow auto-merge" is still off (optional), so merge by hand.
+- Branch protection exists: ruleset 30398125 "main protection" (active, no bypass, deletion and force-push blocked, PR required with 0 approvals, required check `CI Gate`). Superseded 2026-12-28: "Allow auto-merge" is now on, scope in the 2026-12-28 update below.
 - Tier C merges approved by the owner this run: #800 #802 #814 #801 (observe modes first; enforce later per the #802 order), #819, #826. #809 waits for the owner's close-insert migration.
 - Daily seed: Daily attempt belongs to its START date; reveal grace 2 h after Pacific midnight; cutover Sunday 2026-12-27 Pacific; owner compares the first revealed seed to its commitment on 2026-12-28.
 - `/health` memory and socket counts approved; soak threshold about 5 MiB/h; owner applied the read-policy migration and the reports handled-status migration; deploy key approved for the seed mirror; tournament e2e nightly non-blocking; F-04/06/07/08 cut pre-launch, F-05 rides with guest-play enablement.
@@ -123,7 +123,9 @@ Later lessons (night): after a merge other PRs conflict on shared files (envSche
 - **Merged since the 12-26 refresh (#888 to #912):** #888 #889 #890 #891 #892 #893 #894 #896 #897 #898 #899 #900 #901 #902 #903 #904 #905 #906 #909 #911 #912 (docs, Home and nav accent work, native short-landscape fixes, a11y, social e2e). Open and not merged: #910 (Home look restore), #844 (Privacy wording, held as above).
 - **Owner rulings 2026-12-28 (do not re-ask):** the Tournament tab is visible on web and hidden on the iOS build; the Ghost art shift and the 26px 956x440 Fritz name are approved; UGC answer usernames ship only with report, block and filter; profile visibility is disclosed in wording only; the P2 queue (remove unreferenced images and similar) is not started.
 - **Schedule:** freeze the week of 2027-01-18, submit 2027-01-22; first TestFlight upload target 2026-12-30, hard stop 2027-01-08.
-- **Restart plan:** the owner restarts Claude Code after this batch; a post-restart verification script exists and is run first.
+- **CI fast gate:** #919 merged (`9e27aa7d`). `CI Gate` is now the fast gate on a pull request; the full suite runs on main, nightly and `workflow_dispatch`; a risky-path PR needs a successful full dispatch on the same head.
+- **Auto-merge enabled 2026-12-28** (owner, explicit): repo setting `allow_auto_merge` on; ruleset "main protection" requires `CI Gate`, no bypass, 0 approvals, code-owner review off. Scope: Tier A and NON-RISKY Tier B only, armed by the coordinator only, never by a lane; a Tier B PR needs a review plus a full dispatch on its head, and visible design needs the owner's screenshot OK. Risky paths and all Tier C are hand-merged after a full dispatch on the head. Text in `CLAUDE.md`.
+- **Restart plan:** the owner restarts Claude Code after #929 and #930 merge; then run the post-restart verification script first, switch to the 5.6 model IDs, and set `RH_DISK_WARN_GIB=20`.
 
 ## Parked, with the reason
 - Closed, branches kept: #695 (owner's own unreviewed Journey work, not wired into the app), #690 (needs the device pass), #688/#694/#697 (measurement, staging and the Leave Room fix are cut from scope). #676: starts a 15-minute scheduled run that would refill the CI queue; also needs owner secrets. #678: needs the #681 migration applied first (an unapplied function only logs a warning, but the owner asked to wait).
@@ -136,7 +138,7 @@ Full list with exact steps and what each unblocks: `docs/OWNER_ACTIONS.md` (in d
 ## Standing rulings (do not re-ask)
 - **Ramp takes the migration route before launch** (lead reviews, owner applies, never auto-applied). **Guided-tile backstop merges;** its real cause is checked on the device pass. **Smoke list tuned by the lead from timings** (`client/e2e/pr-smoke.txt`).
 - **Merge on substantive green:** if every real job passes and only the join or CI Gate summary job is pending, merge. The em dash in the funnel copy stays. The Daily Puzzles card below the fold at 375x667 is fine for launch. A merge train is the default way to land a reviewed backlog (merge at liveRooms 0 when its CI Gate is green; close constituents with a link).
-- Main is protected by ruleset 30398125 (CI Gate required); merge by hand with `gh pr merge N --squash` (the repo setting "Allow auto-merge" is off, so `--auto` fails). Tier A merges when green; Tier B after a non-author review; Tier C only as approved by the owner in a run prompt. Docs-only and CI-config PRs merge without the full gate. Server merges and deploys only when public `/health` shows `liveRooms` 0.
+- Main is protected by ruleset 30398125 (CI Gate required); the coordinator merges (`gh pr merge N --squash`); auto-merge is on since 2026-12-28 for Tier A and non-risky Tier B only (see the 2026-12-28 update). Tier A merges when green; Tier B after a non-author review; Tier C only as approved by the owner in a run prompt. Docs-only and CI-config PRs merge without the full gate. Server merges and deploys only when public `/health` shows `liveRooms` 0.
 - No paid runners. Fritz Record stays solo-only. Daily Fritz rollback: no code fix before launch, docs are the fix. Neutral label for a whole match after a profile-lookup failure is accepted for launch (follow-up: retry once mid-match). A blank `HEALTH_PROBE_CACHE_MS` falls back to the default.
 - #698/#699 merge without pre-screenshots; the lead verifies live after deploy.
 - Never commit in the main checkout (it is only for the owner); never touch `guided-to-second-game` or `~/Documents/racehorse-backups/`. Confirm you are in a worktree before committing (`CLAUDE.md`).
