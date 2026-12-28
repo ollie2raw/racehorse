@@ -288,7 +288,8 @@ export default function RacehorseHomeScreen({
         ? 'started'
         : 'none';
   const puzzleScore = puzzle?.score ?? null;
-  const currentStreakCount = homeModel.daily.summary.data?.currentStreakCount ?? 0;
+  const summaryData = homeModel.daily.summary.data;
+  const currentStreakCount = summaryData?.historyUnavailable ? 0 : summaryData?.currentStreakCount ?? 0;
   const puzzleCompleted = getHomeDailyCardState(homeModel.daily.puzzle.status, puzzle?.state ?? null) === 'completed';
   const puzzleResultCopy = getHomeDailyResultCopy('puzzle');
   const signedOut = homeModel.identity.kind === 'guest';
@@ -457,7 +458,7 @@ export default function RacehorseHomeScreen({
 
           <HomeStreakStrip
             summary={homeModel.daily.summary}
-            loading={homeLoading}
+            loading={homeLoading || (summaryData?.belowFritzStreak === true && homeModel.daily.summary.stale)}
             onRetry={homeModel.refreshDaily ? () => { void homeModel.refreshDaily?.(); } : undefined}
           />
 

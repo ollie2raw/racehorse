@@ -10,7 +10,7 @@ import {
   loadTournament,
 } from './homeDataLoaders';
 import { deriveDailyPuzzleFromSummary } from './homeNormalization';
-import { createDailyRefresher, sourceStatus, summaryContradictsFritz, withDaily } from './homeDailyRefresh';
+import { createDailyRefresher, sourceStatus, withDaily } from './homeDailyRefresh';
 import type {
   HomeCommandCenterModel,
   HomeIdentity,
@@ -165,10 +165,8 @@ export function useHomeCommandCenter(tournament: TournamentHookState): HomeComma
     };
 
     // These calls have no data dependency and are intentionally started together.
-    const summaryRequest = loadDailySummary();
-    const fritzRequest = identity.userId ? loadDailyFritz(true) : null;
     void Promise.allSettled([
-      summaryRequest
+      loadDailySummary()
         .then((data) => {
           commitDaily('summary', data);
           commitPuzzleFromSummary(data);
@@ -177,17 +175,8 @@ export function useHomeCommandCenter(tournament: TournamentHookState): HomeComma
           failDaily('summary', error);
           if (identity.userId) failDaily('puzzle', error);
         }),
-      ...(fritzRequest
-        ? [
-            fritzRequest.then((data) => commitDaily('fritz', data)).catch((error) => failDaily('fritz', error)),
-            // A summary that contradicts Daily Fritz (withDaily hides it) is asked for once more, past the browser cache.
-            Promise.all([summaryRequest, fritzRequest]).then(async ([summary, fritz]) => {
-              if (cancelled || !summaryContradictsFritz(summary, fritz)) return;
-              const again = await loadDailySummary({ fresh: true }).catch(() => summary);
-              commitDaily('summary', again);
-              commitPuzzleFromSummary(summaryContradictsFritz(again, fritz) ? { ...again, historyUnavailable: true } : again);
-            }),
-          ]
+      ...(identity.userId
+        ? [loadDailyFritz(true).then((data) => commitDaily('fritz', data)).catch((error) => failDaily('fritz', error))]
         : []),
       ...(identity.userId
         ? [
@@ -215,6 +204,14 @@ export function useHomeCommandCenter(tournament: TournamentHookState): HomeComma
   const refreshDaily = refresher.all;
 
   usePacificDayRollover(refresher.all, { enabled: !authLoading && Boolean(userId) });
+
+  // A summary below the Fritz streak is stale or was answered as signed out: ask once more (past the browser cache). Keyed on the flag, which
+  // stays set while a second answer still disagrees, so this never loops; Retry shares the same single in-flight request.
+  const summaryDisagrees = model.identity.userId === userId && model.daily.summary.data?.belowFritzStreak === true;
+  const refreshSummary = refresher.summary;
+  useEffect(() => {
+    if (summaryDisagrees) void refreshSummary();
+  }, [summaryDisagrees, refreshSummary]);
 
   // Synchronize tournament properties when they update, without triggering network refetches.
   useEffect(() => {

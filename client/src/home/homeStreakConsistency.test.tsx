@@ -58,6 +58,44 @@ describe('Home streak strip agrees with the Daily Fritz card', () => {
       expect(L.loadDailySummary).toHaveBeenCalledTimes(1);
     });
 
+  it('does not ask twice when the server already said its history is unavailable', async () => {
+    L.loadDailySummary.mockResolvedValue({ ...summary(0), historyUnavailable: true });
+    const { result } = renderHook(() => useHomeCommandCenter(tournament));
+    await waitFor(() => expect(result.current.daily.fritz.status).toBe('ready'));
+    expect(result.current.daily.summary.data?.historyUnavailable).toBe(true);
+    expect(L.loadDailySummary).toHaveBeenCalledTimes(1);
+  });
+
+  it('a second request that fails leaves the streak hidden, and Retry can still bring it back', async () => {
+    L.loadDailySummary.mockResolvedValueOnce(summary(0)).mockRejectedValueOnce(new Error('offline')).mockResolvedValue(summary(18));
+    const { result } = renderHook(() => useHomeCommandCenter(tournament));
+    await waitFor(() => expect(result.current.daily.summary.status).toBe('error'));
+    expect(result.current.daily.summary.data?.historyUnavailable).toBe(true);
+    await act(async () => { await result.current.refreshDaily?.(); });
+    expect(result.current.daily.summary.data?.currentStreakCount).toBe(18);
+    expect(result.current.daily.summary.data?.historyUnavailable).toBeUndefined();
+    expect(L.loadDailySummary).toHaveBeenCalledTimes(3);
+  });
+
+  it('Retry during the second request shares it, so an old answer cannot replace a new one', async () => {
+    let answer!: (data: unknown) => void;
+    L.loadDailySummary.mockResolvedValueOnce(summary(0)).mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+    const { result } = renderHook(() => useHomeCommandCenter(tournament));
+    await waitFor(() => expect(L.loadDailySummary).toHaveBeenCalledTimes(2));
+    await act(async () => { const retry = result.current.refreshDaily?.(); answer(summary(18)); await retry; });
+    expect(L.loadDailySummary).toHaveBeenCalledTimes(2);
+    expect(result.current.daily.summary.data?.currentStreakCount).toBe(18);
+  });
+
+  it('a Fritz card that loads on its own Retry triggers the same check', async () => {
+    L.loadDailyFritz.mockRejectedValueOnce(new Error('offline')).mockResolvedValue(fritz);
+    L.loadDailySummary.mockResolvedValueOnce(summary(0)).mockResolvedValue(summary(18));
+    const { result } = renderHook(() => useHomeCommandCenter(tournament));
+    await waitFor(() => expect(result.current.daily.fritz.status).toBe('error'));
+    await act(async () => { await result.current.refreshDailyFritz?.(); });
+    await waitFor(() => expect(result.current.daily.summary.data?.currentStreakCount).toBe(18));
+  });
+
   it('Retry goes past the browser cache', async () => {
     L.loadDailySummary.mockResolvedValue(summary(18));
     const { result } = renderHook(() => useHomeCommandCenter(tournament));
