@@ -67,7 +67,7 @@ Not required for TestFlight but tracked: self-hosting the two web fonts
 | Export compliance | `ITSAppUsesNonExemptEncryption = NO` | `Info.plist` | Verified. Means App Store Connect won't ask per build |
 | Permissions | None requested | `Info.plist` has no `NS*UsageDescription` keys | Verified |
 | Native code | Capacitor 8.5.2, `@capacitor/preferences` (one-time migration read only) and the in-repo `packages/capacitor-keychain-storage` (session storage) | `client/ios/App/CapApp-SPM/Package.swift`; both plugins listed in the packaged `capacitor.config.json` `packageClassList` | Verified 2026-10-18 |
-| Signing | Automatic, **no team yet** | `project.pbxproj` `CODE_SIGN_STYLE = Automatic`, no `DEVELOPMENT_TEAM` | Owner: select the team in Xcode (writes `DEVELOPMENT_TEAM`; that diff is fine to commit) |
+| Signing | Automatic, team committed 2026-12-28 | `project.pbxproj` `CODE_SIGN_STYLE = Automatic`, `DEVELOPMENT_TEAM` set | None |
 | App icon | Single 1024 universal entry | `Assets.xcassets/AppIcon.appiconset/Contents.json` | Structure verified; **art is the Capacitor placeholder** (item 2) |
 | Launch screen | `LaunchScreen.storyboard` is a plain navy (`#0A0E17`) view with **no image view** | `client/ios/App/App/Base.lproj/LaunchScreen.storyboard` (no `imageView`, re-checked 2026-10-18); `Splash.imageset` still holds the Capacitor art but is not shown | Verified. A mark on the launch screen is a deliberate storyboard change, see [brand-assets](brand-assets.md) |
 | `UIRequiredDeviceCapabilities` | `arm64` | `Info.plist`; pinned by `client/scripts/iosProjectSettings.test.ts`; confirmed in the unsigned Release archive (2026-10-18: arm64-only binary, `minos 15.0`) | Verified. The old `armv7` template value is gone |
