@@ -1,7 +1,9 @@
 # Daily Fritz seed integrity: secret seed, commitment, reveal
 
-Status: design plus implementation behind a kill switch (default OFF). Tier C (Daily Fritz area). Owner steps are in
-`docs/ops/daily-seed-owner-steps.md`. The verifier and the attempt-verification logic are unchanged.
+Status: implemented and LIVE. The cutover is armed in production for 2026-12-27 (Pacific); the kill switch
+(`DAILY_FRITZ_HMAC_SEED_FROM`) defaults to OFF where unset. Tier C (Daily Fritz area). Owner steps are in
+`docs/ops/daily-seed-owner-steps.md`. The verifier and the attempt-verification logic are unchanged. This document describes the shipped
+scheme; the code is the reference (`server/src/dailyFritzSeedCommitment.ts`, `server/src/http/routes/dailyFritzSeedCommitmentRoute.ts`).
 
 ## 1. Required properties
 
@@ -25,7 +27,11 @@ ahead of time; published challenges are immutable. The Daily day boundary is the
 2. Commitment. `commitment(D) = SHA-256("rh-daily-fritz-commit-v1|" + D + "|" + seed)` as lowercase hex. No table is needed: the HMAC is
    deterministic, so the commitment is a pure function of the secret and the date. No migration, no stored secret, nothing to leak from a
    database.
-3. Publication. `GET /api/daily-fritz/seed-commitments` (public, read-only, cached 5 minutes, rate limited with the leaderboard budget)
+3. Publication. `GET /api/daily-fritz/seed-commitments` (public, read-only, cached 5 minutes, rate limited with the leaderboard budget) answers 404 while the switch is off and
+   503 if it is on but misconfigured, never a legacy seed. Otherwise the body is
+   `{ ok: true, scheme: "hmac-sha256-v1", commitment_format, first_date, commitments }`. `scheme` is the fixed name of this scheme
+   (`hmac-sha256-v1`: HMAC-SHA-256 seed, SHA-256 commitment with the `rh-daily-fritz-commit-v1` label), `commitment_format` is the
+   human-readable recipe above, and `first_date` is the cutover date C (2026-12-27 in production). `commitments`
    lists, for every date from C onward inside a bounded window (14 days back, 3 days ahead), `{date, commitment, seed}`. `seed` is `null`
    until the Pacific day has ended. The pre-day property holds because the commitment for tomorrow and the two days after it is served
    before they start; observers who record the list (or a mirror) hold evidence that it was published first.
@@ -33,6 +39,13 @@ ahead of time; published challenges are immutable. The Daily day boundary is the
    (`DAILY_SEED_GRACE_MS`, 2 hours, defined once in `dailyFritzSeedCommitment.ts`), evaluated in one function (`hasDailyDayClosed`) that
    takes `now` as a parameter. After the reveal anyone can check `sha256(...) == commitment` and recompute the day's deals from the revealed seed
    with the public algorithm and compare them with the published challenge.
+
+   Reveal check, by hand. Take an entry whose `seed` is not null. The seed is the whole published string, including its
+   `daily-fritz-v2-` prefix, and `date` is the entry's `date`. Then
+   `printf '%s' 'rh-daily-fritz-commit-v1|<date>|<seed>' | shasum -a 256` must print the entry's `commitment` (lowercase hex, 64
+   characters). Use `printf '%s'`, not `echo`, so no trailing newline is hashed. The commitment must also have been recorded (for example by
+   the external mirror, section 4e) before that day began; a match with a commitment first seen after the day proves nothing about the
+   order.
 5. Boundary in one place. The only clock rule is `getPacificDateKey`; nothing else in the feature compares instants. Tests inject `now`,
    use years like 2098 and never read the wall clock or the machine timezone (lesson of the clock fixes in #789 and #790).
 
