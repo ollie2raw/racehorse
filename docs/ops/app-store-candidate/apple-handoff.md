@@ -13,7 +13,7 @@ It complements [apple-owner-checklist.md](apple-owner-checklist.md) (step-by-ste
 | Apple ID signed in to Xcode | **None** |
 | Code-signing identities in the keychain | **0** (`security find-identity -v -p codesigning`) |
 | Provisioning profiles | **None** installed |
-| `DEVELOPMENT_TEAM` in the project | **Not set** |
+| `DEVELOPMENT_TEAM` in the project | **Set** (committed 2026-12-28; the other rows are the 2026-10-18 snapshot) |
 | Signing style | Automatic (`CODE_SIGN_STYLE = Automatic`, identity `iPhone Developer`) |
 | Bundle ID | `com.racehorse.dominoes` (both configurations; matches `capacitor.config.ts` `appId`) |
 | Version / build | `MARKETING_VERSION 1.0`, `CURRENT_PROJECT_VERSION 1` |
