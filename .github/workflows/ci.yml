@@ -296,7 +296,19 @@ jobs:
           if [ "$seen_any" = "false" ]; then review_engine_required=true; migrations_required=true; fi
           # RISKY PATHS: the list lives in ONE place (RISKY_PATH_PATTERNS in client/scripts/ciGate.mjs). A diff that touches one needs a successful
           # full dispatch run on this exact head before CI Gate passes. An empty diff counts as risky.
-          if [ "$seen_any" = "false" ] || echo "$changed_files" | node client/scripts/ciGate.mjs --risky; then risky=true; else risky=false; fi
+          # SELF-EDIT: the list is evaluated by BOTH the head copy and the BASE copy of ciGate.mjs, so a PR that deletes patterns is still judged by the old list.
+          # Anything but an explicit "false" from either (a crash, an unreadable base copy) counts as risky.
+          risky=true
+          if [ "$seen_any" = "true" ]; then
+            head_r=$(echo "$changed_files" | node client/scripts/ciGate.mjs --risky || true)
+            if git show "$BASE_SHA:client/scripts/ciGate.mjs" > "$RUNNER_TEMP/ciGateBase.mjs" 2>/dev/null; then
+              base_r=$(echo "$changed_files" | node "$RUNNER_TEMP/ciGateBase.mjs" --risky 2>/dev/null || true)
+            else
+              base_r=unreadable
+            fi
+            if [ "$head_r" = "false" ] && [ "$base_r" = "false" ]; then risky=false; fi
+            echo "risky check: head=$head_r base=$base_r"
+          fi
           echo "risky=$risky" >> "$GITHUB_OUTPUT"
           echo "full=false" >> "$GITHUB_OUTPUT"
           echo "review_engine_required=$review_engine_required" >> "$GITHUB_OUTPUT"
@@ -1060,6 +1072,7 @@ jobs:
   ci-gate:
     name: CI Gate
     if: always()
+    timeout-minutes: 10
     permissions:
       contents: read
       actions: read
@@ -1074,6 +1087,7 @@ jobs:
       # that completed with conclusion success. Mechanical backstop, not a replacement for review. Re-run this job after dispatching.
       - name: Look up a successful full dispatch run on this head
         id: dispatch
+        timeout-minutes: 3
         if: github.event_name == 'pull_request' && needs.changes.outputs.risky == 'true'
         env:
           GH_TOKEN: ${{ github.token }}

@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -219,12 +220,24 @@ describe('risky-path full run requirement (pull requests)', () => {
   it('a full run (main, nightly, dispatch) is never subject to the requirement', () => {
     expect(evaluateGate(everything)).toEqual({ ok: true, problems: [] });
   });
-  it.each(['.github/workflows/ci.yml', '.github/CODEOWNERS', 'client/scripts/ciGate.mjs', 'client/scripts/ciGate.test.ts', 'packages/game-core/src/x.ts', 'supabase/migrations/1.sql', 'package-lock.json', 'package.json', 'server/src/ranking/elo.ts', 'server/src/auth/x.ts', 'server/scripts/verifyMigrationsApplyClean.sh', 'a/../b'])(
+  it.each(['.github/workflows/ci.yml', '.github/CODEOWNERS', 'client/scripts/ciGate.mjs', 'client/scripts/ciGate.test.ts', 'packages/game-core/src/x.ts', 'supabase/migrations/1.sql', 'package-lock.json', 'package.json', 'server/src/ranking/elo.ts', 'server/src/auth/x.ts', 'server/scripts/verifyMigrationsApplyClean.sh', 'server/sql/001.sql', 'server/workers/w.ts', 'server/scripts/other.ts', 'server/package.json', 'a/../b'])(
     'treats %s as a risky path',
     (file) => expect(touchesRiskyPath([file])).toBe(true),
   );
   it.each(['docs/ci-fast-gate.md', 'README.md', 'client/src/App.tsx', 'client/e2e/foo.spec.ts', 'client/scripts/other.mjs', 'client/package.json'])('does not treat %s as risky', (file) => {
     expect(touchesRiskyPath([file])).toBe(false);
+  });
+  it('the base copy of the list still judges a diff that removes patterns from ciGate.mjs (self-edit)', () => {
+    // The workflow runs the BASE ciGate.mjs on the same diff; a diff editing ciGate.mjs is risky under any copy that lists it.
+    expect(touchesRiskyPath(['client/scripts/ciGate.mjs'])).toBe(true);
+    const workflow = readFileSync(join(__dirname, '..', '..', '.github', 'workflows', 'ci.yml'), 'utf8');
+    expect(workflow).toContain('git show "$BASE_SHA:client/scripts/ciGate.mjs"');
+    expect(workflow).toContain('[ "$head_r" = "false" ] && [ "$base_r" = "false" ]');
+  });
+  it('--risky prints an explicit true or false', () => {
+    const run = (input: string) => spawnSync('node', [join(__dirname, 'ciGate.mjs'), '--risky'], { input, encoding: 'utf8' });
+    expect(run('docs/a.md\n').stdout.trim()).toBe('false');
+    expect(run('server/sql/x.sql\n').stdout.trim()).toBe('true');
   });
   it('keeps the path list in one place that the workflow feeds', () => {
     expect(RISKY_PATH_PATTERNS.length).toBeGreaterThan(5);

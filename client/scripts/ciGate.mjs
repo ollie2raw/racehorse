@@ -39,7 +39,7 @@ export const SERVER_ALWAYS_WHEN_REQUIRED = ['server', 'server-shards'];
 /**
  * RISKY PATHS: the single list of paths whose change on a pull request needs a COMPLETE successful validation run before CI Gate passes: a `workflow_dispatch` CI run for the
  * SAME head SHA that concluded `success` (the full suite: every Playwright shard, review-engine, migrations, soak, reachability). It is deliberately broad: the CI workflows and
- * this gate, the packages (game rules and review engine), the database, the lockfile and root package files, and ALL of server/src (multiplayer, ranking, persistence, auth,
+ * this gate, the packages (game rules and review engine), the database, the lockfile and root package files, and ALL of server/src, sql, workers and scripts and server/package.json (multiplayer, ranking, persistence, auth,
  * matchmaking, Daily Fritz verifier). A mechanical backstop, not a replacement for review. The `changes` job feeds the changed file list to `node ciGate.mjs --risky`.
  */
 export const RISKY_PATH_PATTERNS = [
@@ -49,8 +49,8 @@ export const RISKY_PATH_PATTERNS = [
   '^supabase/',
   '^package\\.json$',
   '^package-lock\\.json$',
-  '^server/src/',
-  '^server/scripts/verifyMigrationsApplyClean',
+  '^server/(src|sql|workers|scripts)/',
+  '^server/package\\.json$',
 ];
 /** @param {string[]} files */
 export function touchesRiskyPath(files) {
@@ -144,7 +144,10 @@ export function evaluateGate(needs, extra = {}) {
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href && process.argv[2] === '--risky') {
   // `git diff --name-only ... | node ciGate.mjs --risky`: exit 0 when any listed file is on a risky path, 1 otherwise.
   const files = readFileSync(0, 'utf8').split('\n').filter(Boolean);
-  process.exit(touchesRiskyPath(files) ? 0 : 1);
+  // Prints true or false; the workflow treats anything but an explicit false (including a crash) as risky.
+  const risky = touchesRiskyPath(files);
+  console.log(risky ? 'true' : 'false');
+  process.exit(risky ? 0 : 1);
 } else if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   let needs;
   try {
