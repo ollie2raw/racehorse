@@ -139,18 +139,29 @@ const HUB_SIZES = [
 ] as const;
 const MIN_SPARE_PX = 8;
 
-for (const size of HUB_SIZES) {
-  test(`Daily Fritz hub at ${size.w}x${size.h}: still fits with text about 8% wider, with ${MIN_SPARE_PX}px spare`, async ({ page }) => {
-    const hub = SCREENS.find((s) => s.name === 'Daily Fritz hub')!;
-    await open(page, size, hub);
-    await page.locator('.df-pvf-control-panel .df-pvf-start-btn').waitFor({ state: 'visible', timeout: 30_000 });
-    await page.addStyleTag({ content: '.rh-native .df-page *, .rh-native .df-page *::before, .rh-native .df-page *::after { letter-spacing: 0.04em !important; }' });
-    await page.evaluate(() => (document as Document & { fonts?: FontFaceSet }).fonts?.ready);
+// The hub is loaded ONCE and walked through the sizes with setViewportSize (no reload): every load calls GET /api/daily-fritz/today, which is
+// limited to 20 per minute per IP, and a spec repeated 10 times with one load per size starved its own last cases ("rate limited").
+test('Daily Fritz hub: still fits at every short-landscape size with text about 8% wider, with 8px spare (one hub load)', async ({ page }) => {
+  const hub = SCREENS.find((s) => s.name === 'Daily Fritz hub')!;
+  let hubLoads = 0;
+  page.on('request', (req) => { if (/\/api\/daily-fritz\/today(\?|$)/.test(req.url())) hubLoads += 1; });
+  await open(page, HUB_SIZES[0], hub);
+  await page.locator('.df-pvf-control-panel .df-pvf-start-btn').waitFor({ state: 'visible', timeout: 30_000 });
+  await page.addStyleTag({ content: '.rh-native .df-page *, .rh-native .df-page *::before, .rh-native .df-page *::after { letter-spacing: 0.04em !important; }' });
+  for (const size of HUB_SIZES) {
+    const label = `hub at ${size.w}x${size.h}, wider text`;
+    await page.setViewportSize({ width: size.w, height: size.h });
+    await page.evaluate(({ safe }) => {
+      const root = document.documentElement;
+      root.style.setProperty('--rh-safe-left', `${safe.l}px`);
+      root.style.setProperty('--rh-safe-right', `${safe.r}px`);
+      root.style.setProperty('--rh-safe-bottom', `${safe.b}px`);
+    }, { safe: size.safe });
     await layoutSettled(page);
     const audit = await auditLayout(page, 'body');
-    expect(problems(audit, hub), `hub at ${size.w}x${size.h}, wider text`).toEqual([]);
-    expect(audit.scroll.map((i) => `${i.desc} "${i.text}"`), 'reachable only by inner scroll').toEqual([]);
-    // Spare height: the panel's inner height minus what its children need (heights, gaps and padding), however the free space is distributed.
+    expect(problems(audit, hub), label).toEqual([]);
+    expect(audit.scroll.map((i) => `${i.desc} "${i.text}"`), `${label}: reachable only by inner scroll`).toEqual([]);
+    // Spare height: the panel's inner height minus what its children need (heights, gaps, padding and borders), however the free space is distributed.
     const spare = await page.evaluate(() => {
       const panel = document.querySelector<HTMLElement>('.df-pvf-control-panel');
       if (!panel) return -1;
@@ -159,13 +170,17 @@ for (const size of HUB_SIZES) {
       const need = kids.reduce((acc, el) => acc + el.getBoundingClientRect().height, 0) + (parseFloat(cs.rowGap) || 0) * (kids.length - 1) + (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) + (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
       return Math.round((panel.getBoundingClientRect().height - need) * 10) / 10;
     });
-    expect(spare, 'spare height inside the hub panel').toBeGreaterThanOrEqual(MIN_SPARE_PX);
+    expect(spare, `${label}: spare height inside the hub panel`).toBeGreaterThanOrEqual(MIN_SPARE_PX);
     const box = await page.evaluate(() => {
       const panel = document.querySelector('.df-pvf-control-panel')!.getBoundingClientRect();
       const btn = document.querySelector('.df-pvf-start-btn')!.getBoundingClientRect();
       return { panelBottom: panel.bottom, btnBottom: btn.bottom, vh: window.innerHeight };
     });
-    expect(box.btnBottom, 'Play button inside its panel').toBeLessThanOrEqual(box.panelBottom);
-    expect(box.btnBottom, 'Play button inside the viewport').toBeLessThanOrEqual(box.vh);
-  });
-}
+    expect(box.btnBottom, `${label}: Play button inside its panel`).toBeLessThanOrEqual(box.panelBottom);
+    expect(box.btnBottom, `${label}: Play button inside the viewport`).toBeLessThanOrEqual(box.vh);
+  }
+  // Request budget: this test makes one hub load, however many sizes it walks (the limiter allows 20 a minute per IP).
+  expect(hubLoads, 'GET /api/daily-fritz/today requests made by this test').toBeLessThanOrEqual(2);
+  test.info().annotations.push({ type: 'hub-loads', description: String(hubLoads) });
+  console.log(`hub-loads-per-iteration ${hubLoads}`);
+});
