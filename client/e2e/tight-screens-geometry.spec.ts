@@ -8,6 +8,7 @@
  * what a screen renders from its own markup is audited, not data.
  */
 import { expect, test, type Page } from '@playwright/test';
+import { waitForScreenReady } from './helpers/waitForScreenReady';
 import { auditLayout, summarise, type LayoutAudit } from './support/layoutAudit';
 
 const SIZES = [
@@ -38,7 +39,17 @@ const SCREENS: Screen[] = [
   { name: 'Guided game, first card', route: '/', scrolls: true /* long coaching prose scrolls inside the card */, after: async (page) => { await page.getByRole('button', { name: /play a guided game/i }).first().click(); await page.locator('.learn-guided-hero-card__title').first().waitFor({ state: 'visible', timeout: 20_000 }); await layoutSettled(page); } },
   { name: 'Single Player hub', route: '/solo', scrolls: true /* snap carousel at <=700pt, next card peeks (SinglePlayerModes.css) */ },
   { name: 'Play vs Fritz setup', route: '/solo/fritz' },
-  { name: 'Daily Fritz hub', route: '/daily-fritz', signedIn: true },
+  // The hub shows a skeleton, then swaps in its panel while the entrance animation runs; its own ready state is the Play button visible with a box
+  // (and a panel box) that has stopped moving. layoutSettled alone (12 still frames) was missed once on a loaded CI runner at 844x390.
+  { name: 'Daily Fritz hub', route: '/daily-fritz', signedIn: true, after: async (page) => {
+    const play = page.getByRole('button', { name: /Play Today's Set/ });
+    // The server rate-limits /api/daily-fritz/today to 20 per minute per IP: a run that loads this hub more often than that (the -g filter on
+    // this one test at x10 does, 30 loads in about a minute) gets the "Couldn't load Daily Fritz" card and never shows the button. The full
+    // spec spreads the 30 loads over minutes, as the CI gate does.
+    await play.waitFor({ state: 'visible', timeout: 20_000 });
+    await waitForScreenReady(page, { target: play });
+    await waitForScreenReady(page, { target: '.df-pvf-control-panel' });
+  } },
 ];
 
 /** Resolves once no element has moved or resized for ~12 frames (entrance animations and data swaps done); gives up after 6 s. */
