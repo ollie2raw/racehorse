@@ -288,10 +288,14 @@ export default function RacehorseHomeScreen({
         ? 'started'
         : 'none';
   const puzzleScore = puzzle?.score ?? null;
-  const currentStreakCount = homeModel.daily.summary.data?.currentStreakCount ?? 0;
+  const summaryData = homeModel.daily.summary.data;
+  const currentStreakCount = summaryData?.historyUnavailable ? 0 : summaryData?.currentStreakCount ?? 0;
   const puzzleCompleted = getHomeDailyCardState(homeModel.daily.puzzle.status, puzzle?.state ?? null) === 'completed';
   const puzzleResultCopy = getHomeDailyResultCopy('puzzle');
   const signedOut = homeModel.identity.kind === 'guest';
+  // Asking again after a summary that cannot be right. A failed request ends in 'error', which must show Retry, not a skeleton.
+  const { status: summaryStatus, stale: summaryStale } = homeModel.daily.summary;
+  const recheckingStreak = summaryData?.belowFritzStreak === true && summaryStale && summaryStatus === 'ready';
   const homeLoading = Object.values(homeModel.sourceStatus).some((status) => status === 'loading');
 
   const themeVars = {
@@ -457,7 +461,7 @@ export default function RacehorseHomeScreen({
 
           <HomeStreakStrip
             summary={homeModel.daily.summary}
-            loading={homeLoading}
+            loading={homeLoading || recheckingStreak}
             onRetry={homeModel.refreshDaily ? () => { void homeModel.refreshDaily?.(); } : undefined}
           />
 

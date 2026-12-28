@@ -203,6 +203,8 @@ describe('useHomeCommandCenter', () => {
     it('refetches Fritz once when the Pacific day rolls over, not on every wake or tick', async () => {
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
       vi.setSystemTime(new Date('2026-07-11T06:59:50Z')); // 23:59:50 PDT on the 10th
+      // The two streaks agree, as the server's always do; a disagreement has its own test (homeStreakConsistency.test.tsx).
+      loadDailySummary.mockResolvedValue({ dateKey: '2026-07-10', week: [], weeklyCompletedCount: 4, currentStreakCount: 4, todayComplete: true });
       loadDailyFritz.mockResolvedValueOnce({ state: 'completed', outcome: 'win', rank: 2, currentGame: 3, streak: 4, runDate: '2026-07-10' });
       const { result } = renderHook(() => useHomeCommandCenter(tournament));
       await act(async () => { await vi.advanceTimersByTimeAsync(1); });

@@ -86,6 +86,8 @@ export type DailySummaryModel = {
   todayComplete: boolean | null;
   /** True when the server answered with an empty fallback history (timeout), so no completion flag can be trusted. */
   historyUnavailable?: boolean;
+  /** Set on the client when this streak is below the Fritz streak for the same day, which the server's one rule makes impossible. */
+  belowFritzStreak?: boolean;
   fritz: DailyFritzModel;
   puzzle: DailyPuzzleModel;
 };

@@ -205,6 +205,14 @@ export function useHomeCommandCenter(tournament: TournamentHookState): HomeComma
 
   usePacificDayRollover(refresher.all, { enabled: !authLoading && Boolean(userId) });
 
+  // A summary below the Fritz streak is stale or was answered as signed out: ask once more (past the browser cache). Keyed on the flag, which
+  // stays set while a second answer still disagrees, so this never loops; Retry shares the same single in-flight request.
+  const summaryDisagrees = model.identity.userId === userId && model.daily.summary.data?.belowFritzStreak === true;
+  const refreshSummary = refresher.summary;
+  useEffect(() => {
+    if (summaryDisagrees) void refreshSummary();
+  }, [summaryDisagrees, refreshSummary]);
+
   // Synchronize tournament properties when they update, without triggering network refetches.
   useEffect(() => {
     let cancelled = false;
