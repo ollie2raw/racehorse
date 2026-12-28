@@ -89,7 +89,7 @@ Do not enter metadata "to be ready" against a build that has not passed.
 | Change | Merges during the freeze? |
 |---|---|
 | A P0 fix (crash, data loss, security or privacy fault, broken first run, broken IN flow, failure of an App Review guideline in `LAUNCH_V1.md` section 2c) | Yes: own PR, usual gates, bundle impact stated. It changes the tested artefact: re-run the affected flows on both phones and **restart the main-green count** (section 5) |
-| Tier C (ratings, persistence, rules, matchmaking, auth, migrations, Daily Fritz verifier) | Only as a P0, and only after the owner has read it; never auto-merged |
+| Tier C (defined in `CLAUDE.md` "Merge tiers") | Only as a P0, and only after the owner has read it; never auto-merged |
 | P1 and P2 | No. P1 is "fixed before submission only if under a day and inside IN scope", which the freeze ends; both go to the roadmap with a line and a date |
 | New scope, "while I'm here", polish, refactors, new flags turned on | No |
 | `VITE_*` flag flips or any Vercel / Render environment change that alters the shipped build | Treat as a code change: it changes what the build does. Ask first |
