@@ -15,14 +15,14 @@ mobile e2e fixture (`home/not-played`, no real credentials); signed out = no ses
 
 ## Individual images
 - `{before,after}-home-{signedout,signedin}-{1280x800,1440x900,390x844,844x390,667x375}.jpg`
-- `{before,after}-guided-{1280x800,390x844,844x390,667x375}.jpg`, `optionB-guided-{1280x800,390x844}.jpg`
+- `{before,after}-guided-{1280x800,390x844,844x390,667x375}.jpg`, `optionB-guided-{1280x800,390x844}.jpg` (option B, for the owner decision)
 - `{before,after}-card-{welcome,regular}-{1280x800,390x844,844x390}.jpg` (+ `-page-` full page variants)
 - `{before,after}-hero-{fritz,puzzle}-{1280x800,390x844,844x390}.jpg`
 - `{before,after}-nav-phone-{default,hover,active,active-hover,focus}.jpg`
 - `{before,after}-nav-row-{1280x800,844x390}-{default,hover,focus,pressed}.jpg`
 
 ## Numbers
-- `contrast.md`: worst-pixel contrast, hero cards, guided entry, and every bar state (all pass; lowest bar label 4.95:1, phone active+hover).
+- `contrast.md`: worst-pixel contrast, hero cards, guided entry, and every bar state (all pass; alpha text composited over the backdrop; lowest bar label 4.95:1, phone active+hover; quiet secondary links about 7.2:1).
 - `computed-styles.md`: computed text-shadow/filter on hero text (before: heading and blurb carried a two-layer shadow; after: none everywhere) and the bar indicator geometry per state.
 
 ## Notes

@@ -61,7 +61,6 @@
   box-shadow: none;
 }
 
-.rh-bottom-tab:not(.is-active):hover::after,
 .rh-bottom-tab:not(.is-active):focus-visible::after {
   left: 14%;
   right: 14%;
@@ -69,7 +68,6 @@
   box-shadow: none;
 }
 
-.rh-bottom-tab:not(.is-active):hover,
 .rh-bottom-tab:not(.is-active):focus-visible {
   background: color-mix(in srgb, var(--rh-tab-color) 6%, transparent);
 }
@@ -78,14 +76,34 @@
   background: color-mix(in srgb, var(--rh-tab-color) 9%, transparent);
 }
 
-.rh-bottom-tab.is-active:hover,
 .rh-bottom-tab.is-active:focus-visible {
   background: color-mix(in srgb, var(--rh-tab-color) 12%, transparent);
 }
 
-.rh-bottom-tab:hover .rh-bottom-tab__label,
 .rh-bottom-tab:focus-visible .rh-bottom-tab__label {
   filter: brightness(1.12);
+}
+
+/* The same response on hover, only where a pointer can hover: a tap on a touch screen must not leave a sticky tint or label. */
+@media (hover: hover) {
+  .rh-bottom-tab:not(.is-active):hover::after {
+    left: 14%;
+    right: 14%;
+    height: 2px;
+    box-shadow: none;
+  }
+
+  .rh-bottom-tab:not(.is-active):hover {
+    background: color-mix(in srgb, var(--rh-tab-color) 6%, transparent);
+  }
+
+  .rh-bottom-tab.is-active:hover {
+    background: color-mix(in srgb, var(--rh-tab-color) 12%, transparent);
+  }
+
+  .rh-bottom-tab:hover .rh-bottom-tab__label {
+    filter: brightness(1.12);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

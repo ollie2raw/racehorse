@@ -157,8 +157,8 @@ test('phone tab bar (390x844): resting tabs thin on hover/focus; the current tab
   await expect(tabs.first()).toBeVisible({ timeout: 20_000 });
   const activeIdx = await tabs.evaluateAll((els) => els.findIndex((e) => e.classList.contains('is-active')));
   expect(activeIdx).toBeGreaterThanOrEqual(0);
-  const other = activeIdx === 1 ? 2 : 1;
-  const other2 = other === 2 ? 3 : 2;
+  const resting = (await tabs.evaluateAll((els) => els.map((e, i) => (e.classList.contains('is-active') ? -1 : i)))).filter((i) => i >= 0);
+  const [other, other2] = resting;
   await assertRestingTabHoverFocus(page, tabs, other, other2);
   await page.mouse.move(2, 2);
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
@@ -238,3 +238,33 @@ for (const card of ['welcome', 'regular'] as const) {
     });
   }
 }
+
+// A tap on a touch screen must not leave hover styling behind: the hover rules sit inside `@media (hover: hover)`.
+test.describe('no sticky hover on touch devices', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test('phone tab bar: a pointer over a resting tab changes nothing when the device cannot hover', async ({ page }) => {
+    await page.goto('/multiplayer');
+    const tabs = page.locator('.rh-bottom-tab');
+    await expect(tabs.first()).toBeVisible({ timeout: 20_000 });
+    expect(await page.evaluate(() => window.matchMedia('(hover: hover)').matches), 'emulated device cannot hover').toBe(false);
+    const idx = await tabs.evaluateAll((els) => els.findIndex((e) => !e.classList.contains('is-active')));
+    const before = await underline(tabs.nth(idx));
+    await tabs.nth(idx).hover();
+    const after = await underline(tabs.nth(idx));
+    expect(after.h, 'bar stays thick').toBe(before.h);
+    expect(after.tabBg, 'no tint').toBe(before.tabBg);
+    expect(after.label, 'label not brightened').toBe(before.label);
+  });
+
+  test('guided entry: the primary does not lift when the device cannot hover', async ({ page }) => {
+    await page.goto('/');
+    const primary = page.locator('.rh-guided-entry .rh-btn--tier-rookie');
+    await primary.waitFor();
+    expect(await page.evaluate(() => window.matchMedia('(hover: hover)').matches)).toBe(false);
+    await primary.hover();
+    // (The app-wide `button:hover` brightness(1.03) in buttons.css is older than this change and is left alone.)
+    const t = await primary.evaluate(async (el) => { await Promise.all(el.getAnimations().map((a) => a.finished)); return getComputedStyle(el).transform; });
+    expect(t, 'no lift').toBe('none');
+  });
+});

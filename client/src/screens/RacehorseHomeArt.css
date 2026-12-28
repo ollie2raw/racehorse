@@ -1252,7 +1252,6 @@
   transition: height 120ms cubic-bezier(0.2, 0, 0, 1), left 120ms cubic-bezier(0.2, 0, 0, 1), right 120ms cubic-bezier(0.2, 0, 0, 1);
 }
 
-.home-mode-tabs button:hover::after,
 .home-mode-tabs button:focus-visible::after,
 .home-mode-tabs button:active::after {
   left: 14%;
@@ -1261,10 +1260,23 @@
   box-shadow: none;
 }
 
-.home-mode-tabs button:hover > span:last-of-type,
 .home-mode-tabs button:focus-visible > span:last-of-type,
 .home-mode-tabs button:active > span:last-of-type {
   filter: brightness(1.12);
+}
+
+/* Hover only where a pointer can hover: a tap on a touch screen must not leave the thin underline or brighter label stuck. */
+@media (hover: hover) {
+  .home-mode-tabs button:hover::after {
+    left: 14%;
+    right: 14%;
+    height: 2px;
+    box-shadow: none;
+  }
+
+  .home-mode-tabs button:hover > span:last-of-type {
+    filter: brightness(1.12);
+  }
 }
 
 .home-mode-tabs button:focus-visible {

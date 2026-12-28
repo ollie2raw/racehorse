@@ -21,10 +21,11 @@ async function worst(page: Page, buf: Buffer, fg: string) {
     const cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height;
     const cx = cv.getContext('2d')!; cx.drawImage(bmp, 0, 0);
     const d = cx.getImageData(0, 0, bmp.width, bmp.height).data;
-    const m = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)/.exec(fgc)!; const f = [+m[1], +m[2], +m[3]];
+    const m = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/.exec(fgc)!; const f = [+m[1], +m[2], +m[3]]; const al = m[4] === undefined ? 1 : +m[4];
     const L = (c: number[]) => { const g = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * g[0] + 0.7152 * g[1] + 0.0722 * g[2]; };
-    let w = 99; const l1 = L(f);
-    for (let i = 0; i < d.length; i += 4) { const l2 = L([d[i], d[i + 1], d[i + 2]]); const r = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05); if (r < w) w = r; }
+    let w = 99;
+    // Semi-transparent text is composited over each backdrop pixel before the ratio is taken (alpha is not dropped).
+    for (let i = 0; i < d.length; i += 4) { const bg = [d[i], d[i + 1], d[i + 2]]; const fg = f.map((v, k) => v * al + bg[k] * (1 - al)); const l1 = L(fg), l2 = L(bg); const r = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05); if (r < w) w = r; }
     return w;
   }, [buf.toString('base64'), fg] as const);
 }

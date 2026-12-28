@@ -1,6 +1,6 @@
 # Worst-pixel contrast after the change (text hidden, pixels behind each text's own box sampled; large text 3:1, small text 4.5:1)
 
-Method: as in ../home-dec15-restore/contrast.md. Text-shadow is switched off by that method, so the numbers measure the art and scrims alone; removing the shadows leaves them unchanged. Every row passes.
+Method: as in ../home-dec15-restore/contrast.md, with one correction (review nit): semi-transparent text colours (rgba white at 0.6 and 0.85) are composited over each sampled backdrop pixel before the ratio is taken; the first version of this table dropped the alpha and overstated them (about 18:1). Text-shadow is switched off by the method, so removing the shadows changes no measured pixel. Every row passes; the quiet secondary links and Not now buttons measure about 7.2:1 (colour `--text-secondary`, 0.6 white) and the card copy about 13.5:1.
 
 ## Hero cards (signed out and signed in)
 
@@ -64,36 +64,36 @@ Method: as in ../home-dec15-restore/contrast.md. Text-shadow is switched off by 
 | Surface | Text | State/role | Size | Colour | Worst-pixel contrast | Result |
 |---|---|---|---|---|---|---|
 | guided 1280x800 | New here? Play the guide | primary | 14px | rgb(4, 7, 12) | 11.58 | pass (small) |
-| guided 1280x800 | or read How to Play firs | secondary | 13px | rgba(255, 255, 255, 0.72) | 18.92 | pass (small) |
+| guided 1280x800 | or read How to Play firs | secondary | 13px | rgba(255, 255, 255, 0.6) | 7.19 | pass (small) |
 | guided 390x844 | New here? Play the guide | primary | 14px | rgb(4, 7, 12) | 11.58 | pass (small) |
-| guided 390x844 | or read How to Play firs | secondary | 13px | rgba(255, 255, 255, 0.72) | 18.95 | pass (small) |
+| guided 390x844 | or read How to Play firs | secondary | 13px | rgba(255, 255, 255, 0.6) | 7.20 | pass (small) |
 | guided 844x390 | New here? Play the guide | primary | 14px | rgb(4, 7, 12) | 11.58 | pass (small) |
-| guided 844x390 | or read How to Play firs | secondary | 12px | rgba(255, 255, 255, 0.72) | 18.64 | pass (small) |
+| guided 844x390 | or read How to Play firs | secondary | 12px | rgba(255, 255, 255, 0.6) | 7.15 | pass (small) |
 | guided 667x375 | New here? Play the guide | primary | 14px | rgb(4, 7, 12) | 11.58 | pass (small) |
-| guided 667x375 | or read How to Play firs | secondary | 12px | rgba(255, 255, 255, 0.72) | 18.67 | pass (small) |
+| guided 667x375 | or read How to Play firs | secondary | 12px | rgba(255, 255, 255, 0.6) | 7.15 | pass (small) |
 
 ## Signed-in new-player cards (welcome, first regular game)
 
 | Surface | Text | State/role | Size | Colour | Worst-pixel contrast | Result |
 |---|---|---|---|---|---|---|
 | welcome card 1280x800 | Play your guided first m | primary | 14px | rgb(4, 7, 12) | 11.58 | pass (small) |
-| welcome card 1280x800 | Not now | secondary | 14px | rgba(255, 255, 255, 0.72) | 18.92 | pass (small) |
-| welcome card 1280x800 | One coached game against | copy | 15px | rgba(255, 255, 255, 0.85) | 18.63 | pass (small) |
+| welcome card 1280x800 | Not now | secondary | 14px | rgba(255, 255, 255, 0.6) | 7.19 | pass (small) |
+| welcome card 1280x800 | One coached game against | copy | 15px | rgba(255, 255, 255, 0.85) | 13.52 | pass (small) |
 | welcome card 390x844 | Play your guided first m | primary | 14px | rgb(4, 7, 12) | 11.58 | pass (small) |
-| welcome card 390x844 | Not now | secondary | 14px | rgba(255, 255, 255, 0.72) | 19.07 | pass (small) |
-| welcome card 390x844 | One coached game against | copy | 14px | rgba(255, 255, 255, 0.85) | 18.65 | pass (small) |
+| welcome card 390x844 | Not now | secondary | 14px | rgba(255, 255, 255, 0.6) | 7.21 | pass (small) |
+| welcome card 390x844 | One coached game against | copy | 14px | rgba(255, 255, 255, 0.85) | 13.53 | pass (small) |
 | welcome card 844x390 | Play your guided first m | primary | 14px | rgb(4, 7, 12) | 11.58 | pass (small) |
-| welcome card 844x390 | Not now | secondary | 14px | rgba(255, 255, 255, 0.72) | 18.95 | pass (small) |
-| welcome card 844x390 | One coached game against | copy | 13px | rgba(255, 255, 255, 0.85) | 18.35 | pass (small) |
+| welcome card 844x390 | Not now | secondary | 14px | rgba(255, 255, 255, 0.6) | 7.20 | pass (small) |
+| welcome card 844x390 | One coached game against | copy | 13px | rgba(255, 255, 255, 0.85) | 13.35 | pass (small) |
 | regular card 1280x800 | Play Fritz | primary | 14px | rgb(4, 7, 12) | 11.58 | pass (small) |
-| regular card 1280x800 | Not now | secondary | 14px | rgba(255, 255, 255, 0.72) | 18.92 | pass (small) |
-| regular card 1280x800 | Same Fritz you just beat | copy | 15px | rgba(255, 255, 255, 0.85) | 18.78 | pass (small) |
+| regular card 1280x800 | Not now | secondary | 14px | rgba(255, 255, 255, 0.6) | 7.19 | pass (small) |
+| regular card 1280x800 | Same Fritz you just beat | copy | 15px | rgba(255, 255, 255, 0.85) | 13.60 | pass (small) |
 | regular card 390x844 | Play Fritz | primary | 14px | rgb(4, 7, 12) | 11.58 | pass (small) |
-| regular card 390x844 | Not now | secondary | 14px | rgba(255, 255, 255, 0.72) | 18.83 | pass (small) |
-| regular card 390x844 | Same Fritz you just beat | copy | 14px | rgba(255, 255, 255, 0.85) | 18.92 | pass (small) |
+| regular card 390x844 | Not now | secondary | 14px | rgba(255, 255, 255, 0.6) | 7.18 | pass (small) |
+| regular card 390x844 | Same Fritz you just beat | copy | 14px | rgba(255, 255, 255, 0.85) | 13.69 | pass (small) |
 | regular card 844x390 | Play Fritz | primary | 14px | rgb(4, 7, 12) | 11.58 | pass (small) |
-| regular card 844x390 | Not now | secondary | 14px | rgba(255, 255, 255, 0.72) | 18.95 | pass (small) |
-| regular card 844x390 | Same Fritz you just beat | copy | 13px | rgba(255, 255, 255, 0.85) | 18.35 | pass (small) |
+| regular card 844x390 | Not now | secondary | 14px | rgba(255, 255, 255, 0.6) | 7.20 | pass (small) |
+| regular card 844x390 | Same Fritz you just beat | copy | 13px | rgba(255, 255, 255, 0.85) | 13.35 | pass (small) |
 
 ## Bars by state (phone bar: default, hover, active, active+hover; Home row: default, hover, focus, pressed)
 
