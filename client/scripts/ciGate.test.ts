@@ -45,7 +45,7 @@ describe('CI Gate decisions', () => {
   });
 
   it('passes a PR that needs E2E but not the server tests', () => {
-    const needs = with_(docsOnly, { changes: { result: 'success', outputs: { e2e_required: 'true', server_required: 'false', full: 'false', review_engine_required: 'false', migrations_required: 'false' } }, 'e2e-shards': { result: 'success' }, 'e2e-repeat': { result: 'success' } });
+    const needs = with_(docsOnly, { changes: { result: 'success', outputs: { e2e_required: 'true', server_required: 'false', full: 'false', review_engine_required: 'false', migrations_required: 'false' } }, 'e2e-repeat': { result: 'success' } });
     expect(evaluateGate(needs).ok).toBe(true);
   });
 
@@ -146,6 +146,7 @@ describe('the fast gate (pull requests) versus the full suite (main, nightly, ma
     ...everything,
     changes: { result: 'success', outputs: { e2e_required: 'true', server_required: 'true', full: 'false', review_engine_required: 'false', migrations_required: 'false' } },
     'mobile-reachability': { result: 'skipped' },
+    'e2e-shards': { result: 'skipped' },
     'review-engine-shards': { result: 'skipped' },
     'migrations-apply-clean': { result: 'skipped' },
     'mp-private-soak': { result: 'skipped' },
@@ -153,7 +154,7 @@ describe('the fast gate (pull requests) versus the full suite (main, nightly, ma
   it('passes a code PR that needs neither review-engine, migrations, the soak nor mobile reachability, with them skipped', () => {
     expect(evaluateGate(fastCode)).toEqual({ ok: true, problems: [] });
   });
-  it.each(['mobile-reachability', 'review-engine-shards', 'migrations-apply-clean', 'mp-private-soak'])('on a PR that did not need it, %s must be skipped (a run means the gate meaning drifted)', (job) => {
+  it.each(['mobile-reachability', 'e2e-shards', 'review-engine-shards', 'migrations-apply-clean', 'mp-private-soak'])('on a PR that did not need it, %s must be skipped (a run means the gate meaning drifted)', (job) => {
     expect(evaluateGate(with_(fastCode, { [job]: { result: 'success' } })).ok).toBe(false);
   });
   it('requires review-engine when the diff touches packages, and migrations when it touches supabase', () => {
@@ -169,6 +170,14 @@ describe('the fast gate (pull requests) versus the full suite (main, nightly, ma
     expect(evaluateGate(with_(everything, { 'mobile-reachability': { result: 'skipped' } })).ok).toBe(false);
     expect(evaluateGate(with_(everything, { 'mp-private-soak': { result: 'skipped' } })).ok).toBe(false);
     expect(evaluateGate(with_(everything, { 'review-engine-shards': { result: 'skipped' } })).ok).toBe(false);
+  });
+  it('a PR still runs the changed-spec repeat: its failure or cancellation fails the gate, while the Playwright shards stay skipped', () => {
+    expect(evaluateGate(with_(fastCode, { 'e2e-repeat': { result: 'failure' } })).ok).toBe(false);
+    expect(evaluateGate(with_(fastCode, { 'e2e-repeat': { result: 'cancelled' } })).ok).toBe(false);
+    expect(evaluateGate(with_(fastCode, { 'e2e-shards': { result: 'cancelled' } })).ok).toBe(false);
+  });
+  it('the full run report job is outside the gate', () => {
+    expect(NON_BLOCKING_JOBS).toContain('full-run-report');
   });
   it('fails when `changes` gave no `full` output', () => {
     const outputs = { e2e_required: 'true', server_required: 'true', review_engine_required: 'true', migrations_required: 'true' };
