@@ -55,7 +55,7 @@ async function layoutSettled(page: Page) {
   }));
 }
 
-async function open(page: Page, size: (typeof SIZES)[number], screen: Screen) {
+async function open(page: Page, size: { w: number; h: number; safe: { l: number; r: number; b: number } }, screen: Screen) {
   await page.setViewportSize({ width: size.w, height: size.h });
   await page.addInitScript(
     ({ safe, signedIn }) => {
@@ -100,15 +100,61 @@ function problems(a: LayoutAudit, screen: Screen): string[] {
 for (const size of SIZES) {
   test.describe(`tight screens at ${size.w}x${size.h}`, () => {
     for (const screen of SCREENS) {
-      // @quarantine (owner: coordinator, 2026-12-28, expires 2027-01-04): Daily Fritz hub at 844x390 failed 1 of 10 repeats in one CI run with the
-      // primary button 68% visible, cut by section.pvf-control-panel (entrance-animation / data-swap race). Follow-up fix: wait for the hub's entrance
-      // to finish before auditing. Only this test is quarantined; every other screen and size stays blocking.
-      test(`${screen.name}: fits (no overlap, no cut-off copy, controls on screen)`, { tag: screen.name === 'Daily Fritz hub' && size.w === 844 ? '@quarantine' : [] }, async ({ page }) => {
+      test(`${screen.name}: fits (no overlap, no cut-off copy, controls on screen)`, async ({ page }) => {
         await open(page, size, screen);
         const audit = await auditLayout(page, screen.root ?? 'body');
         expect(problems(audit, screen), `${screen.name} at ${size.w}x${size.h}`).toEqual([]);
         if (!screen.scrolls) expect(audit.scroll.map((i) => `${i.desc} "${i.text}"`), `${screen.name}: reachable only by inner scroll`).toEqual([]);
       });
     }
+  });
+}
+
+/**
+ * The Daily Fritz hub must not depend on the exact font metrics of the machine it runs on. CI renders the system fonts about 8% wider than a
+ * Mac does, which wrapped the "Same for all" tile onto a second line and pushed the primary button out of the panel (Play Today's Set cut to
+ * 68% at 844x390). Here the text is widened by letter-spacing (about +8%), and the hub has to keep both a clean audit and at least 8 px of
+ * spare height in its panel, so the fit is not a coincidence of the local fonts.
+ */
+const HUB_SIZES = [
+  { w: 667, h: 375, safe: { l: 0, r: 0, b: 0 } },
+  { w: 812, h: 375, safe: { l: 47, r: 47, b: 21 } },
+  { w: 844, h: 390, safe: { l: 47, r: 47, b: 21 } },
+  { w: 874, h: 402, safe: { l: 47, r: 47, b: 21 } },
+  { w: 896, h: 414, safe: { l: 47, r: 47, b: 21 } },
+  { w: 926, h: 428, safe: { l: 59, r: 59, b: 21 } },
+  { w: 932, h: 430, safe: { l: 59, r: 59, b: 21 } },
+  { w: 956, h: 440, safe: { l: 62, r: 62, b: 21 } },
+] as const;
+const MIN_SPARE_PX = 8;
+
+for (const size of HUB_SIZES) {
+  test(`Daily Fritz hub at ${size.w}x${size.h}: still fits with text about 8% wider, with ${MIN_SPARE_PX}px spare`, async ({ page }) => {
+    const hub = SCREENS.find((s) => s.name === 'Daily Fritz hub')!;
+    await open(page, size, hub);
+    await page.locator('.df-pvf-control-panel .df-pvf-start-btn').waitFor({ state: 'visible', timeout: 30_000 });
+    await page.addStyleTag({ content: '.rh-native .df-page *, .rh-native .df-page *::before, .rh-native .df-page *::after { letter-spacing: 0.04em !important; }' });
+    await page.evaluate(() => (document as Document & { fonts?: FontFaceSet }).fonts?.ready);
+    await layoutSettled(page);
+    const audit = await auditLayout(page, 'body');
+    expect(problems(audit, hub), `hub at ${size.w}x${size.h}, wider text`).toEqual([]);
+    expect(audit.scroll.map((i) => `${i.desc} "${i.text}"`), 'reachable only by inner scroll').toEqual([]);
+    // Spare height: the panel's inner height minus what its children need (heights, gaps and padding), however the free space is distributed.
+    const spare = await page.evaluate(() => {
+      const panel = document.querySelector<HTMLElement>('.df-pvf-control-panel');
+      if (!panel) return -1;
+      const cs = getComputedStyle(panel);
+      const kids = Array.from(panel.children).filter((el) => getComputedStyle(el).display !== 'none') as HTMLElement[];
+      const need = kids.reduce((acc, el) => acc + el.getBoundingClientRect().height, 0) + (parseFloat(cs.rowGap) || 0) * (kids.length - 1) + (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+      return Math.round((panel.getBoundingClientRect().height - need) * 10) / 10;
+    });
+    expect(spare, 'spare height inside the hub panel').toBeGreaterThanOrEqual(MIN_SPARE_PX);
+    const box = await page.evaluate(() => {
+      const panel = document.querySelector('.df-pvf-control-panel')!.getBoundingClientRect();
+      const btn = document.querySelector('.df-pvf-start-btn')!.getBoundingClientRect();
+      return { panelBottom: panel.bottom, btnBottom: btn.bottom, vh: window.innerHeight };
+    });
+    expect(box.btnBottom, 'Play button inside its panel').toBeLessThanOrEqual(box.panelBottom);
+    expect(box.btnBottom, 'Play button inside the viewport').toBeLessThanOrEqual(box.vh);
   });
 }

@@ -502,9 +502,20 @@
     height: auto !important;
     max-height: none !important;
     margin: 0 !important;
-    padding: 10px 14px 12px !important;
+    padding: var(--rh-ht-pvf-panel-pad, 10px 14px 12px) !important;
     gap: 8px;
     overflow: hidden;
+  }
+
+  /* Daily Fritz hub slack. The hub panel is held to the screen height, so it has no room for font differences: on CI's wider system fonts the
+     "Same for all" tile wrapped to a second line and pushed the Play button out of the panel. The deal tile gets the widest column (it holds the
+     longest value) and the panel and cards give back a few points of padding, which leaves spare height for a wrapped line. Scoped to the Daily
+     Fritz shell so Puzzle Rush keeps its current layout. */
+  .rh-native .df-shell--daily-fritz {
+    --rh-ht-pvf-overview-cols: minmax(0, 0.85fr) minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
+    --rh-ht-pvf-panel-pad: 8px 14px 8px;
+    --rh-ht-pvf-overview-pad: 5px 8px;
+    --rh-ht-pvf-progress-pad: 6px 10px;
   }
 
   .rh-native .df-pvf-section:has(.df-pvf-summary-strip) {
@@ -520,7 +531,7 @@
   }
 
   .rh-native .df-pvf-overview-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    grid-template-columns: var(--rh-ht-pvf-overview-cols, repeat(4, minmax(0, 1fr))) !important;
     gap: 6px;
   }
 
@@ -537,7 +548,7 @@
   }
 
   .rh-native .df-pvf-overview-card {
-    padding: 6px 10px !important;
+    padding: var(--rh-ht-pvf-overview-pad, 6px 10px) !important;
   }
 
   .rh-native .df-pvf-overview-body {
@@ -561,7 +572,7 @@
   }
 
   .rh-native .df-pvf-progress-card {
-    padding: 8px 10px;
+    padding: var(--rh-ht-pvf-progress-pad, 8px 10px);
   }
 
   .rh-native .df-pvf-progress-eyebrow {
@@ -625,8 +636,9 @@
   }
 
   /* On a 375pt-tall screen the hub panel (Daily Fritz, Puzzle Rush) needs 335pt and has 291: the primary button was half off the bottom. The
-     gaps close up and the small numbered section labels go (each section still has its own heading inside). */
-  @media (max-height: 380px) {
+     gaps close up and the small numbered section labels go (each section still has its own heading inside). The threshold is 400pt so the
+     844x390 class (iPhone Pro landscape) gets the same room: there the panel had about 3pt to spare, too little for a wrapped line. */
+  @media (max-height: 400px) {
     .rh-native .pvf-control-panel.df-pvf-control-panel {
       gap: 6px;
     }
@@ -637,6 +649,17 @@
 
     .rh-native .df-pvf-control-panel .fritz-section-label {
       display: none;
+    }
+  }
+
+  /* The Daily Fritz hint under each game card ("Only if needed", "After Game 1") wraps to two lines rather than being cut, up to 900pt wide:
+     the three cards are about 100pt wide there and a wider system font does not fit the text on one line. */
+  @media (min-width: 701px) and (max-width: 900px) {
+    .rh-native .df-shell--daily-fritz .df-pvf-progress-hint {
+      overflow: visible;
+      white-space: normal;
+      text-overflow: clip;
+      line-height: 1.2;
     }
   }
 
