@@ -71,7 +71,15 @@ export function registerStatsRoutes(app: Application, deps: StatsRouteDeps): voi
       const authenticatedUserId = await getAuthenticatedUserId(req);
 
       if (!authenticatedUserId) {
+        // Credentials that do not verify are not "signed out": an empty summary here would read as a real streak of 0. Refuse, as
+        // Daily Fritz /today does, so the client refreshes its session and retries.
+        if (req.headers.authorization) {
+          res.status(401).json({ error: 'Unauthorized' });
+          return;
+        }
         setPublicShortCache(res, 30, 120);
+        // Without this a browser may answer the request made right after sign-in with this cached empty summary.
+        res.vary('Authorization');
         res.json({
           ok: true,
           ...buildHomeDailySummary(today, {}, new Date()),

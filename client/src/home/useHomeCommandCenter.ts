@@ -10,7 +10,7 @@ import {
   loadTournament,
 } from './homeDataLoaders';
 import { deriveDailyPuzzleFromSummary } from './homeNormalization';
-import { createDailyRefresher, sourceStatus, withDaily } from './homeDailyRefresh';
+import { createDailyRefresher, sourceStatus, summaryContradictsFritz, withDaily } from './homeDailyRefresh';
 import type {
   HomeCommandCenterModel,
   HomeIdentity,
@@ -165,8 +165,10 @@ export function useHomeCommandCenter(tournament: TournamentHookState): HomeComma
     };
 
     // These calls have no data dependency and are intentionally started together.
+    const summaryRequest = loadDailySummary();
+    const fritzRequest = identity.userId ? loadDailyFritz(true) : null;
     void Promise.allSettled([
-      loadDailySummary()
+      summaryRequest
         .then((data) => {
           commitDaily('summary', data);
           commitPuzzleFromSummary(data);
@@ -175,8 +177,17 @@ export function useHomeCommandCenter(tournament: TournamentHookState): HomeComma
           failDaily('summary', error);
           if (identity.userId) failDaily('puzzle', error);
         }),
-      ...(identity.userId
-        ? [loadDailyFritz(true).then((data) => commitDaily('fritz', data)).catch((error) => failDaily('fritz', error))]
+      ...(fritzRequest
+        ? [
+            fritzRequest.then((data) => commitDaily('fritz', data)).catch((error) => failDaily('fritz', error)),
+            // A summary that contradicts Daily Fritz (withDaily hides it) is asked for once more, past the browser cache.
+            Promise.all([summaryRequest, fritzRequest]).then(async ([summary, fritz]) => {
+              if (cancelled || !summaryContradictsFritz(summary, fritz)) return;
+              const again = await loadDailySummary({ fresh: true }).catch(() => summary);
+              commitDaily('summary', again);
+              commitPuzzleFromSummary(summaryContradictsFritz(again, fritz) ? { ...again, historyUnavailable: true } : again);
+            }),
+          ]
         : []),
       ...(identity.userId
         ? [

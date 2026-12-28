@@ -1,7 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react';
 import { loadDailyFritz, loadDailySummary } from './homeDataLoaders';
 import { deriveDailyPuzzleFromSummary } from './homeNormalization';
-import type { HomeCommandCenterModel, HomeSourceKey, HomeSourceState } from './homeTypes';
+import type { DailyFritzModel, DailySummaryBaseModel, HomeCommandCenterModel, HomeSourceKey, HomeSourceState } from './homeTypes';
 
 type DailyKey = 'summary' | 'fritz' | 'puzzle';
 type Daily<K extends DailyKey> = HomeCommandCenterModel['daily'][K];
@@ -21,6 +21,18 @@ export function sourceStatus(model: HomeCommandCenterModel): Record<HomeSourceKe
   };
 }
 
+/**
+ * The strip's streak and the Fritz streak share one server rule, and the strip counts every Fritz day plus Puzzle Rush days. So for one day the
+ * strip's streak is never honestly below the Fritz streak: if it is, the summary is stale or was answered as signed out, and must not be shown.
+ */
+export function summaryContradictsFritz(
+  summary: Pick<DailySummaryBaseModel, 'dateKey' | 'currentStreakCount'>,
+  fritz: Pick<DailyFritzModel, 'runDate' | 'streak'>,
+): boolean {
+  return summary.dateKey !== null && summary.dateKey === fritz.runDate
+    && fritz.streak !== null && summary.currentStreakCount !== null && summary.currentStreakCount < fritz.streak;
+}
+
 export function withDaily<K extends DailyKey>(
   current: HomeCommandCenterModel,
   key: K,
@@ -28,6 +40,10 @@ export function withDaily<K extends DailyKey>(
   freshness?: HomeCommandCenterModel['freshness'],
 ): HomeCommandCenterModel {
   const updated = { ...current, daily: { ...current.daily, [key]: state }, ...(freshness ? { freshness } : {}) } as HomeCommandCenterModel;
+  const { summary, fritz } = updated.daily;
+  if (summary.data && fritz.data && summaryContradictsFritz(summary.data, fritz.data)) {
+    updated.daily = { ...updated.daily, summary: { ...summary, data: { ...summary.data, historyUnavailable: true } } };
+  }
   updated.sourceStatus = sourceStatus(updated);
   return updated;
 }
@@ -70,7 +86,7 @@ export function createDailyRefresher(setModel: Dispatch<SetStateAction<HomeComma
   // The summary also carries today's Puzzle Rush state, so one request refreshes both (as on first load).
   const summary = () => start('summary', () => {
     update('summary', refreshing);
-    return loadDailySummary().then(
+    return loadDailySummary({ fresh: true }).then(
       (data) => {
         update('summary', () => ready(data));
         const puzzle = deriveDailyPuzzleFromSummary(data);
