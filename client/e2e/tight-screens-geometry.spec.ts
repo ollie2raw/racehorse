@@ -68,7 +68,7 @@ async function open(page: Page, size: (typeof SIZES)[number], screen: Screen) {
         }
       } catch { /* storage blocked */ }
       // The installed app: @capacitor/core reports platform 'ios' when webkit.messageHandlers.bridge exists, which switches the app to its native
-      // layout (no tournament tab, native Home, narrower cards). Without it the native class alone gives a layout the app never shows.
+      // layout (native Home, narrower cards). Without it the native class alone gives a layout the app never shows.
       try {
         (window as unknown as { webkit?: unknown }).webkit = { messageHandlers: { bridge: { postMessage: (msg: { callbackId?: string; pluginId?: string; methodName?: string }) => {
           setTimeout(() => (window as unknown as { Capacitor?: { fromNative?: (r: unknown) => void } }).Capacitor?.fromNative?.({ callbackId: msg.callbackId, pluginId: msg.pluginId, methodName: msg.methodName, save: false, success: true, data: {} }), 0);
@@ -100,7 +100,10 @@ function problems(a: LayoutAudit, screen: Screen): string[] {
 for (const size of SIZES) {
   test.describe(`tight screens at ${size.w}x${size.h}`, () => {
     for (const screen of SCREENS) {
-      test(`${screen.name}: fits (no overlap, no cut-off copy, controls on screen)`, async ({ page }) => {
+      // @quarantine (owner: coordinator, 2026-12-28, expires 2027-01-04): Daily Fritz hub at 844x390 failed 1 of 10 repeats in one CI run with the
+      // primary button 68% visible, cut by section.pvf-control-panel (entrance-animation / data-swap race). Follow-up fix: wait for the hub's entrance
+      // to finish before auditing. Only this test is quarantined; every other screen and size stays blocking.
+      test(`${screen.name}: fits (no overlap, no cut-off copy, controls on screen)`, { tag: screen.name === 'Daily Fritz hub' && size.w === 844 ? '@quarantine' : [] }, async ({ page }) => {
         await open(page, size, screen);
         const audit = await auditLayout(page, screen.root ?? 'body');
         expect(problems(audit, screen), `${screen.name} at ${size.w}x${size.h}`).toEqual([]);

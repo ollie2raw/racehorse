@@ -91,7 +91,7 @@ describe('Tournament Hub: features', () => {
 
   it('tournaments off: the unavailable state and nothing else', () => {
     renderHub({ features: { tournaments: false, fritzCup: false } });
-    expect(screen.getByText('Tournaments are unavailable right now')).toBeTruthy();
+    expect(screen.getByText('Tournaments are not running right now')).toBeTruthy();
     expect(screen.queryByText('Live Event')).toBeNull();
     expect(screen.queryByRole('button', { name: /Register|Play Fritz Cup/ })).toBeNull();
   });
