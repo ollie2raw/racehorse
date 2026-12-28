@@ -788,11 +788,6 @@
     --home-text-share: 0.44;
   }
 
-  /* The art box is narrower than the card now: keep its focal tile (the arrow) and the cross in the window. */
-  .home-card-art--puzzle {
-    background-position: 96% center;
-  }
-
   .home-card-text {
     max-width: calc(var(--home-text-share) * 100%);
   }
@@ -804,10 +799,6 @@
 
   .home-card-text .home-card-action {
     max-width: 100%;
-  }
-
-  .home-card-art {
-    inset: 0 0 0 calc(28px + (100% - 56px) * var(--home-text-share) + 12px);
   }
 
   .home-shell .mx-14 {
@@ -877,23 +868,6 @@
 
   .today-home .home-daily-grid > section {
     padding-block: clamp(14px, 3vh, 32px);
-  }
-}
-
-/* Side by side (1024+) the two cards are equal width. The full-scene Puzzle art shows only the arrow tile in a box this size, so a tighter crop of the same scene (the orange tile, the vertical
-     stack and the arrow), with its edges faded into the card inside the image itself, is fitted inside the box (contain: whole crop in both dimensions, so a wider box never cuts the tiles top and bottom; its faded edges blend into the card). The stacked 769-1023 layout and the
-     phone crops keep their own assets. */
-@media (min-width: 1024px) and (min-height: 600px) {
-  .home-card-art--puzzle {
-    background-image: url("../assets/home/homefinalpuzzle-crop.webp");
-    background-position: 100% center;
-    background-size: contain;
-    mask-image: none;
-    -webkit-mask-image: none;
-  }
-
-  .home-card-art--puzzle::after {
-    background: none;
   }
 }
 
@@ -1242,11 +1216,20 @@
   }
 }
 
-/* Home mode row: each tab carries its own accent (--tab-color, set per tab in HomeScreen.tsx): a quiet edge at rest, a glow on hover and
-   keyboard focus. Not inside a viewport media block: native landscape (under 600px tall) shows this row too. Border and shadow only,
-   no gradient; the tab's existing colour transition obeys the reduced-motion rule below. Home has no "current" tab. */
-.home-mode-tabs button {
-  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--tab-color) 45%, transparent);
+/* Home mode row, Dec 15 look: each tab carries its own accent (--tab-color, set per tab in HomeScreen.tsx): a thick accent underline at rest, a
+   glow on hover and keyboard focus. Not inside a viewport media block: native landscape (under 600px tall) shows this row too. Border and shadow
+   only, no gradient; the tab's existing colour transition obeys the reduced-motion rule below. Home has no "current" tab. */
+.home-mode-tabs button::after {
+  content: '';
+  position: absolute;
+  left: 25%;
+  right: 25%;
+  bottom: 0;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  pointer-events: none;
+  background: var(--tab-color);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--tab-color) 55%, transparent);
 }
 
 .home-mode-tabs button:hover,

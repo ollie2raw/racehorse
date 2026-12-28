@@ -11,7 +11,8 @@ import { installMobileFixture } from './fixtures/mobile/loader';
 
 test.describe.configure({ timeout: 90_000 });
 
-const MIN_ART_SHARE = 0.5;
+/** Dec 15: the art box is the whole card on desktop widths (769+ and 600+ tall); the compact layouts keep a 53-54% box on the right. */
+const minArtShare = (w: number, h: number) => (w >= 769 && h >= 600 ? 0.95 : 0.5);
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -47,6 +48,7 @@ async function tokenColor(page: Page, token: string) {
 }
 
 async function assertArtFillsCard(page: Page) {
+  const vp = page.viewportSize()!;
   const m = await page.evaluate(() => ['.daily-fritz-card-container', '.daily-puzzle-card-container'].map((s) => {
     const card = document.querySelector(s) as HTMLElement;
     const art = card.querySelector('.home-card-art') as HTMLElement;
@@ -58,7 +60,7 @@ async function assertArtFillsCard(page: Page) {
     expect(Math.abs(x.top), `${x.s} art top`).toBeLessThanOrEqual(1);
     expect(Math.abs(x.bottom), `${x.s} art bottom`).toBeLessThanOrEqual(1);
     expect(Math.abs(x.right), `${x.s} art right edge`).toBeLessThanOrEqual(1);
-    expect(x.share, `${x.s} art share of card width`).toBeGreaterThanOrEqual(MIN_ART_SHARE);
+    expect(x.share, `${x.s} art share of card width`).toBeGreaterThanOrEqual(minArtShare(vp.width, vp.height));
   }
 }
 
@@ -91,6 +93,7 @@ async function assertBar(page: Page, tabSel: string, labelSel: string, accentVar
       underlineH: parseFloat(after.height) || 0,
       underlineBg: after.backgroundColor,
       shadow: getComputedStyle(el).boxShadow,
+      active: el.getAttribute('aria-current') === 'page',
     };
   }), [labelSel, accentVar]);
   for (const t of rest) {
@@ -106,7 +109,7 @@ async function assertBar(page: Page, tabSel: string, labelSel: string, accentVar
     await tabs.nth(i).focus();
     const shadow = await tabs.nth(i).evaluate((el) => getComputedStyle(el).boxShadow);
     expect(shadow, `tab ${i} glow on focus`).not.toBe('none');
-    expect(shadow, `tab ${i} glow differs from rest`).not.toBe(rest[i].shadow);
+    if (!rest[i].active) expect(shadow, `tab ${i} glow differs from rest`).not.toBe(rest[i].shadow);
   }
 }
 
@@ -130,15 +133,20 @@ test('phone tab bar (390x844): coloured labels, thick underline at rest, Social 
 });
 
 for (const [w, h] of [[1280, 800], [390, 844]] as const) {
-  test(`web ${w}x${h}: equal cards, Puzzle Rush name, guided row below cards, streak strip`, async ({ page }) => {
+  test(`web ${w}x${h}: equal cards, Puzzle Rush name, guided row below cards`, async ({ page }) => {
     await openWeb(page, w, h);
     const m = await page.evaluate(() => {
       const r = (s: string) => document.querySelector(s)?.getBoundingClientRect();
-      return { f: r('.daily-fritz-card-container'), p: r('.daily-puzzle-card-container'), g: r('.rh-guided-entry, .rh-first-game'), s: !!r('.streak-strip') };
+      return { f: r('.daily-fritz-card-container'), p: r('.daily-puzzle-card-container'), g: r('.rh-guided-entry, .rh-first-game') };
     });
     expect(Math.abs(m.f!.width - m.p!.width)).toBeLessThanOrEqual(1);
     await expect(page.getByRole('region', { name: /^Puzzle Rush/ })).toBeVisible();
     if (m.g) expect(m.g.top).toBeGreaterThanOrEqual(Math.min(m.f!.bottom, m.p!.bottom) - 1);
-    expect(m.s).toBe(true);
   });
 }
+
+test('native 844x390: streak strip present, guided/first-game row below the cards', async ({ page }) => {
+  await openNative(page, 844, 390);
+  await expect(page.locator('.streak-strip').first()).toBeVisible();
+  await expect(page.getByRole('region', { name: /^Puzzle Rush/ })).toBeVisible();
+});

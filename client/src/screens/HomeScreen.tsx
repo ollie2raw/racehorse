@@ -5,7 +5,7 @@ import { getLocalDateKey } from '../dailyPuzzle/date';
 import { GlobalNav } from '../components';
 import { Button } from '../components/primitives';
 import { getHomeDailyCardState, getHomeDailyResultCopy, getHomeFritzCardState, getHomeFritzCardView, HOME_FRITZ_NOT_ON_LEADERBOARD_COPY, HOME_FRITZ_UNRANKED_COPY } from '../home/homeDailyCardPresentation';
-import { AREA_ACCENT } from '../components/nav/appPrimaryTabs';
+import { MODE_BAR_ACCENT, modeBarLabelColor } from '../components/nav/modeBarAccent';
 import { HomeStreakStrip } from '../home/components/HomeStreakStrip';
 import { FirstGameCard, GUIDED_COPY, HowToPlayLink, REGULAR_COPY, WELCOME_COPY } from '../home/components/HomeFirstGameCard';
 import {
@@ -35,12 +35,12 @@ export const HOME_GUIDED_ENTRY_LABEL = 'New here? Play the guided match \u2014 f
 // Live Now (spectator flag) is not a primary area: its own token, so no two tabs share a colour.
 const LIVE_NOW_ACCENT = 'var(--accent-blue)';
 
-const coreTabs: { label: string; color: string; icon: 'robot' | 'users' | 'cap' | 'trophy' | 'medal'; mode: AppMode }[] = [
-  { label: 'Multiplayer', color: AREA_ACCENT.multiplayer, icon: 'users', mode: 'multiplayer' },
-  { label: 'Single Player', color: AREA_ACCENT.solo, icon: 'robot', mode: 'singlePlayerHub' },
-  { label: 'Tournament', color: AREA_ACCENT.tournament, icon: 'trophy', mode: 'tournament' },
-  { label: 'Social', color: AREA_ACCENT.social, icon: 'medal', mode: 'feed' },
-  { label: 'Learn', color: AREA_ACCENT.learn, icon: 'cap', mode: 'learn' },
+const coreTabs: { label: string; color: string; labelColor: string; icon: 'robot' | 'users' | 'cap' | 'trophy' | 'medal'; mode: AppMode }[] = [
+  { label: 'Multiplayer', color: MODE_BAR_ACCENT.multiplayer, labelColor: modeBarLabelColor('multiplayer'), icon: 'users', mode: 'multiplayer' },
+  { label: 'Single Player', color: MODE_BAR_ACCENT.solo, labelColor: modeBarLabelColor('solo'), icon: 'robot', mode: 'singlePlayerHub' },
+  { label: 'Tournament', color: MODE_BAR_ACCENT.tournament, labelColor: modeBarLabelColor('tournament'), icon: 'trophy', mode: 'tournament' },
+  { label: 'Social', color: MODE_BAR_ACCENT.social, labelColor: modeBarLabelColor('social'), icon: 'medal', mode: 'feed' },
+  { label: 'Learn', color: MODE_BAR_ACCENT.learn, labelColor: modeBarLabelColor('learn'), icon: 'cap', mode: 'learn' },
 ];
 
 export function getHomeTabs(
@@ -50,7 +50,7 @@ export function getHomeTabs(
   // Tournaments off: no tab at all (a "Soon" tab would be a dead end).
   const tabs = tournamentsEnabled ? coreTabs : coreTabs.filter((tab) => tab.mode !== 'tournament');
   return spectatorEnabled
-    ? [{ label: 'Live Now', color: LIVE_NOW_ACCENT, icon: 'users' as const, mode: 'live' as const }, ...tabs]
+    ? [{ label: 'Live Now', color: LIVE_NOW_ACCENT, labelColor: LIVE_NOW_ACCENT, icon: 'users' as const, mode: 'live' as const }, ...tabs]
     : tabs;
 }
 
@@ -478,7 +478,7 @@ export default function RacehorseHomeScreen({
                   </span>
                   <span
                     className="relative z-10 text-[19px] font-bold tracking-[-0.01em]"
-                    style={{ color: tab.color }}
+                    style={{ color: tab.labelColor }}
                   >
                     {tab.label}
                   </span>
