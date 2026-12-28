@@ -22,7 +22,7 @@ function pacificToday(): string {
 function today(over: Record<string, unknown> = {}) {
   return {
     ok: true, run_date: pacificToday(), fritz_tier: 'elite', deal_size: 7, winning_score: 60, attempt_status: 'none',
-    current_game_number: null, streak: 5, result: null, set_result: null, rank: null, leaderboard_preview: [], ...over,
+    current_game_number: null, streak: 3, result: null, set_result: null, rank: null, leaderboard_preview: [], ...over,
   };
 }
 
@@ -87,7 +87,7 @@ for (const viewport of VIEWPORTS) {
       test(`a finished set with verification ${verification_status} is Not on leaderboard but keeps its Fritz streak; no Placement`, async ({ page }) => {
         await openHome(page, () => ({
           status: 200,
-          body: today({ attempt_status: 'completed', next_action: 'view_results', verification_status, set_result: completedSet, streak: 7, rank: null }),
+          body: today({ attempt_status: 'completed', next_action: 'view_results', verification_status, set_result: completedSet, streak: 3, rank: null }),
         }));
         const card = fritzCard(page);
         await expect(card.getByText('Not on leaderboard')).toBeVisible({ timeout: 20_000 });
@@ -104,7 +104,7 @@ for (const viewport of VIEWPORTS) {
       test(`a finished set with verification ${verification_status} is saved, not ranked: no Placement, no Fritz streak, outcome shown`, async ({ page }) => {
         await openHome(page, () => ({
           status: 200,
-          body: today({ attempt_status: 'completed', next_action: 'view_results', verification_status, set_result: completedSet, streak: 7, rank: null }),
+          body: today({ attempt_status: 'completed', next_action: 'view_results', verification_status, set_result: completedSet, streak: 3, rank: null }),
         }));
         const card = fritzCard(page);
         await expect(card.getByText('Saved locally — not ranked')).toBeVisible({ timeout: 20_000 });
@@ -119,7 +119,7 @@ for (const viewport of VIEWPORTS) {
     test('a verified finished set keeps Placement and Streak', async ({ page }) => {
       await openHome(page, () => ({
         status: 200,
-        body: today({ attempt_status: 'completed', next_action: 'view_results', verification_status: 'verified', set_result: completedSet, streak: 7, rank: 4 }),
+        body: today({ attempt_status: 'completed', next_action: 'view_results', verification_status: 'verified', set_result: completedSet, streak: 3, rank: 4 }),
       }));
       const card = fritzCard(page);
       await expect(card.getByText('Placement')).toBeVisible({ timeout: 20_000 });

@@ -34,6 +34,7 @@ export function isNewPlayer(model: Signals): boolean {
   const puzzle = model.daily.puzzle.data?.state ?? 'unstarted';
   if (fritz !== 'unstarted' || puzzle !== 'unstarted') return false;
   const summary = model.daily.summary.data;
+  if (summary?.belowFritzStreak) return false; // They have a Fritz streak; the empty week is not real.
   if ((summary?.currentStreakCount ?? 0) > 0 || (summary?.weeklyCompletedCount ?? 0) > 0) return false;
   // Activity is not streak qualification: a day that was played but not counted (e.g. a rejected Fritz run) still means
   // the player has played, even when the Fritz fetch failed and the card state above is unreliable.

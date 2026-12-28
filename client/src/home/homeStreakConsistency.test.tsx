@@ -7,6 +7,8 @@ import { act, render, renderHook, screen, waitFor } from '@testing-library/react
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppRoutesTournamentProps } from '../appRouteTypes';
 import { HomeStreakStrip } from './components/HomeStreakStrip';
+import { isNewPlayer } from './firstGameCardPolicy';
+import { withDaily } from './homeDailyRefresh';
 import { useHomeCommandCenter } from './useHomeCommandCenter';
 
 const L = vi.hoisted(() => ({
@@ -94,6 +96,19 @@ describe('Home streak strip agrees with the Daily Fritz card', () => {
     await waitFor(() => expect(result.current.daily.fritz.status).toBe('error'));
     await act(async () => { await result.current.refreshDailyFritz?.(); });
     await waitFor(() => expect(result.current.daily.summary.data?.currentStreakCount).toBe(18));
+  });
+
+  it('keeps the wrong streak hidden at midnight, when the new day of Fritz arrives before the new summary; and it is not a new player', async () => {
+    L.loadDailySummary.mockResolvedValue(summary(0));
+    L.loadDailyFritz.mockResolvedValue({ ...fritz, state: 'unstarted' });
+    const { result } = renderHook(() => useHomeCommandCenter(tournament));
+    await waitFor(() => expect(L.loadDailySummary).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(result.current.daily.summary.stale).toBe(false));
+    const nextDay = { ...result.current.daily.fritz, data: { ...result.current.daily.fritz.data!, runDate: '2099-06-02' } };
+    const model = withDaily(result.current, 'fritz', nextDay);
+    expect(model.daily.summary.data?.historyUnavailable).toBe(true);
+    const settled = { ...result.current, sourceStatus: {} as typeof result.current.sourceStatus, journey: { ...result.current.journey, data: null }, stats: { ...result.current.stats, data: null } };
+    expect(isNewPlayer(settled)).toBe(false);
   });
 
   it('Retry goes past the browser cache', async () => {

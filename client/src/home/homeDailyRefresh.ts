@@ -41,7 +41,8 @@ export function withDaily<K extends DailyKey>(
 ): HomeCommandCenterModel {
   const updated = { ...current, daily: { ...current.daily, [key]: state }, ...(freshness ? { freshness } : {}) } as HomeCommandCenterModel;
   const { summary, fritz } = updated.daily;
-  if (summary.data && fritz.data && (summary.data.belowFritzStreak || !summary.data.historyUnavailable)) {
+  // Only a same-day comparison may set or clear the flag: at midnight the new Fritz day must not un-hide yesterday's wrong number.
+  if (summary.data && fritz.data && summary.data.dateKey === fritz.data.runDate && (summary.data.belowFritzStreak || !summary.data.historyUnavailable)) {
     const { belowFritzStreak: _was, historyUnavailable: _hidden, ...data } = summary.data;
     updated.daily = {
       ...updated.daily,
