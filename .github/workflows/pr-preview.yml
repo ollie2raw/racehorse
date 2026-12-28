@@ -1,0 +1,126 @@
+# PR preview by artifact (owner ruling 2026-12-28): zero cost, no Vercel preview, no production backend.
+# Builds the client web bundle with inert values, uploads the dist and three Home screenshots as artifacts, and keeps ONE sticky PR comment.
+# Not part of CI Gate and not a required check. See docs/pr-preview.md.
+name: PR Preview
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'client/**'
+      - '.github/workflows/pr-preview.yml'
+
+# Least privilege at the workflow level; the comment step is the only one that needs more, and it gets it per job below.
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    name: Build preview artifact
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # A fork PR gets a read-only token and cannot comment; build and upload still work, the comment step is skipped.
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build game-core
+        run: npm run build -w @racehorse/game-core
+
+      # The same inert values the CI build uses, plus VITE_SERVER_URL pointing at a closed local port: the preview is DISCONNECTED, so it
+      # can never reach production. No secret is read by this job.
+      - name: Client build (disconnected)
+        env:
+          VITE_APP_VERSION: ${{ github.sha }}
+          VITE_SERVER_URL: http://127.0.0.1:9
+          VITE_LEGAL_LEGAL_ENTITY_NAME: CI Validation Only
+          VITE_LEGAL_SUPPORT_EMAIL: support@ci-validation.invalid
+          VITE_LEGAL_MINIMUM_AGE: '13'
+          VITE_LEGAL_POLICY_EFFECTIVE_DATE: '2026-01-01'
+          VITE_LEGAL_POSTHOG_LOCATION: discarded
+        run: npm run build --prefix client
+
+      - name: Upload dist
+        id: up-dist
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-${{ env.PR_NUMBER }}-preview
+          path: client/dist
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Serve the build and take screenshots
+        run: |
+          npx vite preview --outDir dist --port 4173 --strictPort --host 127.0.0.1 > "$RUNNER_TEMP/vite-preview.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/vite-preview.pid"
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ > /dev/null && break; sleep 1; done
+          node scripts/previewShots.mjs http://127.0.0.1:4173 "$RUNNER_TEMP/shots"
+          kill "$(cat "$RUNNER_TEMP/vite-preview.pid")" || true
+        working-directory: client
+
+      - name: Upload screenshots
+        id: up-shots
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-${{ env.PR_NUMBER }}-shots
+          path: ${{ runner.temp }}/shots/*.png
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Sticky PR comment
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIST_URL: ${{ steps.up-dist.outputs.artifact-url }}
+          SHOTS_URL: ${{ steps.up-shots.outputs.artifact-url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          {
+            echo '<!-- pr-preview-artifact -->'
+            echo "**PR preview (artifact, disconnected from any server)** for \`${HEAD_SHA:0:8}\`"
+            echo
+            echo "- Built client: ${DIST_URL}"
+            echo "- Screenshots: ${SHOTS_URL}"
+            echo "- Run: ${RUN_URL}"
+            echo
+            echo 'Shots: `home-1280x800.png`, `home-390x844.png`, `home-844x390-native-landscape.png`.'
+            echo
+            echo 'Run it locally (serves on localhost, cannot call production; needs the GitHub CLI signed in):'
+            echo '```'
+            echo "scripts/previewLocal.sh ${PR_NUMBER}"
+            echo '```'
+            echo 'Or by hand: download and `unzip` the built-client artifact into an empty folder, then `npx vite preview --outDir <folder> --port 4173`. The build is disconnected: online features show their offline state. Artifacts expire after 7 days.'
+          } > "$RUNNER_TEMP/comment.md"
+          ID=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" --paginate \
+            --jq '[.[] | select(.body | startswith("<!-- pr-preview-artifact -->"))][0].id // empty')
+          if [ -n "$ID" ]; then
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${ID}" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
+          else
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
+          fi
