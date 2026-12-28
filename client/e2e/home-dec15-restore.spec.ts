@@ -1,0 +1,144 @@
+/**
+ * Owner ruling (2026-12-26): Home returns to its Dec 15 look.
+ *  (a) the hero art of both daily cards fills its card top to bottom and reaches the card's right edge, at least
+ *      MIN_ART_SHARE of the card's width (Dec 15: 100% on desktop, 53-54% on compact);
+ *  (b) the bottom mode bars (phone tab bar and Home mode row) show coloured labels and a thick accent underline AT REST;
+ *      Social's label is white; Tournament carries no SOON badge; hover/focus keep the glow;
+ *  (c) equal cards, the Puzzle Rush name, the guided row below the cards and the streak strip stay.
+ */
+import { expect, test, type Page } from '@playwright/test';
+import { installMobileFixture } from './fixtures/mobile/loader';
+
+test.describe.configure({ timeout: 90_000 });
+
+const MIN_ART_SHARE = 0.5;
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem('hasSeenWelcome', '1');
+    window.localStorage.setItem('rh_first_game_card_done_v1', '1');
+  });
+});
+
+async function openWeb(page: Page, w: number, h: number) {
+  await page.setViewportSize({ width: w, height: h });
+  await page.goto('/');
+  await expect(page.getByRole('region', { name: /^Puzzle Rush/ }).getByRole('button', { name: /^Play/ })).toBeVisible({ timeout: 20_000 });
+}
+
+async function openNative(page: Page, w: number, h: number) {
+  await page.setViewportSize({ width: w, height: h });
+  await installMobileFixture(page, 'home/not-played');
+  await page.goto('/');
+  await page.locator('.home-shell').waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => document.documentElement.classList.add('rh-native'));
+}
+
+async function tokenColor(page: Page, token: string) {
+  return page.evaluate((t) => {
+    const probe = document.createElement('i');
+    probe.style.color = `var(${t})`;
+    document.body.appendChild(probe);
+    const c = getComputedStyle(probe).color;
+    probe.remove();
+    return c;
+  }, token);
+}
+
+async function assertArtFillsCard(page: Page) {
+  const m = await page.evaluate(() => ['.daily-fritz-card-container', '.daily-puzzle-card-container'].map((s) => {
+    const card = document.querySelector(s) as HTMLElement;
+    const art = card.querySelector('.home-card-art') as HTMLElement;
+    const c = card.getBoundingClientRect();
+    const a = art.getBoundingClientRect();
+    return { s, top: a.top - c.top, bottom: c.bottom - a.bottom, right: c.right - a.right, share: a.width / c.width };
+  }));
+  for (const x of m) {
+    expect(Math.abs(x.top), `${x.s} art top`).toBeLessThanOrEqual(1);
+    expect(Math.abs(x.bottom), `${x.s} art bottom`).toBeLessThanOrEqual(1);
+    expect(Math.abs(x.right), `${x.s} art right edge`).toBeLessThanOrEqual(1);
+    expect(x.share, `${x.s} art share of card width`).toBeGreaterThanOrEqual(MIN_ART_SHARE);
+  }
+}
+
+for (const [w, h] of [[1280, 800], [1024, 768], [390, 844]] as const) {
+  test(`web ${w}x${h}: hero art fills both cards edge to edge`, async ({ page }) => {
+    await openWeb(page, w, h);
+    await assertArtFillsCard(page);
+  });
+}
+
+for (const [w, h] of [[844, 390], [956, 440]] as const) {
+  test(`native ${w}x${h}: hero art fills both cards edge to edge`, async ({ page }) => {
+    await openNative(page, w, h);
+    await assertArtFillsCard(page);
+  });
+}
+
+async function assertBar(page: Page, tabSel: string, labelSel: string, accentVar: string) {
+  const tabs = page.locator(tabSel);
+  const count = await tabs.count();
+  expect(count).toBeGreaterThanOrEqual(4);
+  const white = await tokenColor(page, '--text-primary');
+  const rest = await tabs.evaluateAll((els, [ls, av]) => els.map((el) => {
+    const label = el.querySelector(ls) as HTMLElement;
+    const after = getComputedStyle(el, '::after');
+    return {
+      text: (el.textContent ?? '').trim(),
+      label: getComputedStyle(label).color,
+      accent: getComputedStyle(el).getPropertyValue(av).trim(),
+      underlineH: parseFloat(after.height) || 0,
+      underlineBg: after.backgroundColor,
+      shadow: getComputedStyle(el).boxShadow,
+    };
+  }), [labelSel, accentVar]);
+  for (const t of rest) {
+    expect(t.text.toLowerCase(), 'no SOON badge').not.toContain('soon');
+    expect(t.underlineH, `${t.text} underline thickness at rest`).toBeGreaterThanOrEqual(3);
+    expect(t.underlineBg, `${t.text} underline is not transparent`).not.toBe('rgba(0, 0, 0, 0)');
+    if (/social/i.test(t.text)) expect(t.label).toBe(white);
+    else expect(t.label, `${t.text} label is not white at rest`).not.toBe(white);
+  }
+  expect(new Set(rest.filter((t) => !/social/i.test(t.text)).map((t) => t.label)).size).toBe(count - (rest.some((t) => /social/i.test(t.text)) ? 1 : 0));
+  expect(await page.getByText(/^soon$/i).count()).toBe(0);
+  for (let i = 0; i < count; i += 1) {
+    await tabs.nth(i).focus();
+    const shadow = await tabs.nth(i).evaluate((el) => getComputedStyle(el).boxShadow);
+    expect(shadow, `tab ${i} glow on focus`).not.toBe('none');
+    expect(shadow, `tab ${i} glow differs from rest`).not.toBe(rest[i].shadow);
+  }
+}
+
+test('Home mode row (web 1280x800): coloured labels, thick underline at rest, Social white, no SOON', async ({ page }) => {
+  await openWeb(page, 1280, 800);
+  await assertBar(page, '.home-mode-tabs button', 'span:last-of-type', '--tab-color');
+});
+
+for (const [w, h] of [[844, 390], [956, 440]] as const) {
+  test(`Home mode row (native ${w}x${h}): coloured labels, thick underline at rest, Social white, no SOON`, async ({ page }) => {
+    await openNative(page, w, h);
+    await assertBar(page, '.home-mode-tabs button', 'span:last-of-type', '--tab-color');
+  });
+}
+
+test('phone tab bar (390x844): coloured labels, thick underline at rest, Social white, no SOON', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/multiplayer');
+  await expect(page.locator('.rh-bottom-tab').first()).toBeVisible({ timeout: 20_000 });
+  await assertBar(page, '.rh-bottom-tab', '.rh-bottom-tab__label', '--rh-tab-color');
+});
+
+for (const [w, h] of [[1280, 800], [390, 844]] as const) {
+  test(`web ${w}x${h}: equal cards, Puzzle Rush name, guided row below cards, streak strip`, async ({ page }) => {
+    await openWeb(page, w, h);
+    const m = await page.evaluate(() => {
+      const r = (s: string) => document.querySelector(s)?.getBoundingClientRect();
+      return { f: r('.daily-fritz-card-container'), p: r('.daily-puzzle-card-container'), g: r('.rh-guided-entry, .rh-first-game'), s: !!r('.streak-strip') };
+    });
+    expect(Math.abs(m.f!.width - m.p!.width)).toBeLessThanOrEqual(1);
+    await expect(page.getByRole('region', { name: /^Puzzle Rush/ })).toBeVisible();
+    if (m.g) expect(m.g.top).toBeGreaterThanOrEqual(Math.min(m.f!.bottom, m.p!.bottom) - 1);
+    expect(m.s).toBe(true);
+  });
+}
