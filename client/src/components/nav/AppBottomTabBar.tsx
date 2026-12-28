@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import type { AppMode } from '../../types';
 import type { PrimaryArea } from '../../presentation/surfacePresentation';
-import { APP_PRIMARY_TABS } from './appPrimaryTabs';
+import { BOTTOM_BAR_TABS } from './appPrimaryTabs';
 import { MODE_BAR_ACCENT, modeBarLabelColor } from './modeBarAccent';
 import './AppBottomTabBar.css';
 
@@ -63,9 +63,9 @@ export function AppBottomTabBar({
     >
       <div
         className="rh-bottom-tab-bar__inner"
-        style={{ '--rh-tab-count': APP_PRIMARY_TABS.length } as CSSProperties}
+        style={{ '--rh-tab-count': BOTTOM_BAR_TABS.length } as CSSProperties}
       >
-        {APP_PRIMARY_TABS.map((tab) => {
+        {BOTTOM_BAR_TABS.map((tab) => {
           const isActive = primaryArea === tab.area;
           // Every tab carries its area accent (AREA_ACCENT, except Social which is steel here: see modeBarAccent.ts); the active one also glows.
           const accent = MODE_BAR_ACCENT[tab.area];

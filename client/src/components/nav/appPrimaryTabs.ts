@@ -1,5 +1,6 @@
 import type { AppMode } from '../../types';
 import type { PrimaryArea } from '../../presentation/surfacePresentation';
+import { isTournamentsEnabled } from '../../config/tournamentsFeature';
 
 export type AppPrimaryTab = {
   label: string;
@@ -55,12 +56,18 @@ const ALL_PRIMARY_TABS: AppPrimaryTab[] = [
 ];
 
 /**
- * Every primary tab is always shown, Tournament included: while live tournaments are off its hub renders a plain "not running right now"
- * state (routes/tournamentRoutes.tsx), so the tab is never a dead end. Owner ruling 2026-12-27: plain tab, no "Soon" badge or wording.
+ * The top nav's tabs: while live tournaments are off the Tournament tab is left out there (the tight landscape header has no room for a
+ * fifth tab beside Sign In). The two bottom mode bars list every tab: see BOTTOM_BAR_TABS.
  */
-export function getAppPrimaryTabs(): AppPrimaryTab[] {
-  return ALL_PRIMARY_TABS;
+export function getAppPrimaryTabs(tournamentsEnabled = isTournamentsEnabled()): AppPrimaryTab[] {
+  return tournamentsEnabled ? ALL_PRIMARY_TABS : ALL_PRIMARY_TABS.filter((tab) => tab.mode !== 'tournament');
 }
+
+/**
+ * Both bottom mode bars (phone tab bar and Home mode row) always list Tournament, plain (owner ruling 2026-12-27): while tournaments are
+ * off its hub renders a neutral "not running right now" state (routes/tournamentRoutes.tsx), so the tab is never a dead end. No "Soon" badge.
+ */
+export const BOTTOM_BAR_TABS: AppPrimaryTab[] = ALL_PRIMARY_TABS;
 
 export const APP_PRIMARY_TABS: AppPrimaryTab[] = getAppPrimaryTabs();
 

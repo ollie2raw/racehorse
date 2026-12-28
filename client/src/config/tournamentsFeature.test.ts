@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getAppPrimaryTabs } from '../components/nav/appPrimaryTabs';
+import { BOTTOM_BAR_TABS, getAppPrimaryTabs } from '../components/nav/appPrimaryTabs';
 import { isTournamentsEnabled, parseTournamentsFlag } from './tournamentsFeature';
 
 describe('tournaments feature flag', () => {
@@ -9,7 +9,12 @@ describe('tournaments feature flag', () => {
     expect(isTournamentsEnabled(undefined)).toBe(false);
   });
 
-  it('web and iOS alike: the Tournament tab is always listed, plain (owner ruling 2026-12-27; the hub shows a neutral state while off)', () => {
-    expect(getAppPrimaryTabs().map((t) => t.label)).toEqual(['Multiplayer', 'Single Player', 'Tournament', 'Social', 'Learn']);
+  it('top nav: no Tournament tab while off, the full set when on', () => {
+    expect(getAppPrimaryTabs(false).map((t) => t.label)).toEqual(['Multiplayer', 'Single Player', 'Social', 'Learn']);
+    expect(getAppPrimaryTabs(true).map((t) => t.label)).toEqual(['Multiplayer', 'Single Player', 'Tournament', 'Social', 'Learn']);
+  });
+
+  it('bottom bars: the Tournament tab is always listed, plain (owner ruling 2026-12-27; the hub shows a neutral state while off)', () => {
+    expect(BOTTOM_BAR_TABS.map((t) => t.label)).toEqual(['Multiplayer', 'Single Player', 'Tournament', 'Social', 'Learn']);
   });
 });
