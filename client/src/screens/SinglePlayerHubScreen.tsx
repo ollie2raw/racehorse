@@ -190,7 +190,6 @@ export default function SinglePlayerHubScreen({
       <div className="home-shell relative mx-auto flex min-h-0 w-full max-w-[1580px] flex-1 flex-col">
         <GlobalNav
           currentMode="singlePlayerHub"
-          activeColor="var(--tier-master)"
           onNavigate={onNavigate}
           onOpenAuth={onOpenAuth}
           onSignOut={onSignOut}

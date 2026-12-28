@@ -294,7 +294,7 @@ function GlobalNavChrome({
             iconSize={compactChrome ? 40 : 44}
             showWordmark={false}
             borderColor={
-              solidDarkChrome
+              solidDarkChrome && !primaryArea
                 ? '#ffffff'
                 : activeColor
                   ? `color-mix(in srgb, ${activeColor} 60%, transparent)`

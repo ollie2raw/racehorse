@@ -635,7 +635,6 @@ export default function RacehorseJourneyScreen({
       <div className="home-shell relative mx-auto flex min-h-0 w-full flex-1 flex-col rh-journey-trail-page">
         <GlobalNav
           currentMode="journey"
-          activeColor="var(--tier-elite)"
           onNavigate={onNavigate}
           onOpenAuth={onOpenAuth}
           onSignOut={onSignOut}
