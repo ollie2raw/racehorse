@@ -15,7 +15,7 @@ It complements [apple-owner-checklist.md](apple-owner-checklist.md) (step-by-ste
 | Provisioning profiles | **None** installed |
 | `DEVELOPMENT_TEAM` in the project | **Set** (committed 2026-12-28; the other rows are the 2026-10-18 snapshot) |
 | Signing style | Automatic (`CODE_SIGN_STYLE = Automatic`, identity `iPhone Developer`) |
-| Bundle ID | `com.racehorse.dominoes` (both configurations; matches `capacitor.config.ts` `appId`) |
+| Bundle ID | `com.playracehorse.dominoes` (both configurations; matches `capacitor.config.ts` `appId`) |
 | Version / build | `MARKETING_VERSION 1.0`, `CURRENT_PROJECT_VERSION 1` |
 | Entitlements / capabilities | None (no entitlements file; no push, Sign in with Apple, associated domains, background modes) |
 | Scheme / configuration | No shared scheme is committed; Xcode's default `App` scheme archives **Release** |
@@ -31,7 +31,7 @@ asset in the repo; no approved 1024 px master exists anywhere in it).
 ## 2. Release identity (verified in the final archive)
 
 Product **Racehorse Dominoes** (`appName`, App Store name) · home-screen label **Racehorse** (`CFBundleDisplayName`) ·
-`com.racehorse.dominoes` · iPhone only (`TARGETED_DEVICE_FAMILY = 1`) · minimum iOS 16.4 · landscape left/right only ·
+`com.playracehorse.dominoes` · iPhone only (`TARGETED_DEVICE_FAMILY = 1`) · minimum iOS 16.4 · landscape left/right only ·
 `ITSAppUsesNonExemptEncryption = false` · `arm64` · `CAPACITOR_DEBUG` empty · `loggingBehavior: "none"`.
 Unsigned Release archive of the candidate with the **real** `.env.ios` plus the canonical legal values: archive succeeds, 3 valid
 privacy manifests (app, `Capacitor.framework`, `Cordova.framework`), no dev URLs, no service-role key, no source maps, no permission
@@ -60,7 +60,7 @@ strings. The only artwork blocker is the stock icon.
 
 | Field | Value |
 |---|---|
-| Platform / bundle ID | iOS / `com.racehorse.dominoes` (register as an **explicit** App ID) |
+| Platform / bundle ID | iOS / `com.playracehorse.dominoes` (register as an **explicit** App ID) |
 | Version / build | 1.0 / 1 (raise the build for every upload; never reuse) |
 | Devices | iPhone only, so no iPad screenshots; landscape-only, so landscape screenshots (6.9": 2868 × 1320) |
 | Export compliance | Standard HTTPS only: `ITSAppUsesNonExemptEncryption = NO`, so nothing is asked per build |
@@ -112,12 +112,12 @@ The shipped manifest declares, all **linked / not tracking**: Email Address (fun
 
 1. **Owner:** active Apple Developer Program membership; note the Team ID privately.
 2. **Owner:** Xcode › Settings › Accounts › add the Apple ID (Xcode currently has none).
-3. **Owner:** (optional, Xcode can do it) register the explicit App ID `com.racehorse.dominoes`; create the App Store Connect app (§4).
+3. **Owner:** (optional, Xcode can do it) register the explicit App ID `com.playracehorse.dominoes`; create the App Store Connect app (§4).
 4. **Local:** provide the build env. In the checkout you archive from, `client/.env.ios` must hold the real values (the existing file is at
    `~/racehorse-dominoes-native-main/client/.env.ios`) **plus** the five `VITE_LEGAL_*` lines (entity, support email, minimum age, effective date,
    `discarded`/`derived` per §5.1). Then `cd client && npm run build:ios`; it must end with `cap sync ios`. Never edit a guard to pass.
 5. **Owner (Xcode):** `open client/ios/App/App.xcodeproj` › target App › Signing & Capabilities › Automatically manage signing › select the Team.
-   Xcode writes `DEVELOPMENT_TEAM` into `project.pbxproj` (safe to commit). Confirm the bundle ID reads `com.racehorse.dominoes`, no signing error.
+   Xcode writes `DEVELOPMENT_TEAM` into `project.pbxproj` (safe to commit). Confirm the bundle ID reads `com.playracehorse.dominoes`, no signing error.
 6. **Owner:** set Build to 1 (then +1 per upload). Product › Archive with destination **Any iOS Device (arm64)**.
 7. **Owner:** Organizer › Generate Privacy Report (compare with §5) › **Validate App** › **Distribute App** › App Store Connect › Upload. Fix every error;
    never upload around a validation failure.

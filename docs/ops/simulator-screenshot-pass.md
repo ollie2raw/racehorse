@@ -56,7 +56,7 @@ xcodebuild -project client/ios/App/App.xcodeproj -scheme App -configuration Debu
   -destination "id=<UDID>" -derivedDataPath client/ios/DerivedData/<UDID> build -quiet
 xcrun simctl boot <UDID>
 xcrun simctl install <UDID> client/ios/DerivedData/<UDID>/Build/Products/Debug-iphonesimulator/App.app
-xcrun simctl launch <UDID> com.racehorse.dominoes
+xcrun simctl launch <UDID> com.playracehorse.dominoes
 ```
 
 (Xcode 27: `npx cap run ios` fails because Simulator.app is now DeviceHub.app; use the commands above.) Boot one extra simulator at a time:

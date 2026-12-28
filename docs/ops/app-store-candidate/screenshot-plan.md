@@ -63,7 +63,7 @@ sh docs/ops/app-store-candidate/scripts/capture-store-screenshots.sh --out <dir>
 ```
 
 `<UDID>` comes from `xcrun simctl list devices available | grep "iPhone 18 Pro Max"`. The script boots the device, applies the clean status
-bar, installs and launches `com.racehorse.dominoes`, then for each row in §2 tells you what to put on screen, waits for Enter, captures,
+bar, installs and launches `com.playracehorse.dominoes`, then for each row in §2 tells you what to put on screen, waits for Enter, captures,
 and warns if the file is not exactly 2868 x 1320.
 
 **The simulator cannot receive taps from the command line**, so you navigate by hand in the Simulator window. Portrait output means the

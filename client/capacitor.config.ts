@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.racehorse.dominoes',
+  appId: 'com.playracehorse.dominoes',
   appName: 'Racehorse Dominoes',
   webDir: 'dist',
   backgroundColor: '#0A0E17',

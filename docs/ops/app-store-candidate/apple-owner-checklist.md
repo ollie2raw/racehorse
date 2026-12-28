@@ -20,14 +20,14 @@ the team's personal details.
 
 - [ ] Certificates, Identifiers & Profiles → Identifiers → **+** → App IDs →
       App → Description `Racehorse Dominoes`, **Bundle ID (explicit)
-      `com.racehorse.dominoes`**. No capabilities needed (no push, no Sign in
+      `com.playracehorse.dominoes`**. No capabilities needed (no push, no Sign in
       with Apple, no associated domains in 1.0).
 - [ ] Xcode → Settings → Accounts → add the Apple ID of the team.
 - [ ] `open client/ios/App/App.xcodeproj` → target **App** → Signing &
       Capabilities → **Automatically manage signing** on → **Team**:
       `<the team>`. Xcode writes `DEVELOPMENT_TEAM` into `project.pbxproj`;
       that change is safe to commit.
-- [ ] Confirm the bundle identifier field reads `com.racehorse.dominoes` and
+- [ ] Confirm the bundle identifier field reads `com.playracehorse.dominoes` and
       no signing error is shown.
 
 ## C. App Store Connect record
@@ -36,7 +36,7 @@ the team's personal details.
   - Platform: **iOS**
   - Name: **Racehorse Dominoes** (if taken, decide an alternative; ≤ 30 chars)
   - Primary language: English (U.S.)
-  - Bundle ID: `com.racehorse.dominoes`
+  - Bundle ID: `com.playracehorse.dominoes`
   - **SKU**: `racehorse-dominoes-ios` (internal, never shown; any unique string)
   - User access: Full access
 - [ ] App Information:

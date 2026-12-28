@@ -52,7 +52,7 @@ Not required for TestFlight but tracked: self-hosting the two web fonts
 
 | Setting | Value | Verified in | Status |
 |---|---|---|---|
-| Bundle ID | `com.racehorse.dominoes` | `client/ios/App/App.xcodeproj/project.pbxproj` (`PRODUCT_BUNDLE_IDENTIFIER`, Debug and Release of target App); `client/capacitor.config.ts` `appId` | Verified. Must be registered under Identifiers by the owner |
+| Bundle ID | `com.playracehorse.dominoes` | `client/ios/App/App.xcodeproj/project.pbxproj` (`PRODUCT_BUNDLE_IDENTIFIER`, Debug and Release of target App); `client/capacitor.config.ts` `appId` | Verified. Must be registered under Identifiers by the owner |
 | Display name | Store/product name `Racehorse Dominoes`; **home-screen label `Racehorse`** (the long name truncated as "RacehorseDomi…") | Label: `client/ios/App/App/Info.plist` `CFBundleDisplayName`; product name: `capacitor.config.ts` `appName` | Verified 2026-10-16 |
 | Version | `1.0` | `project.pbxproj` `MARKETING_VERSION = 1.0` → `Info.plist` `CFBundleShortVersionString = $(MARKETING_VERSION)` | Verified |
 | Build number | `1` in the project | `project.pbxproj` `CURRENT_PROJECT_VERSION = 1` → `CFBundleVersion` | Verified. **Process:** raise it for every upload (Xcode → target App → General → Build). App Store Connect refuses a build number already used for version 1.0. Suggested: 1, 2, 3 … per upload; never reuse. Commit the bump only if the team wants the number in git (it is not needed for the build) |

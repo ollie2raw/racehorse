@@ -71,10 +71,10 @@ Run from the repo checkout on the Mac that will archive. Use absolute paths; `RE
 1. `open REPO/client/ios/App/App.xcodeproj`. Wait for Swift packages to resolve (Capacitor, Preferences, Haptics, Share, and the in-repo
    `packages/capacitor-keychain-storage`). [repo]
 2. Project navigator > **App** project > target **App** > **Signing & Capabilities** > tick **Automatically manage signing** > **Team**:
-   pick your team. Xcode registers the App ID `com.racehorse.dominoes` and creates the profile. Sign in under Xcode > Settings > Accounts
+   pick your team. Xcode registers the App ID `com.playracehorse.dominoes` and creates the profile. Sign in under Xcode > Settings > Accounts
    first if the team is missing. Enter the Apple ID and password only into Xcode. [Apple, unverified: menu wording]
 3. **Confirm the Keychain entitlement.** On the same tab, check that a **Keychain Sharing** style entry or the entitlements file reference
-   shows `App/App.entitlements` with `keychain-access-groups` (`$(AppIdentifierPrefix)com.racehorse.dominoes`). In the target's **Build
+   shows `App/App.entitlements` with `keychain-access-groups` (`$(AppIdentifierPrefix)com.playracehorse.dominoes`). In the target's **Build
    Settings**, search "entitlements": **Code Signing Entitlements** must read `App/App.entitlements` for Debug and Release. Do not add
    any other capability (no push, no Sign in with Apple, no associated domains). [repo: `client/ios/App/App/App.entitlements`,
    `ops/testflight-first-build.md` "Keychain entitlement"]

@@ -7,7 +7,7 @@
 # Enter, captures, and checks the pixel size. --probe only boots, sets the clean status bar, captures once and reports the size
 # (use it to confirm the device). Nothing is signed in for you and no credentials are read or written.
 set -eu
-OUT=""; DEVICE="iPhone 18 Pro Max"; APP=""; PROBE=0; BUNDLE="com.racehorse.dominoes"
+OUT=""; DEVICE="iPhone 18 Pro Max"; APP=""; PROBE=0; BUNDLE="com.playracehorse.dominoes"
 while [ $# -gt 0 ]; do case "$1" in
   --out) OUT="$2"; shift 2;; --device) DEVICE="$2"; shift 2;; --app) APP="$2"; shift 2;; --probe) PROBE=1; shift;;
   *) echo "unknown argument: $1" >&2; exit 2;; esac; done

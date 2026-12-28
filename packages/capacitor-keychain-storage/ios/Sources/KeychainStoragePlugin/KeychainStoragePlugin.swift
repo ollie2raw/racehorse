@@ -21,8 +21,8 @@ public class KeychainStoragePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "remove", returnType: CAPPluginReturnPromise)
     ]
 
-    private static let service = "com.racehorse.dominoes.auth"
-    private static let installMarker = "com.racehorse.dominoes.keychainInstallMarker"
+    private static let service = "com.playracehorse.dominoes.auth"
+    private static let installMarker = "com.playracehorse.dominoes.keychainInstallMarker"
 
     override public func load() {
         let defaults = UserDefaults.standard

@@ -22,7 +22,7 @@ import { LEGAL_CONFIG } from '../src/legal/legalConfig.mjs';
 import { validateIosReleaseEnv } from './iosReleaseGuard.mjs';
 import { defaultSampleRate, privacyTextSampleRate, validateReleaseLegalConfig, validateRumSampleRate } from './legalReleaseGuard.mjs';
 
-export const EXPECTED_BUNDLE_ID = 'com.racehorse.dominoes';
+export const EXPECTED_BUNDLE_ID = 'com.playracehorse.dominoes';
 
 /** Names the iOS build needs, in the order docs/ops/testflight-first-build.md section 5a lists them. */
 export const REQUIRED_ENV_NAMES = [

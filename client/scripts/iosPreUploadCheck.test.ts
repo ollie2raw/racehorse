@@ -65,7 +65,7 @@ describe('iosPreUploadCheck rejects', () => {
   });
 
   it('a bundle id that differs from capacitor.config.ts', () => {
-    expect(failures(run({ capacitorConfig: real.capacitorConfig.replace('com.racehorse.dominoes', 'com.example.other') }))).toContain('bundle-id');
+    expect(failures(run({ capacitorConfig: real.capacitorConfig.replace('com.playracehorse.dominoes', 'com.example.other') }))).toContain('bundle-id');
   });
 
   it('a missing export-compliance key, an empty usage string and an ATS exception', () => {
