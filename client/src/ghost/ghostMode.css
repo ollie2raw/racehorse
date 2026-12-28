@@ -804,9 +804,9 @@
 
 .ghost-pvf-root .ghost-pvf-card-bg-img.pvf-card-bg-img {
   object-fit: cover;
-  object-position: 78% 38%;
-  transform: scale(1.14);
-  transform-origin: 78% 38%;
+  object-position: var(--rh-ht-ghost-art-x, 78%) 38%;
+  transform: scale(var(--rh-ht-ghost-art-scale, 1.14));
+  transform-origin: var(--rh-ht-ghost-art-x, 78%) 38%;
   opacity: 0.96;
   --rh-img-tune-brightness: 1.06;
   --rh-img-tune-contrast: 1.03;
