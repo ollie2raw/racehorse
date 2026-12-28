@@ -68,7 +68,7 @@ async function open(page: Page, size: (typeof SIZES)[number], screen: Screen) {
         }
       } catch { /* storage blocked */ }
       // The installed app: @capacitor/core reports platform 'ios' when webkit.messageHandlers.bridge exists, which switches the app to its native
-      // layout (no tournament tab, native Home, narrower cards). Without it the native class alone gives a layout the app never shows.
+      // layout (native Home, narrower cards). Without it the native class alone gives a layout the app never shows.
       try {
         (window as unknown as { webkit?: unknown }).webkit = { messageHandlers: { bridge: { postMessage: (msg: { callbackId?: string; pluginId?: string; methodName?: string }) => {
           setTimeout(() => (window as unknown as { Capacitor?: { fromNative?: (r: unknown) => void } }).Capacitor?.fromNative?.({ callbackId: msg.callbackId, pluginId: msg.pluginId, methodName: msg.methodName, save: false, success: true, data: {} }), 0);

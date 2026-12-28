@@ -16,3 +16,7 @@ Images (all under 60 kB): `before-*` current main (77f0d9b2), `old-reference-dec
 390x844 and native 844x390 (`.rh-native` set after load). `after-phone-tabbar-390x844.jpg` is the phone tab bar (Learn active).
 `contrast.md` is the worst-pixel table (text hidden, pixels behind each text's own rect sampled; large text 3:1, small 4.5:1).
 Note on the old reference: Tournament shows "SOON" there; that pill is gone on main and stays gone.
+
+The tinted desktop Play-button fill from the old screenshot is dropped on purpose: the button sits on the same 78% obsidian band as the blurb so its label stays legible over the helmet.
+
+Re-running the numbers: `contrast-sampling.spec.ts.txt` (hero cards) and `bar-states-sampling.spec.ts.txt` (bar states) are the Playwright specs that produced `contrast.md`. Copy one to `client/e2e/` as a `.spec.ts`, run it with `EVID_OUT=<dir>` under the heavy lock, and delete the copy afterwards.

@@ -26,7 +26,7 @@ async function open(page: import('@playwright/test').Page, w: number, h: number)
 }
 
 for (const [w, h] of [...WIDTHS.map((x) => [x, 800] as const), ...TABLETS]) {
-  test(`desktop/tablet ${w}x${h}: card text clears the art and both headings share a size`, async ({ page }) => {
+  test(`desktop/tablet ${w}x${h}: card text stays in its 60% column and both headings share a size`, async ({ page }) => {
     await open(page, w, h);
     const m = await page.evaluate(() => {
       const out: Record<string, { textRight: number; contentRight: number; artLeft: number; h2Size: string; h2Lines: number; cardRight: number; cardLeft: number }> = {};
