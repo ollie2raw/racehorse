@@ -5,6 +5,8 @@
  * &requested=1 (you asked for a rematch and are waiting), &left=1 (the opponent has left the room), &analyze=0 (no Analyze Game
  * action; it is on by default because the real modal offers it whenever the game can be reviewed).
  */
+import '../../src/styles/layers.css';
+import '../../src/styles/fonts.css';
 import '../../src/styles/tokens.css';
 import '../../src/styles/rh-mobile-chrome.css';
 import '../../src/styles/buttons.css';

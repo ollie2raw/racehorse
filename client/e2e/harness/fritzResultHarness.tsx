@@ -4,6 +4,8 @@
  * Views: ?view=preparing|queued|running|stalled|ready|unavailable|plain  (&rating=1 adds a confirmed rating line, &lost=1 a defeat,
  * &series=2-1 the running record against Fritz: wins-losses, &first=1 the first-regular-result variant, &costliest=1 the costliest-decision row; &invite=1 the guest-funnel practice invitation (savePrompt); "See it" records the move number in window.__costliestOpened).
  */
+import '../../src/styles/layers.css';
+import '../../src/styles/fonts.css';
 import '../../src/styles/tokens.css';
 import '../../src/styles/rh-mobile-chrome.css';
 import '../../src/styles/buttons.css';
@@ -110,6 +112,7 @@ createRoot(document.getElementById('root')!).render(
       youScore={lost ? 47 : 67}
       botScore={lost ? 66 : 23}
       ratingSlot={q.get('rating') === '1' ? 'Rating +12 · 2256' : undefined}
+      ratingChange={q.get('rating') === '1' ? { rating: 2256, delta: 12 } : undefined}
       review={REVIEWS[view] ?? null}
       series={series}
       firstResult={q.get('first') === '1'}

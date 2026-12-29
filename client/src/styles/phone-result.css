@@ -1,0 +1,257 @@
+/*
+ * The match result in the installed app, held sideways: a full screen, not a card. Outcome and score big on the left, the numbers that
+ * matter in one row, every action in one row at the bottom, art on the right. Play vs Fritz and online matches share it.
+ * The art files carry their own soft edges (transparent), so nothing here needs a gradient. On desktop and in a phone's browser the
+ * .dfd card is unchanged and the pieces that exist only for this screen are hidden.
+ */
+.rh-result__score,
+.rh-result__stat,
+.rh-result__narrow { display: none; }
+
+@media (--short-landscape) {
+  .rh-native .rh-result.game-over-overlay {
+    display: block;
+    padding: 0;
+    overflow: hidden;
+    outline: none; /* the dialog itself takes focus on a touch screen; a ring round the whole display says nothing */
+    background: var(--bg-obsidian);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .rh-native .rh-result .dfd {
+    --dfd-muted: var(--text-muted);
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    background: no-repeat right -24px top / auto 100% url('../assets/result/fritz-result.webp');
+    box-shadow: none;
+  }
+
+  .rh-native .rh-result--online .dfd {
+    background-image: url('../assets/result/online-result.webp');
+    background-position: right var(--rh-safe-right) top 4px;
+    background-size: auto 80%;
+  }
+
+  /* Three stat columns, then the room the art fills. */
+  .rh-native .rh-result .dfd__body {
+    display: grid;
+    box-sizing: border-box;
+    grid-template-columns: repeat(3, minmax(0, clamp(136px, 18vw, 168px))) minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto minmax(0, 1fr);
+    align-content: stretch;
+    column-gap: 20px;
+    height: 100%;
+    padding: max(var(--rh-safe-top), clamp(12px, 5vh, 22px)) max(var(--rh-safe-right), 20px) max(var(--rh-safe-bottom), 18px) max(var(--rh-safe-left), 20px);
+  }
+
+  /* Said by the big score, or a second way out. */
+  .rh-native .rh-result .dfd__eyebrow,
+  .rh-native .rh-result .rh-result__wide,
+  .rh-native .rh-result .dfd__close,
+  .rh-native .rh-result .dfd__stats,
+  .rh-native .rh-result .dfd__standings,
+  .rh-native .rh-result .pvr-rating,
+  .rh-native .rh-result .rh-go-rating:has(+ .rh-result__rating),
+  .rh-native .rh-result .dfd__headline::after { display: none; }
+
+  /* ── outcome ── */
+  .rh-native .rh-result .dfd__body > header {
+    display: flex;
+    flex-direction: column;
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .rh-native .rh-result .dfd__headline {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: clamp(42px, 13.5vh, 58px);
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+
+  .rh-native .rh-result .rh-result__score {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 8px 0 0;
+    font-family: var(--font-display);
+    font-size: clamp(72px, 21vh, 92px);
+    font-weight: 800;
+    line-height: 0.92;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rh-native .rh-result .rh-result__dash { font-size: 0.55em; }
+  .rh-native .rh-result .is-win .rh-result__you { color: var(--dfd-accent); }
+  .rh-native .rh-result .is-loss .rh-result__them { color: var(--dfd-ink); }
+
+  .rh-native .rh-result :is(.dfd__sub, .rh-result__sub) {
+    order: 1;
+    margin: 6px 0 0;
+    color: var(--text-muted);
+    overflow: hidden;
+    font-size: 16px;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* ── stats: a label over a number, no boxes ── */
+  .rh-native .rh-result .pvr-review,
+  .rh-native .rh-result .dfd__meta { display: contents; }
+
+  .rh-native .rh-result :is(.pvr-review__head, .rh-result__stat, .rh-go-rating, .rh-series) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 3px;
+    grid-column: auto;
+    grid-row: 2 / span 2;
+    margin: clamp(12px, 4vh, 22px) 0 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .rh-native .rh-result :is(.pvr-review__label, .rh-result__label, .rh-go-rating > span, .rh-series__label) {
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--text-muted);
+  }
+
+  .rh-native .rh-result :is(.pvr-review__result, .rh-result__value, .rh-series__dash, .rh-stat__value) {
+    font-family: var(--font-display);
+    font-size: 30px;
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rh-native .rh-result .rh-result__narrow { display: inline; }
+  .rh-native .rh-result .rh-go-rating > strong { font-size: 16px; }
+
+  .rh-native .rh-result .rh-result__value {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+    color: var(--dfd-ink);
+  }
+
+  .rh-native .rh-result .pvr-review__grade { font-size: 21px; color: inherit; }
+  .rh-native .rh-result .rh-result__delta { font-size: 21px; color: var(--tier-rookie); }
+  .rh-native .rh-result .rh-result__delta.is-down { color: var(--df-loss); }
+  .rh-native .rh-result .rh-series__score { align-items: center; gap: 8px; }
+  .rh-native .rh-result .rh-stat__label { display: none; }
+
+  /* The review is still working: its label stays put and the words take the number's place, so nothing moves when the number arrives. */
+  .rh-native .rh-result .pvr-review:not(.pvr-review--ready) .pvr-review__head { grid-row: 2; }
+  .rh-native .rh-result .pvr-review .pvr-review__head { grid-column: 1; }
+
+  .rh-native .rh-result .pvr-review__status {
+    grid-row: 3;
+    grid-column: 1;
+    margin: 4px 0 0;
+    font-size: 14px;
+    line-height: 1.25;
+    color: var(--dfd-ink);
+  }
+
+  /* "Analysis complete" is the number itself; keep the words for a screen reader only. */
+  .rh-native .rh-result .pvr-review--ready .pvr-review__status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .rh-native .rh-result .pvr-review__track {
+    grid-row: 4;
+    grid-column: 1;
+    margin-top: 6px;
+  }
+
+  /* ── one quiet line under the stats, when there is something to say ── */
+  .rh-native .rh-result :is(.pvr-review > .pvr-review__note, .pvr-review__costliest, .dfd__note, .rh-go-waiting) {
+    grid-row: 5;
+    grid-column: 1 / 4;
+    align-self: start;
+    margin: 6px 0 0;
+    font-size: 13px;
+    line-height: 1.35;
+    color: var(--text-muted);
+  }
+
+  .rh-native .rh-result .pvr-review__costliest { justify-content: flex-start; margin-top: 2px; }
+  .rh-native .rh-result .pvr-review__costliest .pvr-review__note { font-size: 13px; color: var(--text-muted); }
+  .rh-native .rh-result .pvr-review__costliest .pvr-quiet { color: var(--dfd-accent); font-size: 14px; }
+
+  .rh-native .rh-result :is(.pvr-review__retry, .dfd__link) {
+    grid-row: 2 / span 4;
+    grid-column: 4;
+    align-self: end;
+    justify-self: end;
+    width: auto;
+    min-height: 44px;
+    white-space: nowrap;
+    margin: 0;
+    font-size: 14px;
+  }
+
+  .rh-native .rh-result .pvr-review__retry {
+    border: 0;
+    border-radius: 14px;
+    background: var(--surface-2);
+  }
+
+  /* ── actions: one row, one shape ── */
+  .rh-native .rh-result .dfd__actions {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 12px;
+    grid-column: 1 / -1;
+    grid-row: 6;
+    margin: 10px 0 0;
+  }
+
+  .rh-native .rh-result :is(.dfd__row, .pvr-quiet-row) { display: contents; }
+
+  .rh-native .rh-result .dfd__actions > button,
+  .rh-native .rh-result :is(.dfd__row, .pvr-quiet-row) > button {
+    flex: 1 1 auto;
+    width: auto;
+    height: 50px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--surface-2);
+    color: var(--dfd-ink);
+    font-size: 16px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .rh-native .rh-result .dfd__actions > .dfd__btn--primary {
+    flex-grow: 2;
+    background: var(--dfd-accent);
+    color: var(--text-on-elite);
+  }
+
+  .rh-native .rh-result--online .dfd__actions > .dfd__btn--primary {
+    background: var(--button-primary-fill);
+    color: var(--dfd-ink);
+  }
+}
