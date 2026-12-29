@@ -18,6 +18,9 @@ const LANDSCAPE = [
   { w: 667, h: 375, side: 0, bottom: 0, font: 13, placed: 34, seven: 46, nine: 36 },
 ] as const;
 
+/** Room left under the last line of the fullest tip: about one line of 13px text. */
+const SPARE = 16;
+
 /** Every coached move's title and paragraphs, split as the app splits them. */
 const SLIDES = (JSON.parse(readFileSync(new URL('../src/learn/guidedMatch/lessons/FINAL-guided-match-standard-v1-canonical-75-48.json', import.meta.url), 'utf8')) as {
   events: { kind: string; actor: string; coaching?: { title: string; body: string } }[];
@@ -115,25 +118,34 @@ async function tapHeight(locator: ReturnType<Page['locator']>) {
   });
 }
 
-/** Lays each slide out in the real coach card and returns the ones that would scroll or be cut. */
-async function overflowingSlides(page: Page) {
-  return page.evaluate((slides) => {
+/**
+ * Lays each slide out in the real coach card, with its own "Move n / 77" pill and title (the pill's digits set how many
+ * lines the title takes), and returns the ones that would leave less than `spare` px under the last line.
+ */
+async function crampedSlides(page: Page, spare: number) {
+  return page.evaluate(async ({ slides, spare }) => {
+    await document.fonts.ready;
+    const chip = document.querySelector('.learn-guided-hero-card__progress-chip strong')!;
     const title = document.querySelector('.learn-guided-hero-card__title')!;
     const body = document.querySelector('.learn-guided-hero-card__body')!;
-    const wrap = document.querySelector<HTMLElement>('.learn-guided-hero-card__body-wrap')!;
-    const chip = document.querySelector('.learn-guided-hero-card__progress-chip strong')!;
+    const wrap = document.querySelector('.learn-guided-hero-card__body-wrap')!;
+    const footer = document.querySelector('.learn-guided-hero-card__footer')!;
     // React owns these nodes: put the very same ones back afterwards.
     const restore = [chip, title, body].map((e) => [e, Array.from(e.childNodes)] as const);
-    chip.textContent = '77 / 77';
-    const over = slides.flatMap((slide, i) => {
+    const cramped = slides.flatMap((slide, i) => {
+      chip.textContent = `${i + 1} / ${slides.length}`;
       title.textContent = slide.title;
       body.replaceChildren(...slide.paragraphs.map((text) => Object.assign(document.createElement('p'), { className: 'learn-guided-hero-card__paragraph', textContent: text })));
-      const by = body.lastElementChild!.getBoundingClientRect().bottom - wrap.getBoundingClientRect().bottom;
-      return by > 0.5 ? [{ slide: i + 1, by: Math.ceil(by) }] : [];
+      // The last line of text itself, not its box, against whichever comes first: the body's edge or the buttons.
+      const text = document.createRange();
+      text.selectNodeContents(body);
+      const floor = Math.min(wrap.getBoundingClientRect().bottom, footer.getBoundingClientRect().top);
+      const room = floor - text.getBoundingClientRect().bottom;
+      return room < spare ? [{ slide: i + 1, room: Math.floor(room) }] : [];
     });
     restore.forEach(([e, nodes]) => e.replaceChildren(...nodes));
-    return over;
-  }, SLIDES);
+    return cramped;
+  }, { slides: SLIDES, spare });
 }
 
 async function expectInsideViewport(size: Size, locator: ReturnType<Page['locator']>, label: string) {
@@ -163,7 +175,8 @@ for (const size of LANDSCAPE) {
     expect(SLIDES).toHaveLength(77);
     const sizes = await page.locator('.learn-guided-hero-card__paragraph').evaluateAll((ps) => ps.map((p) => parseFloat(getComputedStyle(p).fontSize)));
     expect(new Set(sizes)).toEqual(new Set([size.font]));
-    expect(await overflowingSlides(page), 'slides that do not fit').toEqual([]);
+    // One spare line, because iOS sets the same font a little differently from Chromium.
+    expect(await crampedSlides(page, SPARE), 'slides without a spare line under their last one').toEqual([]);
 
     // The second coached move holds nine tiles, the most the lesson deals.
     await play.click();

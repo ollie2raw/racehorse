@@ -1497,7 +1497,7 @@
   .rh-native .rh-presentation .ghost-pvf-friend-block {
     flex: 0 0 auto !important;
     overflow: visible !important;
-    gap: 6px !important;
+    gap: var(--gm-para-gap, 6px) !important;
   }
 
   .rh-native .rh-presentation .ghost-pvf-friend-list {
@@ -3506,7 +3506,7 @@
   .rh-native .learn-guided-pvf .learn-guided-hero-card__progress-chip {
     float: right;
     margin: 0 0 2px 8px;
-    padding: 3px 9px !important;
+    padding: var(--gm-chip-pad, 3px 9px) !important;
     min-height: 0 !important;
   }
 
@@ -3522,10 +3522,10 @@
 
   .rh-native .learn-guided-pvf .learn-guided-hero-card__content {
     height: 100%;
-    padding: 7px 11px !important;
+    padding: var(--gm-pad, 7px 11px) !important;
     display: flex !important;
     flex-direction: column !important;
-    gap: 6px !important;
+    gap: var(--gm-gap, 6px) !important;
     min-height: 0 !important;
   }
 
@@ -3534,7 +3534,7 @@
   }
 
   .rh-native .learn-guided-pvf .learn-guided-hero-card__title {
-    font-size: 16px !important;
+    font-size: var(--gm-title, 16px) !important;
     line-height: 1.1 !important;
     margin: 0 !important;
   }
@@ -3547,7 +3547,7 @@
 
   .rh-native .learn-guided-pvf .learn-guided-hero-card__progress-rail {
     clear: both;
-    margin-block: 5px 6px !important;
+    margin-block: var(--gm-rail, 5px 6px) !important;
   }
 
   .rh-native .learn-guided-pvf .learn-guided-hero-card__divider {
@@ -3570,14 +3570,26 @@
   }
 
   .rh-native .learn-guided-pvf .learn-guided-hero-card__paragraph {
-    font-size: 14px !important;
-    line-height: 1.28 !important;
+    font-size: var(--gm-text, 14px) !important;
+    line-height: var(--gm-leading, 1.28) !important;
     margin: 0 !important;
   }
 
+  /* Shorter screens: 13px, and every point of the card not spent on words is given back to them. */
   @media (max-height: 400px) {
-    .rh-native .learn-guided-pvf .learn-guided-hero-card__paragraph {
-      font-size: 13px !important;
+    .rh-native .learn-guided-pvf .learn-guided-hero-card {
+      --gm-pad: 6px 10px;
+      --gm-gap: 4px;
+      --gm-title: 15px;
+      --gm-chip-pad: 2px 7px;
+      --gm-rail: 4px 3px;
+      --gm-para-gap: 5px;
+      --gm-text: 13px;
+      --gm-leading: 1.24;
+    }
+
+    .rh-native .learn-guided-pvf .learn-guided-hero-card__progress-chip {
+      margin-left: 6px;
     }
   }
 
