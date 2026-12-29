@@ -1,6 +1,5 @@
 /**
- * The end of a hand in the installed app, held sideways: the desktop card's pieces across the full screen, with the tiles
- * that were left big in their tray on the right. Checked at the three phone sizes with the real safe areas, from one tile to a long blocked hand, and again with text
+ * The end of a hand in the installed app, held sideways: the desktop card, made wider and shorter to fill the phone. Checked at the three phone sizes with the real safe areas, from one tile to a long blocked hand, and again with text
  * set about 5% wider (a phone's own text engine may differ): nothing may be cut, overlap or leave the safe area.
  */
 import { expect, test, type Page } from '@playwright/test';
@@ -24,7 +23,7 @@ const STATES = [
   { name: 'blocked, very long hands', q: 'winner=bot&you=12&opp=11&blocked=1', outcome: 'Fritz Won This Hand', owner: 'FRITZ', tiles: 23, minTile: 38 },
   { name: 'blocked and tied', q: 'winner=tie&you=3&opp=3&blocked=1&points=0', outcome: 'Hand Tied', owner: /./, tiles: 6, minTile: 60 },
   { name: 'a long opponent name', q: 'winner=bot&you=3&opp=0&name=the_longest_username', outcome: 'the_longest_username Won This Hand', owner: 'THE_LONGEST_USERNAME', tiles: 3, minTile: 90 },
-  { name: 'guided, with the recap', q: 'winner=you&opp=3&points=4&state=guided', outcome: 'You Won This Hand', owner: 'YOU', tiles: 3, minTile: 90, button: 'Next Hand' },
+  { name: 'guided, with the recap', q: 'winner=you&opp=3&points=4&state=guided', outcome: 'You Won This Hand', owner: 'YOU', tiles: 3, minTile: 70, button: 'Next Hand' },
   { name: 'guided, blocked, with the recap', q: 'winner=you&you=3&opp=3&blocked=1&points=4&state=guided', outcome: 'You Won This Hand', owner: 'YOU', tiles: 6, minTile: 45, button: 'Next Hand' },
   { name: 'nothing to show', q: 'winner=you&opp=0&you=0&points=0', outcome: 'You Won This Hand', owner: 'YOU', tiles: 0, minTile: 0 },
   { name: 'a slow deal', q: 'winner=you&opp=3&points=4&state=slow', outcome: 'You Won This Hand', owner: 'YOU', tiles: 3, minTile: 90, button: 'Continue' },
@@ -65,8 +64,8 @@ const faults = (page: Page, size: (typeof SIZES)[number]) =>
       if (r.left < side - 0.5 || r.right > w - side + 0.5 || r.top < 0 || r.bottom > h - bottom + 0.5) out.push(`outside: ${name}`);
       const clip = el.getBoundingClientRect();
       const room = el.matches('button') ? 8 : getComputedStyle(el).display === 'inline' ? -Infinity : -1;
-      // Only the points card may shorten a very long name: the line above the title has it in full.
-      const shortened = el.matches('.hand-over-modal__reward-owner') && name.length > 12;
+      // Only the points card and the winner cell may shorten a very long name: the line above the title has it in full.
+      const shortened = el.matches('.hand-over-modal__reward-owner, .fritz-summary-item:first-child .fritz-summary-value') && name.length > 12;
       if (!shortened && (text.left < clip.left + room || text.right > clip.right - room)) out.push(`cut: ${name}`);
       if (size < 13) out.push(`tiny: ${name}`);
       if (el.tagName === 'BUTTON' && r.height < 44) out.push(`short button: ${name}`);
@@ -101,7 +100,7 @@ for (const size of SIZES) {
   test.describe(`the app's end of hand at ${size.w}x${size.h}`, () => {
     test.use({ viewport: { width: size.w, height: size.h } });
     for (const state of STATES) {
-      test(`${state.name}: fills the screen, big outcome, readable tiles, nothing cut`, async ({ page }) => {
+      test(`${state.name}: the desktop card, wide, with readable tiles, nothing cut`, async ({ page }) => {
         await open(page, `/e2e/harness/hand-over.html?${state.q}`, size);
         await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished)).then(() => undefined));
         // The same pieces as the desktop card, in its own gold.
@@ -109,10 +108,15 @@ for (const size of SIZES) {
         await expect(page.getByRole('heading', { name: 'Hand Over' })).toBeVisible();
         await expect(page.locator('.hand-over-modal__reward-owner')).toHaveText(state.owner);
         await expect(page.locator('.hand-over-modal__reward-card')).toHaveCSS('border-color', 'rgb(231, 182, 74)');
-        await expect(page.locator('.fritz-summary-icon:visible')).toHaveCount(2);
+        await expect(page.locator('.fritz-summary-icon:visible')).toHaveCount(3);
 
         const card = (await page.locator('.hand-over-modal').boundingBox())!;
-        expect([card.x, card.y, card.width, card.height]).toEqual([0, 0, size.w, size.h]);
+        // Wide and short, in the middle, inside the safe area.
+        expect(card.width / size.w).toBeGreaterThan(0.8);
+        expect(card.height / size.h).toBeGreaterThan(0.9);
+        expect(Math.abs(card.x * 2 + card.width - size.w)).toBeLessThan(2);
+        expect(card.x).toBeGreaterThanOrEqual(size.side);
+        expect(card.y + card.height).toBeLessThanOrEqual(size.h - size.bottom);
 
         const widths = await page.locator('.hand-over-modal-tile .domino-body').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width));
         expect(widths).toHaveLength(state.tiles);

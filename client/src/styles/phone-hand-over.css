@@ -1,89 +1,81 @@
 /*
- * The end of a hand in the installed app, held sideways: the desktop card's own pieces (kicker, title, gold points card, icon panel, tile
- * tray, countdown) opened out to the whole screen, tiles as large as the count allows. Desktop and a phone's browser keep the card.
+ * The end of a hand in the installed app, held sideways: the desktop card, made wider and shorter so it fills the phone. Same pieces in the
+ * same order; a blocked hand's two trays sit side by side instead of stacked. Desktop and a phone's browser keep the card as it is.
  * Only size and place change here; colour, borders and glow come from handOverModal.css.
  */
 @media (--short-landscape) {
   .rh-native .hand-over-modal-overlay.game-over-overlay {
-    display: block;
-    padding: 0;
+    box-sizing: border-box;
+    padding: 12px max(var(--rh-safe-right), 16px) max(var(--rh-safe-bottom), 12px) max(var(--rh-safe-left), 16px);
     overflow: hidden;
   }
 
   .rh-native .hand-over-modal-overlay .hand-over-modal.game-over-card {
-    width: 100%;
+    width: min(100%, 82vw);
+    min-width: min(100%, 620px);
     max-width: none;
     height: 100%;
     min-height: 0;
     max-height: none;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
   }
 
   .rh-native .hand-over-modal-overlay .hand-over-modal__panel {
     --tiles-scale: 1;
-    display: grid;
     box-sizing: border-box;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 2.6fr);
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    gap: 12px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    gap: 10px 16px;
     height: 100%;
-    padding: max(var(--rh-safe-top), 14px) max(var(--rh-safe-right), 20px) max(var(--rh-safe-bottom), 14px) max(var(--rh-safe-left), 20px);
+    padding: 12px 20px;
   }
 
-  /* The kicker already names the winner. */
-  .rh-native .hand-over-modal-overlay .fritz-summary-item:first-child,
-  .rh-native .hand-over-modal-overlay .fritz-summary-item:first-child + .fritz-summary-divider { display: none; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__panel > * {
+    grid-column: 1 / -1;
+  }
 
-  /* ── who won, and why ── */
-  .rh-native .hand-over-modal-overlay .hand-over-modal__hero { display: contents; }
-
-  .rh-native .hand-over-modal-overlay .hand-over-modal__intro {
-    grid-column: 1 / 3;
-    grid-row: 1;
-    min-width: 0;
+  /* ── who won, and the points ── */
+  .rh-native .hand-over-modal-overlay .hand-over-modal__hero {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    padding: 0;
   }
 
   .rh-native .hand-over-modal-overlay .hand-over-modal .pvf-label {
     font-size: 13px;
     line-height: 1.2;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.14em;
     overflow-wrap: anywhere;
   }
 
-  .rh-native .hand-over-modal-overlay .hand-over-modal .hand-over-modal__title {
-    margin: 0 0 6px;
-    font-size: clamp(38px, 11.5vh, 48px);
+  .rh-native .hand-over-modal-overlay .hand-over-modal .hand-over-modal__intro .hand-over-modal__title {
+    margin: 0 0 4px;
+    font-size: clamp(32px, 9vh, 38px);
     white-space: nowrap;
   }
 
   .rh-native .hand-over-modal-overlay .hand-over-modal .hand-over-modal__subtitle {
+    max-width: none;
     font-size: 14px;
-    line-height: 1.35;
-    text-wrap: balance;
+    line-height: 1.3;
   }
 
-  /* ── points, then the two counts ── */
   .rh-native .hand-over-modal-overlay .hand-over-modal .hand-over-modal__reward-card {
-    grid-column: 1;
-    grid-row: 2;
     align-content: center;
-    justify-self: stretch;
-    gap: 8px;
+    gap: 3px;
+    width: 150px;
     min-width: 0;
-    padding: 8px;
-    text-align: center;
+    padding: 6px 10px;
+    box-sizing: border-box;
   }
 
   .rh-native .hand-over-modal-overlay .hand-over-modal__reward-label,
   .rh-native .hand-over-modal-overlay .hand-over-modal__reward-owner {
     max-width: 100%;
     font-size: 13px;
-    line-height: 1.15;
-    letter-spacing: 0.1em;
-    overflow-wrap: anywhere;
+    line-height: 1.1;
+    letter-spacing: 0.12em;
     color: var(--pvf-muted);
   }
 
@@ -95,61 +87,76 @@
     color: var(--pvf-active-color);
   }
 
-  .rh-native .hand-over-modal-overlay .hand-over-modal .hand-over-modal__reward-value { font-size: clamp(52px, 15.5vh, 66px); }
+  .rh-native .hand-over-modal-overlay .hand-over-modal .hand-over-modal__reward-value {
+    font-size: clamp(34px, 10vh, 42px);
+  }
 
+  /* ── winner, pips, tiles ── */
   .rh-native .hand-over-modal-overlay .hand-over-modal .fritz-summary-strip {
-    flex-direction: column;
-    grid-column: 2;
-    grid-row: 2;
-    min-width: 0;
+    flex-direction: row;
     margin: 0;
   }
 
   .rh-native .hand-over-modal-overlay .hand-over-modal .fritz-summary-item {
     flex: 1 1 0;
-    gap: 8px;
+    gap: 10px;
     width: auto;
     min-height: 0;
-    padding: 4px 10px;
+    padding: 5px 14px;
   }
 
-  .rh-native .hand-over-modal-overlay .hand-over-modal .fritz-summary-icon { width: 28px; height: 28px; }
+  .rh-native .hand-over-modal-overlay .fritz-summary-item > div:last-child {
+    min-width: 0;
+  }
 
   .rh-native .hand-over-modal-overlay .hand-over-modal .fritz-summary-divider {
-    width: auto;
-    height: 1px;
+    width: 1px;
+    height: auto;
     background: var(--fritz-card-border);
   }
 
-  .rh-native .hand-over-modal-overlay .fritz-summary-value { font-size: 24px; line-height: 1.1; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal .fritz-summary-icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .rh-native .hand-over-modal-overlay .fritz-summary-value {
+    font-size: 17px;
+    line-height: 1.15;
+  }
 
   .rh-native .hand-over-modal-overlay .fritz-summary-key {
     font-size: 13px;
-    letter-spacing: 0.03em;
+    line-height: 1.1;
+    letter-spacing: 0.08em;
     white-space: nowrap;
     color: var(--pvf-muted);
   }
 
-  /* ── the tray of tiles ── */
+  /* ── the tiles ── */
   .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-block {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    grid-column: 3;
-    grid-row: 1 / 3;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 16px;
     min-height: 0;
-    margin-left: 8px;
+  }
+
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-block:has(.hand-over-modal__tiles-section--secondary) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
   .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-section {
-    flex: 1 1 0;
     grid-template-columns: auto minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
     align-items: baseline;
-    gap: 8px 12px;
+    gap: 6px 12px;
     min-height: 0;
     padding: 0;
     border: 0;
+  }
+
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-head {
+    flex-wrap: nowrap;
   }
 
   .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-label,
@@ -170,12 +177,19 @@
     color: var(--pvf-text);
   }
 
-  /* One hand: the panel on the left has its counts. Two hands: each says whose it is and its own count. */
-  .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-block:not(:has(.hand-over-modal__tiles-section--secondary)) .hand-over-modal__tiles-metric,
-  .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-block:has(.hand-over-modal__tiles-section--secondary) .hand-over-modal__tiles-label { display: none; }
+  /* Two trays: each says whose it is and its own count. */
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-block:has(.hand-over-modal__tiles-section--secondary) .hand-over-modal__tiles-label {
+    display: none;
+  }
 
-  .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-block:has(.hand-over-modal__tiles-section--secondary) .hand-over-modal__tiles-section { grid-template-columns: minmax(0, 1fr) auto; }
-  .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-block:has(.hand-over-modal__tiles-section--secondary) .hand-over-modal__tiles-head { grid-column: 2; grid-row: 1; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-block:has(.hand-over-modal__tiles-section--secondary) .hand-over-modal__tiles-section {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-block:has(.hand-over-modal__tiles-section--secondary) .hand-over-modal__tiles-head {
+    grid-column: 2;
+    grid-row: 1;
+  }
 
   .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-block:has(.hand-over-modal__tiles-section--secondary) .hand-over-modal__tiles-note {
     grid-column: 1;
@@ -187,57 +201,83 @@
     grid-column: 1 / -1;
     align-self: stretch;
     min-height: 0;
-    padding: 8px 10px;
+    padding: 6px 8px;
   }
 
   /* As big as the count allows, in full rows. Set for the smallest phone; --tiles-scale grows them with the screen. */
-  .rh-native .hand-over-modal-overlay .hand-over-modal__tile-tableau { --fit: 1.15; gap: 12px 14px; zoom: calc(var(--fit) * var(--tiles-scale)); }
-  .rh-native .hand-over-modal-overlay .hand-over-modal__tile-tableau:has(> :nth-child(5)) { --fit: 0.9; }
-  .rh-native .hand-over-modal-overlay .hand-over-modal__tile-tableau:has(> :nth-child(7)) { --fit: 1.02; }
-  .rh-native .hand-over-modal-overlay .hand-over-modal__tile-tableau:has(> :nth-child(10)) { --fit: 0.93; }
-  .rh-native .hand-over-modal-overlay .hand-over-modal__tile-tableau:has(> :nth-child(11)) { --fit: 0.8; }
-  .rh-native .hand-over-modal-overlay .hand-over-modal__tile-tableau:has(> :nth-child(17)) { --fit: 0.64; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tile-tableau { --fit: 1.25; gap: 12px 14px; zoom: calc(var(--fit) * var(--tiles-scale)); }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tile-tableau:has(> :nth-child(4)) { --fit: 1.12; max-width: 480px; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tile-tableau:has(> :nth-child(5)) { --fit: 0.92; max-width: 600px; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tile-tableau:has(> :nth-child(6)) { --fit: 0.8; max-width: 720px; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tile-tableau:has(> :nth-child(7)) { --fit: 0.86; max-width: 430px; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tile-tableau:has(> :nth-child(9)) { --fit: 0.86; max-width: 520px; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tile-tableau:has(> :nth-child(11)) { --fit: 0.88; max-width: 540px; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tile-tableau:has(> :nth-child(13)) { --fit: 0.73; max-width: 730px; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tile-tableau:has(> :nth-child(17)) { --fit: 0.66; max-width: 640px; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tile-tableau:has(> :nth-child(22)) { --fit: 0.56; max-width: 900px; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-block:has(.hand-over-modal__tiles-section--secondary) .hand-over-modal__tile-tableau { --fit: 0.95; max-width: 400px; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-block:has(.hand-over-modal__tiles-section--secondary) .hand-over-modal__tile-tableau:has(> :nth-child(3)) { --fit: 0.66; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-block:has(.hand-over-modal__tiles-section--secondary) .hand-over-modal__tile-tableau:has(> :nth-child(4)) { --fit: 0.82; max-width: 230px; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-block:has(.hand-over-modal__tiles-section--secondary) .hand-over-modal__tile-tableau:has(> :nth-child(5)) { --fit: 0.75; max-width: 345px; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-block:has(.hand-over-modal__tiles-section--secondary) .hand-over-modal__tile-tableau:has(> :nth-child(7)) { --fit: 0.6; max-width: 430px; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-block:has(.hand-over-modal__tiles-section--secondary) .hand-over-modal__tile-tableau:has(> :nth-child(11)) { --fit: 0.66; max-width: 350px; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-block:has(.hand-over-modal__tiles-section--secondary) .hand-over-modal__tile-tableau:has(> :nth-child(13)) { --fit: 0.5; max-width: 460px; }
 
-  .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-block:has(.hand-over-modal__tiles-section--secondary) .hand-over-modal__tile-tableau { --fit: 0.79; }
-  .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-block:has(.hand-over-modal__tiles-section--secondary) .hand-over-modal__tile-tableau:has(> :nth-child(4)) { --fit: 0.63; }
-  .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-block:has(.hand-over-modal__tiles-section--secondary) .hand-over-modal__tile-tableau:has(> :nth-child(5)) { --fit: 0.79; }
-  .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-block:has(.hand-over-modal__tiles-section--secondary) .hand-over-modal__tile-tableau:has(> :nth-child(7)) { --fit: 0.6; }
-  .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-block:has(.hand-over-modal__tiles-section--secondary) .hand-over-modal__tile-tableau:has(> :nth-child(11)) { --fit: 0.54; }
-
-  /* ── the guided recap, under the tiles ── */
-  .rh-native .hand-over-modal-overlay .hand-over-modal__panel:has(.learning-recap-card) { grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 10px 12px; }
-  .rh-native .hand-over-modal-overlay .hand-over-modal__panel:has(.learning-recap-card) .hand-over-modal__reward-card,
-  .rh-native .hand-over-modal-overlay .hand-over-modal__panel:has(.learning-recap-card) .fritz-summary-strip { grid-row: 2 / 4; }
-  .rh-native .hand-over-modal-overlay .hand-over-modal__panel:has(.learning-recap-card) .hand-over-modal__actions { grid-row: 4; }
-  .rh-native .hand-over-modal-overlay .hand-over-modal__panel:has(.learning-recap-card) .hand-over-modal__tiles-section { gap: 4px 12px; }
-  .rh-native .hand-over-modal-overlay .hand-over-modal__panel:has(.learning-recap-card) .hand-over-modal__tiles-well { padding: 4px 10px; }
-  .rh-native .hand-over-modal-overlay .hand-over-modal .hand-over-modal__panel:has(.learning-recap-card) .hand-over-modal__tile-tableau { --fit: 0.82; }
-  .rh-native .hand-over-modal-overlay .hand-over-modal .hand-over-modal__panel:has(.learning-recap-card) .hand-over-modal__tile-tableau:has(> :nth-child(5)) { --fit: 0.55; }
-  .rh-native .hand-over-modal-overlay .hand-over-modal .hand-over-modal__panel:has(.learning-recap-card):has(.hand-over-modal__tiles-section--secondary) .hand-over-modal__tile-tableau { --fit: 0.42; }
+  /* ── the guided recap: beside the tiles ── */
+  .rh-native .hand-over-modal-overlay .hand-over-modal .hand-over-modal__panel:has(.learning-recap-card) .hand-over-modal__tiles-block {
+    grid-column: 1;
+  }
 
   .rh-native .hand-over-modal-overlay .hand-over-modal .learning-recap-card {
-    gap: 5px;
-    grid-column: 3;
-    grid-row: 3;
-    margin: 0 0 0 8px;
+    grid-column: 2;
+    align-self: center;
+    gap: 4px;
+    min-width: 0;
+    margin: 0;
     padding: 0;
     border: 0;
     background: none;
   }
+  .rh-native .hand-over-modal-overlay .hand-over-modal .hand-over-modal__panel:has(.learning-recap-card) .hand-over-modal__tile-tableau { --fit: 0.64; max-width: 400px; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal .hand-over-modal__panel:has(.learning-recap-card) .hand-over-modal__tile-tableau:has(> :nth-child(4)) { --fit: 0.66; max-width: 230px; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal .hand-over-modal__panel:has(.learning-recap-card) .hand-over-modal__tile-tableau:has(> :nth-child(5)) { --fit: 0.6; max-width: 345px; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal .hand-over-modal__panel:has(.learning-recap-card) .hand-over-modal__tile-tableau:has(> :nth-child(7)) { --fit: 0.5; max-width: 430px; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal .hand-over-modal__panel:has(.learning-recap-card) .hand-over-modal__tile-tableau:has(> :nth-child(11)) { --fit: 0.5; max-width: 350px; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal .hand-over-modal__panel:has(.learning-recap-card):has(.hand-over-modal__tiles-section--secondary) .hand-over-modal__tile-tableau { --fit: 0.44; max-width: 250px; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal .hand-over-modal__panel:has(.learning-recap-card):has(.hand-over-modal__tiles-section--secondary) .hand-over-modal__tile-tableau:has(> :nth-child(4)) { --fit: 0.36; max-width: 250px; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal .hand-over-modal__panel:has(.learning-recap-card):has(.hand-over-modal__tiles-section--secondary) .hand-over-modal__tile-tableau:has(> :nth-child(7)) { --fit: 0.3; max-width: 350px; }
 
-  .rh-native .hand-over-modal-overlay .recap-header { display: none; }
-  .rh-native .hand-over-modal-overlay :is(.recap-accuracy-label, .recap-move-pill, .recap-lesson, .recap-encouragement) { font-size: 13px; line-height: 1.35; }
-  .rh-native .hand-over-modal-overlay .recap-lesson { padding: 4px 10px; }
-  .rh-native .hand-over-modal-overlay .recap-encouragement { text-align: left; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal .hand-over-modal__panel:has(.learning-recap-card) .hand-over-modal__tiles-note { font-size: 13px; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal .hand-over-modal__panel:has(.learning-recap-card) .hand-over-modal__tiles-block { gap: 10px; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal .hand-over-modal__panel:has(.learning-recap-card) .hand-over-modal__tiles-metric {
+    display: none;
+  }
+
+  .rh-native .hand-over-modal-overlay .recap-header {
+    display: none;
+  }
+
+  .rh-native .hand-over-modal-overlay :is(.recap-accuracy-label, .recap-move-pill, .recap-lesson, .recap-encouragement) {
+    font-size: 13px;
+    line-height: 1.25;
+  }
+
+  .rh-native .hand-over-modal-overlay .recap-lesson {
+    padding: 4px 10px;
+  }
+
+  .rh-native .hand-over-modal-overlay .recap-encouragement {
+    text-align: left;
+  }
 
   /* ── what happens next ── */
   .rh-native .hand-over-modal-overlay .hand-over-modal__actions {
-    grid-column: 1 / -1;
-    grid-row: 3;
     margin: 0;
   }
 
-  .rh-native .hand-over-modal-overlay .hand-over-modal__auto-advance { gap: 8px; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__auto-advance {
+    gap: 7px;
+  }
 
   .rh-native .hand-over-modal-overlay .hand-over-modal__next-copy {
     display: flex;
@@ -245,14 +285,30 @@
     gap: 12px;
   }
 
-  .rh-native .hand-over-modal-overlay .hand-over-modal__next-label { font-size: 14px; }
-  .rh-native .hand-over-modal-overlay :is(.hand-over-modal__next-copy .fritz-summary-note, .hand-over-modal__next-hint) { margin: 0; font-size: 14px; }
-  .rh-native .hand-over-modal-overlay .hand-over-modal__status-pill { font-size: 13px; letter-spacing: 0.08em; color: var(--pvf-muted); }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__next-label {
+    font-size: 14px;
+  }
+
+  .rh-native .hand-over-modal-overlay :is(.hand-over-modal__next-copy .fritz-summary-note, .hand-over-modal__next-hint) {
+    margin: 0;
+    font-size: 14px;
+  }
+
+  .rh-native .hand-over-modal-overlay .hand-over-modal__status-pill {
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    color: var(--pvf-muted);
+  }
+
+  .rh-native .hand-over-modal-overlay .hand-over-modal .hand-over-modal__footer .pvf-start-btn {
+    height: 44px;
+  }
 
   .rh-native .hand-over-modal-overlay .hand-over-modal__footer .hand-over-error-zone {
     flex-wrap: nowrap;
     justify-content: space-between;
     gap: 16px;
+    padding: 5px 6px 5px 12px;
   }
 
   /* The whole message: the longest one ends with what to do. */
@@ -260,7 +316,7 @@
     min-width: 0;
     overflow: visible;
     font-size: 14px;
-    line-height: 1.35;
+    line-height: 1.3;
     white-space: normal;
   }
 
@@ -274,9 +330,9 @@
 }
 
 @media (--short-landscape) and (min-width: 800px) {
-  .rh-native .hand-over-modal-overlay .hand-over-modal__panel { --tiles-scale: 1.18; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__panel { --tiles-scale: 1.13; }
 }
 
 @media (--short-landscape) and (min-width: 900px) {
-  .rh-native .hand-over-modal-overlay .hand-over-modal__panel { --tiles-scale: 1.33; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__panel { --tiles-scale: 1.26; }
 }
