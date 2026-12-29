@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 import { GameOverlayPortal } from './GameOverlayPortal';
+import { ResultScore, type ResultScoreProps } from './ResultScore';
 import '../styles/dossierRecord.css';
 import './GameOverModal.css';
 
@@ -41,6 +42,8 @@ interface GameOverModalProps {
   primaryAccent?: 'gold' | 'blue';
   /** Guided Match final victory: result left, lesson right. */
   layout?: 'default' | 'guided-split';
+  /** Turns on the full-screen phone result, led by this score. */
+  resultScore?: ResultScoreProps;
 }
 
 function statToneClass(tone: SummaryStat['tone']): string {
@@ -69,6 +72,7 @@ export default function GameOverModal({
   matchKind = 'single-player',
   primaryAccent,
   layout = 'default',
+  resultScore,
 }: GameOverModalProps) {
   const dialogRef = useDialogFocus(open);
   const isGuidedSplit = layout === 'guided-split';
@@ -91,6 +95,7 @@ export default function GameOverModal({
       <span className="dfd__eyebrow">{kicker ?? 'Match Complete'}</span>
       <h2 className="dfd__headline">{title}</h2>
       {subtitle ? <p className="dfd__sub">{subtitle}</p> : null}
+      {resultScore ? <ResultScore {...resultScore} /> : null}
     </header>
   );
 
@@ -147,7 +152,7 @@ export default function GameOverModal({
     <GameOverlayPortal>
       <div
         ref={dialogRef}
-        className="game-over-overlay df-result-overlay"
+        className={`game-over-overlay df-result-overlay${resultScore ? ' rh-result rh-result--online' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-label={ariaLabel}
