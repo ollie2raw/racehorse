@@ -1,0 +1,324 @@
+/*
+ * The end of a hand in the installed app, held sideways: a full screen like the match result, not a card. Outcome and points big on the
+ * left, the tiles that were left big on the right, the next hand along the bottom. Desktop and a phone's browser keep the card.
+ */
+.rh-hand-over__outcome,
+.rh-hand-over__owner { display: none; }
+
+@media (--short-landscape) {
+  .rh-native .hand-over-modal-overlay.game-over-overlay {
+    display: block;
+    padding: 0;
+    overflow: hidden;
+    background: var(--bg-obsidian);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .rh-native .hand-over-modal-overlay .hand-over-modal.game-over-card {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    min-height: 0;
+    max-height: none;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .rh-native .hand-over-modal-overlay .hand-over-modal__panel {
+    display: grid;
+    box-sizing: border-box;
+    grid-template-columns: minmax(0, 0.72fr) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    gap: 0 28px;
+    height: 100%;
+    padding: max(var(--rh-safe-top), clamp(12px, 5vh, 22px)) max(var(--rh-safe-right), 20px) max(var(--rh-safe-bottom), 16px) max(var(--rh-safe-left), 20px);
+  }
+
+  /* Said by the outcome, the points or the tiles themselves. */
+  .rh-native .hand-over-modal-overlay :is(.pvf-label, .hand-over-modal__title, .hand-over-modal__reward-label, .hand-over-modal__reward-owner,
+    .fritz-summary-icon, .fritz-summary-divider, .fritz-summary-item:first-child, .hand-over-modal__tiles-label, .hand-over-modal__status-pill) { display: none; }
+
+  /* ── outcome and points ── */
+  .rh-native .hand-over-modal-overlay .hand-over-modal__hero {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    grid-column: 1;
+    grid-row: 1;
+    padding: 0;
+  }
+
+  .rh-native .hand-over-modal-overlay .hand-over-modal__intro { display: contents; }
+
+  .rh-native .hand-over-modal-overlay .rh-hand-over__outcome {
+    display: block;
+    margin: 0;
+    font-size: clamp(38px, 12vh, 52px);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+    color: var(--df-paper);
+  }
+
+  .rh-native .hand-over-modal-overlay .hand-over-modal .hand-over-modal__reward-card {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    min-width: 0;
+    margin: 8px 0 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .rh-native .hand-over-modal-overlay .hand-over-modal__reward-value {
+    font-family: var(--font-display);
+    font-size: clamp(68px, 20vh, 88px);
+    line-height: 0.92;
+    letter-spacing: 0;
+    color: var(--df-paper);
+  }
+
+  .rh-native .hand-over-modal-overlay .hand-over-modal--winner-you .hand-over-modal__reward-value { color: var(--tier-elite); }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__reward-value.is-zero { color: var(--text-muted); }
+
+  .rh-native .hand-over-modal-overlay .rh-hand-over__owner {
+    display: block;
+    min-width: 0;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+    color: var(--text-muted);
+  }
+
+  .rh-native .hand-over-modal-overlay .hand-over-modal .hand-over-modal__subtitle {
+    order: 1;
+    margin: 6px 0 0;
+    font-size: 14px;
+    line-height: 1.35;
+    text-wrap: balance;
+    color: var(--text-muted);
+  }
+
+  /* ── two numbers, no box ── */
+  .rh-native .hand-over-modal-overlay .hand-over-modal .fritz-summary-strip {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 32px;
+    grid-column: 1;
+    grid-row: 2;
+    margin: clamp(12px, 4vh, 22px) 0 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .rh-native .hand-over-modal-overlay .hand-over-modal .fritz-summary-item {
+    flex: none;
+    justify-content: flex-start;
+    gap: 0;
+    width: auto;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+  }
+
+  .rh-native .hand-over-modal-overlay .fritz-summary-item > div:last-child {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 3px;
+  }
+
+  .rh-native .hand-over-modal-overlay .fritz-summary-key {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--text-muted);
+  }
+
+  .rh-native .hand-over-modal-overlay .fritz-summary-value {
+    font-family: var(--font-display);
+    font-size: 30px;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--df-paper);
+  }
+
+  /* A blocked hand shows both players' tiles, each with its own count, so one pair of totals would only confuse. */
+  .rh-native .hand-over-modal-overlay .hand-over-modal__panel:has(.hand-over-modal__tiles-section--secondary) .fritz-summary-strip { display: none; }
+
+  .rh-native .hand-over-modal-overlay .hand-over-modal .learning-hand-recap,
+  .rh-native .hand-over-modal-overlay .hand-over-modal .learning-recap-card {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+    align-self: start;
+    margin: 12px 0 0;
+  }
+
+  /* ── the tiles ── */
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-block {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    align-content: center;
+    gap: 14px;
+    min-height: 0;
+  }
+
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-section {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 12px 16px;
+    padding: 0;
+    border: 0;
+  }
+
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-head { grid-column: 2; grid-row: 1; }
+
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-note {
+    grid-column: 1;
+    grid-row: 1;
+    overflow: hidden;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--df-paper);
+  }
+
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-metric {
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    white-space: nowrap;
+    color: var(--text-muted);
+  }
+
+  /* One hand: the two numbers on the left already say it. */
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-block:not(:has(.hand-over-modal__tiles-section--secondary)) .hand-over-modal__tiles-head { display: none; }
+
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-well {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tile-tableau {
+    justify-content: flex-start;
+    gap: 12px 14px;
+  }
+
+  /* The tiles are the point of this screen: as big as the count allows, in full rows. Two hands share the height, so each is smaller. */
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tile-tableau { zoom: 1.3; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tile-tableau:has(> :nth-child(3)) { zoom: 0.9; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tile-tableau:has(> :nth-child(4)) { zoom: 1; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tile-tableau:has(> :nth-child(7)) { zoom: 0.84; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tile-tableau:has(> :nth-child(11)) { zoom: 0.85; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-block:has(.hand-over-modal__tiles-section--secondary) .hand-over-modal__tile-tableau { zoom: 0.78; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-block:has(.hand-over-modal__tiles-section--secondary) .hand-over-modal__tile-tableau:has(> :nth-child(5)) { zoom: 0.7; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-block:has(.hand-over-modal__tiles-section--secondary) .hand-over-modal__tile-tableau:has(> :nth-child(7)) { zoom: 0.62; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-block:has(.hand-over-modal__tiles-section--secondary) .hand-over-modal__tile-tableau:has(> :nth-child(11)) { zoom: 0.56; }
+
+  /* The guided recap goes under the tiles. */
+  .rh-native .hand-over-modal-overlay .hand-over-modal__panel:has(.learning-recap-card) .hand-over-modal__tiles-block { grid-row: 1; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__panel:has(.learning-recap-card) .hand-over-modal__tile-tableau { zoom: 0.8; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__panel:has(.learning-recap-card) .hand-over-modal__tile-tableau:has(> :nth-child(5)) { zoom: 0.6; }
+
+  .rh-native .hand-over-modal-overlay .learning-recap-card {
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .rh-native .hand-over-modal-overlay .recap-header { display: none; }
+  .rh-native .hand-over-modal-overlay :is(.recap-accuracy-label, .recap-move-pill, .recap-lesson, .recap-encouragement) { font-size: 13px; line-height: 1.35; }
+  .rh-native .hand-over-modal-overlay .recap-lesson { padding: 6px 10px; }
+  .rh-native .hand-over-modal-overlay .recap-encouragement { text-align: left; }
+
+  /* ── what happens next ── */
+  .rh-native .hand-over-modal-overlay .hand-over-modal__actions {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    margin: 10px 0 0;
+  }
+
+  .rh-native .hand-over-modal-overlay .hand-over-modal__auto-advance { gap: 8px; }
+
+  .rh-native .hand-over-modal-overlay .hand-over-modal__next-copy {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .rh-native .hand-over-modal-overlay :is(.hand-over-modal__next-label, .fritz-summary-note, .hand-over-modal__next-hint, .hand-over-error-text) {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--text-muted);
+  }
+
+  .rh-native .hand-over-modal-overlay .hand-over-modal .hand-over-modal__next-label { font-weight: 600; color: var(--df-paper); }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__progress-track { height: 4px; }
+
+  .rh-native .hand-over-modal-overlay .hand-over-modal__footer .hand-over-error-zone {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .rh-native .hand-over-modal-overlay .hand-over-modal__footer .mode-inline-btn { flex: none; width: auto; }
+
+  .rh-native .hand-over-modal-overlay .hand-over-modal__footer button {
+    min-height: 48px;
+    padding: 0 28px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--tier-elite);
+    box-shadow: none;
+    color: var(--text-on-elite);
+    font-family: var(--font-body);
+    font-size: 16px;
+    font-weight: 700;
+  }
+}
+
+/* The larger phones have the room for bigger tiles. */
+@media (--short-landscape) and (min-width: 800px) {
+  .rh-native .hand-over-modal-overlay .hand-over-modal__panel { grid-template-columns: minmax(0, 0.62fr) minmax(0, 1fr); }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tile-tableau { zoom: 1.6; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tile-tableau:has(> :nth-child(3)) { zoom: 1.1; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tile-tableau:has(> :nth-child(4)) { zoom: 1.2; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tile-tableau:has(> :nth-child(7)) { zoom: 1.05; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tile-tableau:has(> :nth-child(11)) { zoom: 1; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-block:has(.hand-over-modal__tiles-section--secondary) .hand-over-modal__tile-tableau { zoom: 0.94; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-block:has(.hand-over-modal__tiles-section--secondary) .hand-over-modal__tile-tableau:has(> :nth-child(5)) { zoom: 0.88; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-block:has(.hand-over-modal__tiles-section--secondary) .hand-over-modal__tile-tableau:has(> :nth-child(7)) { zoom: 0.82; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__tiles-block:has(.hand-over-modal__tiles-section--secondary) .hand-over-modal__tile-tableau:has(> :nth-child(11)) { zoom: 0.72; }
+}

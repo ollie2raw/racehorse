@@ -8,6 +8,7 @@ import {
   buildRemainingTilesMetric,
 } from './handOverCopy';
 import './handOverModal.css';
+import '../../styles/phone-hand-over.css';
 
 const HAND_OVER_ACCENT = HAND_OVER_DEFAULT_ACCENT;
 
@@ -29,13 +30,6 @@ export type HandOverModalProps = {
   footer?: ReactNode;
   learningRecap?: ReactNode;
 };
-
-function handOverRewardCardStyle(accentColor: string): CSSProperties {
-  return {
-    borderColor: accentColor,
-    boxShadow: `inset 0 0 20px color-mix(in srgb, ${accentColor} 8%, transparent), 0 0 16px color-mix(in srgb, ${accentColor} 6%, transparent)`,
-  };
-}
 
 function tileKey(tile: Tile, index: number): string {
   return `${tile.low}-${tile.high}-${index}`;
@@ -150,6 +144,10 @@ export function HandOverModal({
         : '—';
   const tilesLeftValue = scoredReveal != null ? `${scoredReveal.tiles.length}` : '—';
   const pointsOwnerLabel = winnerLabel.toUpperCase();
+  const wonByOpponent = winnerSide === 'opponent' || winnerSide === 'bot';
+  const phoneOutcome = winnerSide === 'you' ? 'Hand won' : wonByOpponent ? 'Hand lost' : winnerSide === 'tie' ? 'Hand tied' : 'Hand over';
+  const pointsWord = pointsAwarded === 1 ? 'point' : 'points';
+  const phonePointsOwner = winnerSide === 'you' ? `${pointsWord} for you` : wonByOpponent ? `${pointsWord} for ${winnerLabel}` : pointsWord;
   const showTilesSection = scoredReveal != null || secondaryReveal != null;
   const summaryIconColor =
     winnerSide === 'you' ? HAND_OVER_ACCENT : 'rgba(255, 255, 255, 0.72)';
@@ -174,13 +172,14 @@ export function HandOverModal({
               <h3 id="hand-over-modal-title" className="pvf-title hand-over-modal__title">
                 Hand Over
               </h3>
+              {/* The installed app's full-screen version (phone-hand-over.css) leads with this instead of the kicker and title. */}
+              <p className="rh-hand-over__outcome">{phoneOutcome}</p>
               <p className="pvf-subtitle hand-over-modal__subtitle">{reasonCopy}</p>
             </div>
 
             <div
               className="hand-over-modal__reward-card"
               aria-label="Points awarded this hand"
-              style={handOverRewardCardStyle(HAND_OVER_ACCENT)}
             >
               <span className="hand-over-modal__reward-label">Points Awarded</span>
               <div
@@ -189,6 +188,7 @@ export function HandOverModal({
                 +{pointsAwarded}
               </div>
               <span className="hand-over-modal__reward-owner">{pointsOwnerLabel}</span>
+              <span className="rh-hand-over__owner">{phonePointsOwner}</span>
             </div>
           </header>
 
