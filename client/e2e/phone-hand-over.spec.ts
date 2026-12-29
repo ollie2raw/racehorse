@@ -111,6 +111,8 @@ for (const size of SIZES) {
         expect(Math.min(...widths), 'the smallest tile is readable').toBeGreaterThanOrEqual(state.minTile);
         if ('button' in state) await expect(page.getByRole('button', { name: state.button })).toBeVisible();
 
+        // A rounded, clipping row shaved the first letter off its label.
+        await expect(page.locator('.hand-over-modal .fritz-summary-strip')).toHaveCSS('overflow', 'visible');
         expect(await faults(page, size)).toEqual([]);
         expect(await tileFaults(page, size)).toEqual([]);
         await page.addStyleTag({ content: '[role=dialog] * { letter-spacing: 0.025em !important; }' });

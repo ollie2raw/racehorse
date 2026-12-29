@@ -87,6 +87,7 @@ function RemainingTileTableau({ tiles }: { tiles: Tile[] }) {
 }
 
 function RemainingTilesSection({ reveal }: { reveal: HandOverTileReveal }) {
+  'use no memo'; // a short-lived screen of memoised tiles: the compiler's cache code costs more to download than it saves
   if (reveal.tiles.length === 0) return null;
 
   return (
@@ -121,6 +122,7 @@ export function HandOverModal({
   footer,
   learningRecap,
 }: HandOverModalProps) {
+  'use no memo';
   const panelStyle = { '--pvf-dynamic-color': HAND_OVER_ACCENT } as CSSProperties;
   const showAutoAdvance = typeof progress === 'number';
   const clampedProgress = showAutoAdvance ? Math.max(0, Math.min(1, progress)) : 0;
