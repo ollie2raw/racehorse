@@ -163,7 +163,6 @@
   /* A blocked hand shows both players' tiles, each with its own count, so one pair of totals would only confuse. */
   .rh-native .hand-over-modal-overlay .hand-over-modal__panel:has(.hand-over-modal__tiles-section--secondary) .fritz-summary-strip { display: none; }
 
-  .rh-native .hand-over-modal-overlay .hand-over-modal .learning-hand-recap,
   .rh-native .hand-over-modal-overlay .hand-over-modal .learning-recap-card {
     grid-column: 2;
     grid-row: 2 / span 2;
@@ -243,8 +242,10 @@
 
   /* The guided recap goes under the tiles. */
   .rh-native .hand-over-modal-overlay .hand-over-modal__panel:has(.learning-recap-card) .hand-over-modal__tiles-block { grid-row: 1; }
-  .rh-native .hand-over-modal-overlay .hand-over-modal__panel:has(.learning-recap-card) .hand-over-modal__tile-tableau { zoom: 0.8; }
-  .rh-native .hand-over-modal-overlay .hand-over-modal__panel:has(.learning-recap-card) .hand-over-modal__tile-tableau:has(> :nth-child(5)) { zoom: 0.6; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal .hand-over-modal__panel:has(.learning-recap-card) .hand-over-modal__tile-tableau { zoom: 0.8; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal .hand-over-modal__panel:has(.learning-recap-card) .hand-over-modal__tile-tableau:has(> :nth-child(5)) { zoom: 0.6; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal .hand-over-modal__panel:has(.learning-recap-card):has(.hand-over-modal__tiles-section--secondary) .hand-over-modal__tile-tableau { zoom: 0.5; }
+  .rh-native .hand-over-modal-overlay .hand-over-modal__panel:has(.learning-recap-card) :is(.hand-over-modal__tiles-block, .hand-over-modal__tiles-section) { gap: 6px 16px; }
 
   .rh-native .hand-over-modal-overlay .learning-recap-card {
     gap: 6px;
@@ -296,6 +297,15 @@
   }
 
   .rh-native .hand-over-modal-overlay .hand-over-modal__footer .mode-inline-btn { flex: none; width: auto; }
+
+  /* The whole message: the longest one ends with what to do. */
+  .rh-native .hand-over-modal-overlay .hand-over-modal__footer .hand-over-error-text {
+    min-width: 0;
+    overflow: visible;
+    line-height: 1.35;
+    white-space: normal;
+    color: var(--df-loss);
+  }
 
   .rh-native .hand-over-modal-overlay .hand-over-modal__footer button {
     min-height: 48px;

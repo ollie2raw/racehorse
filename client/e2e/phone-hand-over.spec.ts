@@ -25,6 +25,8 @@ const STATES = [
   { name: 'blocked and tied', q: 'winner=tie&you=3&opp=3&blocked=1&points=0', outcome: 'Hand tied', points: 'points', tiles: 6, minTile: 60 },
   { name: 'a long opponent name', q: 'winner=bot&you=3&opp=0&name=the_longest_username', outcome: 'Hand lost', points: 'points for the_longest_username', tiles: 3, minTile: 90 },
   { name: 'guided, with the recap', q: 'winner=you&opp=3&points=4&state=guided', outcome: 'Hand won', points: 'points for you', tiles: 3, minTile: 90, button: 'Next Hand' },
+  { name: 'guided, blocked, with the recap', q: 'winner=you&you=3&opp=3&blocked=1&points=4&state=guided', outcome: 'Hand won', points: 'points for you', tiles: 6, minTile: 45, button: 'Next Hand' },
+  { name: 'nothing to show', q: 'winner=you&opp=0&you=0&points=0', outcome: 'Hand won', points: 'points for you', tiles: 0, minTile: 0 },
   { name: 'a slow deal', q: 'winner=you&opp=3&points=4&state=slow', outcome: 'Hand won', points: 'points for you', tiles: 3, minTile: 90, button: 'Continue' },
   { name: 'a failed deal', q: 'winner=you&opp=3&points=4&state=failed', outcome: 'Hand won', points: 'points for you', tiles: 3, minTile: 90, button: 'Retry' },
 ] as const;
@@ -109,6 +111,7 @@ for (const size of SIZES) {
         const widths = await page.locator('.hand-over-modal-tile .domino-body').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width));
         expect(widths).toHaveLength(state.tiles);
         expect(Math.min(...widths), 'the smallest tile is readable').toBeGreaterThanOrEqual(state.minTile);
+        if (state.q.includes('guided')) await expect(page.locator('.learning-recap-card')).toBeVisible();
         if ('button' in state) await expect(page.getByRole('button', { name: state.button })).toBeVisible();
 
         // A rounded, clipping row shaved the first letter off its label.
@@ -129,4 +132,10 @@ test('on desktop the end of a hand is still the card', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Hand Over' })).toBeVisible();
   await expect(page.locator('.rh-hand-over__outcome')).toBeHidden();
   expect((await page.locator('.hand-over-modal').boundingBox())!.width).toBeLessThanOrEqual(720);
+  // The points card keeps its gold edge and glow whoever won, tie included.
+  for (const winner of ['you', 'tie']) {
+    await page.goto(`/e2e/harness/hand-over.html?winner=${winner}&opp=2&you=${winner === 'tie' ? 2 : 0}`);
+    await expect(page.locator('.hand-over-modal__reward-card')).toHaveCSS('border-color', 'rgb(231, 182, 74)');
+    await expect(page.locator('.hand-over-modal__reward-card')).toHaveCSS('box-shadow', /20px.*16px|16px.*20px/);
+  }
 });

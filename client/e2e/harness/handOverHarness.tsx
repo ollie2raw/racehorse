@@ -76,7 +76,7 @@ createRoot(document.getElementById('root')!).render(
       handReveal={handReveal}
       gameOver={false}
       handRevealProgress={0.4}
-      handAdvanceError={state === 'failed' ? "Couldn't deal the next hand. Check your connection." : null}
+      handAdvanceError={state === 'failed' ? 'This Daily Fritz run fell out of sync with the server (played in another tab, or a connection drop). Reload to continue with your saved progress.' : null}
       showManualHandAdvance={state === 'slow'}
       ghostResultError={null}
       isGuidedMode={state === 'guided'}
