@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { AnimatedScore } from '../components';
 import type { BotMatchState } from '../modules/match/runtime/botEngine.ts';
 
@@ -83,16 +83,7 @@ export const BotGuidedMatchPanel: React.FC<BotGuidedMatchPanelProps> = ({
   boardStage,
   handTray,
 }) => {
-  'use no memo'; // keeps the lazy match chunk small; every render here follows a change in match props anyway
   const playMoveDisabled = !canPlayCoachedMove || !lessonCoachVm?.canBestMove;
-  // Phone landscape (the app) only; the toggle and the instruction line are hidden elsewhere.
-  const [tipExpanded, setTipExpanded] = useState(false);
-  const instruction = lessonCoachPanelContent?.contextChips?.find((chip) => chip.startsWith('Play '));
-  // The collapsed tip is its first sentence, or whole words of it: never cut mid-word.
-  const tip = lessonCoachPanelContent?.bodyParagraphs?.[0] ?? '';
-  const sentence = /^.*?[.!?](?=\s|$)/.exec(tip)?.[0] ?? tip;
-  const max = window.innerHeight > 400 ? 150 : 120;
-  const shortTip = sentence.length > max ? `${sentence.slice(0, sentence.lastIndexOf(' ', max))}…` : sentence;
   // A disabled Play Move always says what happens next, so it never looks broken.
   const playMoveHint = !playMoveDisabled
     ? null
@@ -143,15 +134,9 @@ export const BotGuidedMatchPanel: React.FC<BotGuidedMatchPanelProps> = ({
 
                 <div className="learn-guided-hero-card__divider" aria-hidden="true" />
 
-                {instruction ? (
-                  <p className="learn-guided-hero-card__instruction">{instruction}</p>
-                ) : null}
-
-                <p className="learn-guided-hero-card__short">{shortTip}</p>
-
                 <div className="learn-guided-hero-card__body-wrap">
                   <div className="learn-guided-hero-card__body">
-                    {lessonCoachPanelContent?.showMore && !tipExpanded ? (
+                    {lessonCoachPanelContent?.showMore ? (
                       <p className="learn-guided-hero-card__paragraph learn-guided-hero-card__paragraph--preview">
                         {lessonCoachPanelContent.previewText}
                       </p>
@@ -177,14 +162,6 @@ export const BotGuidedMatchPanel: React.FC<BotGuidedMatchPanelProps> = ({
                     </div>
                   ) : null}
                 </div>
-                <button
-                  type="button"
-                  className="learn-guided-hero-card__tip-toggle"
-                  aria-expanded={tipExpanded}
-                  onClick={() => setTipExpanded(!tipExpanded)}
-                >
-                  {tipExpanded ? 'Less' : 'Full tip'}
-                </button>
                 {lessonCoachPanelContent?.showFooter ? (
                   <div className="learn-guided-hero-card__footer learn-guided-hero-card__footer--actions-only" aria-label="Lesson utilities">
                     <div className="learn-guided-hero-card__action-row">

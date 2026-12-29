@@ -244,13 +244,6 @@
   color: rgba(244, 240, 234, 0.9);
 }
 
-/* Phone-landscape app controls (styles/native-landscape.css shows them). */
-.learn-guided-hero-card__instruction,
-.learn-guided-hero-card__short,
-.learn-guided-hero-card__tip-toggle {
-  display: none;
-}
-
 .learn-guided-hero-card__footer {
   display: flex;
   align-items: flex-end;

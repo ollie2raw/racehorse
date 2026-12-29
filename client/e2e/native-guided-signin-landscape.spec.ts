@@ -1,20 +1,30 @@
 /**
  * The installed app on a phone held sideways (`.rh-native`): the two screens the owner's device test failed.
  *
- * Guided Match: the board is the dominant surface, hand tiles are big tap targets, the coach is a narrow column that always shows the
- * instruction and Play Move, and expanding it never touches the hand.
+ * Guided Match: the coach panel takes about a third of the width and the board the rest, the hand sits in one row under the board in a
+ * tray that never changes height, tiles are bigger than before, and every one of the 77 coaching tips shows whole at one text size.
  *
  * Sign in / Create account: the card is centred at rest and the submit button stays inside the visible area with the keyboard up.
  * The keyboard here is an EMULATION: only `window.visualViewport.height` is shrunk (as iOS does in WKWebView, where the layout viewport
  * keeps its size). It is not a real keyboard; a device check is still needed.
  */
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
+// Minimum long side, in points, of a tile on the board (four moves in) and in the hand (7 tiles, then 9).
 const LANDSCAPE = [
-  { w: 932, h: 430, side: 59, bottom: 21, placed: 43 },
-  { w: 852, h: 393, side: 59, bottom: 21, placed: 36 },
-  { w: 667, h: 375, side: 0, bottom: 0, placed: 34 },
+  { w: 932, h: 430, side: 59, bottom: 21, font: 14, placed: 50, seven: 62, nine: 50 },
+  { w: 852, h: 393, side: 59, bottom: 21, font: 13, placed: 43, seven: 54, nine: 44 },
+  { w: 667, h: 375, side: 0, bottom: 0, font: 13, placed: 34, seven: 46, nine: 36 },
 ] as const;
+
+/** Every coached move's title and paragraphs, split as the app splits them. */
+const SLIDES = (JSON.parse(readFileSync(new URL('../src/learn/guidedMatch/lessons/FINAL-guided-match-standard-v1-canonical-75-48.json', import.meta.url), 'utf8')) as {
+  events: { kind: string; actor: string; coaching?: { title: string; body: string } }[];
+}).events.filter((e) => e.kind === 'tile-play' && e.actor === 'player').map((e) => ({
+  title: e.coaching!.title.trim(),
+  paragraphs: e.coaching!.body.trim().split(/\n\s*\n/).map((p) => p.replace(/\n/g, ' ').trim()).filter(Boolean),
+}));
 type Size = (typeof LANDSCAPE)[number];
 /** What stays visible above a landscape iPhone keyboard with its accessory bar, in points (the low end of 170-215). */
 const VISIBLE_WITH_KEYBOARD = 170;
@@ -43,6 +53,11 @@ async function openGuided(page: Page, size: Size) {
   await expect(page.getByRole('button', { name: 'Play Move' })).toBeVisible({ timeout: 60_000 });
   await expect(page.locator('.learn-guided-live-hand-deck .domino-tile')).toHaveCount(7);
   await expect(page.getByRole('button', { name: 'Play Move' })).toBeEnabled({ timeout: 40_000 });
+  await settle(page);
+}
+
+/** Waits for finite animations (deal, draw) so tiles are measured where they rest. */
+async function settle(page: Page) {
   await page.evaluate(() => Promise.all(document.getAnimations()
     .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
     .map((a) => a.finished.catch(() => undefined))));
@@ -53,31 +68,72 @@ async function geometry(page: Page) {
     const r = (e: Element) => e.getBoundingClientRect();
     const q = (s: string) => document.querySelector(s)!;
     const zone = r(q('.learn-guided-live-board-zone'));
-    const hand = Array.from(document.querySelectorAll('.learn-guided-live-hand-deck .domino-tile'));
-    // A tile's tap target: how far above and below its centre a tap still lands on it.
-    const targets = hand.map((tile) => {
+    const coach = r(q('.learn-guided-pvf__left'));
+    const stage = r(q('.learn-guided-pvf__panel'));
+    const hand = Array.from(document.querySelectorAll('.learn-guided-live-hand-deck .domino-tile')).map((tile) => {
       const b = r(tile);
       const x = b.x + b.width / 2;
-      let height = 0;
+      let tap = 0;
       for (let y = Math.floor(b.y) - 12; y <= Math.ceil(b.bottom) + 12; y += 1) {
         const hit = document.elementFromPoint(x, y + 0.5);
-        if (hit && (hit === tile || tile.contains(hit))) height += 1;
+        if (hit && (hit === tile || tile.contains(hit))) tap += 1;
       }
-      // Only a playable tile takes taps (the rest let them through), so only those are tap targets.
-      return { w: b.width, h: b.height, x0: b.left, x1: b.right, tap: height, playable: tile.classList.contains('highlight') && !(tile as HTMLButtonElement).matches('[aria-disabled]') };
+      // Only a playable tile takes taps (the rest let them through).
+      const playable = tile.classList.contains('highlight') && !(tile as HTMLButtonElement).matches('[aria-disabled]');
+      return { w: b.width, h: b.height, x0: b.left, x1: b.right, y: b.top, tap, playable };
     });
-    const placed = Array.from(document.querySelectorAll('.learn-guided-live-board-zone .board-tile')).map((t) => {
-      const b = r(t);
-      return Math.max(b.width, b.height);
-    });
+    const placed = Array.from(document.querySelectorAll('.learn-guided-live-board-zone .board-tile')).map((t) => Math.max(r(t).width, r(t).height));
     return {
-      share: (zone.width * zone.height) / (innerWidth * innerHeight),
-      boardWidth: zone.width / innerWidth,
-      coachWidth: r(q('.learn-guided-pvf__left')).width / innerWidth,
-      targets,
+      coachShare: coach.width / (coach.width + stage.width),
+      stage: { left: stage.left, right: stage.right, bottom: stage.bottom },
+      board: { w: zone.width, h: zone.height, bottom: zone.bottom },
+      hand,
       placed,
     };
   });
+}
+
+function expectOneRow(g: Awaited<ReturnType<typeof geometry>>, minWidth: number) {
+  expect(Math.max(...g.hand.map((t) => t.y)) - Math.min(...g.hand.map((t) => t.y)), 'one row (the coached tile is lifted a little)').toBeLessThan(g.hand[0].h / 2);
+  g.hand.forEach((tile, i) => {
+    expect(tile.w, 'hand tile long side').toBeGreaterThanOrEqual(minWidth);
+    expect(tile.x0, 'inside the board panel').toBeGreaterThanOrEqual(g.stage.left);
+    expect(tile.x1, 'inside the board panel').toBeLessThanOrEqual(g.stage.right);
+    expect(tile.y, 'under the board').toBeGreaterThanOrEqual(g.board.bottom - 1);
+    expect(tile.y + tile.h, 'not cut off').toBeLessThanOrEqual(g.stage.bottom);
+    if (i) expect(tile.x0, 'no overlap').toBeGreaterThanOrEqual(g.hand[i - 1].x1);
+    if (tile.playable) expect(tile.tap, 'hand tile tap height').toBeGreaterThanOrEqual(44);
+  });
+}
+
+async function tapHeight(locator: ReturnType<Page['locator']>) {
+  return locator.evaluate((button) => {
+    const b = button.getBoundingClientRect();
+    let height = 0;
+    for (let y = Math.floor(b.top) - 12; y <= b.bottom + 12; y += 1) if (document.elementFromPoint(b.x + b.width / 2, y + 0.5) === button) height += 1;
+    return height;
+  });
+}
+
+/** Lays each slide out in the real coach card and returns the ones that would scroll or be cut. */
+async function overflowingSlides(page: Page) {
+  return page.evaluate((slides) => {
+    const title = document.querySelector('.learn-guided-hero-card__title')!;
+    const body = document.querySelector('.learn-guided-hero-card__body')!;
+    const wrap = document.querySelector<HTMLElement>('.learn-guided-hero-card__body-wrap')!;
+    const chip = document.querySelector('.learn-guided-hero-card__progress-chip strong')!;
+    // React owns these nodes: put the very same ones back afterwards.
+    const restore = [chip, title, body].map((e) => [e, Array.from(e.childNodes)] as const);
+    chip.textContent = '77 / 77';
+    const over = slides.flatMap((slide, i) => {
+      title.textContent = slide.title;
+      body.replaceChildren(...slide.paragraphs.map((text) => Object.assign(document.createElement('p'), { className: 'learn-guided-hero-card__paragraph', textContent: text })));
+      const by = body.lastElementChild!.getBoundingClientRect().bottom - wrap.getBoundingClientRect().bottom;
+      return by > 0.5 ? [{ slide: i + 1, by: Math.ceil(by) }] : [];
+    });
+    restore.forEach(([e, nodes]) => e.replaceChildren(...nodes));
+    return over;
+  }, SLIDES);
 }
 
 async function expectInsideViewport(size: Size, locator: ReturnType<Page['locator']>, label: string) {
@@ -89,97 +145,46 @@ async function expectInsideViewport(size: Size, locator: ReturnType<Page['locato
 }
 
 for (const size of LANDSCAPE) {
-  test(`guided ${size.w}x${size.h}: board leads, hand tiles are big, coach stays compact`, async ({ page }) => {
+  test(`guided ${size.w}x${size.h}: board leads, one row of big tiles, every tip whole`, async ({ page }) => {
     await openGuided(page, size);
     const play = page.getByRole('button', { name: 'Play Move' });
-    const title = page.locator('.learn-guided-hero-card__title');
+    const exit = page.getByRole('button', { name: /Exit game/ });
 
     const opening = await geometry(page);
-    expect(opening.share, 'board area as a share of the screen').toBeGreaterThanOrEqual(0.33);
-    expect(opening.coachWidth, 'collapsed coach column').toBeLessThanOrEqual(0.33);
-    expect(opening.boardWidth).toBeGreaterThan(opening.coachWidth);
-    for (const tile of opening.targets) {
-      expect(tile.w, 'hand tile width').toBeGreaterThanOrEqual(60);
-      expect(tile.h, 'hand tile height').toBeGreaterThanOrEqual(30);
-      expect(tile.x0, 'hand tile inside the screen').toBeGreaterThanOrEqual(0);
-      expect(tile.x1, 'hand tile inside the screen').toBeLessThanOrEqual(size.w);
-    }
-    expect(opening.targets.filter((tile) => tile.playable).length).toBeGreaterThan(0);
-    for (const tile of opening.targets.filter((t) => t.playable)) expect(tile.tap, 'hand tile tap height').toBeGreaterThanOrEqual(44);
+    expect(opening.coachShare, 'coach share of the two panels').toBeGreaterThanOrEqual(0.33);
+    expect(opening.coachShare).toBeLessThanOrEqual(size.w < 700 ? 0.39 : 0.36);
+    expectOneRow(opening, size.seven);
+    expect(await tapHeight(play), 'Play Move tap height').toBeGreaterThanOrEqual(44);
+    expect(await tapHeight(exit), 'Exit game tap height').toBeGreaterThanOrEqual(44);
     await expectInsideViewport(size, play, 'Play Move');
-    const exit = (await page.getByRole('button', { name: /Exit game/ }).boundingBox())!;
-    expect(exit.x + exit.width, 'Exit game and Play Move do not overlap').toBeLessThanOrEqual((await play.boundingBox())!.x);
-    expect((await play.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    await expectInsideViewport(size, title, 'coach title');
-    // The collapsed tip is all there: nothing clamped, and it ends on a sentence or on a whole word.
-    const short = page.locator('.learn-guided-hero-card__short');
-    const expectWholeTip = async () => {
-      const shown = await short.evaluate((p) => ({
-        text: p.textContent ?? '',
-        cut: p.scrollHeight > p.clientHeight + 1,
-        full: document.querySelector('.learn-guided-hero-card__paragraph')?.textContent ?? '',
-      }));
-      expect(shown.cut, `tip cut off: ${shown.text}`).toBe(false);
-      const words = shown.text.replace(/…$/, '');
-      expect(shown.text, 'ends a sentence or says it goes on').toMatch(/[.!?…]$/);
-      if (shown.text.endsWith('…') && shown.full.startsWith(words)) expect(shown.full.charAt(words.length), 'ends on a whole word').toMatch(/\s|^$/);
-    };
-    await expectWholeTip();
-    await expect(page.locator('.learn-guided-hero-card__instruction')).toHaveText(/^Play \d-\d$/);
+    expect((await exit.boundingBox())!.x + (await exit.boundingBox())!.width, 'Exit game and Play Move do not overlap')
+      .toBeLessThanOrEqual((await play.boundingBox())!.x);
 
-    // Three coached moves in: tiles on the board are measured on a real position.
-    for (let move = 0; move < 4; move += 1) {
+    expect(SLIDES).toHaveLength(77);
+    const sizes = await page.locator('.learn-guided-hero-card__paragraph').evaluateAll((ps) => ps.map((p) => parseFloat(getComputedStyle(p).fontSize)));
+    expect(new Set(sizes)).toEqual(new Set([size.font]));
+    expect(await overflowingSlides(page), 'slides that do not fit').toEqual([]);
+
+    // The second coached move holds nine tiles, the most the lesson deals.
+    await play.click();
+    await expect(page.locator('.learn-guided-live-hand-deck .domino-tile')).toHaveCount(9, { timeout: 40_000 });
+    await expect(play).toBeEnabled({ timeout: 40_000 });
+    await expect.poll(async () => Math.max(...(await geometry(page)).hand.map((t) => t.x1))).toBeLessThanOrEqual(opening.stage.right);
+    await settle(page);
+    const nine = await geometry(page);
+    expectOneRow(nine, size.nine);
+    expect(nine.board.w, 'the board keeps its size as the hand changes').toBeCloseTo(opening.board.w, 0);
+    expect(nine.board.h).toBeCloseTo(opening.board.h, 0);
+
+    for (let move = 1; move < 4; move += 1) {
       await expect(play).toBeEnabled({ timeout: 40_000 });
       await play.click();
       await expect.poll(async () => (await geometry(page)).placed.length, { timeout: 30_000 }).toBeGreaterThan(move);
     }
     await expect(play).toBeEnabled({ timeout: 40_000 });
-    await expectWholeTip();
     const mid = await geometry(page);
     expect(Math.min(...mid.placed), 'placed tile long side').toBeGreaterThanOrEqual(size.placed);
-
-    // Expanding shows the whole tip and leaves the hand, Play Move and the board usable.
-    const toggle = page.locator('.learn-guided-hero-card__tip-toggle');
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    // A 30px pill with a 44pt target, set as far from its corner as the move chip is from the other.
-    const corner = await toggle.evaluate((button) => {
-      const b = button.getBoundingClientRect();
-      const card = document.querySelector('.learn-guided-hero-card')!.getBoundingClientRect();
-      const chip = document.querySelector('.learn-guided-hero-card__progress-chip')!.getBoundingClientRect();
-      let target = 0;
-      for (let y = Math.floor(b.top) - 12; y <= b.bottom + 12; y += 1) if (document.elementFromPoint(b.x + b.width / 2, y + 0.5) === button) target += 1;
-      return { target, top: b.top - card.top, chipTop: chip.top - card.top, right: card.right - b.right, chipLeft: chip.left - card.left };
-    });
-    expect(corner.target, '"Full tip" tap height').toBeGreaterThanOrEqual(44);
-    expect(Math.abs(corner.top - corner.chipTop), 'top inset').toBeLessThanOrEqual(1);
-    expect(Math.abs(corner.right - corner.chipLeft), 'side inset').toBeLessThanOrEqual(1);
-    await toggle.click();
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    const expanded = await geometry(page);
-    expect(expanded.coachWidth).toBeGreaterThan(mid.coachWidth);
-    expect(expanded.boardWidth, 'the board is still on screen beside the coach').toBeGreaterThan(0.25);
-    for (const tile of expanded.targets.filter((t) => t.playable)) expect(tile.tap, 'hand tile still tappable while expanded').toBeGreaterThanOrEqual(44);
-    expect(expanded.targets.filter((t) => t.playable).length).toBeGreaterThan(0);
-    await expectInsideViewport(size, play, 'Play Move while expanded');
-    // The board camera refits the narrower board: no placed tile is left outside it.
-    await expect.poll(async () => page.evaluate(() => {
-      const zone = document.querySelector('.learn-guided-live-board-zone')!.getBoundingClientRect();
-      return Array.from(document.querySelectorAll('.learn-guided-live-board-zone .board-tile')).filter((tile) => {
-        const b = tile.getBoundingClientRect();
-        return b.left < zone.left - 1 || b.right > zone.right + 1 || b.top < zone.top - 1 || b.bottom > zone.bottom + 1;
-      }).length;
-    }), { message: 'placed tiles outside the narrowed board' }).toBe(0);
-    // The opened tip is complete: no paragraph is clamped or hidden (it may scroll inside the card).
-    const paragraphs = await page.locator('.learn-guided-hero-card__paragraph').evaluateAll((items) =>
-      items.map((item) => ({ shown: item.getClientRects().length > 0, clamped: item.scrollHeight > item.clientHeight + 1 })));
-    expect(paragraphs.length).toBeGreaterThan(0);
-    expect(paragraphs.filter((p) => !p.shown || p.clamped)).toEqual([]);
-    // Nothing in the narrowed stats strip is clipped.
-    const clipped = await page.locator('.learn-guided-summary-item').evaluateAll((items) =>
-      items.filter((item) => item.scrollWidth > item.clientWidth + 1).map((item) => item.textContent));
-    expect(clipped, 'clipped stats while expanded').toEqual([]);
-    await toggle.click();
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(mid.board.h).toBeCloseTo(opening.board.h, 0);
   });
 }
 

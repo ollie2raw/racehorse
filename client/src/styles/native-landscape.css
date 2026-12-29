@@ -3449,288 +3449,94 @@
   }
 
   /* ── Learn: Guided Match ───────────────────────────────────────────
-     The board leads. A narrow coach column sits left of it, and the hand is its own full-width row below both, so the
-     tiles are thumb-sized and expanding the coach can never cover them. The column always shows the move chip, the title,
-     the recommended tile, the start of the tip and Play Move; "Full tip" widens it and narrows only the board. */
+     Coach column left, game panel right. On desktop the game section is
+     auto-height with a 380px+ board floor, so in a 402px screen the board
+     and hand fell below the fold. Here the game section fills the panel
+     under a slim stats strip; the board takes what is left, hand at the
+     bottom at the match tile size. */
+  /* No floating nav on this screen, so reclaim its reserved top band, and
+     drop the page heading so the coach card gets the full column. */
   .rh-native .rh-presentation .learn-guided-pvf .pvf-layout.learn-guided-pvf__layout {
-    display: grid !important;
-    grid-template-columns: clamp(204px, 27vw, 256px) minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    gap: 6px 10px !important;
-    padding-top: max(var(--rh-safe-top), 10px) !important;
-    padding-bottom: max(var(--rh-safe-bottom), 8px) !important;
-  }
-
-  .rh-native .rh-presentation .learn-guided-pvf:has(.learn-guided-hero-card__tip-toggle[aria-expanded='true']) .pvf-layout.learn-guided-pvf__layout {
-    grid-template-columns: 56% minmax(0, 1fr);
+    padding-top: max(var(--rh-safe-top), 12px) !important;
+    padding-bottom: max(var(--rh-safe-bottom), 10px) !important;
+    padding-left: max(var(--rh-safe-left), 8px) !important;
+    padding-right: max(var(--rh-safe-right), 8px) !important;
+    gap: 8px !important;
   }
 
   .rh-native .learn-guided-pvf .learn-guided-pvf__header {
     display: none !important;
   }
 
+  /* The coach gets 35% of the width (38% on the narrowest phones) and the board the rest. Every
+     coaching tip must still show whole, with no paging or scrolling: the e2e spec lays out all of them. */
   .rh-native .rh-presentation .learn-guided-pvf .pvf-layout > .pvf-left-col.learn-guided-pvf__left {
-    grid-column: 1;
-    grid-row: 1 / 3;
-    position: relative;
-    width: auto !important;
+    flex: 0 0 35% !important;
+    width: 35% !important;
     max-width: none !important;
     min-width: 0 !important;
-    min-height: 0;
   }
 
-  /* The game panel's wrappers step aside so its stats, board and hand sit in the grid above. */
-  .rh-native .rh-presentation .learn-guided-pvf .pvf-layout > .learn-guided-pvf__panel.pvf-control-panel,
-  .rh-native .rh-presentation .learn-guided-pvf .learn-guided-pvf__panel > .learn-guided-panel-section--game,
-  .rh-native .learn-guided-pvf .learn-guided-game-stage {
-    display: contents;
+  @media (max-width: 700px) {
+    .rh-native .rh-presentation .learn-guided-pvf .pvf-layout > .pvf-left-col.learn-guided-pvf__left {
+      flex-basis: 38% !important;
+      width: 38% !important;
+    }
   }
 
-  .rh-native .rh-presentation .learn-guided-pvf .learn-guided-panel-section--state {
-    grid-column: 2;
-    grid-row: 1;
-    margin: 0;
-  }
-
-  .rh-native .learn-guided-pvf .learn-guided-live-board-zone {
-    grid-column: 2;
-    grid-row: 2;
-    min-height: 0;
-    padding: 0;
-  }
-
-  .rh-native .learn-guided-pvf .learn-guided-live-board-zone :is(.rh-board-canvas, .rh-board-frame, .rh-board-stage) {
-    min-height: 0 !important;
-  }
-
-  .rh-native .learn-guided-pvf .learn-guided-game-stage__hand {
-    grid-column: 1 / -1;
-    grid-row: 3;
-    padding: 0;
-  }
-
-  .rh-native .learn-guided-pvf .learn-guided-live-hand-deck {
-    padding: 6px 8px 2px !important;
-    border-radius: 14px;
-  }
-
-  .rh-native .learn-guided-pvf .hand-container {
-    min-height: 0 !important;
-    height: auto;
-    gap: 8px;
-  }
-
-  .rh-native .learn-guided-pvf .hand-row {
-    gap: 8px !important;
-  }
-
-  .rh-native .learn-guided-pvf .hand-row .guided-tile-wrap {
-    margin: 0;
-    padding: 0 0 10px;
-  }
-
-  /* 42px of tile, 44pt-plus of target. */
-  .rh-native .learn-guided-pvf .hand-row .domino-tile {
-    position: relative;
-    margin: 0 !important;
-  }
-
-  .rh-native .learn-guided-pvf .hand-row .domino-tile::before {
-    content: '';
-    position: absolute;
-    inset: -5px -3px;
-  }
-
-  /* Coach card: move chip and "Full tip" on top, then title, recommended tile, tip, actions. */
-  .rh-native .learn-guided-pvf .learn-guided-hero-card {
+  .rh-native .rh-presentation .learn-guided-pvf .pvf-layout > .learn-guided-pvf__panel {
     flex: 1 1 0 !important;
-    min-height: 0 !important;
-    height: 100%;
+    min-width: 0 !important;
   }
 
+  /* Header: the "Fritz Coach" label goes; the move chip tucks into the
+     card's top-right corner beside the title. */
   .rh-native .learn-guided-pvf .learn-guided-hero-card__content {
-    gap: 6px;
-    padding: 8px 12px 8px;
+    position: relative;
   }
 
-  .rh-native .learn-guided-pvf .learn-guided-hero-card__header {
-    gap: 6px;
-  }
-
-  /* The move chip and "Full tip" share one row: same height, same inset from their corner. */
   .rh-native .learn-guided-pvf .learn-guided-hero-card__header-meta {
-    justify-content: flex-start;
-    align-items: flex-start;
-    min-height: 34px;
-    padding-top: 2px;
+    display: contents !important;
   }
 
-  .rh-native .learn-guided-pvf :is(.learn-guided-hero-card__eyebrow, .learn-guided-hero-card__divider, .learn-guided-hero-card__more-row, .learn-guided-hero-card__action-secondary) {
-    display: none;
+  .rh-native .learn-guided-pvf .learn-guided-hero-card__eyebrow {
+    display: none !important;
   }
 
   .rh-native .learn-guided-pvf .learn-guided-hero-card__progress-chip {
-    align-items: center;
-    height: 30px;
-    padding: 0 11px;
+    float: right;
+    margin: 0 0 2px 8px;
+    padding: 3px 9px !important;
+    min-height: 0 !important;
   }
 
-  .rh-native .learn-guided-pvf .learn-guided-hero-card__tip-toggle {
-    display: inline-flex;
-    position: absolute;
-    top: 10px;
-    right: 12px;
-    z-index: 2;
-    align-items: center;
-    justify-content: center;
-    min-width: 76px;
-    height: 30px;
-    padding: 0 12px;
-    border: 1px solid var(--tier-elite);
-    border-radius: var(--radius-pill);
-    background: rgba(255, 255, 255, 0.04);
-    color: var(--tier-elite);
-    font-family: var(--font-display);
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+  .rh-native .learn-guided-pvf .learn-guided-hero-card__divider {
+    display: none !important;
   }
 
-  /* 30px pill, 44px target. */
-  .rh-native .learn-guided-pvf .learn-guided-hero-card__tip-toggle::after {
-    content: '';
-    position: absolute;
-    inset: -8px 0;
+  .rh-native .learn-guided-pvf .learn-guided-hero-card {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    height: 100% !important;
+  }
+
+  .rh-native .learn-guided-pvf .learn-guided-hero-card__content {
+    height: 100%;
+    padding: 7px 11px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+    min-height: 0 !important;
+  }
+
+  .rh-native .learn-guided-pvf .learn-guided-hero-card__header {
+    display: block !important;
   }
 
   .rh-native .learn-guided-pvf .learn-guided-hero-card__title {
-    font-size: 17px;
-    line-height: 1.12;
-    text-wrap: balance;
-  }
-
-  .rh-native .learn-guided-pvf .learn-guided-hero-card__instruction {
-    display: block;
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: 16px;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--tier-elite);
-  }
-
-  .rh-native .learn-guided-pvf .learn-guided-hero-card__body-wrap {
-    flex: 1 1 0;
-    max-height: none;
-  }
-
-  .rh-native .learn-guided-pvf .learn-guided-hero-card__paragraph {
-    font-size: 13px;
-    line-height: 1.38;
-  }
-
-  /* Collapsed: the first sentence (whole words only, see the panel); "Full tip" shows the rest. */
-  .rh-native .learn-guided-pvf:not(:has(.learn-guided-hero-card__tip-toggle[aria-expanded='true'])) .learn-guided-hero-card__short {
-    display: block;
-    flex: 1 1 0;
-    min-height: 0;
-    overflow: hidden;
-    margin: 0;
-    font-size: 13px;
-    line-height: 18px;
-    color: rgba(244, 240, 234, 0.94);
-  }
-
-  .rh-native .learn-guided-pvf:not(:has(.learn-guided-hero-card__tip-toggle[aria-expanded='true'])) .learn-guided-hero-card__body-wrap {
-    display: none;
-  }
-
-  /* Expanded: every word, scrolling inside the card if it has to. */
-  .rh-native .learn-guided-pvf:has(.learn-guided-hero-card__tip-toggle[aria-expanded='true']) .learn-guided-hero-card__body-wrap {
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-
-  .rh-native .learn-guided-pvf:has(.learn-guided-hero-card__tip-toggle[aria-expanded='true']) .learn-guided-hero-card__body {
-    flex: 0 0 auto;
-    overflow: visible;
-  }
-
-  /* A soft edge at the foot of the scrolling tip, so a longer one fades out instead of being sliced mid-line. */
-  .rh-native .learn-guided-pvf:has(.learn-guided-hero-card__tip-toggle[aria-expanded='true']) .learn-guided-hero-card__body-wrap::after {
-    content: '';
-    position: sticky;
-    bottom: 0;
-    flex: 0 0 14px;
-    background: rgb(7, 9, 16);
-    box-shadow: 0 -12px 14px 6px rgb(7, 9, 16);
-  }
-
-  .rh-native .learn-guided-pvf .learn-guided-hero-card__footer {
-    flex: 0 0 auto;
-    margin-top: auto;
-    padding-top: 0;
-  }
-
-  .rh-native .learn-guided-pvf .learn-guided-hero-card__action-row {
-    width: 100%;
-  }
-
-  .rh-native .learn-guided-pvf .learn-guided-hero-card__action-primary {
-    min-height: 44px;
-    min-width: 96px;
-    font-size: 12px;
-  }
-
-  /* No nav here, so the lesson's own "Exit game" (hidden with the other setup-screen back buttons) comes back,
-     bottom-left level with Play Move. */
-  .rh-native .rh-presentation .learn-guided-pvf .pvf-back-btn.learn-guided-pvf__exit {
-    display: inline-flex !important;
-    position: absolute;
-    left: 10px;
-    bottom: 9px;
-    z-index: 2;
-    align-items: center;
-    gap: 4px;
-    height: 44px !important;
-    min-height: 0 !important;
-    margin: 0 !important;
-    padding: 0 8px !important;
-    border: 1px solid rgba(255, 255, 255, 0.14) !important;
-    border-radius: var(--radius-pill) !important;
-    background: rgba(255, 255, 255, 0.03) !important;
-    color: rgba(243, 238, 225, 0.85) !important;
-    font-family: var(--font-display);
-    font-size: 11px !important;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  /* Stats strip: one slim row above the board. */
-  .rh-native .learn-guided-pvf .learn-guided-summary-strip {
-    padding: 2px !important;
-    grid-template-columns: 1fr 1fr 1.35fr 1fr 1fr !important;
-  }
-
-  .rh-native .learn-guided-pvf .learn-guided-summary-item {
-    min-height: 0 !important;
-    min-width: 0;
-    overflow: hidden;
-    padding: 3px 6px !important;
-    text-align: center;
-    justify-content: center;
-    align-items: center;
-  }
-
-  .rh-native .learn-guided-pvf .learn-guided-summary-item > * {
-    text-align: center;
-  }
-
-  .rh-native .learn-guided-pvf .learn-guided-summary-item :is(span, strong, div) {
+    font-size: 16px !important;
     line-height: 1.1 !important;
+    margin: 0 !important;
   }
 
   /* The score value box is overflow:hidden at line-height 1, which shaved the bottom of every digit (89% visible). */
@@ -3739,15 +3545,139 @@
     line-height: 1.3;
   }
 
-  /* Wide enough for one line per stat: the board gets the height back. */
-  @media (min-width: 800px) {
-    .rh-native .learn-guided-pvf:not(:has(.learn-guided-hero-card__tip-toggle[aria-expanded='true'])) .learn-guided-summary-item > div {
-      display: flex;
-      flex-direction: row;
-      align-items: baseline;
-      justify-content: center;
-      gap: 6px;
+  .rh-native .learn-guided-pvf .learn-guided-hero-card__progress-rail {
+    clear: both;
+    margin-block: 5px 6px !important;
+  }
+
+  .rh-native .learn-guided-pvf .learn-guided-hero-card__divider {
+    margin-block: 6px !important;
+  }
+
+  /* Coaching prose is long-form (3 short paragraphs), one size per device: 14px, 13px on shorter screens. */
+  .rh-native .learn-guided-pvf .learn-guided-hero-card__body-wrap {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+  }
+
+  .rh-native .learn-guided-pvf .learn-guided-hero-card__body {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    gap: 6px !important;
+  }
+
+  .rh-native .learn-guided-pvf .learn-guided-hero-card__paragraph {
+    font-size: 14px !important;
+    line-height: 1.28 !important;
+    margin: 0 !important;
+  }
+
+  @media (max-height: 400px) {
+    .rh-native .learn-guided-pvf .learn-guided-hero-card__paragraph {
+      font-size: 13px !important;
     }
+  }
+
+  .rh-native .learn-guided-pvf .learn-guided-hero-card__footer {
+    flex: 0 0 auto !important;
+    padding-top: 0 !important;
+  }
+
+  .rh-native .learn-guided-pvf .learn-guided-hero-card__action-row > button {
+    position: relative;
+    height: 30px !important;
+    min-height: 0 !important;
+  }
+
+  /* 30px to look at, 44px to hit. */
+  .rh-native .learn-guided-pvf :is(.learn-guided-hero-card__action-primary, .pvf-back-btn.learn-guided-pvf__exit)::after {
+    content: '';
+    position: absolute;
+    inset: -8px 0;
+  }
+
+  /* No nav here, so the lesson's own "Exit game" (hidden with the other
+     setup-screen back buttons) comes back, bottom-left level with Play Move.
+     Show/Hide Preview goes: preview is on by default and hiding it only
+     removes the highlight on the tile Play Move will use. */
+  .rh-native .learn-guided-pvf .learn-guided-pvf__left {
+    position: relative !important;
+  }
+
+  .rh-native .rh-presentation .learn-guided-pvf .pvf-back-btn.learn-guided-pvf__exit {
+    display: inline-flex !important;
+    position: absolute;
+    left: 12px;
+    bottom: 9px;
+    z-index: 2;
+    align-items: center;
+    gap: 6px;
+    height: 30px !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 10px !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    border-radius: 999px !important;
+    background: rgba(255, 255, 255, 0.03) !important;
+    color: rgba(243, 238, 225, 0.85) !important;
+    font-family: var(--font-display);
+    font-size: 11px !important;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .rh-native .learn-guided-pvf .learn-guided-hero-card__action-secondary {
+    display: none !important;
+  }
+
+  .rh-native .rh-presentation .learn-guided-pvf .learn-guided-pvf__panel {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+    padding: 8px 5px !important;
+  }
+
+  .rh-native .learn-guided-pvf .learn-guided-panel-section--state {
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+  }
+
+  .rh-native .learn-guided-pvf .learn-guided-summary-strip {
+    padding: 4px !important;
+  }
+
+  .rh-native .learn-guided-pvf .learn-guided-summary-item {
+    min-height: 0 !important;
+    padding: 4px 6px !important;
+  }
+
+  .rh-native .learn-guided-pvf .learn-guided-summary-item :is(span, strong, div) {
+    line-height: 1.1 !important;
+  }
+
+  /* Narrower panel (coach column is ~half the width): keep the turn pill
+     and labels inside their own cells. */
+  .rh-native .learn-guided-pvf .learn-guided-summary-item {
+    min-width: 0 !important;
+    overflow: hidden;
+  }
+
+  .rh-native .learn-guided-pvf .learn-guided-summary-strip {
+    grid-template-columns: 1fr 1fr 1.35fr 1fr 1fr !important;
+  }
+
+  .rh-native .learn-guided-pvf .learn-guided-summary-item {
+    text-align: center !important;
+    justify-content: center !important;
+    align-items: center !important;
+  }
+
+  .rh-native .learn-guided-pvf .learn-guided-summary-item > * {
+    text-align: center !important;
   }
 
   /* "Fritz is thinking" is too long for one line here: wrap to two. */
@@ -3765,6 +3695,78 @@
     min-height: 0 !important;
     aspect-ratio: auto !important;
     border-radius: 999px !important;
+  }
+
+  /* Beats the setup screens' `.pvf-control-panel > *` pin (flex: 0 0 auto):
+     this panel's game section must fill it. */
+  .rh-native .rh-presentation .learn-guided-pvf .learn-guided-pvf__panel > .learn-guided-panel-section--game {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  .rh-native .learn-guided-pvf .learn-guided-game-stage {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+  }
+
+  .rh-native .learn-guided-pvf .learn-guided-live-board-zone {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+  }
+
+  .rh-native .learn-guided-pvf .learn-guided-game-stage__hand {
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* One row of as-large-as-fits tiles (useMatchPresentation sizes them) in a tray of fixed height,
+     so the board keeps its size as the hand changes. */
+  .rh-native .learn-guided-pvf .learn-guided-live-hand-deck {
+    display: flex !important;
+    flex-direction: column;
+    justify-content: center;
+    box-sizing: border-box;
+    height: 56px;
+    padding: 4px 2px !important;
+    min-height: 0 !important;
+  }
+
+  .rh-native .rh-presentation .learn-guided-pvf .learn-guided-live-hand-deck .tray-rail {
+    padding-inline: 0 !important;
+  }
+
+  .rh-native .learn-guided-pvf .hand-row {
+    flex-wrap: nowrap !important;
+    gap: 3px !important;
+  }
+
+  .rh-native .learn-guided-pvf .hand-row .domino-tile {
+    position: relative;
+    margin: 0 !important;
+    zoom: 0.7;
+  }
+
+  /* A playable tile takes taps over 44px of height. */
+  .rh-native .learn-guided-pvf .hand-row .domino-tile::before {
+    content: '';
+    position: absolute;
+    /* 44px on screen: the tile is zoomed to 0.7, and so is this box. */
+    inset: min(0px, calc(50% - 32px)) -2px;
+  }
+
+  .rh-native .learn-guided-pvf .hand-container {
+    min-height: 0 !important;
+    height: auto !important;
+    gap: 4px !important;
+  }
+
+  .rh-native .learn-guided-pvf .learn-guided-live-board-zone :is(.rh-board-canvas, .rh-board-frame, .rh-board-stage) {
+    min-height: 0 !important;
   }
 
   /* ── Puzzle Rush top bar ───────────────────────────────────────────
