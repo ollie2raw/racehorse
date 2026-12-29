@@ -21,12 +21,16 @@ const STATES = [
   { name: 'Fritz, review queued', url: `${FRITZ}view=queued&rating=1&series=2-1`, score: '67–23', buttons: ['Review game', ...REST] },
   { name: 'Fritz, review stalled', url: `${FRITZ}view=stalled&rating=1&series=2-1`, score: '67–23', buttons: ['Try again', 'Review game', ...REST] },
   { name: 'Fritz, review failed', url: `${FRITZ}view=unavailable&rating=1&series=2-1`, score: '67–23', buttons: ['Analyze again', 'Review game', ...REST] },
+  { name: 'Fritz, review blocked by setup', url: `${FRITZ}view=setup&rating=1&series=2-1`, score: '67–23', buttons: ['Try again', 'Review game', ...REST] },
+  { name: 'Fritz, review switched off', url: `${FRITZ}view=off&rating=1&series=2-1`, score: '67–23', buttons: ['Review game', ...REST] },
+  { name: 'Fritz, review preparing', url: `${FRITZ}view=preparing&rating=1&series=2-1`, score: '67–23', buttons: ['Review game', ...REST] },
   { name: 'Fritz, no review', url: `${FRITZ}view=plain`, score: '67–23', buttons: REST },
-  { name: 'Fritz, a first game', url: `${FRITZ}view=ready&first=1`, score: '67–23', buttons: ['Review game', ...REST] },
-  { name: 'Fritz, a guest', url: `${FRITZ}view=ready&invite=1&series=1-0`, score: '67–23', buttons: ['Create account ↗', 'Review game', ...REST] },
+  { name: 'Fritz, a first game', url: `${FRITZ}view=ready&first=1&series=1-0`, score: '67–23', buttons: ['Review game', ...REST] },
+  { name: 'Fritz, a guest', url: `${FRITZ}view=plain&invite=1&series=1-0`, score: '67–23', buttons: ['Create account ↗', ...REST] },
   { name: 'online win', url: `${ONLINE}series=2-1`, score: '100–62', buttons: ['Rematch', 'Analyze Game', 'Home'] },
   { name: 'online defeat', url: `${ONLINE}lost=1&series=0-1`, score: '47–100', buttons: ['Rematch', 'Analyze Game', 'Home'] },
   { name: 'online, rematch asked for', url: `${ONLINE}requested=1&series=1-1`, score: '100–62', buttons: ['Rematch Requested', 'Analyze Game', 'Home'] },
+  { name: 'online, rating still updating', url: `${ONLINE}rating=pending&series=2-1`, score: '100–62', buttons: ['Rematch', 'Analyze Game', 'Home'] },
   { name: 'online, opponent left', url: `${ONLINE}left=1&series=1-1`, score: '100–62', buttons: ['New Game', 'Analyze Game', 'Home'] },
 ] as const;
 

@@ -2,7 +2,7 @@
  * E2E-only harness. Vite serves it from e2e/harness; it is not part of the app build. It mounts the real multiplayer
  * game-over modal (GameOverOverlay) with a fixture result so its layout can be measured at phone and desktop sizes
  * without playing a match. Options: ?series=2-1 (the running record against this opponent, wins-losses), &lost=1 (a defeat),
- * &requested=1 (you asked for a rematch and are waiting), &left=1 (the opponent has left the room), &analyze=0 (no Analyze Game
+ * &requested=1 (you asked for a rematch and are waiting), &left=1 (the opponent has left the room), &rating=pending, &analyze=0 (no Analyze Game
  * action; it is on by default because the real modal offers it whenever the game can be reviewed).
  */
 import '../../src/styles/layers.css';
@@ -73,7 +73,7 @@ createRoot(document.getElementById('root')!).render(
       onRematch={noop}
       onPostGame={noop}
       players={left ? [me] : [me, them]}
-      ratingSummary={{ pending: false, delta: 11, newRating: 1243 }}
+      ratingSummary={q.get('rating') === 'pending' ? { pending: true, delta: null, newRating: null } : { pending: false, delta: 11, newRating: 1243 }}
     />
   </StrictMode>,
 );

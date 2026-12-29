@@ -40,6 +40,7 @@ export type PlayVsFritzResultOverlayProps = {
 };
 
 function ReviewPanel({ review, onRetryReview }: { review: PostGameReviewView; onRetryReview?: () => void }) {
+  'use no memo'; // shown once, after the game: the compiler's cache code costs more to download than it saves
   const percent = review.progress && review.progress.total > 0
     ? Math.min(100, Math.round((review.progress.done / review.progress.total) * 100))
     : 0;
@@ -104,6 +105,7 @@ export function PlayVsFritzResultOverlay({
   series,
   firstResult = false,
 }: PlayVsFritzResultOverlayProps) {
+  'use no memo';
   const dialogRef = useDialogFocus();
   const first = firstResult && !customActions;
   const seriesStrip = series ? <SeriesStrip tally={series} opponentLabel={opponentLabel} /> : null;

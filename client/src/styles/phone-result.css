@@ -55,7 +55,7 @@
   .rh-native .rh-result .dfd__stats,
   .rh-native .rh-result .dfd__standings,
   .rh-native .rh-result .pvr-rating,
-  .rh-native .rh-result .rh-go-rating:has(+ .rh-result__rating),
+  .rh-native .rh-result .rh-go-rating:has(+ .rh-result__stat),
   .rh-native .rh-result .dfd__headline::after { display: none; }
 
   /* ── outcome ── */
@@ -87,9 +87,9 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .rh-native .rh-result .rh-result__dash { font-size: 0.55em; }
-  .rh-native .rh-result .is-win .rh-result__you { color: var(--dfd-accent); }
-  .rh-native .rh-result .is-loss .rh-result__them { color: var(--dfd-ink); }
+  .rh-native .rh-result .rh-result__score > i { font-size: 0.55em; font-style: normal; }
+  .rh-native .rh-result .is-win > :first-child { color: var(--dfd-accent); }
+  .rh-native .rh-result .is-loss > :last-child { color: var(--dfd-ink); }
 
   .rh-native .rh-result :is(.dfd__sub, .rh-result__sub) {
     order: 1;
@@ -120,7 +120,7 @@
     background: none;
   }
 
-  .rh-native .rh-result :is(.pvr-review__label, .rh-result__label, .rh-go-rating > span, .rh-series__label) {
+  .rh-native .rh-result :is(.pvr-review__label, .rh-result__stat > span, .rh-go-rating > span, .rh-series__label) {
     font-family: var(--font-body);
     font-size: 14px;
     font-weight: 500;
@@ -130,7 +130,7 @@
     color: var(--text-muted);
   }
 
-  .rh-native .rh-result :is(.pvr-review__result, .rh-result__value, .rh-series__dash, .rh-stat__value) {
+  .rh-native .rh-result :is(.pvr-review__result, .rh-result__stat > b, .rh-series__dash, .rh-stat__value) {
     font-family: var(--font-display);
     font-size: 30px;
     font-weight: 800;
@@ -141,7 +141,7 @@
   .rh-native .rh-result .rh-result__narrow { display: inline; }
   .rh-native .rh-result .rh-go-rating > strong { font-size: 16px; }
 
-  .rh-native .rh-result .rh-result__value {
+  .rh-native .rh-result .rh-result__stat > b {
     display: inline-flex;
     align-items: baseline;
     gap: 8px;
@@ -149,8 +149,8 @@
   }
 
   .rh-native .rh-result .pvr-review__grade { font-size: 21px; color: inherit; }
-  .rh-native .rh-result .rh-result__delta { font-size: 21px; color: var(--tier-rookie); }
-  .rh-native .rh-result .rh-result__delta.is-down { color: var(--df-loss); }
+  .rh-native .rh-result .rh-result__stat i { font-size: 21px; font-style: normal; color: var(--tier-rookie); }
+  .rh-native .rh-result .rh-result__stat i.is-down { color: var(--df-loss); }
   .rh-native .rh-result .rh-series__score { align-items: center; gap: 8px; }
   .rh-native .rh-result .rh-stat__label { display: none; }
 
@@ -167,7 +167,7 @@
     color: var(--dfd-ink);
   }
 
-  /* "Analysis complete" is the number itself; keep the words for a screen reader only. */
+  /* The number is the news; how many decisions were scored is in the review itself, and stays here for a screen reader. */
   .rh-native .rh-result .pvr-review--ready .pvr-review__status {
     position: absolute;
     width: 1px;
@@ -194,7 +194,7 @@
     color: var(--text-muted);
   }
 
-  .rh-native .rh-result .pvr-review__costliest { justify-content: flex-start; margin-top: 2px; }
+  .rh-native .rh-result .pvr-review__costliest { justify-content: flex-start; }
   .rh-native .rh-result .pvr-review__costliest .pvr-review__note { font-size: 13px; color: var(--text-muted); }
   .rh-native .rh-result .pvr-review__costliest .pvr-quiet { color: var(--dfd-accent); font-size: 14px; }
 
@@ -212,7 +212,7 @@
 
   .rh-native .rh-result .pvr-review__retry {
     border: 0;
-    border-radius: 14px;
+    border-radius: var(--radius-md);
     background: var(--surface-2);
   }
 
@@ -236,7 +236,7 @@
     height: 50px;
     padding: 0 14px;
     border: 0;
-    border-radius: 14px;
+    border-radius: var(--radius-md);
     background: var(--surface-2);
     color: var(--dfd-ink);
     font-size: 16px;

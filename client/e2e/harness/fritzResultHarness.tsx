@@ -1,7 +1,7 @@
 /**
  * E2E-only harness. Vite serves it from e2e/harness; it is not part of the app build. It mounts the real Play vs Fritz
  * result card with fixture review states so it can be measured at phone and desktop sizes without playing a match.
- * Views: ?view=preparing|queued|running|stalled|ready|unavailable|plain  (&rating=1 adds a confirmed rating line, &lost=1 a defeat,
+ * Views: ?view=preparing|queued|running|stalled|setup|ready|unavailable|off|plain  (&rating=1 adds a confirmed rating line, &lost=1 a defeat,
  * &series=2-1 the running record against Fritz: wins-losses, &first=1 the first-regular-result variant, &costliest=1 the costliest-decision row; &invite=1 the guest-funnel practice invitation (savePrompt); "See it" records the move number in window.__costliestOpened).
  */
 import '../../src/styles/layers.css';
@@ -41,6 +41,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { PlayVsFritzResultOverlay } from '../../src/bot/PlayVsFritzResultOverlay';
 import type { PostGameReviewView } from '../../src/bot/postGameReviewView';
+import { SETUP_NOTE, SWITCHED_OFF_NOTE } from '../../src/training/pivotalReview/PostGameReviewPrompt';
 import { GUEST_FUNNEL_COPY } from '../../src/guestFunnel/guestFunnelCopy';
 
 const q = new URLSearchParams(location.search);
@@ -93,6 +94,8 @@ const REVIEWS: Record<string, PostGameReviewView | null> = {
   },
   plain: null,
 };
+REVIEWS.setup = { ...REVIEWS.stalled!, statusText: 'Analysis cannot start right now', note: SETUP_NOTE };
+REVIEWS.off = { ...REVIEWS.unavailable!, statusText: 'Move-by-move analysis is off right now', note: SWITCHED_OFF_NOTE, canRetry: false };
 
 const noop = () => undefined;
 
