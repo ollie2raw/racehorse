@@ -146,10 +146,6 @@ export function HandOverModal({
         : '—';
   const tilesLeftValue = scoredReveal != null ? `${scoredReveal.tiles.length}` : '—';
   const pointsOwnerLabel = winnerLabel.toUpperCase();
-  const wonByOpponent = winnerSide === 'opponent' || winnerSide === 'bot';
-  const phoneOutcome = winnerSide === 'you' ? 'Hand won' : wonByOpponent ? 'Hand lost' : winnerSide === 'tie' ? 'Hand tied' : 'Hand over';
-  const pointsWord = pointsAwarded === 1 ? 'point' : 'points';
-  const phonePointsOwner = winnerSide === 'you' ? `${pointsWord} for you` : wonByOpponent ? `${pointsWord} for ${winnerLabel}` : pointsWord;
   const showTilesSection = scoredReveal != null || secondaryReveal != null;
   const summaryIconColor =
     winnerSide === 'you' ? HAND_OVER_ACCENT : 'rgba(255, 255, 255, 0.72)';
@@ -174,8 +170,6 @@ export function HandOverModal({
               <h3 id="hand-over-modal-title" className="pvf-title hand-over-modal__title">
                 Hand Over
               </h3>
-              {/* The installed app's full-screen version (phone-hand-over.css) leads with this instead of the kicker and title. */}
-              <p className="rh-hand-over__outcome">{phoneOutcome}</p>
               <p className="pvf-subtitle hand-over-modal__subtitle">{reasonCopy}</p>
             </div>
 
@@ -190,7 +184,6 @@ export function HandOverModal({
                 +{pointsAwarded}
               </div>
               <span className="hand-over-modal__reward-owner">{pointsOwnerLabel}</span>
-              <span className="rh-hand-over__owner">{phonePointsOwner}</span>
             </div>
           </header>
 
