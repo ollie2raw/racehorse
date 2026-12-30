@@ -1154,6 +1154,25 @@
     display: none;
   }
 
+  /* The source image is 2:1. A width-only crop leaves hard edges
+     above and below the tiles when the card grows taller. */
+  .today-home .home-card-art--puzzle {
+    background-size: cover;
+  }
+
+  .today-home .home-daily-grid section:not(.daily-card--completed) .home-card-action {
+    max-width: 80%;
+  }
+
+  .today-home .streak-identity {
+    flex-basis: auto;
+  }
+
+  .today-home .streak-sub {
+    max-width: none;
+    white-space: normal;
+  }
+
   .today-home .streak-strip--note {
     display: none;
   }

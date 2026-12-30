@@ -2,14 +2,14 @@
 
 Owner actions: see `docs/OWNER_ACTIONS.md` (one page, exact clicks).
 
-Last updated 2026-12-30 against GitHub main `3a78fe2c` (#938). The production table below records earlier checks. No deployment, account data or device state was checked in this pass. **Keep this file current before reporting.**
+Last updated 2026-12-30 against GitHub main `636075e3` (#941). The production table below records earlier checks. No deployment, account data or device state was checked in this pass. **Keep this file current before reporting.**
 
 ## Phone Home handoff
 
 - #910 and #930 restored Home styling. #935 (`4066fa33`) fixed the streak source, #936 (`fff452a7`) changed Home summary authentication and #938 (`3a78fe2c`) made match results full screen. #844 and #933 are merged too.
 - Main push CI [52446538831](https://github.com/ollie2raw/racehorse/actions/runs/52446538831) and smoke 52446538771 passed. CI 52524308388 and 52745530261 used the same commit. Count one distinct green head since #938.
-- Home PR #940 at `b7bdd442` is Tier B. [Fast CI](https://github.com/ollie2raw/racehorse/actions/runs/52838421477) started from that head. Compare the twelve before/after pairs in the PR. Require screenshot approval, an independent review, CI Gate and full dispatch on the final head. Recheck conflicts on integration with #937 and #939.
-- Next P1 checks in order: reproduce Daily Fritz hub clipping on the #929 baseline, verify the Single Player accent, then trace missing How to Play copy in portrait. Preserve Daily Fritz gold and the purple Single Player mode label. Keep the portrait plan docs-only.
+- The owner rejected #940. Keep it on hold as a geometry reference. The owner chose A, full-width landscape Home with desktop styling. The replacement branch `fix/home-landscape-a` needs owner review of the actual screenshots, independent review, CI Gate and full dispatch on the final head. No merge authorized.
+- Next P1 checks in order: reproduce Daily Fritz hub clipping on the #929 baseline, verify the Single Player accent, then trace missing How to Play copy in portrait. Preserve Daily Fritz gold and the purple Single Player mode label.
 - Owner-local boundary: #934 reports a signed 1.0 (1) install from `dff5382c`. Confirm the device result and explicit App ID before the owner archives 1.0 (2). No archive or upload in cloud.
 
 ### January 1 scope
@@ -36,13 +36,13 @@ How to check without credentials: `curl https://racehorse.onrender.com/health` (
 ## Phone queue after Home
 
 1. Landscape PR2. Start from the integrated Home and Guided changes. Capture the Daily Fritz hub at 932×430, 852×393 and 667×375 with normal and wide fonts. Check the full text against the DOM and the 44px targets against neighboring controls. Use `tight-screens-geometry.spec.ts` for #929 coverage. Check the Single Player label against `--tier-master` separately from the Daily Fritz hub accent in `active-color-align.spec.ts`. Reproduce missing How to Play text in a portrait browser at the reversed sizes and compare every lesson step with `how-to-play-fit.spec.ts`. Record the exact missing text before changing CSS.
-2. Portrait planning only. Inventory Home, Daily, Solo, Learn and match states in both account states at 375×667, 393×852 and 430×932. Map content order, safe areas, scrolling, keyboard clearance and minimum target sizes. Record a proposed orientation policy and device acceptance matrix before any implementation. The iPhone and iPad entries in `client/ios/App/App/Info.plist` currently allow landscape left and right only. Keep those settings and signing unchanged.
+2. Keep Home and menus landscape. The owner declined portrait Home. Leave native orientation and signing settings unchanged.
 
 ## Open pull requests at handoff
 
 | PR | Scope | State |
 |---|---|---|
-| #940 | Phone landscape Home | B, draft for screenshot review |
+| #940 | Phone landscape Home | B, rejected and superseded. Do not merge |
 | #939 | Hand result | B, draft. Distinct from the merged match result |
 | #937 | Guided and sign-in | B, draft, GitHub reports conflicts |
 | #934 | iOS checkpoint | A, draft pending phone report, conflicts. Preserve device and release notes when reconciling |
