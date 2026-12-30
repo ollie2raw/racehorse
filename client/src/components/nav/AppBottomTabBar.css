@@ -61,6 +61,16 @@
   box-shadow: none;
 }
 
+@media (--short-landscape) {
+  .rh-bottom-tab:not(.is-active)::after {
+    box-shadow: none;
+  }
+
+  .rh-bottom-tab.is-active::after {
+    box-shadow: 0 0 10px color-mix(in srgb, var(--rh-tab-color) 55%, transparent);
+  }
+}
+
 .rh-bottom-tab:not(.is-active):focus-visible::after {
   left: 14%;
   right: 14%;

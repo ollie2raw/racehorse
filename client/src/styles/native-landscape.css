@@ -4108,6 +4108,7 @@
   /* Home is one fixed screen in the app: no scroll area. The card row is the
      flexible region and shrinks to make everything fit. */
   .rh-native .today-home .home-main {
+    container-type: inline-size;
     gap: 6px;
     /* The legal footer below <main> already pads for the home indicator; padding it here too
        counted the inset twice and squeezed the daily cards until PLAY was clipped. */
@@ -4147,6 +4148,7 @@
   }
 
   .rh-native .today-home .home-heading {
+    margin-top: auto;
     min-height: 0;
   }
 
@@ -4171,6 +4173,17 @@
     flex: 1 1 0;
     gap: 14px;
     min-height: 0;
+  }
+
+  /* Desktop cards are about twice as wide as tall. Half the column width
+     after the 14px gutter, still able to shrink on shorter screens.
+     Finished cards need the extra row for results. */
+  .rh-native .today-home .home-daily-grid:not(:has(.daily-card--completed)) {
+    max-height: min(200px, 25cqi - 3.5px);
+  }
+
+  .rh-native .today-home .home-card-text {
+    justify-content: center;
   }
 
   .rh-native .today-home .home-daily-grid > section {
@@ -4259,6 +4272,13 @@
     width: auto;
     min-width: 120px;
     border-color: rgba(88, 166, 255, 0.55);
+  }
+
+  /* The text track spans 55% of the inner width. Keep Play on its
+     side of the art, which starts at 47% of the full card. */
+  .rh-native .today-home .home-daily-grid section:not(.daily-card--completed) .home-card-action {
+    width: min(160px, 80%);
+    min-width: 0;
   }
 
   .rh-native .today-home .home-daily-grid .home-card-action > span:first-child {
@@ -4352,7 +4372,12 @@
   .rh-native .today-home .home-mode-tabs {
     display: block;
     flex-shrink: 0;
-    margin: 0;
+    margin: auto 0 0;
+  }
+
+  /* No current mode on Home. Keep the accent bars without a glow. */
+  .rh-native .today-home .home-mode-tabs button::after {
+    box-shadow: none;
   }
 
   .rh-native .today-home .home-mode-tabs button {
