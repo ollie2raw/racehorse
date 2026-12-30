@@ -2,14 +2,26 @@
 
 Owner actions: see `docs/OWNER_ACTIONS.md` (one page, exact clicks).
 
-Last updated: 2026-12-28 (#919 merged, auto-merge enabled, seed reveal verified, tournaments dark, username migration applied, #888 to #912 merged, owner rulings of 12-28). **Rule for every future run: read this file first, update the sections below before the final report, merge the update under the docs rule.** Keep it short; history lives in `docs/LAUNCH_STATUS.md`.
+Last updated 2026-12-30 against GitHub main `3a78fe2c` (#938). The production table below records earlier checks. No deployment, account data or device state was checked in this pass. **Keep this file current before reporting.**
+
+## Phone Home handoff
+
+- #910 and #930 restored Home styling. #935 (`4066fa33`) fixed the streak source, #936 (`fff452a7`) changed Home summary authentication and #938 (`3a78fe2c`) made match results full screen. #844 and #933 are merged too.
+- Main push CI [52446538831](https://github.com/ollie2raw/racehorse/actions/runs/52446538831) and smoke 52446538771 passed. CI 52524308388 and 52745530261 used the same commit. Count one distinct green head since #938.
+- Home PR #940 at `b7bdd442` is Tier B. [Fast CI](https://github.com/ollie2raw/racehorse/actions/runs/52838421477) started from that head. Compare the twelve before/after pairs in the PR. Require screenshot approval, an independent review, CI Gate and full dispatch on the final head. Recheck conflicts on integration with #937 and #939.
+- Next P1 checks in order: reproduce Daily Fritz hub clipping on the #929 baseline, verify the Single Player accent, then trace missing How to Play copy in portrait. Preserve Daily Fritz gold and the purple Single Player mode label. Keep the portrait plan docs-only.
+- Owner-local boundary: #934 reports a signed 1.0 (1) install from `dff5382c`. Confirm the device result and explicit App ID before the owner archives 1.0 (2). No archive or upload in cloud.
+
+### January 1 scope
+
+No new features behind disabled flags. Keep the merged Home fixes. Ship wording C and native sharing only after their release configuration and device checks. Hold Daily-only ghost unlock until the owner verifies the device path. Leave tournaments, spectator mode, guest and analytics funnels, retention, monetization, Journey, practice hints and the costliest-move card out of v1. These are scope recommendations. No flags changed.
 
 ## Product in three lines
 Racehorse is a premium, competitive dominoes game: race the Fritz bot to 60, ranked multiplayer, a Daily Fritz challenge and Puzzle Rush, free to play (solo needs no account).
 Web at playracehorse.com (Vercel), game server on Render, data on Supabase; an iOS app wraps the web client (Capacitor).
 Launch gate is `docs/LAUNCH_V1.md` and `docs/ops/launch-gate-audit-2026-12-24.md`. Code freeze is the week of 2027-01-18, submit target Fri 2027-01-22; the two-iPhone real-phone gate is pulled earlier than 2027-01-11 as soon as a TestFlight build exists (first upload target 2026-12-30, hard stop 2027-01-08).
 
-## Production now
+## Production at the dates shown
 | What | Value | Checked |
 |---|---|---|
 | Server release | `e7acc943` (no server merges since); `liveRooms` 0 (read `.reviewYield.liveRoomsNow`), `/healthz` `/ready` `/health` 200 | 2026-12-24 ~14:40 PST |
@@ -21,16 +33,24 @@ Launch gate is `docs/LAUNCH_V1.md` and `docs/ops/launch-gate-audit-2026-12-24.md
 
 How to check without credentials: `curl https://racehorse.onrender.com/health` (release, liveRooms), `/healthz`, `/ready`, `/api/daily-fritz/today` must answer 401 signed out; the live client embeds its commit hash in `https://playracehorse.com/assets/index-*.js`.
 
-## Open pull requests (WIP limit: 8 while the owner's 2x window lasts, then 5)
-Update this table from `gh pr list --state open`.
-| PR | What | Tier | State |
-|---|---|---|---|
-| #676 | synthetic production health check | A | HELD until the owner adds the four secrets |
-| #809 | `schema.sql`/policy manifest for the #802 close-insert migration | C | DRAFT: merge only after the owner applies that migration |
-| #844 | Privacy Policy wording matches the code (legal copy) | B | OPEN, HELD (checked 2026-12-28): wording approved by the owner, merge only after the Vercel legal-name fix; effective date = ship date in Vercel and `client/.env.ios` (same release); funnel flag stays OFF |
-| #930 | Home polish: green guided invitation (option A), shadow-free hero text, nav hover rule (active keeps 4px bar, non-active hover 2px, hover gated on `(hover: hover)`), signed-in new-player cards restyled | B | READY, head `ad389712`; PR run green, full dispatch run `52364477468` re-run once after a runner cancellation of Playwright shard 1/4; merge on green + `liveRoomsNow` 0 |
+## Phone queue after Home
 
-## Launch gate (status 2026-12-24; evidence in `docs/ops/launch-gate-audit-2026-12-24.md`)
+1. Landscape PR2. Start from the integrated Home and Guided changes. Capture the Daily Fritz hub at 932×430, 852×393 and 667×375 with normal and wide fonts. Check the full text against the DOM and the 44px targets against neighboring controls. Use `tight-screens-geometry.spec.ts` for #929 coverage. Check the Single Player label against `--tier-master` separately from the Daily Fritz hub accent in `active-color-align.spec.ts`. Reproduce missing How to Play text in a portrait browser at the reversed sizes and compare every lesson step with `how-to-play-fit.spec.ts`. Record the exact missing text before changing CSS.
+2. Portrait planning only. Inventory Home, Daily, Solo, Learn and match states in both account states at 375×667, 393×852 and 430×932. Map content order, safe areas, scrolling, keyboard clearance and minimum target sizes. Record a proposed orientation policy and device acceptance matrix before any implementation. The iPhone and iPad entries in `client/ios/App/App/Info.plist` currently allow landscape left and right only. Keep those settings and signing unchanged.
+
+## Open pull requests at handoff
+
+| PR | Scope | State |
+|---|---|---|
+| #940 | Phone landscape Home | B, draft for screenshot review |
+| #939 | Hand result | B, draft. Distinct from the merged match result |
+| #937 | Guided and sign-in | B, draft, GitHub reports conflicts |
+| #934 | iOS checkpoint | A, draft pending phone report, conflicts. Preserve device and release notes when reconciling |
+| #908 | Hero art | Conflicts and overlaps #910 and #930. Compare remaining asset changes before retiring |
+| #809 | Policy manifest | C, held for owner migration confirmation |
+| #676 | Synthetic health checks | Held for owner setup |
+
+## Historical launch gate (2026-12-24; evidence in `docs/ops/launch-gate-audit-2026-12-24.md`)
 | Gate | Status |
 |---|---|
 | Main green x3 (RULED 12-25: three consecutive completed full CI runs on main, different commits, no re-run; final count after the last code merge, 1/17) | provisionally met on 4 runs (281fb2c3 9c3c7c6a c88b7625 0661faab); restarts at each code merge; one unexplained red (MP-JIT-1 persist test, server shard 4) watched |
