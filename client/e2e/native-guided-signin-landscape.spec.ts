@@ -162,6 +162,7 @@ for (const size of LANDSCAPE) {
     const play = page.getByRole('button', { name: 'Play Move' });
     const exit = page.getByRole('button', { name: /Exit game/ });
 
+    await capture(page, size, 'guided');
     const opening = await geometry(page);
     expect(opening.coachShare, 'coach share of the two panels').toBeGreaterThanOrEqual(0.33);
     expect(opening.coachShare).toBeLessThanOrEqual(size.w < 700 ? 0.39 : 0.36);
@@ -169,6 +170,9 @@ for (const size of LANDSCAPE) {
     expect(await tapHeight(play), 'Play Move tap height').toBeGreaterThanOrEqual(44);
     expect(await tapHeight(exit), 'Exit game tap height').toBeGreaterThanOrEqual(44);
     await expectInsideViewport(size, play, 'Play Move');
+    await expectInsideViewport(size, exit, 'Exit game');
+    expect(await exit.evaluate(el => parseFloat(getComputedStyle(el).borderTopLeftRadius))).toBeGreaterThanOrEqual(15);
+    await expect(page.locator('.learn-guided-hero-card__paragraph--preview')).toHaveCount(0);
     expect((await exit.boundingBox())!.x + (await exit.boundingBox())!.width, 'Exit game and Play Move do not overlap')
       .toBeLessThanOrEqual((await play.boundingBox())!.x);
 
@@ -195,6 +199,8 @@ for (const size of LANDSCAPE) {
       await expect.poll(async () => (await geometry(page)).placed.length, { timeout: 30_000 }).toBeGreaterThan(move);
     }
     await expect(play).toBeEnabled({ timeout: 40_000 });
+    await settle(page);
+    await capture(page, size, 'placed');
     const mid = await geometry(page);
     expect(Math.min(...mid.placed), 'placed tile long side').toBeGreaterThanOrEqual(size.placed);
     expect(mid.board.h).toBeCloseTo(opening.board.h, 0);
@@ -242,6 +248,12 @@ async function expectWhole(page: Page, selectors: string[], visible: number, lab
         const b = element.getBoundingClientRect();
         const card = document.querySelector('.auth-modal-card')!.getBoundingClientRect();
         const floor = Math.min(visible, card.bottom);
+        const text = document.createRange();
+        text.selectNodeContents(element);
+        const ink = text.getBoundingClientRect();
+        if (ink.left < card.left || ink.right > card.right || ink.bottom > floor + 0.5 || ink.top < card.top - 0.5) return 'clipped text';
+        // The reset link intentionally extends its hit area with ::after. Measure the text itself.
+        if (ink.left < b.left - 1 || ink.right > b.right + 1 || ink.top < b.top - 1 || ink.bottom > b.bottom + 1) return 'text overflow';
         return b.height > 0 && b.top >= Math.max(0, card.top) - 0.5 && b.bottom <= floor + 0.5 ? 'whole' : `cut: ${b.top}-${b.bottom}, floor ${floor}`;
       }, { selector, visible }), { message: `${label}: ${selector}` })
       .toBe('whole');
@@ -258,6 +270,7 @@ for (const size of LANDSCAPE) {
     for (const mode of ['signin', 'signup'] as const) {
       await switchTo(page, mode);
       await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
+      await capture(page, size, mode);
       const card = (await page.locator('.auth-modal-card').boundingBox())!;
       const above = card.y;
       const below = size.h - (card.y + card.height);
@@ -265,9 +278,11 @@ for (const size of LANDSCAPE) {
       expect(card.y).toBeGreaterThanOrEqual(0);
       await expectWhole(page, [SUBMIT, COMPANION[mode]], size.h, `${mode} at rest`);
 
+      if (mode === 'signup') await expect(dialog.locator('.auth-modal-legal')).toContainText('Terms and Privacy Policy');
       await dialog.locator('input[type="password"]').focus();
       await setKeyboard(page, VISIBLE_WITH_KEYBOARD);
       await expectWhole(page, [SUBMIT, COMPANION[mode]], VISIBLE_WITH_KEYBOARD, `${mode}, emulated keyboard`);
+      await capture(page, size, mode + '-keyboard', VISIBLE_WITH_KEYBOARD);
       await setKeyboard(page, null);
       await dialog.locator('input[type="password"]').blur();
     }
@@ -285,5 +300,15 @@ for (const phone of [{ w: 390, h: 844 }, { w: 430, h: 932 }]) {
       await expectWhole(page, [SUBMIT, COMPANION[mode]], visible, `${mode}, emulated keyboard`);
       await setKeyboard(page, null);
     }
+  });
+}
+
+async function capture(page: Page, size: Size, name: string, height: number = size.h) {
+  if (!process.env.GUIDED_SCREENSHOTS) return;
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  await page.screenshot({
+    path: `${process.env.GUIDED_SCREENSHOTS}/${size.w}x${size.h}-${name}.png`,
+    clip: { x: 0, y: 0, width: size.w, height },
+    animations: 'disabled',
   });
 }
