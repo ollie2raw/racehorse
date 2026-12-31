@@ -2,13 +2,13 @@
 
 Owner actions: see `docs/OWNER_ACTIONS.md` (one page, exact clicks).
 
-Last updated 2026-12-30 against GitHub main `636075e3` (#941). The production table below records earlier checks. No deployment, account data or device state was checked in this pass. **Keep this file current before reporting.**
+Last updated 2026-12-31 against GitHub main `636075e3` (#941). The production table below records earlier checks. No deployment, account data or device state was checked in this pass. **Keep this file current before reporting.**
 
 ## Phone Home handoff
 
 - #910 and #930 restored Home styling. #935 (`4066fa33`) fixed the streak source, #936 (`fff452a7`) changed Home summary authentication and #938 (`3a78fe2c`) made match results full screen. #844 and #933 are merged too.
 - Main push CI [52446538831](https://github.com/ollie2raw/racehorse/actions/runs/52446538831) and smoke 52446538771 passed. CI 52524308388 and 52745530261 used the same commit. Count one distinct green head since #938.
-- The owner rejected #940. Keep it on hold as a geometry reference. The owner chose A, full-width landscape Home with desktop styling. The replacement branch `fix/home-landscape-a` needs owner review of the actual screenshots, independent review, CI Gate and full dispatch on the final head. No merge authorized.
+- Closed #940 as superseded. The owner chose full-width landscape A on #942. Keep the desktop palette, compact account row, full-width Guided or streak strip and always-lit mode indicators. Require independent review, CI Gate and full dispatch on the exact head before merge. Next, update #937 against integrated main before landscape PR2.
 - Next P1 checks in order: reproduce Daily Fritz hub clipping on the #929 baseline, verify the Single Player accent, then trace missing How to Play copy in portrait. Preserve Daily Fritz gold and the purple Single Player mode label.
 - Owner-local boundary: #934 reports a signed 1.0 (1) install from `dff5382c`. Confirm the device result and explicit App ID before the owner archives 1.0 (2). No archive or upload in cloud.
 
@@ -42,7 +42,7 @@ How to check without credentials: `curl https://racehorse.onrender.com/health` (
 
 | PR | Scope | State |
 |---|---|---|
-| #940 | Phone landscape Home | B, rejected and superseded. Do not merge |
+| #942 | Landscape Home A | B, approved direction. Check the final head and dispatch before merge |
 | #939 | Hand result | B, draft. Distinct from the merged match result |
 | #937 | Guided and sign-in | B, draft, GitHub reports conflicts |
 | #934 | iOS checkpoint | A, draft pending phone report, conflicts. Preserve device and release notes when reconciling |

@@ -126,6 +126,38 @@
     display: block;
   }
 
+  /* Home shares one compact header with the account controls. Shrink the
+     artwork inside the buttons, keeping the 44px touch targets. */
+  .rh-native .app.rh-presentation:has(.today-home) {
+    --rh-native-nav-h: calc(48px + var(--rh-safe-top));
+  }
+
+  .rh-native .rh-presentation:has(.today-home) > .rh-global-nav {
+    height: var(--rh-native-nav-h);
+    min-height: var(--rh-native-nav-h);
+    padding-top: var(--rh-safe-top);
+  }
+
+  .rh-native .rh-presentation:has(.today-home) .rh-nav-brand > div:first-child {
+    transform: scale(0.66);
+    transform-origin: left center;
+    margin-right: -18px;
+  }
+
+  .rh-native .rh-presentation:has(.today-home) .rh-nav-wordmark {
+    font-size: 13px;
+  }
+
+  .rh-native .rh-presentation:has(.today-home) .rh-nav-account-trigger--signin .rh-nav-account-avatar {
+    width: 28px;
+    height: 28px;
+  }
+
+  .rh-native .rh-presentation:has(.today-home) .rh-nav-account-trigger--signin .rh-nav-account-label {
+    transform: scale(0.87);
+    transform-origin: left center;
+  }
+
   /* Home: "Today's Race" sits centred in the top bar instead of taking its
      own row. Drawn as generated content so there is still exactly one real
      <h1> (visually hidden below, kept for VoiceOver). */
@@ -136,7 +168,7 @@
     left: 50%;
     transform: translate(-50%, -46%);
     font-family: 'Outfit', system-ui, sans-serif;
-    font-size: 26px;
+    font-size: 22px;
     font-weight: 900;
     line-height: 1;
     letter-spacing: -0.04em;
@@ -4133,16 +4165,19 @@
     margin: 0 var(--home-right) 0 var(--home-left);
   }
 
-  /* The signed-out invitation is a compact centred row (HomeFirstGameCard.css), so it keeps auto side margins here. */
+  /* Keep Guided primary and the secondary link clear of the camera cutout. */
   .rh-native .today-home .rh-guided-entry {
-    margin-inline: auto;
-    gap: 16px;
-    border-width: 0;
-    background: transparent;
+    margin: 0;
   }
 
   .rh-native .today-home .rh-guided-entry > .rh-btn--tier-rookie {
-    font-size: 15px;
+    padding-inline: var(--home-left) 10px;
+    font-size: clamp(13px, 1.65vw, 15px);
+    white-space: normal;
+  }
+
+  .rh-native .today-home .rh-guided-entry > .rh-first-game__howto {
+    padding-right: var(--home-right);
   }
 
   /* The title is already in the account bar. Keep its semantic h1 for VoiceOver. */
@@ -4202,18 +4237,64 @@
     background-position: center 36%;
   }
 
+  /* Keep the centre tiles bright. On the smallest cards the status text
+     needs more of the existing scrim than on the large phones. */
+  .rh-native .today-home .daily-puzzle-card-container .home-card-scrim {
+    background-size: clamp(95%, 405px, 113%) 100%;
+    background-repeat: no-repeat;
+  }
+
   .rh-native .today-home .home-card-art--puzzle {
+    width: 75%;
     background-image: url('../assets/home/homefinalpuzzle.webp');
+    background-position: 90% center;
   }
 
   .rh-native .today-home .home-daily-grid .home-card-status-wrap {
     margin-top: 6px;
   }
 
-  /* On a short landscape screen the card cannot hold the blurb AND the Play button; the button
-     is the one that matters (the card itself is not tappable), so the blurb yields. */
+  /* Signed-in cards use this space for status or results. Guests get
+     the same description as desktop, with no line clamp. */
   .rh-native .today-home .home-daily-grid .home-card-description {
     display: none;
+  }
+
+  .rh-native .today-home .home-daily-grid[data-signed-out] .home-card-text .home-card-description {
+    display: block;
+    overflow: visible;
+    width: max-content;
+    margin: 5px 0 0;
+    padding-block: 2px;
+    font: 600 clamp(12px, 1.55vw, 14px)/1.2 'Barlow Condensed', sans-serif;
+    white-space: nowrap;
+    -webkit-line-clamp: unset;
+  }
+
+  .rh-native .today-home .home-daily-grid[data-signed-out] .home-card-text .home-card-action {
+    margin-top: 9px;
+  }
+
+  .rh-native .today-home .home-daily-grid[data-signed-out] h2 {
+    line-height: 1.25;
+  }
+
+  /* Prioritise the description and the 44px action if the account note
+     would wrap into the bottom edge of the card. */
+  @media (min-width: 830px) and (min-height: 385px) {
+    .rh-native .today-home .home-daily-grid[data-signed-out] .home-card-text {
+      align-self: center;
+      padding-bottom: 22px;
+    }
+
+    .rh-native .today-home .home-account-hint {
+      position: absolute;
+      bottom: 0;
+      display: block;
+      font: 500 12px/1.2 'Barlow Condensed', sans-serif;
+      color: var(--text-muted);
+      text-wrap: balance;
+    }
   }
 
   /* ── Live-site visual language ─────────────────────────────────────
@@ -4301,7 +4382,8 @@
 
   .rh-native .today-home .streak-strip {
     flex-shrink: 0;
-    margin-inline: var(--home-left) var(--home-right);
+    margin-inline: 0;
+    padding-inline: var(--home-left) var(--home-right);
   }
 
   /* Finished-card result: FINISHED badge, then stat columns (value over
@@ -4383,11 +4465,6 @@
     padding-inline: var(--home-left) var(--home-right);
     border-radius: 0;
     border-width: 1px 0 0;
-  }
-
-  /* No current mode on Home. Keep the accent bars without a glow. */
-  .rh-native .today-home .home-mode-tabs button::after {
-    box-shadow: none;
   }
 
   .rh-native .today-home .home-mode-tabs button {

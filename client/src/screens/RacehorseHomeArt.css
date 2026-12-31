@@ -276,9 +276,9 @@
       rgba(4, 7, 12, 0.97) 0%,
       rgba(4, 7, 12, 0.95) 12%,
       rgba(4, 7, 12, 0.88) 22%,
-      rgba(4, 7, 12, 0.42) 30%,
-      rgba(4, 7, 12, 0.14) 36%,
-      transparent 40%
+      rgba(4, 7, 12, 0.72) 54%,
+      rgba(4, 7, 12, 0.14) 63%,
+      transparent 70%
     );
     box-shadow: inset 0 -28px 44px -32px rgba(4, 7, 12, 0.18);
   }
@@ -288,10 +288,10 @@
       90deg,
       rgba(4, 7, 12, 0.97) 0%,
       rgba(4, 7, 12, 0.95) 14%,
-      rgba(4, 7, 12, 0.88) 28%,
-      rgba(4, 7, 12, 0.48) 40%,
-      rgba(4, 7, 12, 0.12) 48%,
-      transparent 54%
+      rgba(4, 7, 12, 0.88) 38%,
+      rgba(4, 7, 12, 0.76) 55%,
+      rgba(4, 7, 12, 0.12) 63%,
+      transparent 70%
     );
     box-shadow:
       inset 0 -28px 44px -32px rgba(4, 7, 12, 0.18),
@@ -801,14 +801,9 @@
     max-width: 100%;
   }
 
-  /* The Dec 15 look lets the left text sit over the bright art. A narrow dark band behind just the blurb and the Play button keeps their
-     worst pixel at 4.5:1 or better (measured, docs/polish-audit/fixes/home-dec15-restore/contrast.md); the art shows everywhere else. */
   .home-card-description {
     width: fit-content;
-    margin-inline: -8px;
-    padding: 2px 8px;
-    border-radius: var(--radius-control);
-    background: color-mix(in srgb, var(--bg-obsidian) 78%, transparent);
+    padding-block: 2px;
   }
 
   .home-card-text .home-card-action {
@@ -1249,9 +1244,7 @@
   }
 }
 
-/* Home mode row, Dec 15 look: each tab carries its own accent (--tab-color, set per tab in HomeScreen.tsx): a thick accent underline at rest, a
-   glow on hover and keyboard focus. Not inside a viewport media block: native landscape (under 600px tall) shows this row too. Border and shadow
-   only, no gradient; the tab's existing colour transition obeys the reduced-motion rule below. Home has no "current" tab. */
+/* Every available mode stays lit, including during keyboard and pointer use. */
 .home-mode-tabs button::after {
   content: '';
   position: absolute;
@@ -1265,34 +1258,13 @@
   box-shadow: 0 0 10px color-mix(in srgb, var(--tab-color) 55%, transparent);
 }
 
-/* Hover, keyboard focus and press: the thick rest bar steps down to a thin 2px underline (wider than at rest) with no glow and no inset line, so two bars
-   never stack; the label brightens a touch (the page's own faint white tint stays). Same rule as the phone bar. */
-.home-mode-tabs button::after {
-  transition: height 120ms cubic-bezier(0.2, 0, 0, 1), left 120ms cubic-bezier(0.2, 0, 0, 1), right 120ms cubic-bezier(0.2, 0, 0, 1);
-}
-
-.home-mode-tabs button:focus-visible::after,
-.home-mode-tabs button:active::after {
-  left: 14%;
-  right: 14%;
-  height: 2px;
-  box-shadow: none;
-}
-
 .home-mode-tabs button:focus-visible > span:last-of-type,
 .home-mode-tabs button:active > span:last-of-type {
   filter: brightness(1.12);
 }
 
-/* Hover only where a pointer can hover: a tap on a touch screen must not leave the thin underline or brighter label stuck. */
+/* Hover only where a pointer can hover: a tap on a touch screen must not leave the brighter label stuck. */
 @media (hover: hover) {
-  .home-mode-tabs button:hover::after {
-    left: 14%;
-    right: 14%;
-    height: 2px;
-    box-shadow: none;
-  }
-
   .home-mode-tabs button:hover > span:last-of-type {
     filter: brightness(1.12);
   }
@@ -1308,10 +1280,6 @@
   .daily-puzzle-card-container,
   .home-mode-tabs button {
     transition: none !important;
-  }
-
-  .home-mode-tabs button::after {
-    transition: none;
   }
 
   .home-journey-entry__map-node--current {
