@@ -115,7 +115,7 @@ async function underline(tab: import('@playwright/test').Locator) {
   });
 }
 
-/** Inactive modes stay plain in phone landscape. Keyboard focus keeps its outline everywhere. */
+/** All available modes stay lit on hover and focus. Keyboard focus also keeps its outline. */
 async function assertRestingTabHoverFocus(page: Page, tabs: import('@playwright/test').Locator, restIdx: number, focusIdx: number) {
   const rest = await underline(tabs.nth(restIdx));
   expect(rest.h).toBe('4px');
