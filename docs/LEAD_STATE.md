@@ -2,15 +2,15 @@
 
 Owner actions: see `docs/OWNER_ACTIONS.md` (one page, exact clicks).
 
-Last updated 2026-12-31 against GitHub main `4be8907d` (#942). Public web deployment verified. Physical iPhone acceptance remains with Oliver.
+Last updated 2026-12-31 against GitHub main `1fc26e1a` (#943, docs and test comment). Oliver chose Home first. The 1.0 (2) source is pinned to `4be8907d` without #937. Physical acceptance remains with Oliver.
 
 ## Phone Home handoff
 
 - #910 and #930 restored Home styling. #935 (`4066fa33`) fixed the streak source, #936 (`fff452a7`) changed Home summary authentication and #938 (`3a78fe2c`) made match results full screen. #844 and #933 are merged too.
-- #942 passed [PR CI](https://github.com/ollie2raw/racehorse/actions/runs/53017203154), [full dispatch](https://github.com/ollie2raw/racehorse/actions/runs/53017222595) and independent review on `19f53fb7`. Owner approved for phone testing. Squash merge `4be8907d` starts a fresh main CI count. [Main CI](https://github.com/ollie2raw/racehorse/actions/runs/53022688447) is separate from the two pre-merge gates.
+- #942 passed [PR CI](https://github.com/ollie2raw/racehorse/actions/runs/53017203154), [full dispatch](https://github.com/ollie2raw/racehorse/actions/runs/53017222595) and independent review on `19f53fb7`. Owner approved for phone testing. Squash merge `4be8907d` starts a fresh main CI count. [Main CI](https://github.com/ollie2raw/racehorse/actions/runs/53022688447) passed on the Home merge.
 - #940 closed as superseded. Landscape Home A shipped in #942. Keep the slim app header, single-line guest descriptions without backing, full-width Guided or streak row and persistent mode lights. Tournament stays web-only. [Production smoke](https://github.com/ollie2raw/racehorse/actions/runs/53022688388) and [exact-SHA post-deploy check](https://github.com/ollie2raw/racehorse/actions/runs/53023235269) passed.
-- Next P1 checks in order: reproduce Daily Fritz hub clipping on the #929 baseline, verify the Single Player accent, then trace missing How to Play copy in portrait. Preserve Daily Fritz gold and the purple Single Player mode label.
-- [Oliver’s internal TestFlight checklist](ops/oliver-1.0-2.md). The owner reported a signed 1.0 (1) install in #934. Verify the explicit App ID and unused build number locally. Hold #937 and subsequent queue work until Oliver decides whether to test Home first or bundle Guided/sign-in in 1.0 (2). No cloud signing or upload.
+- After #937, finish landscape PR2. On the Daily Fritz hub, Single Player inherited gold at all three phone widths. Keep the mode label purple and the Daily accent gold. The unplayed fixture showed no clipped text, with 41.1, 47.5 and 37.6px of spare panel height at 932, 852 and 667 with wider lettering. Check other game states. How to Play web takeaways fell below the initial view at 393×852 (steps 1–3) and 375×667 (steps 1–4), but remained reachable by scrolling. Retain landscape-only native orientation.
+- [Oliver’s internal TestFlight checklist](ops/oliver-1.0-2.md). The owner reported a signed 1.0 (1) install in #934. Verify the explicit App ID and unused build number locally. Use the pinned commit even if main advances. #937 proceeds separately for a later build. No cloud signing or upload.
 
 ### January 1 scope
 
@@ -43,7 +43,7 @@ How to check without credentials: `curl https://racehorse.onrender.com/health` (
 | PR | Scope | State |
 |---|---|---|
 | #939 | Hand result | B, draft. Distinct from the merged match result |
-| #937 | Guided and sign-in | B, draft. Hold for Oliver’s build scope decision. |
+| #937 | Guided and sign-in | B, separate from 1.0 (2). Independent review passed on `5791fd5a`. Require [PR gate](https://github.com/ollie2raw/racehorse/actions/runs/53024476291) and [full dispatch](https://github.com/ollie2raw/racehorse/actions/runs/53024479766) before merge. |
 | #934 | iOS checkpoint | A, draft pending phone report, conflicts. Preserve device and release notes when reconciling |
 | #908 | Hero art | Conflicts and overlaps #910 and #930. Compare remaining asset changes before retiring |
 | #809 | Policy manifest | C, held for owner migration confirmation |

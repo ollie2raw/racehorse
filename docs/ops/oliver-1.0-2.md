@@ -4,7 +4,7 @@
 
 ## 1 · Choose the source before starting
 
-Home merged in [#942](https://github.com/ollie2raw/racehorse/pull/942) at `4be8907d5125e56cd34187aca6a7d266251b55e4`. Use this as the Home-only baseline. #937 is on hold. If bundling Guided/sign-in, wait for its separately approved merge and verification, then use the new approved main SHA in step 2.
+Oliver chose **Home first** for 1.0 (2). Archive the [#942 merge](https://github.com/ollie2raw/racehorse/commit/4be8907d5125e56cd34187aca6a7d266251b55e4) exactly. Keep #937 out even if it merges while you work.
 
 In App Store Connect → My Apps → Racehorse Dominoes, confirm the app record uses the explicit identifier `com.playracehorse.dominoes`. Check TestFlight → iOS → Build Uploads for prior submissions, including failed or expired ones. Review internal group automatic distribution and restrict it to the intended testers before upload. Confirm your Apple Developer team owns that explicit App ID and your Xcode account has distribution access.
 
@@ -28,10 +28,17 @@ git status --porcelain=v1 --untracked-files=all
 git rev-parse HEAD
 git rev-parse origin/main
 git merge-base --is-ancestor 4be8907d5125e56cd34187aca6a7d266251b55e4 HEAD && echo "Home included"
-git diff --stat 4be8907d5125e56cd34187aca6a7d266251b55e4 HEAD
 ```
 
-**Expect** clean status, identical SHAs, “Home included” and either the approved commit or reviewed documentation/comment-only changes since then. Record the full SHA. **Stop** on divergence, unexpected code, missing Home, or a failed main build. Never substitute the PR head for the squash merge.
+**Expect** clean status, identical main SHAs and “Home included”. **Stop** on divergence or a missing commit. Then pin the tested source before installing packages. This uses the same clean checkout.
+
+```sh
+git switch --detach 4be8907d5125e56cd34187aca6a7d266251b55e4
+git rev-parse HEAD
+git status --porcelain=v1 --untracked-files=all
+```
+
+**Expect** exactly `4be8907d5125e56cd34187aca6a7d266251b55e4`, clean status and detached HEAD. Record that SHA. **Stop** for any mismatch or failed CI on this commit. Do not pull or change branches again during the archive. Keep local signing edits safe when returning to main.
 
 ## 3 · Set up the toolchain and release inputs
 
