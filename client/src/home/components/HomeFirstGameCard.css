@@ -206,18 +206,8 @@
     margin: 12px 56px 0;
   }
 
-  /* The wide row is a centred invitation, not a bar across the page: a 60px primary and the link, capped width. */
   .rh-guided-entry {
-    justify-content: center;
-    gap: 12px;
-    width: fit-content;
-    max-width: calc(100% - 112px);
-    margin-inline: auto;
-    padding-inline-end: 8px;
-  }
-
-  .rh-guided-entry > * {
-    flex: 0 1 auto;
+    margin-inline: 3.5rem;
   }
 
   .rh-first-game__text {
@@ -233,14 +223,8 @@
     padding-block: 2px;
   }
 
-  /* Short landscapes: one compact centred row (primary at its own width, link beside it), not a slab across the screen. */
   .rh-guided-entry {
-    justify-content: center;
-    gap: 8px;
-    padding: 0;
-    width: fit-content;
-    max-width: calc(100% - 32px);
-    margin-inline: auto;
+    margin-inline: 0;
   }
 
   .rh-guided-entry > * {
@@ -286,5 +270,23 @@
     padding-inline: 6px;
     font-size: 12px;
     letter-spacing: 0;
+  }
+}
+
+/* Match the daily grid gutters and give Guided three quarters of the row. */
+@media (--desk), (--short-landscape) {
+  .today-home .rh-guided-entry {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+    gap: 8px;
+    padding: 0;
+    border-width: 0;
+    background: transparent;
+  }
+
+  .today-home .rh-guided-entry > .rh-first-game__howto {
+    border: 1px solid rgba(var(--tier-rookie-rgb), 0.3);
+    border-radius: var(--radius-control);
+    color: color-mix(in srgb, var(--tier-rookie) 35%, var(--text-secondary));
   }
 }

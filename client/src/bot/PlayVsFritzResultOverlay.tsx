@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 import { GameOverlayPortal } from '../components/GameOverlayPortal';
+import { ResultRating, ResultScore } from '../components/ResultScore';
 import { SeriesStrip } from '../components/SeriesStrip';
 import { summariseSeries, type SeriesTally } from '../match/seriesTally';
 import type { PostGameReviewView } from './postGameReviewView';
@@ -14,6 +15,8 @@ export type PlayVsFritzResultOverlayProps = {
   botScore: number;
   /** A confirmed rating change, when there is one. Nothing is shown for a pending or missing update. */
   ratingSlot?: ReactNode;
+  /** The same confirmed change as numbers, for the phone result's rating stat. */
+  ratingChange?: { rating: number; delta: number };
   onRematch: () => void;
   onChangeSetup: () => void;
   onHome?: () => void;
@@ -37,14 +40,16 @@ export type PlayVsFritzResultOverlayProps = {
 };
 
 function ReviewPanel({ review, onRetryReview }: { review: PostGameReviewView; onRetryReview?: () => void }) {
+  'use no memo'; // shown once, after the game: the compiler's cache code costs more to download than it saves
   const percent = review.progress && review.progress.total > 0
     ? Math.min(100, Math.round((review.progress.done / review.progress.total) * 100))
     : 0;
 
   return (
-    <section className="pvr-review" aria-label="Game review">
+    <section className={`pvr-review pvr-review--${review.status}`} aria-label="Game review">
       <div className="pvr-review__head">
-        <span className="pvr-review__label">Game review</span>
+        <span className="pvr-review__label rh-result__wide">Game review</span>
+        <span className="pvr-review__label rh-result__narrow">Your play</span>
         {review.status === 'ready' && review.accuracyText ? (
           <span className="pvr-review__result">
             {review.accuracyText}
@@ -87,6 +92,7 @@ export function PlayVsFritzResultOverlay({
   youScore,
   botScore,
   ratingSlot,
+  ratingChange,
   onRematch,
   onChangeSetup,
   onHome,
@@ -99,6 +105,7 @@ export function PlayVsFritzResultOverlay({
   series,
   firstResult = false,
 }: PlayVsFritzResultOverlayProps) {
+  'use no memo';
   const dialogRef = useDialogFocus();
   const first = firstResult && !customActions;
   const seriesStrip = series ? <SeriesStrip tally={series} opponentLabel={opponentLabel} /> : null;
@@ -126,17 +133,19 @@ export function PlayVsFritzResultOverlay({
 
   return (
     <GameOverlayPortal>
-      <div ref={dialogRef} className="game-over-overlay df-result-overlay" role="dialog" aria-modal="true" aria-label="Play vs Fritz result">
+      <div ref={dialogRef} className="game-over-overlay df-result-overlay rh-result rh-result--fritz" role="dialog" aria-modal="true" aria-label="Play vs Fritz result">
         <div className="dfd pvr-card" onClick={(event) => event.stopPropagation()}>
           <div className="dfd__body pvr-body">
             <header>
               <span className="dfd__eyebrow">{first ? `Your first game vs ${opponentLabel}` : 'Play vs Fritz'}</span>
               <h2 className="dfd__headline">{won ? 'Victory' : 'Defeat'}</h2>
-              <p className="dfd__sub">
+              <p className="dfd__sub rh-result__wide">
                 {won
                   ? `You beat ${opponentLabel}, ${youScore}–${botScore}.`
                   : `${opponentLabel} won, ${botScore}–${youScore}.`}
               </p>
+              <p className="rh-result__sub rh-result__narrow">{won ? `You beat ${opponentLabel}` : `${opponentLabel} won`}</p>
+              <ResultScore you={youScore} opponent={botScore} outcome={won ? 'win' : 'loss'} />
             </header>
 
             {first ? seriesStrip : null}
@@ -151,6 +160,7 @@ export function PlayVsFritzResultOverlay({
             {review ? <ReviewPanel review={review} onRetryReview={onRetryReview} /> : null}
 
             {ratingSlot ? <div className="pvr-rating">{ratingSlot}</div> : null}
+            {ratingChange ? <ResultRating {...ratingChange} /> : null}
 
             {savePrompt ? (
               <>

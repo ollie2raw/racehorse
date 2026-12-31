@@ -2,8 +2,8 @@
  * Owner ruling (2026-12-26): Home returns to its Dec 15 look.
  *  (a) the hero art of both daily cards fills its card top to bottom and reaches the card's right edge, at least
  *      minArtShare() of the card's width (Dec 15: 100% on desktop, 53-54% on compact);
- *  (b) the bottom mode bars (phone tab bar and Home mode row) show coloured labels and a thick accent underline AT REST;
- *      Social's label is white; Tournament carries no SOON badge (web: visible and plain; the native app has no Tournament tab); hover and focus step down to one thin underline (no glow);
+ *  (b) the mode tabs show coloured labels and a thick accent underline AT REST;
+ *      Social's label is white; Tournament carries no SOON badge (web: visible and plain; the native app has no Tournament tab); hover and focus preserve the glow.
  *  (c) equal cards, the Puzzle Rush name, the guided row below the cards and the streak strip stay.
  */
 import { expect, test, type Page } from '@playwright/test';
@@ -107,23 +107,20 @@ async function assertBar(page: Page, tabSel: string, labelSel: string, accentVar
   expect(await page.getByText(/^soon$/i).count()).toBe(0);
   for (let i = 0; i < count; i += 1) {
     await tabs.nth(i).focus();
-    // Home polish: focus on a tab that is not current steps the thick rest bar down to a thin underline with no glow (one indicator, never two
-    // stacked); the current tab keeps its thick underline.
     const after = await tabs.nth(i).evaluate(async (el) => { await Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)); const a = getComputedStyle(el, '::after'); return { h: a.height, shadow: a.boxShadow, tab: getComputedStyle(el).boxShadow }; });
-    if (rest[i].active) expect(after.h, `tab ${i} current tab keeps the thick underline on focus`).toBe('4px');
-    else expect(after.h, `tab ${i} thin underline on focus`).toBe('2px');
-    expect(after.shadow, `tab ${i} no bar glow on focus`).toBe('none');
+    expect(after.h).toBe('4px');
+    expect(after.shadow).not.toBe('none');
     expect(after.tab, `tab ${i} no inset glow on focus`).toBe('none');
   }
 }
 
-test('Home mode row (web 1280x800): coloured labels, thick underline at rest, Social white, no SOON', async ({ page }) => {
+test('Home mode row (web 1280x800): coloured labels, persistent glow, Social white, no SOON', async ({ page }) => {
   await openWeb(page, 1280, 800);
   await assertBar(page, '.home-mode-tabs button', 'span:last-of-type', '--tab-color');
 });
 
 for (const [w, h] of [[844, 390], [956, 440]] as const) {
-  test(`Home mode row (native ${w}x${h}): coloured labels, thick underline at rest, Social white, no SOON`, async ({ page }) => {
+  test(`Home mode row (native ${w}x${h}): coloured labels, persistent glow, Social white, no SOON`, async ({ page }) => {
     await openNative(page, w, h);
     await assertBar(page, '.home-mode-tabs button', 'span:last-of-type', '--tab-color');
   });

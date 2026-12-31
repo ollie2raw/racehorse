@@ -124,6 +124,7 @@ const BotPostGameCardBody: React.FC<BotPostGameCardProps> = ({
       youScore={youScore}
       botScore={botScore}
       ratingSlot={confirmedRating ?? undefined}
+      ratingChange={confirmedRating && fritzGlickoDelta != null && fritzNewGlickoRating != null ? { rating: fritzNewGlickoRating, delta: fritzGlickoDelta } : undefined}
       onRematch={onRematch}
       onChangeSetup={onChangeSetup}
       onHome={onHome}

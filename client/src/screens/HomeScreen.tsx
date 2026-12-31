@@ -340,7 +340,7 @@ export default function RacehorseHomeScreen({
             <p className="home-subtitle mt-2 px-4 text-[15px] font-normal text-[color:var(--home-subtitle)] opacity-90 desk:mt-3 desk:px-0 desk:text-[20px]">{signedOut ? HOME_SIGNED_OUT_HERO : 'Two ways to test your strategy. One daily tradition.'}</p>
           </div>
 
-          <div className="home-daily-grid mt-4 grid grid-cols-1 gap-4 px-4 desk:mt-6 desk:grid-cols-2 desk:gap-5 desk:px-14">
+          <div data-signed-out={signedOut || undefined} className="home-daily-grid mt-4 grid grid-cols-1 gap-4 px-4 desk:mt-6 desk:grid-cols-2 desk:gap-5 desk:px-14">
             <section className={`daily-fritz-card-container relative overflow-hidden rounded-[20px] rounded-tl-[5px] px-5 py-5 desk:px-7 desk:py-8${fritzCompleted ? ' daily-card--completed' : ''}`} aria-label={fritzCompleted ? 'Daily Fritz completed results' : 'Daily Fritz'}>
               <div className="home-card-art home-card-art--fritz" aria-hidden="true" />
               <div className="home-card-scrim" aria-hidden="true" />
@@ -378,6 +378,7 @@ export default function RacehorseHomeScreen({
                     <span>{fritzCtaLabel}</span>
                     <span style={{ fontSize: 22, lineHeight: 1, color: 'var(--tier-elite)', opacity: 0.9 }}>›</span>
                   </Button>
+                  {signedOut && <span className="home-account-hint hidden">Free account saves your streak &amp; rating</span>}
                 </div>
               </div>
             </section>

@@ -34,6 +34,7 @@ import TileRack from '../components/TileRack';
 import { OpponentChip } from '../components/OpponentChip';
 import { useTileDrag } from '../components/handDrag/useTileDrag';
 import GameOverModal from '../components/GameOverModal';
+import { ResultRating } from '../components/ResultScore';
 import { PreGameTileDrawBoard } from './preGameDraw/PreGameTileDrawBoard';
 import { RoomReactions } from '../components/RoomReactions';
 import { reportUser } from '../moderation/moderationApi';
@@ -259,6 +260,7 @@ export function GameOverOverlay({
         winner: row.pid === winner,
         showCrown: row.pid === winner,
       }))}
+      resultScore={{ you: myScore, opponent: opponentScore, outcome: winner ? (didWin ? 'win' : 'loss') : 'none' }}
       primaryLabel={postGameRematch.primaryLabel}
       onPrimary={postGameRematch.useRematch ? onRematch : onPostGame}
       secondaryLabel={postGameRematch.secondaryLabel}
@@ -278,6 +280,9 @@ export function GameOverOverlay({
                 : 'Updated'}
           </strong>
         </div>
+      )}
+      {ratingSummary && !ratingSummary.pending && ratingSummary.delta != null && ratingSummary.newRating != null && (
+        <ResultRating rating={ratingSummary.newRating} delta={ratingSummary.delta} />
       )}
       {series && postGameRematch.useRematch && (
         <SeriesStrip tally={series} opponentLabel={opponentName || 'Opponent'} />

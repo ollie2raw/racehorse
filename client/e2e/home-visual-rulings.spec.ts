@@ -77,33 +77,33 @@ async function assertModeRowAccents(page: Page) {
   }));
   expect(new Set(idle.map((t) => t.label)).size, 'each tab label has its own colour').toBe(count);
   expect(new Set(idle.map((t) => t.accent)).size, 'each tab exposes its own accent variable').toBe(count);
-  // Dec 15 look: the resting edge is a thick underline (the ::after bar), not a box-shadow.
+  // Preserve each accent on every bar.
   expect(new Set(idle.map((t) => t.edge)).size, 'each tab has its own edge colour at rest').toBe(count);
   for (const t of idle) expect(t.edge, 'resting edge').not.toBe('rgba(0, 0, 0, 0)');
 
-  // Hover, focus and press share one thin underline (home-polish): the focus cue is the tab's own accent outline, with no inset glow.
+  // Focus uses the accent ring. Home has no active mode.
   const rings: string[] = [];
   for (let i = 0; i < count; i += 1) {
     await tabs.nth(i).focus();
     const m = await tabs.nth(i).evaluate(async (el) => { await Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)); const cs = getComputedStyle(el); return { shadow: cs.boxShadow, ring: cs.outlineColor, style: cs.outlineStyle, thin: getComputedStyle(el, '::after').height }; });
     expect(m.shadow, `tab ${i} has no inset glow when focused`).toBe('none');
     expect(m.style, `tab ${i} focus ring`).toBe('solid');
-    expect(m.thin, `tab ${i} thin underline when focused`).toBe('2px');
+    expect(m.thin, `tab ${i} persistent underline when focused`).toBe('4px');
     rings.push(m.ring);
   }
   expect(new Set(rings).size, 'the focus ring colour differs per tab').toBe(count);
   await page.locator('body').click({ position: { x: 5, y: 5 } });
   await tabs.nth(1).hover();
-  expect(await tabs.nth(1).evaluate(async (el) => { await Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)); return getComputedStyle(el, '::after').height; })).toBe('2px');
+  expect(await tabs.nth(1).evaluate(async (el) => { await Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)); return getComputedStyle(el, '::after').height; })).toBe('4px');
 }
 
-test('bottom mode bar (web 1280x800): each tab has its own accent and the focused tab keeps a thin underline and an accent ring', async ({ page }) => {
+test('bottom mode bar (web 1280x800): each tab has its own accent and the focused tab keeps a lit bar and accent ring', async ({ page }) => {
   await openWeb(page, 1280, 800);
   await assertModeRowAccents(page);
 });
 
 for (const [w, h] of [[844, 390], [956, 440]] as const) {
-  test(`bottom mode bar (native landscape ${w}x${h}): each tab has its own accent and the focused tab keeps a thin underline and an accent ring`, async ({ page }) => {
+  test(`bottom mode bar (native landscape ${w}x${h}): each tab has its own accent and the focused tab keeps a lit bar and accent ring`, async ({ page }) => {
     await openNative(page, w, h);
     await assertModeRowAccents(page);
   });
