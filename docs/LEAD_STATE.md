@@ -2,15 +2,15 @@
 
 Owner actions: see `docs/OWNER_ACTIONS.md` (one page, exact clicks).
 
-Last updated 2026-12-31 against GitHub main `636075e3` (#941). The production table below records earlier checks. No deployment, account data or device state was checked in this pass. **Keep this file current before reporting.**
+Last updated 2026-12-31 against GitHub main `4be8907d` (#942). Public web deployment verified. Physical iPhone acceptance remains with Oliver.
 
 ## Phone Home handoff
 
 - #910 and #930 restored Home styling. #935 (`4066fa33`) fixed the streak source, #936 (`fff452a7`) changed Home summary authentication and #938 (`3a78fe2c`) made match results full screen. #844 and #933 are merged too.
-- Main push CI [52446538831](https://github.com/ollie2raw/racehorse/actions/runs/52446538831) and smoke 52446538771 passed. CI 52524308388 and 52745530261 used the same commit. Count one distinct green head since #938.
-- Closed #940 as superseded. The owner chose full-width landscape A on #942. Keep the desktop palette, compact account row, full-width Guided or streak strip and always-lit mode indicators. Require independent review, CI Gate and full dispatch on the exact head before merge. Next, update #937 against integrated main before landscape PR2.
+- #942 passed [PR CI](https://github.com/ollie2raw/racehorse/actions/runs/53017203154), [full dispatch](https://github.com/ollie2raw/racehorse/actions/runs/53017222595) and independent review on `19f53fb7`. Owner approved for phone testing. Squash merge `4be8907d` starts a fresh main CI count. [Main CI](https://github.com/ollie2raw/racehorse/actions/runs/53022688447) is separate from the two pre-merge gates.
+- #940 closed as superseded. Landscape Home A shipped in #942. Keep the slim app header, single-line guest descriptions without backing, full-width Guided or streak row and persistent mode lights. Tournament stays web-only. [Production smoke](https://github.com/ollie2raw/racehorse/actions/runs/53022688388) and [exact-SHA post-deploy check](https://github.com/ollie2raw/racehorse/actions/runs/53023235269) passed.
 - Next P1 checks in order: reproduce Daily Fritz hub clipping on the #929 baseline, verify the Single Player accent, then trace missing How to Play copy in portrait. Preserve Daily Fritz gold and the purple Single Player mode label.
-- Owner-local boundary: #934 reports a signed 1.0 (1) install from `dff5382c`. Confirm the device result and explicit App ID before the owner archives 1.0 (2). No archive or upload in cloud.
+- [Oliver’s internal TestFlight checklist](ops/oliver-1.0-2.md). The owner reported a signed 1.0 (1) install in #934. Verify the explicit App ID and unused build number locally. Hold #937 and subsequent queue work until Oliver decides whether to test Home first or bundle Guided/sign-in in 1.0 (2). No cloud signing or upload.
 
 ### January 1 scope
 
@@ -25,7 +25,7 @@ Launch gate is `docs/LAUNCH_V1.md` and `docs/ops/launch-gate-audit-2026-12-24.md
 | What | Value | Checked |
 |---|---|---|
 | Server release | `e7acc943` (no server merges since); `liveRooms` 0 (read `.reviewYield.liveRoomsNow`), `/healthz` `/ready` `/health` 200 | 2026-12-24 ~14:40 PST |
-| Live web client | last client merges: #827 `efae1e31` (root font), #820 `7c108e9a` (iOS build leaves the Journey screen out), #811 `827b7d8f`. Vercel is NOT polled from the lead machine (its challenge blocks our IP); the GitHub-runner `Post-deploy check` (run 51607539042, 2026-12-24 14:48 UTC) passed every row | 2026-12-24 |
+| Live web client | #942 `4be8907d` verified on playracehorse.com. Signed-out Chromium at 1280×800 showed 0px offset at both row edges, 74.5% Guided width, five lit modes and two transparent description backgrounds. | 2026-12-31 |
 | Daily seed | Cutover happened 2026-12-27 00:00 Pacific (scheme hmac-sha256-v1, first_date 2026-12-27). Reveal check on 2026-12-28: the revealed 2026-12-27 seed hashed to the published commitment `006bb94fe22eeb5cb47661e72f0a6dabedf7a51c9f0768d1b2d94242447b5bf6` = MATCH. Rollback window closed: fix forward only. Public `GET /api/daily-fritz/seed-commitments` live; archive repo `ollie2raw/racehorse-daily-seeds` mirrors commitments | 2026-12-28 |
 | Tournaments | `TOURNAMENTS_ENABLED=false` on Render, verified live 2026-12-28: `/api/tournaments/upcoming` returns `disabled:true`, features false. Intent: dark until after launch | 2026-12-28 |
 | Username policy migration | Applied in production (owner read-only SELECT: policy function, profiles trigger and signup function all true); docs #903, header #904 | 2026-12-26 / 12-28 |
@@ -42,9 +42,8 @@ How to check without credentials: `curl https://racehorse.onrender.com/health` (
 
 | PR | Scope | State |
 |---|---|---|
-| #942 | Landscape Home A | B, approved direction. Check the final head and dispatch before merge |
 | #939 | Hand result | B, draft. Distinct from the merged match result |
-| #937 | Guided and sign-in | B, draft, GitHub reports conflicts |
+| #937 | Guided and sign-in | B, draft. Hold for Oliver’s build scope decision. |
 | #934 | iOS checkpoint | A, draft pending phone report, conflicts. Preserve device and release notes when reconciling |
 | #908 | Hero art | Conflicts and overlaps #910 and #930. Compare remaining asset changes before retiring |
 | #809 | Policy manifest | C, held for owner migration confirmation |
