@@ -3598,10 +3598,6 @@
 
   /* Bottom row: Sound (centred in its card) and the danger zone across
      the other two columns, so its copy runs two lines wide. */
-  .rh-native .rh-settings > .rh-settings-section:nth-last-of-type(2) {
-    justify-content: center;
-  }
-
   .rh-native .rh-settings > .rh-settings-section--danger {
     grid-column: span 2;
     justify-content: flex-start;
