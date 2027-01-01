@@ -2644,7 +2644,7 @@
 
 /* Awaiting guest / invite slot: top-aligned stack inside the fixed card */
 .multiplayer-hub .pml-room-stage .pml-duel-card--awaiting {
-  justify-content: flex-start !important;
+  justify-content: var(--pml-duel-justify, flex-start) !important;
   padding-top: 20px !important;
 }
 
