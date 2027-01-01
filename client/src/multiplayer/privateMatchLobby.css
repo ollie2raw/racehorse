@@ -1974,12 +1974,10 @@
 .pml-join-info-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  flex: 1 1 auto;
   gap: 10px;
 }
 
 .pml-join-info-tile {
-  justify-content: center;
   padding: 16px 14px;
   border-radius: var(--radius-md);
   border: 1px solid rgba(255, 255, 255, 0.08);
