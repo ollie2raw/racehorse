@@ -2146,39 +2146,40 @@
     .rh-native.rh-native.rh-native .pvf-root--setup .pvf-tier-card {
       --rh-tier-more: flex;
 
-      display: flex;
-      flex-direction: column;
+      display: grid;
+      grid-template-columns: auto auto;
+      align-content: center;
       align-items: center;
       justify-content: center;
-      gap: 3px;
-      height: clamp(112px, 29vh, 126px);
+      gap: 3px 6px;
+      height: 88px;
     }
 
-    .rh-native.rh-native.rh-native .pvf-root--setup .pvf-tier-card > * {
+    .rh-native.rh-native.rh-native .pvf-root--setup .pvf-tier-card > :not(.pvf-tier-check) {
       margin: 0;
     }
 
     .rh-native.rh-native.rh-native .pvf-root--setup .pvf-tier-icon {
-      height: 24px;
-      margin-bottom: 3px;
+      width: 18px;
+      height: 18px;
+      border: 0;
+      background: none;
+      box-shadow: none;
     }
 
     .rh-native.rh-native.rh-native .pvf-root--setup .pvf-tier-icon svg {
-      width: auto;
-      height: 24px;
+      width: 18px;
+      height: 18px;
+    }
+
+    .rh-native .pvf-root--setup :is(.pvf-tier-elo, .pvf-tier-approx) {
+      grid-column: 1 / -1;
+      justify-content: center;
     }
 
     .rh-native .pvf-root--setup .pvf-tier-approx {
       font-size: 12px;
       white-space: nowrap;
-    }
-
-    .rh-native .pvf-root--setup .pvf-tier-approx span {
-      display: none;
-    }
-
-    .rh-native .pvf-root--setup .pvf-tier-approx::first-letter {
-      text-transform: uppercase;
     }
 
     .rh-native.rh-native.rh-native .pvf-root--setup .pvf-deal-card {
