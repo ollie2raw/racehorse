@@ -59,7 +59,7 @@
       ellipse 62% 38% at 50% 5%,
       rgba(45, 105, 210, 0.18) 0%,
       rgba(26, 68, 155, 0.08) 30%,
-      transparent 44%
+      transparent 58%
     );
   opacity: 1;
 }
@@ -247,7 +247,7 @@
   background:
     linear-gradient(90deg, rgba(4, 7, 12, 0.62) 0%, rgba(4, 7, 12, 0.22) 36%, transparent 52%),
     linear-gradient(180deg, rgba(4, 7, 12, 0.34) 0%, transparent 40%),
-    radial-gradient(ellipse 44% 44% at 90% 50%, rgba(56, 148, 255, 0.14) 0%, transparent 44%);
+    radial-gradient(ellipse 44% 58% at 90% 50%, rgba(56, 148, 255, 0.14) 0%, transparent 58%);
 }
 
 /* Legacy wide Home scrim stays with the wide composition until that page is
