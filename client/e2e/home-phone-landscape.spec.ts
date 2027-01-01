@@ -106,8 +106,8 @@ for (const native of [true, false]) {
           expect(header!.height).toBeLessThanOrEqual(50);
           const strip = await page.locator(signedIn ? '.streak-strip' : '.rh-guided-entry').boundingBox();
           const inset = width > 667 ? 59 : 20;
-          expect(strip!.x).toBeCloseTo(signedIn ? 0 : inset, 0);
-          expect(strip!.width).toBeCloseTo(signedIn ? width : width - 2 * inset, 0);
+          expect(strip!.x).toBeCloseTo(inset, 0);
+          expect(strip!.width).toBeCloseTo(width - 2 * inset, 0);
           expect(boxes[1].share).toBeGreaterThan(0.7);
           expect(boxes[0].left).toBeCloseTo(inset, 0);
           expect(boxes[1].right).toBeCloseTo(width - inset, 0);
