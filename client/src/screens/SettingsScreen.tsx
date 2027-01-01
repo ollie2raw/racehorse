@@ -124,10 +124,11 @@ function UsernameSection({
       <StatusLine status={status} />
       <Button
         variant="primary"
+        aria-label="Save username"
         disabled={pending}
         onClick={() => void run(() => onSaveUsername!(username))}
       >
-        {pending ? 'Saving…' : 'Save username'}
+        {pending ? 'Saving…' : 'Save'}
       </Button>
     </SettingsSection>
   );
@@ -225,10 +226,11 @@ function EmailSection({
       <StatusLine status={status} />
       <Button
         variant="primary"
+        aria-label="Change email"
         disabled={pending}
         onClick={() => void run(() => onUpdateEmail!(email), () => setEmail(''))}
       >
-        {pending ? 'Sending…' : 'Change email'}
+        {pending ? 'Sending…' : 'Change'}
       </Button>
     </SettingsSection>
   );

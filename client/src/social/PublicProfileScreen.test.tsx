@@ -42,12 +42,14 @@ describe('PublicProfileScreen identity presentation', () => {
   it('renders factual public identity and mode summaries without private Journey or Ghost data', () => {
     render(<PublicProfileScreen {...props} />);
     expect(screen.getByRole('heading', { name: 'Maya', level: 1 })).toBeTruthy();
-    expect(screen.getByText('RATING')).toBeTruthy();
+    expect(screen.getByText('Rating')).toBeTruthy();
+    expect(screen.getByText('Peak')).toBeTruthy();
     expect(screen.getByText('Fritz')).toBeTruthy();
     expect(screen.getByText('Puzzle Rush')).toBeTruthy();
     expect(screen.queryByText('Journey')).toBeNull();
     expect(screen.queryByText('Ghost')).toBeNull();
-    expect(screen.getByText('Peak Rating')).toBeTruthy();
+    // The peak is a headline number; the records shelf does not repeat it.
+    expect(screen.queryByText('Peak Rating')).toBeNull();
   });
 
   it('supports in-game spectating and does not turn ambiguous friendship into pending', () => {
@@ -94,7 +96,7 @@ describe('PublicProfileScreen identity presentation', () => {
     expect(screen.getByText('Fritz')).toBeTruthy();
   });
 
-  it('places factual highlights between the header and competitive section without duplicate records', () => {
+  it('shows factual highlights without duplicate records', () => {
     const base = model();
     identityState.current = { model: { ...base, identitySignals: { all: [{ id: 'competitive:at-peak', type: 'competitive_at_peak', domain: 'competitive', strength: 'signature', priority: 100, label: 'At your peak rating', evidence: '1420 current and peak rating', value: 1420, sampleSize: 11, visibility: 'public', details: { kind: 'rating', current: 1420, peak: 1420 } }], publicSignals: [], selfSignals: [], featured: [{ id: 'competitive:at-peak', type: 'competitive_at_peak', domain: 'competitive', strength: 'signature', priority: 100, label: 'At your peak rating', evidence: '1420 current and peak rating', value: 1420, sampleSize: 11, visibility: 'public', details: { kind: 'rating', current: 1420, peak: 1420 } }] } }, loading: false, error: null };
     render(<PublicProfileScreen {...props} />);

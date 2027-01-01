@@ -6312,6 +6312,7 @@
     flex-wrap: nowrap;
     justify-content: stretch;
     gap: 6px;
+    padding-left: 0;
   }
 
   .rh-native .rh-pp-screen .identity-header__actions > * {
@@ -6499,6 +6500,14 @@
 
   .rh-native .rh-pp-screen .rh-pp-detail__stack > .identity-section {
     flex: none;
+  }
+
+  .rh-native .rh-pp-screen .rh-pp-detail__stack > .identity-section:only-child {
+    flex: 1 0 auto;
+  }
+
+  .rh-native .rh-pp-screen .rh-pp-safety {
+    margin-top: 0;
   }
 
   /* No recent matches (a new player): modes and records sit side by side

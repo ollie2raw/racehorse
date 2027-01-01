@@ -1,13 +1,13 @@
 /**
- * Settings, signed in, native landscape: "Confirm new password" wraps to two lines in its half-width column, which used to push its input
- * lower than the "New password" input beside it (11 px at 667x375). The two inputs must start on the same line, and the label stays whole.
+ * Settings, signed in, native landscape: the two password inputs stack in one column (same left edge, same width, never overlapping), and the
+ * username field is wide enough to read the name in it.
  */
 import { expect, test } from '@playwright/test';
 
 const SIZES = [{ w: 667, h: 375, s: 0 }, { w: 844, h: 390, s: 47 }, { w: 932, h: 430, s: 59 }] as const;
 
 for (const z of SIZES) {
-  test(`the two password inputs sit on one line at ${z.w}x${z.h}`, async ({ page }) => {
+  test(`the password inputs stack cleanly and the username is readable at ${z.w}x${z.h}`, async ({ page }) => {
     await page.setViewportSize({ width: z.w, height: z.h });
     await page.addInitScript((safe) => {
       try {
@@ -34,6 +34,11 @@ for (const z of SIZES) {
     await expect(confirm).toBeVisible({ timeout: 20_000 });
     const [a, b] = await Promise.all([page.getByLabel('New password', { exact: true }).boundingBox(), confirm.boundingBox()]);
     expect(a && b, 'both inputs render').toBeTruthy();
-    expect(Math.abs(a!.y - b!.y), `New password input top ${a!.y}, Confirm input top ${b!.y}`).toBeLessThanOrEqual(1);
+    expect(Math.abs(a!.x - b!.x), 'same left edge').toBeLessThanOrEqual(1);
+    expect(Math.abs(a!.width - b!.width), 'same width').toBeLessThanOrEqual(1);
+    expect(b!.y, 'Confirm sits below New password').toBeGreaterThanOrEqual(a!.y + a!.height);
+    const name = page.getByLabel('Username');
+    await expect(name).toHaveValue('racehorse_qa');
+    expect(await name.evaluate((el: HTMLInputElement) => el.scrollWidth - el.clientWidth), 'username cut').toBeLessThanOrEqual(0);
   });
 }
