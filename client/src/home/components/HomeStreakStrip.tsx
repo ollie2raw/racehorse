@@ -10,6 +10,13 @@ export type HomeStreakStripProps = {
   onRetry?: () => void;
 };
 
+const Flame = () => (
+  <svg className="streak-flame-icon" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12.6 1.5c.5 3.3-1 5-2.700 7.100-.5-.9-.7-1.700-.7-2.700C6.600 8.200 4.500 11.200 4.500 14.600c0 4.500 3.400 7.900 7.500 7.900s7.500-3.400 7.500-7.900c0-5.300-3.600-9.600-6.900-13.100z" />
+    <path className="streak-flame-core" d="M12.200 11c.2 2-2.900 3.300-2.900 6.300 0 1.800 1.200 3.200 2.800 3.200s2.800-1.300 2.800-3.100c0-2.500-1.500-4.300-2.700-6.400z" />
+  </svg>
+);
+
 export function HomeStreakStrip({ summary, loading = false, onRetry }: HomeStreakStripProps) {
   const { user, loading: authLoading } = useAuth();
   const signedOut = !user;
@@ -64,7 +71,7 @@ export function HomeStreakStrip({ summary, loading = false, onRetry }: HomeStrea
       >
         <div className="streak-identity">
           <div className="streak-flame-wrap">
-            <img src="/daystreak.webp" alt="" className="streak-flame-icon" />
+            <Flame />
           </div>
           <div>
             <div className="streak-label">{title}</div>
@@ -107,7 +114,7 @@ export function HomeStreakStrip({ summary, loading = false, onRetry }: HomeStrea
     <section className="streak-strip" aria-label="Daily streak status">
       <div className="streak-identity">
         <div className={`streak-flame-wrap${currentStreak > 0 ? ' is-lit' : ''}`}>
-          <img src="/daystreak.webp" alt="" className="streak-flame-icon" />
+          <Flame />
         </div>
         {currentStreak > 0 && <strong className="streak-count">{currentStreak}</strong>}
         <div>
@@ -121,7 +128,7 @@ export function HomeStreakStrip({ summary, loading = false, onRetry }: HomeStrea
           // `complete` = counted toward the streak; fritzCompleted/puzzleCompleted = played. Played but not counted
           // (e.g. an unranked Fritz day) is a hollow dot, distinct from lit (counted) and empty (missed).
           const playedNotCounted = !day.complete && (day.fritzCompleted || day.puzzleCompleted);
-          let dotClass = 'day-dot-future';
+          let dotClass = day.isFuture ? 'day-dot-future' : 'day-dot-missed';
           let state = day.isFuture ? 'to come' : 'missed';
           if (day.complete) {
             dotClass = 'day-dot-done';
