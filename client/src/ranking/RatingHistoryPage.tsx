@@ -49,7 +49,7 @@ function formatDelta(delta: number): string {
 }
 
 /**
- * Y-axis bounds from the confidence band (rating ± RD), padded by 20.
+ * Y-axis bounds from the confidence band (rating ± RD), padded by 20 and rounded out to the next 20 so the ticks read as whole steps.
  * recharts' 'dataMin' also counts the stacked band's 0 base, which pinned the
  * axis at -20 and squashed every rating into the top of the chart.
  */
@@ -57,7 +57,7 @@ export function ratingAxisDomain(points: ReadonlyArray<Pick<HistoryPoint, 'lower
   if (points.length === 0) return [0, 0];
   const lows = points.map((point) => point.lower);
   const highs = points.map((point) => point.lower + point.band);
-  return [Math.floor(Math.min(...lows) - 20), Math.ceil(Math.max(...highs) + 20)];
+  return [Math.floor(Math.min(...lows) / 20 - 1) * 20, Math.ceil(Math.max(...highs) / 20 + 1) * 20];
 }
 
 function buildChartData(history: RatingHistoryResponse | null): HistoryPoint[] {
@@ -302,7 +302,7 @@ export default function RatingHistoryPage({
           className="rating-history-stats"
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
             gap: 12,
           }}
         >
@@ -395,7 +395,7 @@ export default function RatingHistoryPage({
                   <span style={{ flex: 1, color: 'rgba(241,248,245,0.92)', marginLeft: 8 }}>
                     {entry.username ?? entry.userId.slice(0, 8)}
                   </span>
-                  <span style={{ color: 'rgba(52,211,153,0.9)', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                  <span style={{ color: 'var(--text-primary)', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
                     {Math.round(entry.glicko_rating)}
                   </span>
                 </li>

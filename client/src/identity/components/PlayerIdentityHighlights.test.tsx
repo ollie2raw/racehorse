@@ -39,7 +39,7 @@ describe('PlayerIdentityHighlights', () => {
 
   it('renders no more than five supplied signals with factual evidence', () => {
     render(<PlayerIdentityHighlights signals={allSignals} isCurrentUser />);
-    expect(screen.getByRole('heading', { name: 'Player highlights', level: 2 })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Highlights', level: 2 })).toBeTruthy();
     expect(document.querySelectorAll('.identity-highlight')).toHaveLength(5);
     expect(screen.getByText('2,247 rating')).toBeTruthy();
     expect(screen.queryByText(/signature|notable|supporting/i)).toBeNull();

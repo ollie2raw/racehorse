@@ -98,7 +98,7 @@ describe('PublicProfileScreen identity presentation', () => {
     const base = model();
     identityState.current = { model: { ...base, identitySignals: { all: [{ id: 'competitive:at-peak', type: 'competitive_at_peak', domain: 'competitive', strength: 'signature', priority: 100, label: 'At your peak rating', evidence: '1420 current and peak rating', value: 1420, sampleSize: 11, visibility: 'public', details: { kind: 'rating', current: 1420, peak: 1420 } }], publicSignals: [], selfSignals: [], featured: [{ id: 'competitive:at-peak', type: 'competitive_at_peak', domain: 'competitive', strength: 'signature', priority: 100, label: 'At your peak rating', evidence: '1420 current and peak rating', value: 1420, sampleSize: 11, visibility: 'public', details: { kind: 'rating', current: 1420, peak: 1420 } }] } }, loading: false, error: null };
     render(<PublicProfileScreen {...props} />);
-    expect(screen.getByRole('heading', { name: 'Player highlights', level: 2 })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Highlights', level: 2 })).toBeTruthy();
     expect(screen.queryByText('Peak Rating')).toBeNull();
   });
 

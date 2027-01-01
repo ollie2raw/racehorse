@@ -3615,7 +3615,7 @@
 
   /* Handle over Email, then Password, then Preferences, all on the first screen; Delete account and the legal links follow. */
   .rh-native .rh-settings-section:is(.rh-settings-section--password, .rh-settings-section--preferences) {
-    grid-row: var(--rh-settings-row, 2) / span 2;
+    grid-row: 1 / span 2;
   }
 
   .rh-native .rh-settings-section--password {
@@ -3628,6 +3628,18 @@
 
   .rh-native .rh-settings-section--signin {
     grid-column: span 2;
+  }
+
+  /* Two columns on the narrowest phones, so a username is never cut by its own button. */
+  @media (max-width: 700px) {
+    .rh-native .rh-settings {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .rh-native .rh-settings-section.rh-settings-section--preferences {
+      grid-row: auto;
+      grid-column: 1 / -1;
+    }
   }
 
   .rh-native .rh-settings-section:is(.rh-settings-section--danger, .rh-settings-section--legal) {
@@ -6428,6 +6440,10 @@
     min-width: 0;
     flex: 1 1 0;
     padding: 6px 10px;
+  }
+
+  .rh-native .rh-pp-screen .identity-rating-block:last-child {
+    flex-grow: 1.4;
   }
 
   .rh-native .rh-pp-screen .identity-stat-label {

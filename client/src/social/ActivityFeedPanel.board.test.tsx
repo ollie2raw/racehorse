@@ -38,7 +38,7 @@ describe('ActivityFeedPanel — board table', () => {
     fetchGlobalActivityFeed.mockResolvedValue({ feed: [], error: null });
   });
 
-  it('renders the five-column board table with a signed score margin', async () => {
+  it('renders the board under its day with a signed score margin', async () => {
     fetchGlobalActivityFeed.mockResolvedValue({ feed: [item()], error: null });
     render(
       <ActivityFeedPanel user={user} filter="all" onViewProfile={vi.fn()} />,
@@ -46,9 +46,19 @@ describe('ActivityFeedPanel — board table', () => {
 
     const table = await screen.findByRole('region', { name: /activity feed/i });
     expect(table).toHaveClass('rh-sb-table');
-    expect(table.querySelector('.rh-sb-thead')).not.toBeNull();
+    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent(/^(Today|Yesterday)$/);
     await waitFor(() => expect(screen.getByText('30–24')).toBeInTheDocument());
     expect(screen.getByText('+6')).toHaveClass('rh-sb-score__margin');
+  });
+
+  it('gives each day one heading, newest first, and says the mode once', async () => {
+    const at = (days: number) => { const d = new Date(); d.setHours(0, 1, 0, 0); d.setDate(d.getDate() - days); return d.toISOString(); };
+    fetchGlobalActivityFeed.mockResolvedValue({ feed: [item({ created_at: at(0) }), item({ id: 'f2', created_at: at(1) }), item({ id: 'f3', created_at: at(1) }), item({ id: 'f4', created_at: at(5) })], error: null });
+    render(<ActivityFeedPanel user={user} filter="all" onViewProfile={vi.fn()} />);
+    const days = (await screen.findAllByRole('heading', { level: 3 })).map((h) => h.textContent);
+    expect(days.slice(0, 2)).toEqual(['Today', 'Yesterday']);
+    expect(days).toHaveLength(3);
+    expect(screen.getAllByText('Quick Match')).toHaveLength(4);
   });
 
   it('marks the signed-in player’s own row', async () => {

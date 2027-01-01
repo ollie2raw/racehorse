@@ -345,7 +345,8 @@
 
 .rh-sb-what { min-width: 0; font-size: 13px; line-height: 1.35; color: var(--rh-sb-subtle); }
 .rh-sb-what strong { color: var(--rh-sb-ink); font-weight: 600; }
-.rh-sb-what__sub { display: block; margin-top: 1px; font-size: 12px; color: var(--rh-sb-muted); }
+.rh-sb-what__sub::before { margin: 0 6px; content: '·'; }
+.rh-sb-what__sub { font-size: 12px; color: var(--rh-sb-muted); }
 
 /* Outcome badge. Gold is reserved: only a skunk earns it. */
 .rh-sb-badge {
