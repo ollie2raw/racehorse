@@ -52,8 +52,8 @@ describe('nav palette: one accent mapping', () => {
     const vars = btns.map((b) => b.style.getPropertyValue('--rh-tab-color'));
     expect(new Set(vars).size).toBe(btns.length);
     for (const v of vars) expect(Object.values(MODE_BAR_ACCENT)).toContain(v);
-    const labels = btns.map((b) => (b.querySelector('.rh-bottom-tab__label') as HTMLElement).style.color);
-    // Dec 15 look: labels carry the tab accent at rest, except Social, whose label is the primary white text token.
+    const labels = btns.map((b) => b.style.getPropertyValue('--rh-tab-label') || b.style.getPropertyValue('--rh-tab-color'));
+    // Each label has its tab's accent (Social: white). The stylesheet dims it at rest; only the active or pressed tab shows it in full.
     expect(labels).toEqual(vars.map((v) => (v === MODE_BAR_ACCENT.social ? 'var(--text-primary)' : v)));
     expect(container.querySelectorAll('.rh-bottom-tab.is-active')).toHaveLength(1);
     expect(container.querySelectorAll('[aria-current="page"]')).toHaveLength(1);

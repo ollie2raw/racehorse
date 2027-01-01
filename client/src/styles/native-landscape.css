@@ -535,10 +535,10 @@
     margin-left: var(--rh-nav-home-w);
   }
 
-  .rh-native .screen.rating-history-screen .layout-screen-header {
+  .rh-native.rh-native.rh-native .screen.rating-history-screen .layout-screen-header {
     box-sizing: border-box;
     min-height: 36px;
-    padding-left: var(--rh-nav-home-w) !important;
+    padding-left: var(--rh-nav-home-w);
     line-height: 36px;
   }
 
@@ -548,7 +548,8 @@
 
   /* A page opened from another one (a friend, a profile, a policy) keeps the way back to it: the same small square the leaderboard uses. */
   .rh-native .rh-presentation:has(.friends-page, .rh-stats-page, .rating-history-screen, .rh-pp-screen, .rh-legal-page) > .rh-global-nav .rh-nav-context-back.rh-nav-context-back {
-    display: grid !important;
+    --rh-context-back: grid;
+
     place-items: center;
     order: 1;
     flex: none;
@@ -591,8 +592,8 @@
     background: var(--bg-obsidian) !important;
   }
 
-  .rh-native .rh-presentation-content:has(.friends-page, .rating-history-screen, .rh-legal-page) {
-    padding: 0 !important;
+  .rh-native.rh-native.rh-native .rh-presentation-content:has(.friends-page, .rating-history-screen, .rh-legal-page) {
+    padding: 0;
   }
 
   .rh-native :is(.friends-page, .friends-page-list-pane, .friends-page-preview-pane, .screen.rating-history-screen, .rh-legal-page) {
@@ -656,8 +657,8 @@
   }
 
   /* Settings: the bar no longer names the page, so its own title sits beside Home. */
-  .rh-native .rh-settings-page .rh-settings-head {
-    display: block !important;
+  .rh-native.rh-native.rh-native .rh-settings-page .rh-settings-head {
+    display: block;
     position: fixed;
     top: calc(var(--rh-safe-top) + 10px);
     left: calc(max(var(--rh-safe-left), 16px) + var(--rh-nav-home-w));
@@ -680,7 +681,7 @@
 
   .rh-native .rh-global-nav .rh-nav-context-back,
   .rh-native .df-pvf-back-btn {
-    display: none !important;
+    display: var(--rh-context-back, none) !important;
   }
 
   .rh-native .rh-presentation-content:has(.df-page) {
