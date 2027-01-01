@@ -83,7 +83,7 @@
   line-height: 1.2;
 }
 
-/* Seven tiles, each with its day on it: filled = counted, outlined in gold = played but not counted, glowing outline = today. */
+/* Seven tiles, each with its day on it: filled = counted, dashed gold = played but not counted, glowing outline = today. */
 .streak-days {
   display: flex;
   align-self: stretch;
@@ -159,7 +159,7 @@
 }
 
 .day-dot-played {
-  border: 1.5px solid var(--tier-elite);
+  border: 1.5px dashed var(--tier-elite);
 }
 
 .day-dot-future {

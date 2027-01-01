@@ -89,7 +89,7 @@ export function HomeStreakStrip({ summary, loading = false, onRetry }: HomeStrea
     : todayComplete
       ? 'Nice — today is complete.'
       : currentStreak > 0
-        ? 'Play Fritz or Puzzle Rush today to keep it going.'
+        ? 'Play a daily to keep it going.'
         : 'Play Fritz or Puzzle Rush today.';
   const weekDays = data?.week?.length
     ? data.week
@@ -122,21 +122,23 @@ export function HomeStreakStrip({ summary, loading = false, onRetry }: HomeStrea
           // (e.g. an unranked Fritz day) is a hollow dot, distinct from lit (counted) and empty (missed).
           const playedNotCounted = !day.complete && (day.fritzCompleted || day.puzzleCompleted);
           let dotClass = 'day-dot-future';
+          let state = day.isFuture ? 'to come' : 'missed';
           if (day.complete) {
             dotClass = 'day-dot-done';
+            state = 'counted';
           } else if (playedNotCounted) {
             dotClass = 'day-dot-played';
+            state = 'played, not counted toward your streak';
           } else if (day.isToday) {
             dotClass = 'day-dot-today';
+            state = 'today, still open';
           }
 
           return (
             <div key={day.dateKey} className={`streak-day${day.isToday ? ' is-today' : ''}`}>
               <span className="day-label">{day.label}</span>
-              <div
-                className={`day-dot ${dotClass}`}
-                {...(playedNotCounted ? { role: 'img', 'aria-label': `${day.label}: Played, not counted toward your streak` } : {})}
-              />
+              <span className="sr-only">{state}</span>
+              <div className={`day-dot ${dotClass}`} />
             </div>
           );
         })}

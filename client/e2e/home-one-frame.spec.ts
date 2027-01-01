@@ -53,6 +53,11 @@ async function frame(page: Page, state: 'out' | 'home/not-played' | 'home/comple
       },
       cut: Math.max(...parts.map((r) => Math.max(card.top - r.top, r.bottom - card.bottom))),
       streakGap: days ? days.getBoundingClientRect().left - Math.max(...copy.map(right)) : 1,
+      // Side room each day name keeps inside its tile.
+      dayRoom: Math.min(99, ...[...document.querySelectorAll('.streak-strip:not(.streak-strip--loading) .streak-day')].filter((day) => day.getBoundingClientRect().width > 0).map((day) => {
+        range.selectNodeContents(day.querySelector('.day-label')!);
+        return (day.getBoundingClientRect().width - range.getBoundingClientRect().width) / 2;
+      })),
       rowCut: row.scrollHeight + row.clientTop - row.offsetHeight,
     };
   });
@@ -74,6 +79,7 @@ for (const [width, height] of [[932, 430], [852, 393], [812, 375], [667, 375]] a
     expect(results[5].boxes, 'streak loading').toEqual(results[0].boxes);
     for (const result of results) {
       expect(result.streakGap, 'streak text clears the week dots').toBeGreaterThan(0);
+      expect(result.dayRoom, 'each day name fits its tile').toBeGreaterThanOrEqual(3);
       expect(result.cut, 'card content stays inside the card').toBeLessThanOrEqual(0);
       expect(result.rowCut, 'nothing is cut in the row below the cards').toBeLessThanOrEqual(0);
     }

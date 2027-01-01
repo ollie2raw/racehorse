@@ -58,16 +58,24 @@ describe('HomeStreakStrip', () => {
       },
     };
     render(<HomeStreakStrip summary={incompleteSummary} />);
-    expect(screen.getByText('Play Fritz or Puzzle Rush today to keep it going.')).toBeInTheDocument();
+    expect(screen.getByText('Play a daily to keep it going.')).toBeInTheDocument();
   });
 
   it('shows a played-but-not-counted day as a third, hollow state with an accessible name', () => {
     const week = mockSummary.data!.week.map((d) => (d.label === 'MON' ? { ...d, fritzCompleted: true, puzzleCompleted: false, complete: false } : d));
     const { container } = render(<HomeStreakStrip summary={{ ...mockSummary, data: { ...mockSummary.data!, week } }} />);
-    expect(screen.getByRole('img', { name: 'MON: Played, not counted toward your streak' })).toBeInTheDocument();
+    expect(screen.getByText('MON').parentElement).toHaveTextContent('MONplayed, not counted toward your streak');
     expect(container.querySelectorAll('.day-dot-played')).toHaveLength(1);
     // Counted days stay lit, untouched days stay empty.
     expect(container.querySelectorAll('.day-dot-done').length).toBeGreaterThan(0);
+  });
+
+  it('says each day state in words, not only by colour', () => {
+    const week = mockSummary.data!.week.map((d) => (d.label === 'WED' ? { ...d, isToday: true } : { ...d, isToday: false }));
+    const { container } = render(<HomeStreakStrip summary={{ ...mockSummary, data: { ...mockSummary.data!, week, todayComplete: false } }} />);
+    expect([...container.querySelectorAll('.streak-day .sr-only')].map((e) => e.textContent)).toEqual(
+      ['counted', 'counted', 'today, still open', 'missed', 'missed', 'to come', 'to come'],
+    );
   });
 
   it('keeps the seven-day banner visible when the summary has no week rows', () => {
