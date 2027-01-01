@@ -3068,7 +3068,7 @@
   }
 
   .rh-native .rh-hub-grid.social-layout-grid {
-    grid-template-columns: minmax(0, 1fr) 230px !important;
+    grid-template-columns: minmax(0, 1fr) clamp(200px, 24.5vw, 230px) !important;
     gap: 10px !important;
   }
 
@@ -3148,8 +3148,8 @@
   }
 
   .rh-native .rh-sb-row-grid {
-    grid-template-columns: 128px minmax(0, 1fr) 84px 78px 28px !important;
-    gap: 8px !important;
+    grid-template-columns: 118px minmax(0, 1fr) 82px 74px 24px !important;
+    gap: 6px !important;
     padding: 0 10px !important;
   }
 
@@ -3629,6 +3629,11 @@
 
   .rh-native .rh-settings-section--signin {
     grid-column: span 2;
+  }
+
+  /* Signed out, the legal links fill the space under the sign-in card. */
+  .rh-native .rh-settings:has(.rh-settings-section--signin) .rh-settings-section.rh-settings-section--legal {
+    grid-column: 1 / span 2;
   }
 
   /* Two columns on the narrowest phones, so a username is never cut by its own button. */

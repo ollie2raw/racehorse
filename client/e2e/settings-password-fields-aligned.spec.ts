@@ -37,7 +37,7 @@ for (const z of SIZES) {
     expect(Math.abs(a!.x - b!.x), 'same left edge').toBeLessThanOrEqual(1);
     expect(Math.abs(a!.width - b!.width), 'same width').toBeLessThanOrEqual(1);
     expect(b!.y, 'Confirm sits below New password').toBeGreaterThanOrEqual(a!.y + a!.height);
-    const name = page.getByLabel('Username');
+    const name = page.getByRole('textbox', { name: 'Username' });
     await expect(name).toHaveValue('racehorse_qa');
     expect(await name.evaluate((el: HTMLInputElement) => el.scrollWidth - el.clientWidth), 'username cut').toBeLessThanOrEqual(0);
   });

@@ -334,6 +334,11 @@
     grid-column: 1 / -1;
   }
 
+  /* Signed out, the legal links fill the space under the sign-in card. */
+  .rh-settings:has(.rh-settings-section--signin) .rh-settings-section--legal {
+    grid-column: 1 / span 2;
+  }
+
   .rh-settings-legal-list {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
