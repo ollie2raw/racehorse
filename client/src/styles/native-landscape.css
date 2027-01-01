@@ -1742,11 +1742,6 @@
     display: inline-flex;
   }
 
-  .rh-native .sp-solo-header .sp-solo-title {
-    color: var(--tier-master);
-    text-shadow: none !important;
-  }
-
   .rh-native .social-main-column,
   .rh-native .learn-academy__layout {
     position: relative;
