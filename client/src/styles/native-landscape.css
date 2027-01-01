@@ -2262,11 +2262,13 @@
       --rh-panel-tier-name: 15px;
 
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr);
+      grid-template-columns: auto auto;
       align-content: center;
       align-items: center;
+      justify-content: center;
       gap: 5px;
       height: 98px;
+      padding-inline: 4px;
     }
 
     .rh-native.rh-native.rh-native .pvf-root--setup .pvf-tier-card > :not(.pvf-tier-check) {
@@ -2274,7 +2276,6 @@
     }
 
     .rh-native.rh-native.rh-native .pvf-root--setup .pvf-tier-icon {
-      grid-column: 2;
       width: 18px;
       height: 18px;
       border: 0;
@@ -2290,6 +2291,8 @@
     .rh-native .pvf-root--setup :is(.pvf-tier-elo, .pvf-tier-approx) {
       grid-column: 1 / -1;
       justify-content: center;
+      width: 0;
+      min-width: 100%;
     }
 
     .rh-native .pvf-root--setup .pvf-tier-approx {
