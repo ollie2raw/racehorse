@@ -92,41 +92,44 @@ async function assertBar(page: Page, tabSel: string, labelSel: string, accentVar
       accent: getComputedStyle(el).getPropertyValue(av).trim(),
       underlineH: parseFloat(after.height) || 0,
       underlineBg: after.backgroundColor,
+      lit: after.opacity,
       shadow: getComputedStyle(el).boxShadow,
       active: el.getAttribute('aria-current') === 'page',
     };
   }), [labelSel, accentVar]);
   for (const t of rest) {
     expect(t.text.toLowerCase(), 'no SOON badge').not.toContain('soon');
-    expect(t.underlineH, `${t.text} underline thickness at rest`).toBeGreaterThanOrEqual(3);
+    expect(t.underlineH, `${t.text} underline thickness`).toBeGreaterThanOrEqual(3);
+    expect(t.lit, `${t.text}: only the current mode is lit at rest`).toBe(t.active ? '1' : '0');
     expect(t.underlineBg, `${t.text} underline is not transparent`).not.toBe('rgba(0, 0, 0, 0)');
-    if (/social/i.test(t.text)) expect(t.label).toBe(white);
-    else expect(t.label, `${t.text} label is not white at rest`).not.toBe(white);
+    if (!/social/i.test(t.text)) expect(t.label, `${t.text} label is not white at rest`).not.toBe(white);
   }
   expect(new Set(rest.filter((t) => !/social/i.test(t.text)).map((t) => t.label)).size).toBe(count - (rest.some((t) => /social/i.test(t.text)) ? 1 : 0));
   expect(await page.getByText(/^soon$/i).count()).toBe(0);
   for (let i = 0; i < count; i += 1) {
     await tabs.nth(i).focus();
-    const after = await tabs.nth(i).evaluate(async (el) => { await Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)); const a = getComputedStyle(el, '::after'); return { h: a.height, shadow: a.boxShadow, tab: getComputedStyle(el).boxShadow }; });
+    if (/social/i.test(rest[i].text)) await expect(tabs.nth(i).locator(labelSel), 'Social is white when lit').toHaveCSS('color', white);
+    const after = await tabs.nth(i).evaluate(async (el) => { await Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)); const a = getComputedStyle(el, '::after'); return { h: a.height, lit: a.opacity, shadow: a.boxShadow, tab: getComputedStyle(el).boxShadow }; });
     expect(after.h).toBe('4px');
+    expect(after.lit, `tab ${i} underline shows on focus`).toBe('1');
     expect(after.shadow).not.toBe('none');
     expect(after.tab, `tab ${i} no inset glow on focus`).toBe('none');
   }
 }
 
-test('Home mode row (web 1280x800): coloured labels, persistent glow, Social white, no SOON', async ({ page }) => {
+test('Home mode row (web 1280x800): coloured labels, lit on focus, Social white, no SOON', async ({ page }) => {
   await openWeb(page, 1280, 800);
   await assertBar(page, '.home-mode-tabs button', 'span:last-of-type', '--tab-color');
 });
 
 for (const [w, h] of [[844, 390], [956, 440]] as const) {
-  test(`Home mode row (native ${w}x${h}): coloured labels, persistent glow, Social white, no SOON`, async ({ page }) => {
+  test(`Home mode row (native ${w}x${h}): coloured labels, lit on focus, Social white, no SOON`, async ({ page }) => {
     await openNative(page, w, h);
     await assertBar(page, '.home-mode-tabs button', 'span:last-of-type', '--tab-color');
   });
 }
 
-test('phone tab bar (390x844): coloured labels, thick underline at rest, Social white, no SOON', async ({ page }) => {
+test('phone tab bar (390x844): coloured labels, thick underline on the current tab, Social white, no SOON', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/multiplayer');
   await expect(page.locator('.rh-bottom-tab').first()).toBeVisible({ timeout: 20_000 });
@@ -173,6 +176,8 @@ async function assertTournamentPlain(page: Page, tabSel: string, labelSel: strin
   const gold = await tokenColor(page, '--tier-elite');
   const tab = page.locator(tabSel).filter({ hasText: /^\s*(Tournament|Tourny)\s*$/ });
   await expect(tab).toHaveCount(1);
+  await tab.focus(); // quiet at rest; its own gold when lit
+  await expect(tab.locator(labelSel)).toHaveCSS('color', gold);
   const m = await tab.evaluate((el, ls) => ({
     label: getComputedStyle(el.querySelector(ls) as HTMLElement).color,
     underline: getComputedStyle(el, '::after').backgroundColor,

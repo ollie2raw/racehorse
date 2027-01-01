@@ -514,17 +514,6 @@ export function PrivateMatchLobbyControlPanel({
                 <div className="pml-join-info-sub">Rated if you both have accounts</div>
               </div>
             </div>
-
-            <div className="pml-join-recent">
-              <div className="pml-section-label">Recent rooms</div>
-              <div className="pml-join-recent-empty">
-                <div className="pml-join-recent-icon" aria-hidden>
-                  <LockIcon />
-                </div>
-                <div className="pml-join-recent-title">No recent rooms</div>
-                <div className="pml-join-recent-sub">Codes you&apos;ve joined will appear here.</div>
-              </div>
-            </div>
           </div>
         ) : null}
 

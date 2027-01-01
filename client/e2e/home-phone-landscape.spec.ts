@@ -141,19 +141,20 @@ for (const native of [true, false]) {
   }
 }
 
-test('landscape mode bar keeps every mode lit with one current section', async ({ page }) => {
+test('landscape mode bar lights only the current section', async ({ page }) => {
   await page.setViewportSize({ width: 852, height: 393 });
   await page.goto('/multiplayer');
   const active = page.locator('.rh-bottom-tab.is-active');
   await expect(active).toHaveCount(1);
   const indicators = await page.locator('.rh-bottom-tab').evaluateAll(tabs => tabs.map(tab => {
     const bar = getComputedStyle(tab, '::after');
-    return { current: tab.classList.contains('is-active'), height: bar.height, glow: bar.boxShadow !== 'none' };
+    return { current: tab.classList.contains('is-active'), height: bar.height, glow: bar.boxShadow !== 'none', lit: bar.opacity };
   }));
   expect(indicators.filter(tab => tab.current)).toHaveLength(1);
   for (const tab of indicators) {
     expect(tab.height).toBe('4px');
     expect(tab.glow).toBe(true);
+    expect(tab.lit).toBe(tab.current ? '1' : '0');
   }
 });
 

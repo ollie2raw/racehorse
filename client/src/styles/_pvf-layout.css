@@ -669,7 +669,7 @@
   appearance:none;
   width:100%; height:48px; /* Reduced from 54px */
   border: none;
-  background: var(--tier-master);
+  background: var(--pvf-active-color);
   border-radius:var(--pvf-radius-sm);
   color:var(--text-on-elite);
   font-family:'Outfit',sans-serif; font-size:18px; font-weight:800;
@@ -689,19 +689,16 @@
 .pvf-start-btn:active { transform:scale(0.98); }
 .pvf-start-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
-/* One colour for the mode, one for each character: labels and buttons are Single Player purple, Fritz's name is always gold, the ghost's cyan. */
-.pvf-root.pvf-root--setup,
+/* Play vs Fritz takes the colour of the chosen difficulty everywhere (owner, 2027-01-01) and eases into it. Ghost Mode's label and button are Single Player purple. */
 .pvf-root.ghost-pvf-root {
   --pvf-active-color: var(--tier-master);
 }
 
-.pvf-root--setup .pvf-deal-grid {
-  --pvf-dynamic-color: var(--tier-master);
+.pvf-root--setup :is(.pvf-label, .pvf-card-name, .pvf-tier-card, .pvf-tier-check, .pvf-deal-card, .pvf-deal-check, .pvf-deal-label, .fritz-summary-icon, .pvf-start-btn),
+.pvf-root--setup .pvf-label::before {
+  transition: color 0.28s ease, background-color 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease, opacity 0.2s ease, filter 0.2s ease, transform 0.2s ease;
 }
 
-.pvf-root--setup .pvf-card-name {
-  color: var(--tier-elite);
-}
 .pvf-start-arrow { 
   position: absolute;
   right: 24px;

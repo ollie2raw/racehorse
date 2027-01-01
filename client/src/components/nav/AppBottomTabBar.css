@@ -35,7 +35,7 @@
   font-family: var(--font-body);
 }
 
-/* One lit tab: the current mode has full colour and the thick accent bar; the others keep a quiet version of their colour. */
+/* One lit tab: the current mode has full colour and the thick accent bar; the others stay quiet until focused or hovered. */
 .rh-bottom-tab__icon {
   color: color-mix(in srgb, var(--rh-tab-color) 44%, var(--text-muted));
 }
@@ -44,15 +44,16 @@
   color: color-mix(in srgb, var(--rh-tab-label) 44%, var(--text-muted));
 }
 
-.rh-bottom-tab.is-active .rh-bottom-tab__icon {
+.rh-bottom-tab:is(.is-active, :focus-visible) .rh-bottom-tab__icon {
   color: var(--rh-tab-color);
 }
 
-.rh-bottom-tab.is-active .rh-bottom-tab__label {
+.rh-bottom-tab:is(.is-active, :focus-visible) .rh-bottom-tab__label {
   color: var(--rh-tab-label);
 }
 
-.rh-bottom-tab.is-active::after {
+.rh-bottom-tab::after {
+  opacity: 0;
   content: '';
   position: absolute;
   left: 25%;
@@ -63,6 +64,10 @@
   pointer-events: none;
   background: var(--rh-tab-color);
   box-shadow: 0 0 10px color-mix(in srgb, var(--rh-tab-color) 55%, transparent);
+}
+
+.rh-bottom-tab:is(.is-active, :focus-visible)::after {
+  opacity: 1;
 }
 
 .rh-bottom-tab:not(.is-active):focus-visible {
@@ -91,7 +96,16 @@
     background: color-mix(in srgb, var(--rh-tab-color) 12%, transparent);
   }
 
+  .rh-bottom-tab:hover .rh-bottom-tab__icon {
+    color: var(--rh-tab-color);
+  }
+
+  .rh-bottom-tab:hover::after {
+    opacity: 1;
+  }
+
   .rh-bottom-tab:hover .rh-bottom-tab__label {
+    color: var(--rh-tab-label);
     filter: brightness(1.12);
   }
 }
