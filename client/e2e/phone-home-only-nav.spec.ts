@@ -28,10 +28,11 @@ for (const path of SCREENS) {
     const home = page.locator('.rh-mode-home, .rh-nav-brand').filter({ visible: true });
     await expect(home).toHaveCount(1, { timeout: 30_000 });
     await expect(home).toContainText('Home');
-    const box = (await home.boundingBox())!;
-    expect(box.height).toBeGreaterThanOrEqual(44);
-    expect(box.x).toBeGreaterThanOrEqual(0);
-    expect(box.y).toBeLessThan(24);
+    // Polled: the page eases in, so the first box can be a frame short of its final size.
+    await expect.poll(async () => {
+      const box = await home.boundingBox();
+      return Boolean(box && box.height >= 44 && box.x >= 0 && box.y < 24);
+    }, { message: 'a 44px target at the top left' }).toBe(true);
     await expect(page.locator('.rh-nav-tab, .rh-bottom-tab').filter({ visible: true })).toHaveCount(0);
 
     await home.click();
