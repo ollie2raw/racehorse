@@ -696,6 +696,10 @@
   --pvf-active-color: var(--tier-master) !important;
 }
 
+.pvf-root--setup .pvf-deal-grid {
+  --pvf-dynamic-color: var(--tier-master);
+}
+
 .pvf-root--setup .pvf-card-name {
   color: var(--tier-elite);
 }

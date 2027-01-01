@@ -2183,6 +2183,32 @@
       min-height: 52px;
     }
 
+    .rh-native .df-pvf-progress-title {
+      font-size: 17px;
+    }
+
+    .rh-native .df-pvf-progress-status {
+      margin-top: 6px;
+      font-size: 13px;
+    }
+
+    .rh-native .df-pvf-progress-hint {
+      margin-top: 4px;
+      font-size: 13px;
+    }
+
+    .rh-native .df-pvf-progress-meta {
+      font-size: 11px !important;
+    }
+
+    .rh-native .df-pvf-control-panel .fritz-section-label {
+      font-size: 11px;
+    }
+
+    .rh-native .df-pvf-overview-key {
+      font-size: 10px !important;
+    }
+
     /* Quick Match: format, range and the live summary (your rating, players in the queue) as three even bands. */
     .rh-native .rh-presentation .mm-panel-body > .mm-section:has(> .fritz-summary-strip):not(:first-child) {
       display: flex !important;
@@ -2244,8 +2270,80 @@
     }
 
     .rh-native .rh-presentation .ghost-pvf-opponent-row.fritz-selectable-row {
-      height: 46px !important;
+      height: 54px !important;
     }
+
+    .rh-native .rh-presentation .ghost-pvf-friend-block {
+      margin-top: 6px;
+    }
+
+    .rh-native .rh-presentation .ghost-pvf-status-strip {
+      min-height: 58px;
+      margin: 0 !important;
+    }
+
+    .rh-native .rh-presentation .ghost-pvf-status-strip .fritz-summary-value {
+      font-size: 17px !important;
+    }
+
+    .rh-native .rh-presentation .ghost-pvf-status-strip .fritz-summary-key {
+      font-size: 10px !important;
+    }
+
+    /* A waiting room: the code is the thing to share, so it takes the spare height. */
+    .rh-native .rh-presentation .pml-panel-body > .pml-section--invite:has(.pml-roomcode-cell) {
+      display: flex;
+      flex: 1 1 0;
+      flex-direction: column;
+      min-height: 0;
+    }
+  }
+
+  @media (min-height: 389px) {
+    .rh-native .rh-presentation .pml-roomcode-cell {
+      flex: 1 1 0;
+      padding: 8px 16px !important;
+    }
+
+    .rh-native .rh-presentation .pml-roomcode-bar-code {
+      font-size: 38px !important;
+    }
+
+    .rh-native .rh-presentation .pml-roomcode-cell__copy {
+      height: 44px !important;
+    }
+  }
+
+  /* Locked: three dashes say nothing; the progress towards unlocking does. */
+  .rh-native .ghost-pvf-section--status:has(.ghost-pvf-locked-block) .ghost-pvf-status-strip {
+    display: none !important;
+  }
+
+  .rh-native ul.ghost-pvf-steps.rh-app-only {
+    display: grid !important;
+    flex: 1 1 0;
+    gap: 8px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .rh-native .ghost-pvf-steps > li {
+    display: grid;
+    align-content: center;
+    gap: 3px;
+    padding: 6px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.025);
+    color: var(--text-secondary);
+    font-size: 12px;
+  }
+
+  .rh-native .ghost-pvf-steps strong {
+    color: var(--text-primary);
+    font-size: 15px;
   }
 
   /* The matchup fills its stage instead of floating in the middle of it. */
@@ -2266,11 +2364,14 @@
   }
 
   .rh-native .rh-presentation .pml-matchup > .pml-duel-card {
+    display: flex;
     flex: 1 1 0 !important;
+    flex-direction: column;
+    align-items: center;
     width: auto !important;
     max-width: none !important;
     align-self: stretch;
-    justify-content: center;
+    justify-content: center !important;
     gap: 14px;
   }
 
@@ -2279,8 +2380,79 @@
     height: 116px;
   }
 
+  .rh-native .rh-presentation .pml-duel-card .pml-duel-name {
+    width: 100%;
+    min-height: 0;
+  }
+
   .rh-native .rh-presentation .pml-duel-card .pml-duel-name-text {
-    font-size: 30px !important;
+    font-size: 27px !important;
+  }
+
+  .rh-native .rh-presentation .pml-duel-card--host .pml-duel-name-text {
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .rh-native .rh-presentation .pml-duel-card .pml-duel-spacer {
+    display: none !important;
+  }
+
+  .rh-native .rh-presentation .pml-tab-bar {
+    width: 100%;
+    max-width: none;
+    margin-inline: 0;
+  }
+
+  /* Join: code, what to expect, and Recent rooms as one short row, all on screen. */
+  .rh-native .rh-presentation .pml-join-panel {
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .rh-native .rh-presentation .pml-join-panel .pml-join-inline {
+    gap: 8px;
+  }
+
+  .rh-native .rh-presentation .pml-join-info-tile {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 9px;
+    row-gap: 4px;
+    padding: 9px 11px;
+  }
+
+  .rh-native .rh-presentation .pml-join-info-icon {
+    width: 28px;
+    height: 28px;
+    margin: 0;
+  }
+
+  .rh-native .rh-presentation .pml-join-info-sub {
+    grid-column: 1 / -1;
+  }
+
+  .rh-native .rh-presentation .pml-join-recent {
+    flex: 0 0 auto;
+  }
+
+  .rh-native .rh-presentation .pml-join-recent-empty {
+    display: grid;
+    flex: 0 0 auto;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    column-gap: 12px;
+    padding: 9px 12px;
+    text-align: left;
+  }
+
+  .rh-native .rh-presentation .pml-join-recent-icon {
+    grid-row: span 2;
+    margin: 0;
   }
 
   .rh-native .rh-presentation .pml-duel-card .pml-duel-awaiting-hint {
