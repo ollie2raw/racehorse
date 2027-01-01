@@ -80,8 +80,11 @@ export async function guestOriginFetch<T>(path: () => string, init?: Parameters<
     return await supabaseFetch<T>(path(), init);
   } catch (error) {
     if (!isMissingColumn(error)) throw error;
-    state = 'missing';
-    scheduleRecheck(RECHECK_MISSING_MS);
+    // A late answer from before the SQL must not undo a newer check that found the column.
+    if (state !== 'ready') {
+      state = 'missing';
+      scheduleRecheck(RECHECK_MISSING_MS);
+    }
     return supabaseFetch<T>(path(), init);
   }
 }

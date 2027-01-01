@@ -205,7 +205,8 @@ async function supabaseFetchImpl<T>(path: string, init?: SupabaseFetchOptions): 
         );
       }
     } catch (error) {
-      if (isReadRequest && init?.circuitBreakable) recordFailure();
+      // A missing column (42703) is an answer from a healthy database, not an outage.
+      if (isReadRequest && init?.circuitBreakable && !(error instanceof Error && error.message.includes('"42703"'))) recordFailure();
       if (error instanceof Error && error.name === 'AbortError') {
         throw new Error(`Supabase request timed out after ${timeoutMs}ms: ${path}`);
       }

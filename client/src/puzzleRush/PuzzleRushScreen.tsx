@@ -284,7 +284,7 @@ export function PuzzleRushScreen({ onBack, onNavigate, onOpenAuth, onSignOut }: 
         guestPlayAvailable,
         guestError,
         isGuest: isGuestUser(user),
-        latestGuestScore: today?.latestGuestRun?.totalScore ?? null,
+        latestGuestScore: isGuestPlayEnabled() ? today?.latestGuestRun?.totalScore ?? null : null,
       }}
       actions={{
         onBack,
