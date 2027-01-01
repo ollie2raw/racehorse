@@ -340,11 +340,11 @@ export default function GhostSetupScreen({
                 </p>
               </div>
               {/* Phone only: the same three facts the desktop shows on the ghost's card. */}
-              <ul className="ghost-pvf-steps rh-app-only">
+              <div className="rh-app-only"><ul className="ghost-pvf-steps">
                 <li><strong>Play Fritz matches</strong>Every match teaches your ghost your habits.</li>
                 <li><strong>Unlock at 5 {noun}</strong>Then you can play your own ghost.</li>
                 <li><strong>Gets sharper over time</strong>Around 30 games, it starts to feel much more like you.</li>
-              </ul>
+              </ul></div>
               <div className="pvf-section-gap ghost-pvf-signout-cta">
                 {/* Signed out the only way forward is signing in, so the button says so (a greyed "Play Ghost" offered none). */}
                 <button type="button" className="pvf-start-btn" disabled={!onOpenAuth} onClick={onOpenAuth}>
