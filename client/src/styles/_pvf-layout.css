@@ -669,6 +669,8 @@
   appearance:none;
   width:100%; height:48px; /* Reduced from 54px */
   border: none;
+  background: linear-gradient(180deg, var(--tier-master) 0%, color-mix(in srgb, var(--tier-master) 80%, transparent) 100%);
+  box-shadow: 0 0 32px color-mix(in srgb, var(--tier-master) 20%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.4);
   border-radius:var(--pvf-radius-sm);
   color:var(--text-on-elite);
   font-family:'Outfit',sans-serif; font-size:18px; font-weight:800;
@@ -686,6 +688,21 @@
   transform:translateY(-1px);
 }
 .pvf-start-btn:active { transform:scale(0.98); }
+.pvf-start-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* One colour for the mode, one for each character: labels and buttons are Single Player purple, Fritz's name is always gold, the ghost's cyan. */
+.pvf-root--setup,
+.ghost-pvf-root {
+  --pvf-active-color: var(--tier-master) !important;
+}
+
+.pvf-root--setup .pvf-deal-grid {
+  --pvf-dynamic-color: var(--tier-master);
+}
+
+.pvf-root--setup .pvf-card-name {
+  color: var(--tier-elite);
+}
 .pvf-start-arrow { 
   position: absolute;
   right: 24px;

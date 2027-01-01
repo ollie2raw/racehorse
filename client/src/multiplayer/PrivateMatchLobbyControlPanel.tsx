@@ -446,8 +446,8 @@ export function PrivateMatchLobbyControlPanel({
                 <div className="pml-join-info-icon" aria-hidden>
                   <IconController />
                 </div>
-                <div className="pml-join-info-title">No Rating Impact</div>
-                <div className="pml-join-info-sub">Private matches don&apos;t affect your rating</div>
+                <div className="pml-join-info-title">Rated Match</div>
+                <div className="pml-join-info-sub">Rated if you both have accounts</div>
               </div>
             </div>
           </div>
@@ -510,8 +510,8 @@ export function PrivateMatchLobbyControlPanel({
                 <div className="pml-join-info-icon" aria-hidden>
                   <IconController />
                 </div>
-                <div className="pml-join-info-title">No Rating Impact</div>
-                <div className="pml-join-info-sub">Private matches don&apos;t affect your rating</div>
+                <div className="pml-join-info-title">Rated Match</div>
+                <div className="pml-join-info-sub">Rated if you both have accounts</div>
               </div>
             </div>
 
@@ -563,7 +563,7 @@ export function PrivateMatchLobbyControlPanel({
       <div className="pml-panel-footer">
         {phase === 'lobby' && lobbyTab === 'join' ? (
           <p className="pml-footer-hint" style={{ marginTop: 0 }}>
-            Enter your friend&apos;s six-character code, then tap Join.
+            Enter your friend&apos;s code, then tap Join.
           </p>
         ) : null}
 

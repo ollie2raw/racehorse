@@ -54,8 +54,8 @@
   --pml-brass-soft: color-mix(in srgb, var(--tier-standard) 38%, transparent);
   --pml-host: var(--tier-standard);
   --pml-host-soft: color-mix(in srgb, var(--tier-standard) 45%, transparent);
-  --pml-guest: var(--tier-master);
-  --pml-guest-soft: color-mix(in srgb, var(--tier-master) 45%, transparent);
+  --pml-guest: var(--tier-standard);
+  --pml-guest-soft: color-mix(in srgb, var(--tier-standard) 45%, transparent);
 }
 
 /* ── Shared left column (Quick + Private): one contract for width, clip, duel stage height ── */
