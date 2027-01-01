@@ -7,7 +7,7 @@ import { expect, test } from '@playwright/test';
 
 const SHOTS = '../docs/polish-audit/fixes/home-funnel';
 const HERO = 'Competitive dominoes. Race Fritz to 60. Free, no account needed to play solo.';
-const ENTRY = /New here\? Play the guided match/;
+const ENTRY = 'Play a guided match — free';
 const SIZES = [
   { name: '375x667', w: 375, h: 667, shot: true },
   { name: '1280x800', w: 1280, h: 800, shot: true },

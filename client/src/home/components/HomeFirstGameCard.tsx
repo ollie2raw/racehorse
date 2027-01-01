@@ -54,7 +54,6 @@ export function FirstGameCard({
   );
 }
 
-export const GUIDED_COPY: CardCopy = ['New to Racehorse', 'New here?', 'Play one coached game against Fritz. Every move is explained as you go.', 'Play a guided game'];
 export const REGULAR_COPY: CardCopy = ['Ready for a real game', 'Ready for a real game?', 'Same Fritz you just beat. One tap, no setup.', 'Play Fritz'];
 const W = 'Welcome to Racehorse';
 export const WELCOME_COPY: Record<WelcomeStep, CardCopy> = {

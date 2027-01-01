@@ -54,6 +54,17 @@ describe('Home legal footer', () => {
     expect(container.querySelector('footer.rh-site-footer')).toBeNull();
   });
 
+  it('auth still bootstrapping: no Guided row either, so the row below the cards never jumps for a signed-in player', () => {
+    const guided = (authLoading: boolean) => {
+      cleanup();
+      model = homeModel({ authLoading });
+      const view = render(<RacehorseHomeScreen setAppMode={vi.fn() as never} onStartGuidedGame={vi.fn()} tournament={{} as AppRoutesTournamentProps['tournament']} />);
+      return view.container.querySelector('.rh-guided-entry');
+    };
+    expect(guided(true)).toBeNull();
+    expect(guided(false)).not.toBeNull();
+  });
+
   it('auth settled with no user: the footer is back for the signed-out visitor', () => {
     model = homeModel({ authLoading: false });
     const { container } = mount();

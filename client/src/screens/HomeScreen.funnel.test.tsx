@@ -48,7 +48,7 @@ function mount(props: { onStartGuidedGame?: () => void; onStartRegularGame?: () 
 
 
 const HERO = 'Competitive dominoes. Race Fritz to 60. Free, no account needed to play solo.';
-const ENTRY = 'New here? Play the guided match \u2014 free';
+const ENTRY = 'Play a guided match \u2014 free';
 const signedIn = () => homeModel({ identity: { kind: 'authenticated', userId: 'u1', displayName: 'tester' } });
 
 beforeEach(() => { model = homeModel(); authUser = { id: 'u1' }; });
@@ -92,10 +92,10 @@ describe('signed-out Home funnel', () => {
     expect(screen.queryByRole('button', { name: 'or read How to Play first' })).toBeNull();
   });
 
-  it('does not duplicate the entry while the first-game card is showing', () => {
+  it('shows one permanent entry on first visit', () => {
     mount({ onStartGuidedGame: vi.fn() });
-    expect(screen.queryByRole('button', { name: ENTRY })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Play a guided game' })).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: ENTRY })).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull();
   });
 
   it('signed-in players do not get the entry', () => {

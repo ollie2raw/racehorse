@@ -46,7 +46,7 @@ function mount(props: { onStartGuidedGame?: () => void; onStartRegularGame?: () 
   return { setAppMode };
 }
 
-const card = () => screen.queryByRole('region', { name: 'New to Racehorse' });
+const card = () => screen.queryByRole('button', { name: 'Play a guided match — free' });
 
 beforeEach(() => {
   model = homeModel();
@@ -56,90 +56,36 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
-describe('Home first-game card', () => {
-  it('offers a guided first game to a brand-new player', () => {
-    mount({ onStartGuidedGame: vi.fn() });
-    expect(card()).not.toBeNull();
-    expect(screen.getByRole('button', { name: 'Play a guided game' })).toBeTruthy();
+describe('Permanent guest entry', () => {
+  it.each(['none', 'offered', 'done'])('keeps just the guest row with regular state %s', state => {
+    window.localStorage.setItem('rh_first_regular_game_v1', state);
+    mount({ onStartGuidedGame: vi.fn(), onStartRegularGame: vi.fn() });
+    expect(card()).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Play Fritz' })).toBeNull();
   });
 
-  it('offers "or read How to Play first" inside the guided card; it opens How to Play and leaves the card in place', () => {
-    const onStartGuidedGame = vi.fn();
-    const onOpenHowToPlay = vi.fn();
-    mount({ onStartGuidedGame, onOpenHowToPlay });
-    // Two copies exist (the actions row, and inline in the sentence for short landscapes; CSS shows one). Either opens How to Play.
-    const links = within(card()!).getAllByRole('button', { name: 'or read How to Play first' });
-    expect(links).toHaveLength(2);
-    fireEvent.click(links[1]);
-    expect(onOpenHowToPlay).toHaveBeenCalledTimes(1);
-    expect(onStartGuidedGame).not.toHaveBeenCalled();
-    expect(card()).not.toBeNull();
-    expect(window.localStorage.getItem(FIRST_GAME_CARD_KEY)).toBeNull();
-  });
-
-  it('starts the guided game and is gone for good afterwards', () => {
+  it('keeps the row on return from Guided Match', () => {
     const onStartGuidedGame = vi.fn();
     mount({ onStartGuidedGame });
-    fireEvent.click(screen.getByRole('button', { name: 'Play a guided game' }));
+    fireEvent.click(card()!);
     expect(onStartGuidedGame).toHaveBeenCalledTimes(1);
-    expect(card()).toBeNull();
     expect(window.localStorage.getItem(FIRST_GAME_CARD_KEY)).toBe('1');
-
     cleanup();
     mount({ onStartGuidedGame });
-    expect(card()).toBeNull();
+    expect(card()).toBeTruthy();
   });
 
-  it('"Not now" dismisses it permanently without starting anything', () => {
-    const onStartGuidedGame = vi.fn();
-    mount({ onStartGuidedGame });
-    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
-    expect(onStartGuidedGame).not.toHaveBeenCalled();
-    expect(card()).toBeNull();
-
-    cleanup();
-    mount({ onStartGuidedGame });
-    expect(card()).toBeNull();
-  });
-
-  it('is retired when the player picks their own way in from a daily card, and still navigates', () => {
-    const { setAppMode } = mount({ onStartGuidedGame: vi.fn() });
-    fireEvent.click(within(screen.getByRole('region', { name: 'Daily Fritz' })).getByRole('button'));
-    expect(setAppMode).toHaveBeenCalledWith('dailyFritz');
-    expect(card()).toBeNull();
-    expect(window.localStorage.getItem(FIRST_GAME_CARD_KEY)).toBe('1');
-  });
-
-  it('does not retire when the player only opens Learn', () => {
-    const { setAppMode } = mount({ onStartGuidedGame: vi.fn() });
-    fireEvent.click(screen.getByRole('button', { name: /Learn/ }));
-    expect(setAppMode).toHaveBeenCalledWith('learn');
-    expect(card()).not.toBeNull();
-  });
-
-  it.each([
-    ['has played Daily Fritz', { daily: { ...homeModel().daily, fritz: src({ state: 'completed' }) } }],
-    ['has Journey progress', { journey: src({ hasAnyProgress: true }) }],
-    ['has ranked games', { stats: src({ rankedGamesPlayed: 12 }) }],
-  ])('never shows for an experienced player who %s', (_label, over) => {
-    model = homeModel(over);
-    mount({ onStartGuidedGame: vi.fn() });
-    expect(card()).toBeNull();
-  });
-
-  it('does not flash in while Home data is still loading', () => {
-    model = homeModel({ sourceStatus: { dailySummary: 'loading', dailyFritz: 'ready', dailyPuzzle: 'ready' } });
-    mount({ onStartGuidedGame: vi.fn() });
-    expect(card()).toBeNull();
-  });
-
-  it('is not offered where no guided start is wired', () => {
+  it('waits for a wired start action', () => {
     mount();
     expect(card()).toBeNull();
   });
 });
 
 describe('Home first regular game card (after Guided Match)', () => {
+  beforeEach(() => {
+    model = homeModel({ identity: { kind: 'authenticated', userId: 'u1', displayName: 'tester' } });
+  });
   const regularCard = () => screen.queryByRole('region', { name: 'Ready for a real game' });
 
   it('offered: shows the follow-up instead of the guided invite, even with the guided flag set', () => {
@@ -178,9 +124,9 @@ describe('Home first regular game card (after Guided Match)', () => {
     expect(card()).toBeNull();
   });
 
-  it('none: the guided invite behaves as before and the follow-up is absent', () => {
+  it('none: signed-in players see neither invitation', () => {
     mount({ onStartGuidedGame: vi.fn(), onStartRegularGame: vi.fn() });
-    expect(card()).not.toBeNull();
+    expect(card()).toBeNull();
     expect(regularCard()).toBeNull();
   });
 
@@ -195,14 +141,13 @@ describe('Home first regular game card (after Guided Match)', () => {
 describe('Home first-game card arms the first-regular-game state', () => {
   it('Start on the guided card (an accepted new player) arms new', () => {
     mount({ onStartGuidedGame: vi.fn() });
-    fireEvent.click(screen.getByRole('button', { name: 'Play a guided game' }));
+    fireEvent.click(card()!);
     expect(getFirstRegularGameState()).toBe('new');
   });
 
-  it('Not now, Learn and other mode entries arm nothing', () => {
+  it('Learn and other mode entries arm nothing', () => {
     mount({ onStartGuidedGame: vi.fn() });
     fireEvent.click(screen.getByRole('button', { name: /Learn/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
     expect(getFirstRegularGameState()).toBe('none');
     cleanup();
     window.localStorage.clear();
@@ -211,10 +156,15 @@ describe('Home first-game card arms the first-regular-game state', () => {
     expect(getFirstRegularGameState()).toBe('none');
   });
 
-  it('an established player never sees the card, so is never armed', () => {
-    model = homeModel({ stats: src({ rankedGamesPlayed: 12 }) });
+  it.each([
+    { stats: src({ rankedGamesPlayed: 12 }) },
+    { journey: src({ hasAnyProgress: true }) },
+    { daily: { ...homeModel().daily, fritz: src({ state: 'completed' }) } },
+    { sourceStatus: { dailySummary: 'loading', dailyFritz: 'ready', dailyPuzzle: 'ready' } },
+  ])('starts without arming a follow-up for an unconfirmed newcomer %o', over => {
+    model = homeModel(over);
     mount({ onStartGuidedGame: vi.fn() });
-    expect(card()).toBeNull();
+    fireEvent.click(card()!);
     expect(getFirstRegularGameState()).toBe('none');
   });
 });

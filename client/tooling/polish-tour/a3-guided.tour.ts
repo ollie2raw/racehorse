@@ -8,7 +8,7 @@ for (const vp of only()) {
     await prepare(page, vp, { firstRun: true });
     await page.goto('/');
     await settle(page, 1500);
-    await page.getByRole('button', { name: /play a guided game/i }).first().click();
+    await page.getByRole('button', { name: /play a guided match/i }).first().click();
     await settle(page, 1500);
     let captured = 0; let last = '';
     for (let step = 0; step < 230 && captured < 8; step += 1) {
