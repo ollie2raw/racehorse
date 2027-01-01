@@ -1177,7 +1177,7 @@
     }
 
     .rh-native .pvf-opponent-card:not(.ghost-pvf-opponent-card) .pvf-card-content {
-      padding: 14px;
+      padding: 14px 18px 14px 10px;
     }
 
     .rh-native .pvf-opponent-card:not(.ghost-pvf-opponent-card) .pvf-card-eyebrow {
