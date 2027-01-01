@@ -33,7 +33,12 @@ for (const route of ['/puzzle-rush', '/solo', '/multiplayer', '/social', '/learn
           await Promise.all(document.getAnimations().filter(a => a.effect?.getComputedTiming().iterations !== Infinity).map(a => a.finished.catch(() => undefined)));
         });
         if (route === '/puzzle-rush') {
-          await expect.poll(() => page.locator('.df-pvf-card-bg-img').evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+          // A session refresh can replace the lazy hero while its first image is decoding.
+          await expect.poll(() => page.locator('.df-pvf-card-bg-img').evaluate(async node => {
+            const img = node as HTMLImageElement;
+            try { await img.decode(); } catch { return false; }
+            return img.isConnected && img.naturalWidth > 0;
+          })).toBe(true);
           await expect(page.locator('.df-pvf-overview-body > :first-child')).toHaveText(['Date', 'Personal best', 'Daily streak', 'Today']);
         }
         if (route === '/multiplayer') {
