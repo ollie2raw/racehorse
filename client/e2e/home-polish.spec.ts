@@ -179,7 +179,7 @@ test('phone tab bar (390x844): all modes stay lit on hover/focus; the current ta
   expect(both.tabBg, 'active+hover: tint responds').not.toBe(active.tabBg);
 });
 
-// Signed-in new players: the welcome card (brand-new account) and the first regular game card share the signed-out invitation's look.
+// Signed-in new players: only the regular follow-up uses the invitation styling.
 async function openNewPlayer(page: Page, w: number, h: number, opts: { native?: boolean; card: 'welcome' | 'regular' }) {
   await page.setViewportSize({ width: w, height: h });
   await installMobileFixture(page, 'home/not-played');
@@ -200,15 +200,20 @@ async function openNewPlayer(page: Page, w: number, h: number, opts: { native?: 
     if (card === 'regular') window.localStorage.setItem('rh_first_regular_game_v1', 'offered');
   }, opts.card);
   await page.goto('/');
-  await page.locator('.rh-first-game').waitFor();
+  await page.locator(opts.card === 'regular' ? '.rh-first-game' : '.streak-strip').waitFor();
   if (opts.native) await page.evaluate(() => document.documentElement.classList.add('rh-native'));
   await page.evaluate(() => document.fonts.ready);
 }
 
 for (const card of ['welcome', 'regular'] as const) {
   for (const l of [LAYOUTS[0], LAYOUTS[2], LAYOUTS[3], LAYOUTS[4]]) {
-    test(`signed-in ${card} card: green invitation, solid primary, quiet secondary (${l.name})`, async ({ page }) => {
+    test(`signed-in ${card}: streak or regular invitation (${l.name})`, async ({ page }) => {
       await openNewPlayer(page, l.w, l.h, { native: 'native' in l, card });
+      if (card === 'welcome') {
+        await expect(page.locator('.streak-strip')).toBeVisible();
+        await expect(page.locator('.rh-first-game, .rh-guided-entry')).toHaveCount(0);
+        return;
+      }
       const green = await token(page, '--tier-rookie');
       const obsidian = await token(page, '--bg-obsidian');
       const row = page.locator('.rh-first-game');

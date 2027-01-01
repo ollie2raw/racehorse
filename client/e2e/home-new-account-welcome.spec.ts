@@ -1,8 +1,4 @@
-/**
- * New-account welcome card on Home: a first sign-in with no activity sees ONE card with ONE primary step; Not now (or the
- * step) is remembered per account, so it never comes back after a reload. The mobile fixture supplies a signed-in
- * player; the daily summary is overridden to an empty week (a brand-new account).
- */
+// A brand-new signed-in account goes directly to the empty streak strip.
 import { expect, test, type Page } from '@playwright/test';
 import { installMobileFixture } from './fixtures/mobile/loader';
 import { waitForMobileVisualStability } from './fixtures/mobile/visualHarness';
@@ -31,22 +27,17 @@ async function openHome(page: Page, ip: string) {
 const welcome = (page: Page) => page.getByRole('region', { name: 'Welcome to Racehorse' });
 
 for (const vp of [{ width: 375, height: 667 }, { width: 844, height: 390 }] as const) {
-  test(`${vp.width}x${vp.height}: one card, one primary step, Not now sticks across reload`, async ({ page }) => {
+  test(`${vp.width}x${vp.height}: streak replaces guest actions on first login and reload`, async ({ page }) => {
     await page.setViewportSize(vp);
     await openHome(page, `10.77.${vp.width % 250}.${(vp.height % 250) + 1}`);
-    const card = welcome(page);
-    await expect(card).toBeVisible();
-    // One primary step, "Not now", and the quiet "or read How to Play first" link (a button beside them, or inline in the sentence on a short landscape).
-    await expect(card.getByRole('button', { name: 'Not now' })).toBeVisible();
-    await expect(card.locator('.rh-btn--tier-rookie')).toHaveCount(1);
-    await expect(card.getByRole('button')).toHaveCount(3);
-    await expect(card.getByRole('button', { name: 'Play your guided first match' })).toBeVisible();
-    await expect(page.getByRole('region', { name: 'New to Racehorse' })).toHaveCount(0);
-    await card.getByRole('button', { name: 'Not now' }).click();
-    await expect(card).toHaveCount(0);
-    await page.reload();
-    await waitForMobileVisualStability(page);
-    await expect(welcome(page)).toHaveCount(0);
-    await expect(page.getByRole('region', { name: 'New to Racehorse' })).toHaveCount(0);
+    for (const visit of ['initial', 'reload']) {
+      if (visit === 'reload') {
+        await page.reload();
+        await waitForMobileVisualStability(page);
+      }
+      await expect(page.getByRole('region', { name: 'Daily streak status' })).toBeVisible();
+      await expect(welcome(page)).toHaveCount(0);
+      await expect(page.locator('.rh-guided-entry, .rh-first-game')).toHaveCount(0);
+    }
   });
 }

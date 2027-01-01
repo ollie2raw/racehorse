@@ -4239,19 +4239,9 @@
     margin: 0 var(--home-right) 0 var(--home-left);
   }
 
-  /* Keep Guided primary and the secondary link clear of the camera cutout. */
-  .rh-native .today-home .rh-guided-entry {
-    margin: 0;
-  }
-
   .rh-native .today-home .rh-guided-entry > .rh-btn--tier-rookie {
-    padding-inline: var(--home-left) 10px;
     font-size: clamp(13px, 1.65vw, 15px);
     white-space: normal;
-  }
-
-  .rh-native .today-home .rh-guided-entry > .rh-first-game__howto {
-    padding-right: var(--home-right);
   }
 
   /* The title is already in the account bar. Keep its semantic h1 for VoiceOver. */
@@ -4279,6 +4269,7 @@
   .rh-native .today-home .home-daily-grid {
     container-type: inline-size;
     flex: 0 1 43vh;
+    padding-inline: var(--home-left) var(--home-right);
     gap: 12px;
     margin-block: auto;
     min-height: 0;
@@ -4293,11 +4284,7 @@
   }
 
   .rh-native .today-home .home-main .home-daily-grid > section {
-    padding: 8px 22px;
-  }
-
-  .rh-native .today-home .home-main .home-daily-grid > section:first-child {
-    padding-left: var(--home-left);
+    padding: 8px 14px;
   }
 
   .rh-native .today-home .home-card-content h2 {
@@ -4308,7 +4295,7 @@
   .rh-native .today-home .home-card-art--fritz {
     background-image: url('../assets/home/newHOMEdailyfritz.webp');
     background-size: 133% auto;
-    background-position: center 36%;
+    background-position: 10% 36%;
   }
 
   /* Keep the centre tiles bright. On the smallest cards the status text
@@ -4321,7 +4308,12 @@
   .rh-native .today-home .home-card-art--puzzle {
     width: 75%;
     background-image: url('../assets/home/homefinalpuzzle.webp');
-    background-position: 90% center;
+    background-position: 60% center;
+  }
+
+  /* Fade the leading tiles before they reach the single-line guest copy. */
+  .rh-native .today-home .home-daily-grid[data-signed-out] .home-card-art--puzzle {
+    mask-image: linear-gradient(90deg, transparent 46%, black 56%);
   }
 
   .rh-native .today-home .home-daily-grid .home-card-status-wrap {
@@ -4434,10 +4426,10 @@
     border-color: rgba(88, 166, 255, 0.55);
   }
 
-  /* The art starts at 47% of a half-width card. Reserve the cutout
-     plus room for the gutter and border on both Play buttons. */
+  /* The art starts at 47% of a half-width card. Reserve room for
+     the card padding, gutter and border on both Play buttons. */
   .rh-native .today-home .home-daily-grid section:not(.daily-card--completed) .home-card-action {
-    width: min(144px, 80%, 23.5cqi - var(--home-left) - 10px);
+    width: min(144px, 80%, 23.5cqi - 21px);
     margin-top: clamp(12px, 4vh, 20px);
     min-width: 0;
   }

@@ -8,16 +8,13 @@ import { getHomeDailyCardState, getHomeDailyResultCopy, getHomeFritzCardState, g
 import { MODE_BAR_ACCENT, modeBarLabelColor } from '../components/nav/modeBarAccent';
 import { tournamentTabHidden } from '../components/nav/appPrimaryTabs';
 import { HomeStreakStrip } from '../home/components/HomeStreakStrip';
-import { FirstGameCard, GUIDED_COPY, HowToPlayLink, REGULAR_COPY, WELCOME_COPY } from '../home/components/HomeFirstGameCard';
+import { FirstGameCard, HowToPlayLink, REGULAR_COPY } from '../home/components/HomeFirstGameCard';
 import {
   hasFinishedWithFirstGameCard,
-  isNewPlayer,
   markFirstGameCardDone,
   pickFirstGameCard,
 } from '../home/firstGameCardPolicy';
 import { getFirstRegularGameState, markFirstRegularGameNew } from '../home/firstRegularGamePolicy';
-import { markWelcomeStepDone, pickWelcomeStep, shouldShowWelcomeCard } from '../home/welcomeStepPolicy';
-import { WELCOME_MODAL_VISIBLE } from '../components/welcomeModalPolicy.ts';
 import './RacehorseHomeArt.css';
 import { isSpectatorModeEnabled } from '../config/spectatorModeFeature.ts';
 import { isGuestPlayEnabled } from '../config/guestPlayFeature';
@@ -28,8 +25,8 @@ import type { AppMode } from '../types';
 
 /** The one line a first-time visitor reads: what this is and that solo play is free. */
 export const HOME_SIGNED_OUT_HERO = 'Competitive dominoes. Race Fritz to 60. Free, no account needed to play solo.';
-/** Permanent signed-out way into the free guided match (the first-game card is dismissible; this is not). */
-export const HOME_GUIDED_ENTRY_LABEL = 'New here? Play the guided match \u2014 free';
+/** Permanent signed-out way into the free guided match. */
+export const HOME_GUIDED_ENTRY_LABEL = 'Play a guided match \u2014 free';
 
 // Each destination in the mode row takes its area's accent (the same mapping the top nav uses).
 // Live Now (spectator flag) is not a primary area: its own token, so no two tabs share a colour.
@@ -190,14 +187,6 @@ function StatusRow({
   );
 }
 
-const hasSeenWelcome = () => {
-  try {
-    return window.localStorage.getItem('hasSeenWelcome') != null;
-  } catch {
-    return false; // blocked storage: the modal cannot be known to be done, so the card waits
-  }
-};
-
 export default function RacehorseHomeScreen({
   setAppMode,
   onOpenAuth,
@@ -211,7 +200,7 @@ export default function RacehorseHomeScreen({
   onOpenAuth?: () => void;
   onSignOut?: () => void;
   tournament: AppRoutesTournamentProps['tournament'];
-  /** Starts the coached Guided Match directly. Without it the first-game card is not offered. */
+  /** Starts the coached Guided Match directly. Without it the guest row is hidden. */
   onStartGuidedGame?: () => void;
   /** Starts a regular Play vs Fritz game with no setup (the follow-up after Guided Match). Without it that card is not offered. */
   onStartRegularGame?: () => void;
@@ -234,8 +223,6 @@ export default function RacehorseHomeScreen({
   const homeModel = useHomeCommandCenter(tournament);
   const authenticated = homeModel.identity.kind === 'authenticated';
   const picked = pickFirstGameCard(homeModel, { regularState, guidedCardFinished: firstGameDone, regularDismissed });
-  // A signed-in account gets the welcome card in the first-game card's slot (never both); guests keep the device-level card.
-  const firstGameCard = authenticated && picked === 'guided' ? null : picked;
   const fritz = homeModel.daily.fritz.data;
   const puzzle = homeModel.daily.puzzle.data;
   const fritzCard = getHomeFritzCardState({
@@ -247,38 +234,6 @@ export default function RacehorseHomeScreen({
     todayPacificKey: getLocalDateKey(),
     guestPlayEnabled: isGuestPlayEnabled(),
   });
-  const welcomeUserId = homeModel.identity.userId;
-  const welcomeStep = pickWelcomeStep({
-    guided: !!onStartGuidedGame,
-    guidedDone: regularState === 'offered' || regularState === 'done',
-    // The warm-up copy is only true when the server really put this account on the newcomer ramp.
-    daily: fritzCard.kind === 'notStarted' && fritz?.newcomerRamp === true,
-    dailyDone: fritz?.state === 'completed',
-    fritz: !!onStartRegularGame,
-  });
-  const [welcomeFinished, setWelcomeFinished] = useState(false);
-  const showWelcome =
-    !welcomeFinished &&
-    picked !== 'regular' &&
-    shouldShowWelcomeCard(
-      authenticated ? welcomeUserId : null,
-      // The first-visit modal (parked behind WELCOME_MODAL_VISIBLE) goes first; read per render so the card follows it.
-      !!welcomeStep && isNewPlayer(homeModel) && !(WELCOME_MODAL_VISIBLE && !hasSeenWelcome()),
-    );
-  const finishWelcome = () => {
-    if (welcomeUserId) markWelcomeStepDone(welcomeUserId);
-    setWelcomeFinished(true);
-  };
-  const startWelcomeStep = () => {
-    finishWelcome();
-    finishFirstGameCard();
-    if (welcomeStep === 'guided') {
-      // Home accepted this player as new: the same positive evidence that arms the first-regular-game framing.
-      markFirstRegularGameNew();
-      onStartGuidedGame?.();
-    } else if (welcomeStep === 'daily') navigate('dailyFritz');
-    else onStartRegularGame?.();
-  };
   const { completed: fritzCompleted, statusRow: fritzStatusRow, ctaLabel: fritzCtaLabel, resultCopy: fritzResultCopy } = getHomeFritzCardView(fritzCard);
   const puzzleStatus = homeModel.daily.puzzle.status === 'error'
     ? 'unknown'
@@ -422,34 +377,23 @@ export default function RacehorseHomeScreen({
             </section>
           </div>
 
-          {signedOut && firstGameCard !== 'guided' && onStartGuidedGame && (
+          {signedOut && onStartGuidedGame && (
             <div className="rh-guided-entry">
-              <Button variant="tier-rookie" onClick={onStartGuidedGame}>
+              <Button variant="tier-rookie" onClick={() => {
+                // Only a confirmed new player qualifies for the first regular game after Guided.
+                if (picked === 'guided') {
+                  finishFirstGameCard();
+                  markFirstRegularGameNew();
+                }
+                onStartGuidedGame();
+              }}>
                 {HOME_GUIDED_ENTRY_LABEL}
               </Button>
               {onOpenHowToPlay && <HowToPlayLink onOpen={onOpenHowToPlay} />}
             </div>
           )}
 
-          {showWelcome && welcomeStep && (
-            <FirstGameCard copy={WELCOME_COPY[welcomeStep]} onStart={startWelcomeStep} onDismiss={finishWelcome} onHowToPlay={welcomeStep === 'guided' ? onOpenHowToPlay : undefined} />
-          )}
-
-          {firstGameCard === 'guided' && onStartGuidedGame && (
-            <FirstGameCard
-              copy={GUIDED_COPY}
-              onStart={() => {
-                finishFirstGameCard();
-                // This card is shown only when Home's new-player check accepted the player: that is the positive evidence
-                // that arms the first-regular-game framing. Not for 'Not now', not for Learn, not for any other entry.
-                markFirstRegularGameNew();
-                onStartGuidedGame();
-              }}
-              onDismiss={finishFirstGameCard}
-              onHowToPlay={onOpenHowToPlay}
-            />
-          )}
-          {firstGameCard === 'regular' && onStartRegularGame && (
+          {authenticated && picked === 'regular' && onStartRegularGame && (
             <FirstGameCard
               copy={REGULAR_COPY}
               onStart={() => {

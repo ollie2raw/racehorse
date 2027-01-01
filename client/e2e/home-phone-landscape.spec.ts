@@ -18,8 +18,7 @@ for (const native of [true, false]) {
       if (signedIn) await installMobileFixture(page, 'home/not-played');
       await page.addInitScript(() => {
         localStorage.setItem('hasSeenWelcome', '1');
-        localStorage.setItem('rh_first_game_card_done_v1', '1');
-        localStorage.setItem('rh_welcome_step_done_v1:e2e-mobile-user', '1');
+        // Exercise a fresh install without either legacy dismissal flag.
       });
       await page.setViewportSize({ width: 932, height: 430 });
       await page.goto('/');
@@ -50,7 +49,9 @@ for (const native of [true, false]) {
         if (process.env.HOME_LANDSCAPE_SHOTS) await page.screenshot({
           path: `${process.env.HOME_LANDSCAPE_SHOTS}/${label}-${width}x${height}.png`, animations: 'disabled',
         });
+        await expect(page.locator('.rh-first-game')).toHaveCount(0);
         if (!signedIn) await checkGuidedRow(page);
+        else await expect(page.locator('.rh-guided-entry')).toHaveCount(0);
         if (native) {
           const descriptions = cards.locator('.home-card-description:visible');
           const hints = cards.locator('.home-account-hint:visible');
@@ -99,11 +100,12 @@ for (const native of [true, false]) {
           const header = await page.locator('.rh-global-nav').boundingBox();
           expect(header!.height).toBeLessThanOrEqual(50);
           const strip = await page.locator(signedIn ? '.streak-strip' : '.rh-guided-entry').boundingBox();
-          expect(strip!.x).toBeCloseTo(0, 0);
-          expect(strip!.width).toBeCloseTo(width, 0);
+          const inset = width > 667 ? 59 : 20;
+          expect(strip!.x).toBeCloseTo(signedIn ? 0 : inset, 0);
+          expect(strip!.width).toBeCloseTo(signedIn ? width : width - 2 * inset, 0);
           expect(boxes[1].share).toBeGreaterThan(0.7);
-          expect(boxes[0].left).toBeCloseTo(0, 0);
-          expect(boxes[1].right).toBeCloseTo(width, 0);
+          expect(boxes[0].left).toBeCloseTo(inset, 0);
+          expect(boxes[1].right).toBeCloseTo(width - inset, 0);
           await expect(page.locator('.home-subtitle')).toBeHidden();
           expect(boxes[0].height).toBeLessThanOrEqual(height * 0.44);
           const labels = page.locator('.home-card-title, .home-card-action, .home-mode-tabs button, .streak-label, .rh-guided-entry button');

@@ -24,7 +24,7 @@ for (const vp of VIEWPORTS) {
       await page.goto(s.route);
       await settle(page, 1200);
       if (s.after === 'guided') {
-        await page.getByRole('button', { name: /play a guided game/i }).first().click({ timeout: 20_000 });
+        await page.getByRole('button', { name: /play a guided match/i }).first().click({ timeout: 20_000 });
         await page.locator('.learn-guided-hero-card__title').first().waitFor({ state: 'visible', timeout: 20_000 });
         await page.waitForTimeout(800);
       }
