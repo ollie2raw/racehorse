@@ -103,6 +103,17 @@ function RatingDot({ cx, cy, index, payload, count }: { cx?: number; cy?: number
   );
 }
 
+const BORDER = '1px solid rgba(236,252,245,0.12)';
+const PANEL = {
+  borderRadius: 18,
+  border: BORDER,
+  background: 'linear-gradient(180deg, rgba(11,18,29,0.96), rgba(8,13,22,0.98))',
+  boxShadow: '0 18px 42px rgba(0,0,0,0.28)',
+  padding: '18px 18px 14px',
+};
+const SOFT = 'rgba(191,213,223,0.72)';
+const AXIS = { tick: { fill: SOFT, fontSize: 12 }, axisLine: { stroke: 'rgba(148,163,184,0.2)' }, tickLine: false };
+
 const KEY = [['var(--tier-standard)', 'Fritz'], ['var(--accent-green)', 'Multiplayer'], ['rgba(148,163,184,0.45)', 'Likely range']];
 
 export default function RatingHistoryPage({
@@ -187,11 +198,7 @@ export default function RatingHistoryPage({
         <div
           className="rating-history-chart-card"
           style={{
-            borderRadius: 18,
-            border: '1px solid rgba(236,252,245,0.12)',
-            background: 'linear-gradient(180deg, rgba(11,18,29,0.96), rgba(8,13,22,0.98))',
-            boxShadow: '0 18px 42px rgba(0,0,0,0.28)',
-            padding: '18px 18px 14px',
+            ...PANEL,
             minHeight: chartData.length > 0 ? 360 : 240,
             display: 'grid',
             gap: 12,
@@ -219,7 +226,7 @@ export default function RatingHistoryPage({
               <p style={{ margin: 0, color: 'rgba(241,248,245,0.92)', fontWeight: 700, fontSize: '1.05rem' }}>
                 No rated games yet
               </p>
-              <p style={{ margin: 0, color: 'rgba(191,213,223,0.72)', fontSize: '0.92rem', maxWidth: 280 }}>
+              <p style={{ margin: 0, color: SOFT, fontSize: '0.92rem', maxWidth: 280 }}>
                 Play your first ranked game to see your Glicko-2 rating history here.
               </p>
             </div>
@@ -238,27 +245,16 @@ export default function RatingHistoryPage({
                   <CartesianGrid stroke="rgba(148,163,184,0.10)" vertical={false} />
                   <XAxis
                     dataKey="gameNumber"
-                    tick={{ fill: 'rgba(191,213,223,0.72)', fontSize: 12 }}
-                    axisLine={{ stroke: 'rgba(148,163,184,0.2)' }}
-                    tickLine={false}
-                    label={{ value: 'Game', position: 'insideBottom', offset: -4, fill: 'rgba(191,213,223,0.72)', className: 'rating-history-x-label' }}
+                    {...AXIS}
+                    label={{ value: 'Game', position: 'insideBottom', offset: -4, fill: SOFT, className: 'rating-history-x-label' }}
                   />
                   <YAxis
-                    tick={{ fill: 'rgba(191,213,223,0.72)', fontSize: 12 }}
-                    axisLine={{ stroke: 'rgba(148,163,184,0.2)' }}
-                    tickLine={false}
+                    {...AXIS}
                     domain={yDomain}
                     allowDataOverflow
                     tickCount={5}
                   />
                   <Tooltip
-                    contentStyle={{
-                      borderRadius: 12,
-                      border: '1px solid rgba(236,252,245,0.12)',
-                      background: 'rgba(11,18,29,0.96)',
-                      boxShadow: '0 16px 40px rgba(0,0,0,0.32)',
-                      color: 'rgba(241,248,245,0.96)',
-                    }}
                     content={(props: {
                       active?: boolean;
                       label?: number | string;
@@ -269,7 +265,7 @@ export default function RatingHistoryPage({
                       const point = payload[0]?.payload;
                       if (!point) return null;
                       return (
-                        <div>
+                        <div style={{ ...PANEL, borderRadius: 12, padding: '10px 14px', color: 'rgba(241,248,245,0.96)' }}>
                           <div style={{ fontWeight: 700, marginBottom: 6 }}>
                             Game {point.gameNumber} • {formatDate(point.playedAt)}
                           </div>
@@ -310,7 +306,6 @@ export default function RatingHistoryPage({
             {
               label: 'Current Rating',
               value: displayHistory ? Math.round(displayHistory.currentRating).toLocaleString() : '—',
-              accent: 'var(--text-primary)',
               note: displayHistory?.provisional ? 'Provisional' : 'Established',
             },
             {
@@ -322,19 +317,16 @@ export default function RatingHistoryPage({
             {
               label: 'Total Games',
               value: stats.totalGames.toLocaleString(),
-              accent: 'var(--text-primary)',
               note: 'Rated results only',
             },
             {
               label: 'Fritz W/L',
               value: `${stats.fritzWins}-${stats.fritzLosses}`,
-              accent: 'var(--text-primary)',
               note: 'Bot matches',
             },
             {
               label: 'Multiplayer W/L',
               value: `${stats.multiplayerWins}-${stats.multiplayerLosses}`,
-              accent: 'var(--text-primary)',
               note: 'Human matches',
             },
           ].map((card) => (
@@ -342,7 +334,7 @@ export default function RatingHistoryPage({
               key={card.label}
               style={{
                 borderRadius: 16,
-                border: '1px solid rgba(236,252,245,0.12)',
+                border: BORDER,
                 background: 'linear-gradient(180deg, rgba(13,19,31,0.95), rgba(8,13,22,0.98))',
                 padding: '16px 18px',
                 boxShadow: '0 14px 34px rgba(0,0,0,0.22)',
@@ -353,7 +345,7 @@ export default function RatingHistoryPage({
               <span style={{ fontSize: '0.82rem', letterSpacing: '0.06em', textTransform: 'uppercase', color: 'rgba(191,213,223,0.64)' }}>
                 {card.label}
               </span>
-              <span style={{ fontSize: '1.8rem', fontWeight: 800, color: card.accent }}>{card.value}</span>
+              <span style={{ fontSize: '1.8rem', fontWeight: 800, color: card.accent ?? 'var(--text-primary)' }}>{card.value}</span>
               <span style={{ fontSize: '0.9rem', color: 'rgba(223,236,244,0.78)' }}>{card.note}</span>
             </div>
           ))}
@@ -361,19 +353,13 @@ export default function RatingHistoryPage({
 
         <div
           className="rating-history-leaderboard"
-          style={{
-            borderRadius: 18,
-            border: '1px solid rgba(236,252,245,0.12)',
-            background: 'linear-gradient(180deg, rgba(11,18,29,0.96), rgba(8,13,22,0.98))',
-            boxShadow: '0 18px 42px rgba(0,0,0,0.28)',
-            padding: '18px 18px 14px',
-          }}
+          style={PANEL}
         >
           <h3 style={{ margin: '0 0 12px', color: 'rgba(241,248,245,0.96)' }}>Global Leaderboard</h3>
           {leaderboardUnavailable ? (
-            <p style={{ color: 'rgba(191,213,223,0.72)', margin: 0 }}>Leaderboard temporarily unavailable.</p>
+            <p style={{ color: SOFT, margin: 0 }}>Leaderboard temporarily unavailable.</p>
           ) : leaderboard.length === 0 ? (
-            <p style={{ color: 'rgba(191,213,223,0.72)', margin: 0 }}>No ranked players yet.</p>
+            <p style={{ color: SOFT, margin: 0 }}>No ranked players yet.</p>
           ) : (
             <ol style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: 8 }}>
               {leaderboard.map((entry, i) => (
@@ -389,7 +375,7 @@ export default function RatingHistoryPage({
                     border: entry.userId === userId ? '1px solid rgba(52,211,153,0.18)' : '1px solid transparent',
                   }}
                 >
-                  <span style={{ color: 'rgba(191,213,223,0.72)', minWidth: 28, fontVariantNumeric: 'tabular-nums' }}>
+                  <span style={{ color: SOFT, minWidth: 28, fontVariantNumeric: 'tabular-nums' }}>
                     #{i + 1}
                   </span>
                   <span style={{ flex: 1, color: 'rgba(241,248,245,0.92)', marginLeft: 8 }}>
