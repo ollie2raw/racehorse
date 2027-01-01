@@ -2447,6 +2447,20 @@
     font-size: 15px;
   }
 
+  /* 375pt tall: the Join tiles keep their titles only, so Recent rooms stays on screen; Ghost starts at the top of its panel. */
+  @media (max-height: 388px) {
+    .rh-native .rh-presentation .pml-join-info-sub {
+      display: none;
+    }
+
+    .rh-native .rh-presentation .ghost-pvf-control-body {
+      --rh-panel-row-flex: 1 1 0;
+
+      justify-content: space-between;
+      margin: 0;
+    }
+  }
+
   /* The smaller phones in this range (about 390pt tall): same layout, a little tighter. */
   @media (min-height: 389px) and (max-height: 410px) {
     .rh-native .rh-presentation .pvf-layout:not(.learn-academy__layout) > .pvf-control-panel {
