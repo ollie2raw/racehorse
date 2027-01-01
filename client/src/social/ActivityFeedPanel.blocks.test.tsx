@@ -110,6 +110,7 @@ describe('ActivityFeedPanel — blocked players', () => {
     fetchBlockedUserIds.mockResolvedValueOnce(null);
     rerender(<ActivityFeedPanel user={{ id: 'other', email: 'o@example.com' } as never} filter="all" onViewProfile={vi.fn()} onFeedChange={onFeedChange} />);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument());
-    expect(onFeedChange.mock.calls.at(-1)?.[0]).toEqual([]);
+    // The parent hears about it in an effect that runs just after Retry is drawn.
+    await waitFor(() => expect(onFeedChange.mock.calls.at(-1)?.[0]).toEqual([]));
   });
 });
