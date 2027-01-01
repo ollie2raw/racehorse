@@ -264,18 +264,18 @@ export default function SinglePlayerHubScreen({
                     </div>
                   </div>
                   <Button
-                    variant="tier-master"
+                    variant={mode.key === "ghostSetup" ? "tier-standard" : "tier-master"}
                     onClick={(e: React.MouseEvent) => {
                       e.stopPropagation();
                       onNavigate(mode.key);
                     }}
                     className="sp-solo-mode-card__cta self-start"
-                    style={{ justifyContent: "space-between" }}
+                    style={{ justifyContent: "space-between", ...(mode.key === "ghostSetup" && { borderColor: "color-mix(in srgb, var(--accent-ghost) 60%, transparent)" }) }}
                     type="button"
                   >
                     <span>{mode.ctaLabel}</span>
                     <span
-                      style={{ fontSize: 22, lineHeight: 1, color: "var(--tier-master)", opacity: 0.9 }}
+                      style={{ fontSize: 22, lineHeight: 1, color: mode.key === "ghostSetup" ? "var(--accent-ghost)" : "var(--tier-master)", opacity: 0.9 }}
                       aria-hidden="true"
                     >
                       ›
