@@ -581,8 +581,8 @@
     --rh-ht-pvf-progress-pad: 12px 10px;
   }
 
-  /* Leave room for wrapped game hints and the full primary action on narrow phones. */
-  @media (max-width: 700px) {
+  /* Leave room for wrapped game hints and the full primary action on short or narrow phones. */
+  @media (max-width: 700px), (max-height: 390px) {
     .rh-native .df-shell--daily-fritz-hub {
       --rh-ht-pvf-panel-pad: 10px 12px;
       --rh-ht-pvf-overview-pad: 4px 8px;
