@@ -1,7 +1,7 @@
 /**
  * Owner visual rulings for Home (2026-12-26):
  *  (a) the Daily Fritz and Puzzle Rush cards are equal width (side by side and stacked);
- *  (b) every mode tab in the bottom mode bar has its own accent, and the focused/hovered tab glows;
+ *  (b) every mode tab in the bottom mode bar has its own accent; none is lit at rest (2027-01-01), the focused/hovered tab is;
  *  (c) the top nav accent follows the current mode (Daily Fritz gold, Puzzle Rush blue).
  * Token values are read from the resolved CSS, never hard-coded here.
  */
@@ -73,22 +73,25 @@ async function assertModeRowAccents(page: Page) {
   expect(count).toBeGreaterThanOrEqual(4);
   const idle = await tabs.evaluateAll((els) => els.map((el) => {
     const label = el.querySelector('span:last-of-type') as HTMLElement;
-    return { label: getComputedStyle(label).color, shadow: getComputedStyle(el).boxShadow, edge: getComputedStyle(el, '::after').backgroundColor, accent: getComputedStyle(el).getPropertyValue('--tab-color').trim() };
+    return { label: getComputedStyle(label).color, shadow: getComputedStyle(el).boxShadow, edge: getComputedStyle(el, '::after').backgroundColor, lit: getComputedStyle(el, '::after').opacity, accent: getComputedStyle(el).getPropertyValue('--tab-color').trim() };
   }));
   expect(new Set(idle.map((t) => t.label)).size, 'each tab label has its own colour').toBe(count);
   expect(new Set(idle.map((t) => t.accent)).size, 'each tab exposes its own accent variable').toBe(count);
   // Preserve each accent on every bar.
   expect(new Set(idle.map((t) => t.edge)).size, 'each tab has its own edge colour at rest').toBe(count);
   for (const t of idle) expect(t.edge, 'resting edge').not.toBe('rgba(0, 0, 0, 0)');
+  // Home is not one of these modes, so no tab reads as the active one.
+  for (const t of idle) expect(t.lit, 'no underline at rest').toBe('0');
 
   // Focus uses the accent ring. Home has no active mode.
   const rings: string[] = [];
   for (let i = 0; i < count; i += 1) {
     await tabs.nth(i).focus();
-    const m = await tabs.nth(i).evaluate(async (el) => { await Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)); const cs = getComputedStyle(el); return { shadow: cs.boxShadow, ring: cs.outlineColor, style: cs.outlineStyle, thin: getComputedStyle(el, '::after').height }; });
+    const m = await tabs.nth(i).evaluate(async (el) => { await Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)); const cs = getComputedStyle(el); const edge = getComputedStyle(el, '::after'); return { shadow: cs.boxShadow, ring: cs.outlineColor, style: cs.outlineStyle, thin: edge.height, lit: edge.opacity }; });
     expect(m.shadow, `tab ${i} has no inset glow when focused`).toBe('none');
     expect(m.style, `tab ${i} focus ring`).toBe('solid');
-    expect(m.thin, `tab ${i} persistent underline when focused`).toBe('4px');
+    expect(m.thin, `tab ${i} underline when focused`).toBe('4px');
+    expect(m.lit, `tab ${i} underline is shown when focused`).toBe('1');
     rings.push(m.ring);
   }
   expect(new Set(rings).size, 'the focus ring colour differs per tab').toBe(count);
