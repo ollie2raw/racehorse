@@ -303,7 +303,7 @@ export default function PlayVsFritz({
                   </div>
                   <div className="pvf-tier-name">{label}</div>
                   <div className="pvf-tier-elo" style={{ color: TIER_COLORS[id] }}>{roleLabel}</div>
-                  <div className="pvf-tier-approx">Approx. strength {approxStrength}</div>
+                  <div className="pvf-tier-approx"><span>Approx. </span>strength {approxStrength}</div>
                   <div className="pvf-tier-desc">{desc}</div>
                 </div>
               ))}
