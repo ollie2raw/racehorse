@@ -144,6 +144,13 @@
     margin-right: -18px;
   }
 
+  /* The smallest phones have no room for Rating and Friends; their divider lines go with them. */
+  @media (max-width: 700px) {
+    .rh-native .rh-presentation:has(.today-home) > .rh-global-nav .rh-nav-stat-divider {
+      display: none;
+    }
+  }
+
   .rh-native .rh-presentation:has(.today-home) .rh-nav-wordmark {
     font-size: 13px;
   }
@@ -4275,10 +4282,6 @@
     min-height: 0;
   }
 
-  .rh-native .today-home .home-daily-grid:has(.daily-card--completed) {
-    flex-grow: 1;
-  }
-
   .rh-native .today-home .home-card-text {
     justify-content: center;
   }
@@ -4311,8 +4314,8 @@
     background-position: 60% center;
   }
 
-  /* Fade the leading tiles before they reach the single-line guest copy. */
-  .rh-native .today-home .home-daily-grid[data-signed-out] .home-card-art--puzzle {
+  /* Fade the leading tiles before they reach the guest copy or the status line. */
+  .rh-native .today-home .home-daily-grid .home-card-art--puzzle {
     --home-art-fade-start: 46%;
     --home-art-fade-end: 56%;
   }
@@ -4447,10 +4450,23 @@
     color: #58a6ff !important;
   }
 
+  /* Signed in, the streak takes the exact place of the signed-out Guided row, so both Homes share one frame. */
   .rh-native .today-home .streak-strip {
-    flex-shrink: 0;
-    margin-inline: 0;
-    padding-inline: var(--home-left) var(--home-right);
+    box-sizing: border-box;
+    flex: 0 0 var(--touch-min);
+    min-height: 0;
+    height: var(--touch-min);
+    margin: 0 var(--home-right) 0 var(--home-left);
+    padding-block: 0;
+  }
+
+  .rh-native .today-home .streak-day {
+    gap: 2px;
+  }
+
+  .rh-native .today-home .day-dot {
+    width: 20px;
+    height: 20px;
   }
 
   /* Finished-card result: FINISHED badge, then stat columns (value over
@@ -4462,9 +4478,18 @@
     grid-template-columns: max-content max-content;
     justify-content: start;
     align-items: center;
-    gap: 8px 0;
-    margin-top: 6px;
+    gap: clamp(2px, 1.4vh, 6px) 0;
+    margin-top: clamp(2px, 1vh, 4px);
     font-size: 11px;
+  }
+
+  /* The finished card keeps the height of an unplayed one: the lines sit closer together instead. */
+  .rh-native .today-home .home-daily-grid .daily-card--completed h2 {
+    line-height: 1.1;
+  }
+
+  .rh-native .today-home .home-daily-grid .daily-card--completed .home-card-action {
+    margin-top: clamp(4px, 1.8vh, 8px);
   }
 
   .rh-native .today-home .home-daily-result-badge {
