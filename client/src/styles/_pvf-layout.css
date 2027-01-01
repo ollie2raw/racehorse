@@ -737,6 +737,13 @@
 }
 
 /* Match summary section: pin Start Match to panel floor without clipping */
+/* On a tall window the spare height is air between the groups, not one hole above the button. */
+@media (min-width: 1000px) and (min-height: 760px) {
+  .pvf-root--setup .pvf-control-panel {
+    gap: clamp(20px, 5vh, 56px);
+  }
+}
+
 .pvf-root--setup .pvf-control-panel > .pvf-section-gap:last-child {
   flex: 1 1 0;
   min-height: 0;
