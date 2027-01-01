@@ -124,7 +124,7 @@ function UsernameSection({
       <StatusLine status={status} />
       <Button
         variant="primary"
-        aria-label="Save username"
+        aria-label={pending ? undefined : 'Save username'}
         disabled={pending}
         onClick={() => void run(() => onSaveUsername!(username))}
       >
@@ -226,7 +226,7 @@ function EmailSection({
       <StatusLine status={status} />
       <Button
         variant="primary"
-        aria-label="Change email"
+        aria-label={pending ? undefined : 'Change email'}
         disabled={pending}
         onClick={() => void run(() => onUpdateEmail!(email), () => setEmail(''))}
       >

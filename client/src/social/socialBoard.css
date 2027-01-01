@@ -371,6 +371,7 @@
 .rh-sb-badge--loss { border-color: rgba(255, 77, 109, 0.36); color: var(--rh-sb-loss); }
 
 .rh-sb-score {
+  white-space: nowrap;
   display: flex;
   align-items: baseline;
   gap: 8px;

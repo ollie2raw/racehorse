@@ -68,7 +68,7 @@ describe('PlayerIdentityHighlights', () => {
     render(<PlayerIdentityHighlights signals={[h2h, longRival]} isCurrentUser />);
     expect(screen.getByText('YOUR RECORD VS MAYA')).toBeTruthy();
     expect(screen.getByText('4W–6L')).toBeTruthy();
-    expect(screen.getByText('a-very-long-player-name-that-must-wrap-safely')).toBeTruthy();
+    expect(screen.getByText(/^a-very-long-player-name-that-must-wrap-safely · /)).toBeTruthy();
   });
 
   it('filters milestone duplicates by typed concepts only', () => {

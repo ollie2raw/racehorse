@@ -3151,9 +3151,18 @@
   }
 
   .rh-native .rh-sb-row-grid {
-    grid-template-columns: 118px minmax(0, 1fr) 82px 74px 24px !important;
+    grid-template-columns: 118px minmax(0, 1fr) 102px 74px 24px !important;
     gap: 6px !important;
     padding: 0 10px !important;
+  }
+
+  /* The narrowest phones have no room for five columns: two lines instead. */
+  @media (max-width: 767px) {
+    .rh-native .rh-sb-row.rh-sb-row-grid {
+      grid-template-columns: minmax(0, 1fr) auto auto !important;
+      grid-template-areas: "who score when" "what mode mode";
+      gap: 4px 10px !important;
+    }
   }
 
   .rh-native .rh-sb-day {

@@ -46,7 +46,7 @@ function renderSignal(signal: PlayerIdentitySignal, isCurrentUser: boolean): Hig
     case 'rivalry_viewer_head_to_head':
       return signal.details.kind === 'record' ? { heading: signal.label.toUpperCase(), value: `${signal.details.wins}W–${signal.details.losses}L`, evidence: `${signal.details.games} games` } : null;
     case 'rivalry_most_played':
-      return signal.details.kind === 'rival' ? { heading: 'MOST-PLAYED RIVAL', value: signal.details.username, evidence: `${signal.details.games} games together` } : null;
+      return signal.details.kind === 'rival' ? { heading: 'MOST-PLAYED RIVAL', value: `${signal.details.username} · ${signal.details.games} games`, evidence: 'Most games together' } : null;
     default: {
       const exhaustive: never = signal.type satisfies PlayerIdentitySignalType;
       return exhaustive;

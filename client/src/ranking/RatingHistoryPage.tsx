@@ -85,18 +85,25 @@ function buildChartData(history: RatingHistoryResponse | null): HistoryPoint[] {
   });
 }
 
+/** Above this many games the small per-game dots (and their two key entries) are left out. */
+const MAX_DOTS = 60;
+
+/** Which way a marked point's label runs, so it never leaves the chart at either end. */
+export function markAnchor(index: number, count: number): 'start' | 'middle' | 'end' {
+  return index === 0 ? 'start' : index >= (count - 1) * 0.85 ? 'end' : 'middle';
+}
+
 /** One game on the line: a small dot in its mode's colour, or a large labelled one for the peak and the latest game. */
 function RatingDot({ cx, cy, index, payload, count }: { cx?: number; cy?: number; index?: number; payload?: HistoryPoint; count: number }) {
   if (cx == null || cy == null || !payload) return null;
   const { mark } = payload;
-  if (!mark) return count > 60 ? null : <circle cx={cx} cy={cy} r={3} fill={payload.isFritz ? 'var(--tier-standard)' : 'var(--accent-green)'} />;
+  if (!mark) return count > MAX_DOTS ? null : <circle cx={cx} cy={cy} r={3} fill={payload.isFritz ? 'var(--tier-standard)' : 'var(--accent-green)'} />;
   const isPeak = mark[0] !== 'N';
   const color = isPeak ? 'var(--tier-elite)' : 'var(--text-primary)';
-  const anchor = index === 0 ? 'start' : index! > count * 0.85 ? 'end' : 'middle';
   return (
     <g>
       <circle cx={cx} cy={cy} r={6} fill={color} stroke="var(--bg-obsidian)" strokeWidth={2} />
-      <text x={cx} y={isPeak ? cy - 13 : cy + 23} textAnchor={anchor} fill={color} fontSize={13} fontWeight={700}>
+      <text x={cx} y={isPeak ? cy - 13 : cy + 23} textAnchor={markAnchor(index ?? 0, count)} fill={color} fontSize={13} fontWeight={700}>
         {mark} {Math.round(payload.rating).toLocaleString()}
       </text>
     </g>
@@ -208,7 +215,7 @@ export default function RatingHistoryPage({
             <h3 style={{ margin: 0, color: 'rgba(241,248,245,0.96)' }}>Rating progression</h3>
             {chartData.length > 0 && (
               <div style={{ display: 'flex', gap: 14, color: 'rgba(191,213,223,0.8)', fontSize: 12 }}>
-                {KEY.map(([color, label]) => (
+                {KEY.slice(chartData.length > MAX_DOTS ? 2 : 0).map(([color, label]) => (
                   <span key={label} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                     <i style={{ width: 8, height: 8, borderRadius: 4, background: color }} />
                     {label}
