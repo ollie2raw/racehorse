@@ -73,7 +73,7 @@ describe('Home with a rejected Daily Fritz run today (cross-track)', () => {
     const puzzleSummary = within(screen.getByLabelText('Puzzle Rush result summary'));
     const num = puzzleSummary.getByText('Daily streak', { selector: 'span' }).querySelector('strong');
     expect(num?.textContent).toBe(String(SERVER_RULE_STREAK));
-    expect(screen.getByText(`Daily streak: ${SERVER_RULE_STREAK} days`)).toBeTruthy();
+    expect(document.querySelector('.streak-count')?.textContent).toBe(String(SERVER_RULE_STREAK));
   });
 
   it('the strip draws a hollow, named dot for the played-but-not-counted day only', () => {

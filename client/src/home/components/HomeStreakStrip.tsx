@@ -1,4 +1,3 @@
-import { Check } from 'lucide-react';
 import { useAuth } from '../../auth/useAuth';
 import { Button } from '../../components/primitives';
 import type { HomeSourceState, DailySummaryBaseModel } from '../homeTypes';
@@ -41,11 +40,8 @@ export function HomeStreakStrip({ summary, loading = false, onRetry }: HomeStrea
           ))}
         </div>
         <div className="streak-goal">
-          <div className="goal-text">
-            <div className="skeleton-line skeleton-line--goal-label" />
-            <div className="skeleton-line skeleton-line--goal-val" />
-          </div>
-          <div className="streak-ring skeleton-pulse" />
+          <div className="skeleton-line skeleton-line--goal-label" />
+          <div className="goal-track skeleton-pulse" />
         </div>
       </section>
     );
@@ -106,7 +102,6 @@ export function HomeStreakStrip({ summary, loading = false, onRetry }: HomeStrea
         isToday: false,
         isFuture: true,
       }));
-  const ringCount = Math.min(7, Math.max(0, weeklyCompletedCount));
 
   return (
     <section className="streak-strip" aria-label="Daily streak status">
@@ -141,27 +136,17 @@ export function HomeStreakStrip({ summary, loading = false, onRetry }: HomeStrea
               <div
                 className={`day-dot ${dotClass}`}
                 {...(playedNotCounted ? { role: 'img', 'aria-label': `${day.label}: Played, not counted toward your streak` } : {})}
-              >
-                {day.complete && (
-                  <Check className="day-check-icon" strokeWidth={4} />
-                )}
-              </div>
+              />
             </div>
           );
         })}
       </div>
 
       <div className="streak-goal">
-        <div className="streak-ring">
-          <svg viewBox="0 0 36 36" aria-hidden>
-            <circle cx="18" cy="18" r="15" pathLength={7} strokeDasharray=".8 .2" />
-            <circle className="streak-ring__done" cx="18" cy="18" r="15" pathLength={7} strokeDasharray={`${'.8 .2 '.repeat(ringCount)}0 9`} />
-          </svg>
-          <strong>{weeklyCompletedCount}</strong>
-        </div>
-        <div className="goal-text">
-          <span className="goal-label">Weekly goal</span>
-          <span className="goal-value">of 7 days</span>
+        <span className="goal-label">Weekly goal</span>
+        <span className="goal-value">{weeklyCompletedCount} / 7</span>
+        <div className="goal-track" aria-hidden>
+          {weekDays.map((day, i) => <i key={day.dateKey} className={i < weeklyCompletedCount ? 'is-done' : undefined} />)}
         </div>
       </div>
     </section>

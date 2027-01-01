@@ -40,8 +40,8 @@ async function frame(page: Page, state: 'out' | 'home/not-played' | 'home/comple
     const parts = [...text.querySelectorAll('h2, .home-daily-result-summary, .home-card-action')].map((el) => el.getBoundingClientRect());
     const row = document.querySelector<HTMLElement>('.rh-guided-entry, .rh-first-game, .streak-strip')!;
     // The longest streak text a player can realistically reach must still clear the week dots.
-    const label = document.querySelector('.streak-label');
-    if (label && !document.querySelector('.streak-strip--note')) label.textContent = 'Daily streak: 365 days';
+    const count = document.querySelector('.streak-count');
+    if (count) count.textContent = '365';
     const range = document.createRange();
     const right = (el: Element) => { range.selectNodeContents(el); return range.getBoundingClientRect().right; };
     const copy = [...document.querySelectorAll('.streak-label, .streak-sub')].filter((el) => (el as HTMLElement).offsetHeight);

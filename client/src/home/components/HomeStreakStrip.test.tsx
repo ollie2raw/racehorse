@@ -36,11 +36,12 @@ const mockSummary: HomeSourceState<DailySummaryBaseModel> = {
 describe('HomeStreakStrip', () => {
   it('renders the streak count and goal info', () => {
     render(<HomeStreakStrip summary={mockSummary} />);
-    expect(screen.getByText('Daily streak: 14 days')).toBeInTheDocument();
+    expect(screen.getByText('14')).toHaveClass('streak-count');
+    expect(screen.getByText('Day streak')).toBeInTheDocument();
     expect(screen.getByText('Nice — today is complete.')).toBeInTheDocument();
-    expect(screen.getByText('Weekly Goal')).toBeInTheDocument();
-    expect(screen.getByText('2')).toBeInTheDocument();
-    expect(screen.getByText('/ 7 Days')).toBeInTheDocument();
+    expect(screen.getByText('Weekly goal')).toBeInTheDocument();
+    expect(screen.getByText('2 / 7')).toBeInTheDocument();
+    expect(document.querySelectorAll('.goal-track .is-done')).toHaveLength(2);
   });
 
   it('renders loading skeleton when loading', () => {
@@ -67,7 +68,6 @@ describe('HomeStreakStrip', () => {
     expect(container.querySelectorAll('.day-dot-played')).toHaveLength(1);
     // Counted days stay lit, untouched days stay empty.
     expect(container.querySelectorAll('.day-dot-done').length).toBeGreaterThan(0);
-    expect(container.querySelectorAll('.day-dot-played .day-check-icon')).toHaveLength(0);
   });
 
   it('keeps the seven-day banner visible when the summary has no week rows', () => {
@@ -87,7 +87,7 @@ describe('HomeStreakStrip', () => {
     it('does not tell the player to start a streak or claim a zero week', () => {
       render(<HomeStreakStrip summary={failed} />);
       expect(screen.queryByText(/start your streak/i)).toBeNull();
-      expect(screen.queryByText('/ 7 Days')).toBeNull();
+      expect(screen.queryByText(/\/ 7$/)).toBeNull();
       expect(screen.queryByText('Play Fritz or Puzzle Rush today.')).toBeNull();
     });
 
@@ -112,7 +112,7 @@ describe('HomeStreakStrip', () => {
 
     it('still renders the real streak when the summary loaded', () => {
       render(<HomeStreakStrip summary={mockSummary} />);
-      expect(screen.getByText('Daily streak: 14 days')).toBeInTheDocument();
+      expect(screen.getByText('14')).toHaveClass('streak-count');
     });
   });
 });

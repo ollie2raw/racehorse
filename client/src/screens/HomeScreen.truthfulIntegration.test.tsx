@@ -76,7 +76,7 @@ describe('Home, real hook + real screen', () => {
   it('keeps "Not played yet today" / Play when the summary loaded and no Rush run is done', async () => {
     loaders.loadDailySummary.mockResolvedValue(summary({}));
     mount();
-    await waitFor(() => expect(screen.getByText('Daily streak: 4 days')).toBeTruthy());
+    await waitFor(() => expect(document.querySelector('.streak-count')?.textContent).toBe('4'));
     const card = within(screen.getByRole('region', { name: 'Puzzle Rush' }));
     expect(card.getByText('Not played yet today')).toBeTruthy();
     expect(card.getByRole('button', { name: /Play/ })).toBeTruthy();
@@ -88,7 +88,7 @@ describe('Home, real hook + real screen', () => {
     await waitFor(() => expect(within(screen.getByRole('region', { name: 'Puzzle Rush' })).queryByText('Status unavailable')).toBeTruthy());
     expect(within(screen.getByRole('region', { name: 'Puzzle Rush' })).queryByText('Not played yet today')).toBeNull();
     expect(screen.queryByText(/start your streak/i)).toBeNull();
-    expect(screen.queryByText('/ 7 Days')).toBeNull();
+    expect(screen.queryByText(/\/ 7$/)).toBeNull();
   });
 
   describe('a summary below the Fritz streak for the same day', () => {
@@ -115,7 +115,7 @@ describe('Home, real hook + real screen', () => {
       await waitFor(() => expect(loaders.loadDailySummary).toHaveBeenCalledTimes(2));
       expect(screen.getByRole('region', { name: 'Loading daily summary streak info' })).toBeTruthy();
       answer(summary({}));
-      expect(await screen.findByText('Daily streak: 4 days')).toBeTruthy();
+      await waitFor(() => expect(document.querySelector('.streak-count')?.textContent).toBe('4'));
     });
   });
 });

@@ -119,7 +119,7 @@ for (const native of [true, false]) {
           const nav = await page.locator('.home-mode-tabs').boundingBox();
           expect(nav!.y + nav!.height).toBeLessThanOrEqual(height - (width > 667 ? 21 : 0));
           await expect(page.locator(signedIn ? '.streak-label' : '.rh-guided-entry .rh-btn--tier-rookie')).toBeVisible();
-          if (signedIn) await expect(page.locator('.streak-label')).toContainText('3 days');
+          if (signedIn) await expect(page.locator('.streak-count')).toHaveText('3');
         }
         expect(boxes[0].width).toBeCloseTo(boxes[1].width, 0);
         for (const card of boxes) {
