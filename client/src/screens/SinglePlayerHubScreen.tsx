@@ -84,7 +84,7 @@ const MODES: CardConfig[] = [
     containerClass: "daily-fritz-card-container",
     sectionRounded: "rounded-[20px] rounded-tl-[5px]",
     title: "Play vs Fritz",
-    titleColor: "#E4A53B",
+    titleColor: "var(--tier-elite)",
     desc: "Fritz doesn't go easy. Find out if you're good enough.",
     shortDesc: "Choose from four different difficulty tiers.",
     variant: "tier-elite",

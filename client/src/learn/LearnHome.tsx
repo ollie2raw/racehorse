@@ -88,7 +88,7 @@ const LEARN_MODE_CARDS: LearnModeCard[] = [
     containerClass: 'daily-fritz-card-container',
     sectionRounded: 'rounded-[20px] rounded-tl-[5px]',
     title: 'Guided Match',
-    titleColor: '#E4A53B',
+    titleColor: 'var(--tier-elite)',
     desc: 'One coached game, every move narrated.',
     shortDesc: 'A coached game, move by move.',
     variant: 'tier-elite',
