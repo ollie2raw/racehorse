@@ -61,7 +61,7 @@
       "continuedTurnReason": "double",
       "coaching": {
         "title": "Opening the game",
-        "body": "At the start of a hand, your first play has to be either a double or a scoring tile. A strong strategy is to look for a double that keeps your turn going but leaves you with no legal follow up play.\n\nFor example, if you play the double-1 and you do not have any other 1s in your hand, your turn continues because doubles keep you playing. But since you now have no playable tile, the game forces you to draw.\n\nThat might sound bad at first, but in Racehorse, more tiles can mean more power. Drawing gives you more options, more scoring chances, and more ways to control the hand later.",
+        "body": "At the start of a hand, your first play has to be either a double or a scoring tile. A strong strategy is a double that keeps your turn going but leaves you no legal follow up.\n\nFor example, if you play the double-1 and you do not have any other 1s in your hand, your turn continues because doubles keep you playing. With nothing to play, you must draw.\n\nThat might sound bad at first, but in Racehorse, more tiles can mean more power. Drawing gives you more options and scoring chances later.",
         "tags": []
       }
     },
@@ -179,7 +179,7 @@
       "continuedTurnReason": "none",
       "coaching": {
         "title": "Choose the Safer 3 to Limit the Counterplay",
-        "body": "Even when two tiles both fit, the best move is not always the one that looks most natural. Here, 3-2 is better than 3-4 because 3-4 would give the opponent a dangerous reply with the double-4, creating an easy scoring chance.\n\nBy playing 3-2, you avoid setting up that opportunity and make the next turn less favorable for your opponent. This is a key beginner lesson: do not only ask, “What can I play?” Also ask, “What does this let my opponent play next?”",
+        "body": "When two tiles fit, the natural-looking one is not always best. Here, 3-2 is better than 3-4 because 3-4 would give the opponent a dangerous reply with the double-4, creating an easy scoring chance.\n\nPlaying 3-2 avoids setting that up. This is a key beginner lesson: do not only ask, “What can I play?” Also ask, “What does this let my opponent play next?”",
         "tags": []
       }
     },
@@ -253,7 +253,7 @@
       "continuedTurnReason": "none",
       "coaching": {
         "title": "Save Your 5s for Better Scoring Chances",
-        "body": "This is a low-option position, so the goal is not to make a fancy move — it is to avoid wasting your best scoring tiles too early. Playing 2-0 on the right keeps the hand moving without spending a 5, which can be much more valuable later when it can turn the open count into a multiple of five.\n\nIn Racehorse, 5s are often power tiles because they create scoring opportunities and can keep your turn alive. If a non-scoring tile gets the job done, it is usually better to save your 5s for a spot where they actually score or extend a chain.",
+        "body": "With few options here, the goal is not to waste your best scoring tiles early. Playing 2-0 on the right keeps the hand moving without spending a 5, which is worth more later when it can make the open count a multiple of five.\n\nIn Racehorse, 5s are often power tiles because they create scoring opportunities and can keep your turn alive. If a non-scoring tile gets the job done, usually save your 5s to score or extend a chain.",
         "tags": []
       }
     },
@@ -489,7 +489,7 @@
       "continuedTurnReason": "score",
       "coaching": {
         "title": "Keep the Open Ends on a Multiple of 5",
-        "body": "After scoring with the double-6, the best follow-up is to keep the scoring chain going. Playing 5-0 off the 5 changes the open count from 25 to 20, which is still a multiple of five. That means you score again — 4 more points — and your turn continues.\n\nThis is a core Racehorse concept: once you are in a scoring chain, look for moves that preserve the count on a multiple of 5. You are not just making a legal play — you are protecting the scoring setup and squeezing more value out of the same turn.",
+        "body": "You just scored with the double-6. Play 5-0 on the 5 to bring the open count from 25 to 20. That scores 4 more points and keeps your turn going.\n\nWhen you’re in a scoring chain, look for plays that keep the open count on a multiple of 5. You can often score again on the same turn.",
         "tags": []
       }
     },
@@ -531,7 +531,7 @@
       "continuedTurnReason": "none",
       "coaching": {
         "title": "End the Turn Without Opening Extra Branches",
-        "body": "Here, 2-5 on the left is the cleanest way to finish the chain. The key reason is board control: you do not have blanks, so you do not want to play across the double-6 or double-3 and create extra open lanes you may not be able to use.\n\nOpening more branches can help your opponent more than it helps you, especially when your hand is not built to take advantage of them. By playing 2-5 on the left, you make your move, end the turn, and avoid giving the board more flexibility than necessary.",
+        "body": "Here, 2-5 on the left is the cleanest way to finish the chain. The key reason is board control: you do not have blanks, so you do not want to play across the double-6 or double-3 and open lanes you may not use.\n\nOpening more branches can help your opponent more than it helps you, especially when your hand is not built to take advantage of them. By playing 2-5 on the left, you make your move, end the turn, and keep the board tight.",
         "tags": []
       }
     },
@@ -951,7 +951,7 @@
       "continuedTurnReason": "double",
       "coaching": {
         "title": "Start Thinking One Move Ahead",
-        "body": "Here, the move is not just about playing the double-3 by itself. The real idea is seeing the chain before you start it.\n\nPlaying the double-3 keeps your turn alive because doubles let you continue. From there, you can follow up with 0-4 on the left, which brings the open count to 10 and scores 2 points.\n\nThis is where Racehorse starts to become more than just matching tiles. You are not only asking, “What can I play right now?” You are asking, “What does this move let me play next?”",
+        "body": "Before you play the double-3, look one move ahead. The double keeps your turn alive. That gives you a chance to play 0-4 on the left, bringing the open count to 10 for 2 points.\n\nTry asking yourself two questions: “What can I play now?” and “What will that let me play next?”",
         "tags": []
       }
     },
@@ -1030,7 +1030,7 @@
       "continuedTurnReason": "double",
       "coaching": {
         "title": "Dump a Double When Your Hand Is Double-Heavy",
-        "body": "After the scoring play, this is a good time to start getting rid of the double-4. This hand has a lot of doubles, which can be awkward because doubles are only strong when you have follow-up tiles to support them.\n\nIf you are holding too many doubles without enough matching tiles, they can become hard to use later. Playing the double-4 here keeps your turn alive and starts clearing one of those risky tiles out of your hand.",
+        "body": "You’ve just scored, and you’re holding a lot of doubles. A double keeps your turn alive, but you need a matching tile to follow it up. Without one, you may have to draw.\n\nPlay the double-4 now while you can use it. You keep the turn and have one less double to worry about later.",
         "tags": []
       }
     },
@@ -1502,7 +1502,7 @@
       "continuedTurnReason": "none",
       "coaching": {
         "title": "Going In Does Not Always Pay Off Immediately",
-        "body": "After forcing the draw, sometimes you will not get much. Here, 1-5 is basically all you have, so you just play it and move on. It does not score, and it does not continue the turn, but it is still the only real option.\n\nThat is part of the risk of going in. You are drawing for more power, but the payoff is not guaranteed every time. Some draws only give you a simple playable tile. Other times, though, going in gives you a huge advantage — more options, more scoring chances, and stronger chains that your opponent cannot match.",
+        "body": "Your forced draw left you with just one play: 1-5. It won’t score or keep your turn going, so play it and pass the turn to Fritz.\n\nThat’s the risk of going in. Sometimes a draw gives you more options and starts a scoring chain. Other times, all you get is a legal play.",
         "tags": []
       }
     },
@@ -2476,7 +2476,7 @@
       "continuedTurnReason": "none",
       "coaching": {
         "title": "Count the Dead Numbers and Save Your 6s",
-        "body": "This is where you start thinking beyond just the tile in your hand. The opponent has already played through the remaining 6s, and you can see that five 6s are already on the board. Since there are only seven of each number, and you still have two 6s in your hand, that means you are holding the last two.\n\nThat makes your 6s valuable. Instead of spending one now, you play off the 3 with 1-3 and save the 6s for later. When you know a number is almost gone, holding the last ones can give you control because your opponent is less likely to be able to answer that number.",
+        "body": "Think beyond the tile in your hand. The opponent has already played through the other 6s, and five 6s are on the board. There are seven of each number, so your two 6s are the last two.\n\nInstead of spending one now, play 1-3 off the 3 and save the 6s. Holding the last of a number can give you control, because your opponent is less likely to answer it.",
         "tags": []
       }
     },
@@ -2743,7 +2743,7 @@
       "continuedTurnReason": "none",
       "coaching": {
         "title": "Opening a New Branch ",
-        "body": "Here, I played 5-6 by creating a new line, but looking back, this is a move I would probably take back. I was worried that if I played 3-2, the opponent might answer with the double-2 and score, so I tried to avoid giving them that setup.\n\nThe problem is that creating a new branch can also help the opponent. It opens the board up, increases the number of playable lanes, and gives them more ways to respond. In hindsight, the better idea would be to play in a way that keeps the board tighter instead of adding more options.",
+        "body": "Here, I played 5-6 by creating a new line, but looking back, this is a move I would probably take back. I worried that after 3-2 the opponent might score with the double-2, so I avoided that setup.\n\nThe problem is that creating a new branch can also help the opponent. It opens the board up, increases the number of playable lanes, and gives them more ways to respond. In hindsight, it is better to keep the board tighter.",
         "tags": []
       }
     },
@@ -3160,7 +3160,7 @@
       "continuedTurnReason": "none",
       "coaching": {
         "title": "Cross the Double-2 With Your Only Move",
-        "body": "After the scoring follow-up, your turn continues, and 2-1 is the only move available. Since it plays off the double-2, this move crosses the double and opens the double’s branches.\n\nThat means the double is no longer just one straight path — it now creates additional playable lanes from that double. Opening branches can give both players more options, so normally you want to be careful with it. But here, there is no real choice: 2-1 is the only playable tile, so you take the move and deal with the new board afterward.",
+        "body": "You scored, so you get to play again. Your only move is 2-1 on the double-2. That crosses the double and opens new branches where either player can play.\n\nBefore you cross a double, think about whether the new branches might help Fritz. Here you have no other play, so take the 2-1.",
         "tags": []
       }
     },

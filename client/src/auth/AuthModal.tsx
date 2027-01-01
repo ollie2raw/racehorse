@@ -12,6 +12,7 @@ import { LegalLink } from '../legal/LegalLinks';
 import { trackFunnel } from '../onboardingFunnel/trackFunnel';
 import type { LegalMode } from '../legal/legalModes';
 import { PASSWORD_RESET_SENT_MESSAGE } from './authErrors';
+import { useKeyboardViewport } from './useKeyboardViewport';
 import './authModal.css';
 
 const AUTH_MODAL_SUBMIT_TIMEOUT_MS = 16000;
@@ -118,6 +119,7 @@ export default function AuthModal({
   }, [open, submitting, handleClose]);
 
   const dialogRef = useDialogFocus(open);
+  const keyboard = useKeyboardViewport(open);
   const canSubmit = useMemo(() => {
     if (!supabaseEnabled) return false;
     if (submitting) return false;
@@ -182,6 +184,8 @@ export default function AuthModal({
       onPointerDown={handleOverlayPointerDown}
       onClick={handleOverlayClick}
       className="auth-modal-overlay"
+      data-keyboard={keyboard && 'up'}
+      style={keyboard}
     >
       <div
         className={`auth-modal-card${mode === 'signup' ? ' auth-modal-card--wide' : ''}`}

@@ -1529,7 +1529,7 @@
   .rh-native .rh-presentation .ghost-pvf-friend-block {
     flex: 0 0 auto !important;
     overflow: visible !important;
-    gap: 6px !important;
+    gap: var(--gm-para-gap, 6px) !important;
   }
 
   .rh-native .rh-presentation .ghost-pvf-friend-list {
@@ -3489,22 +3489,31 @@
   /* No floating nav on this screen, so reclaim its reserved top band, and
      drop the page heading so the coach card gets the full column. */
   .rh-native .rh-presentation .learn-guided-pvf .pvf-layout.learn-guided-pvf__layout {
-    padding-top: max(var(--rh-safe-top), 12px) !important;
+    padding-top: max(var(--rh-safe-top), 8px) !important;
     padding-bottom: max(var(--rh-safe-bottom), 10px) !important;
+    padding-left: max(var(--rh-safe-left), 8px) !important;
+    padding-right: max(var(--rh-safe-right), 8px) !important;
+    gap: 8px !important;
   }
 
   .rh-native .learn-guided-pvf .learn-guided-pvf__header {
     display: none !important;
   }
 
-  /* Coaching tips run up to ~585 characters and must show whole (no paging,
-     no scrolling), so the coach gets about half the width; the board keeps
-     the rest. */
+  /* The coach gets 35% of the width (38% on the narrowest phones) and the board the rest. Every
+     coaching tip must still show whole, with no paging or scrolling: the e2e spec lays out all of them. */
   .rh-native .rh-presentation .learn-guided-pvf .pvf-layout > .pvf-left-col.learn-guided-pvf__left {
-    flex: 0 0 52% !important;
-    width: 52% !important;
+    flex: 0 0 35% !important;
+    width: 35% !important;
     max-width: none !important;
     min-width: 0 !important;
+  }
+
+  @media (max-width: 700px) {
+    .rh-native .rh-presentation .learn-guided-pvf .pvf-layout > .pvf-left-col.learn-guided-pvf__left {
+      flex-basis: 38% !important;
+      width: 38% !important;
+    }
   }
 
   .rh-native .rh-presentation .learn-guided-pvf .pvf-layout > .learn-guided-pvf__panel {
@@ -3527,10 +3536,9 @@
   }
 
   .rh-native .learn-guided-pvf .learn-guided-hero-card__progress-chip {
-    position: absolute;
-    top: 10px;
-    right: 12px;
-    padding: 3px 9px !important;
+    float: right;
+    margin: 0 0 2px 8px;
+    padding: var(--gm-chip-pad, 3px 9px) !important;
     min-height: 0 !important;
   }
 
@@ -3546,21 +3554,21 @@
 
   .rh-native .learn-guided-pvf .learn-guided-hero-card__content {
     height: 100%;
-    padding: 12px 14px 10px !important;
+    padding: var(--gm-pad, 7px 11px) !important;
     display: flex !important;
     flex-direction: column !important;
+    gap: var(--gm-gap, 6px) !important;
     min-height: 0 !important;
   }
 
   .rh-native .learn-guided-pvf .learn-guided-hero-card__header {
-    gap: 6px !important;
+    display: block !important;
   }
 
   .rh-native .learn-guided-pvf .learn-guided-hero-card__title {
-    font-size: 17px !important;
+    font-size: var(--gm-title, 16px) !important;
     line-height: 1.1 !important;
     margin: 0 !important;
-    padding-right: 96px;
   }
 
   /* The score value box is overflow:hidden at line-height 1, which shaved the bottom of every digit (89% visible). */
@@ -3570,15 +3578,15 @@
   }
 
   .rh-native .learn-guided-pvf .learn-guided-hero-card__progress-rail {
-    margin-bottom: 8px !important;
+    clear: both;
+    margin-block: var(--gm-rail, 5px 6px) !important;
   }
 
   .rh-native .learn-guided-pvf .learn-guided-hero-card__divider {
     margin-block: 6px !important;
   }
 
-  /* Coaching prose is long-form (3 short paragraphs): smaller type, and if a
-     tip still overruns, it scrolls inside the card, never the page. */
+  /* Coaching prose is long-form (3 short paragraphs), one size per device: 14px, 13px on shorter screens. */
   .rh-native .learn-guided-pvf .learn-guided-hero-card__body-wrap {
     flex: 1 1 0 !important;
     min-height: 0 !important;
@@ -3590,22 +3598,49 @@
     height: auto !important;
     max-height: none !important;
     overflow: visible !important;
+    gap: 6px !important;
   }
 
   .rh-native .learn-guided-pvf .learn-guided-hero-card__paragraph {
-    font-size: 12px !important;
-    line-height: 1.36 !important;
-    margin-block: 0 5px !important;
+    font-size: var(--gm-text, 14px) !important;
+    line-height: var(--gm-leading, 1.28) !important;
+    margin: 0 !important;
+  }
+
+  /* Shorter screens: 13px, and every point of the card not spent on words is given back to them. */
+  @media (max-height: 400px) {
+    .rh-native .learn-guided-pvf .learn-guided-hero-card {
+      --gm-pad: 6px 10px;
+      --gm-gap: 4px;
+      --gm-title: 15px;
+      --gm-chip-pad: 2px 7px;
+      --gm-rail: 4px 3px;
+      --gm-para-gap: 5px;
+      --gm-text: 13px;
+      --gm-leading: 1.24;
+    }
+
+    .rh-native .learn-guided-pvf .learn-guided-hero-card__progress-chip {
+      margin-left: 6px;
+    }
   }
 
   .rh-native .learn-guided-pvf .learn-guided-hero-card__footer {
     flex: 0 0 auto !important;
-    padding-top: 6px !important;
+    padding-top: 0 !important;
   }
 
   .rh-native .learn-guided-pvf .learn-guided-hero-card__action-row > button {
+    position: relative;
     height: 30px !important;
     min-height: 0 !important;
+  }
+
+  /* 30px to look at, 44px to hit. */
+  .rh-native .learn-guided-pvf :is(.learn-guided-hero-card__action-primary, .pvf-back-btn.learn-guided-pvf__exit)::after {
+    content: '';
+    position: absolute;
+    inset: -8px 0;
   }
 
   /* No nav here, so the lesson's own "Exit game" (hidden with the other
@@ -3619,15 +3654,15 @@
   .rh-native .rh-presentation .learn-guided-pvf .pvf-back-btn.learn-guided-pvf__exit {
     display: inline-flex !important;
     position: absolute;
-    left: 15px;
-    bottom: 11px;
+    left: 12px;
+    bottom: 9px;
     z-index: 2;
     align-items: center;
     gap: 6px;
     height: 30px !important;
     min-height: 0 !important;
     margin: 0 !important;
-    padding: 0 14px !important;
+    padding: 0 10px !important;
     border: 1px solid rgba(255, 255, 255, 0.14) !important;
     border-radius: 999px !important;
     background: rgba(255, 255, 255, 0.03) !important;
@@ -3643,11 +3678,11 @@
     display: none !important;
   }
 
-  .rh-native .learn-guided-pvf .learn-guided-pvf__panel {
+  .rh-native .rh-presentation .learn-guided-pvf .learn-guided-pvf__panel {
     display: flex !important;
     flex-direction: column !important;
-    gap: 6px !important;
-    padding: 8px 10px !important;
+    gap: 2px !important;
+    padding: 2px 5px !important;
   }
 
   .rh-native .learn-guided-pvf .learn-guided-panel-section--state {
@@ -3655,12 +3690,12 @@
     margin: 0 !important;
   }
 
-  .rh-native .learn-guided-pvf .learn-guided-summary-strip {
-    padding: 4px !important;
+  .rh-native .rh-presentation .learn-guided-pvf .pvf-control-panel .learn-guided-summary-strip {
+    padding: 1px 4px !important;
   }
 
   .rh-native .learn-guided-pvf .learn-guided-summary-item {
-    min-height: 0 !important;
+    min-height: 44px !important;
     padding: 4px 6px !important;
   }
 
@@ -3733,17 +3768,39 @@
     padding: 0 !important;
   }
 
+  /* One row of as-large-as-fits tiles (useMatchPresentation sizes them) in a tray of fixed height,
+     so the board keeps its size as the hand changes. */
   .rh-native .learn-guided-pvf .learn-guided-live-hand-deck {
-    padding-block: 4px !important;
+    display: flex !important;
+    flex-direction: column;
+    justify-content: center;
+    box-sizing: border-box;
+    height: 56px;
+    padding: 4px 2px !important;
     min-height: 0 !important;
   }
 
-  .rh-native .learn-guided-pvf .hand-row .domino-tile {
-    zoom: 0.7;
+  .rh-native .rh-presentation .learn-guided-pvf .learn-guided-live-hand-deck .tray-rail {
+    padding-inline: 0 !important;
   }
 
   .rh-native .learn-guided-pvf .hand-row {
-    gap: 6px !important;
+    flex-wrap: nowrap !important;
+    gap: 3px !important;
+  }
+
+  .rh-native .learn-guided-pvf .hand-row .domino-tile {
+    position: relative;
+    margin: 0 !important;
+    zoom: 0.7;
+  }
+
+  /* A playable tile takes taps over 44px of height. */
+  .rh-native .learn-guided-pvf .hand-row .domino-tile::before {
+    content: '';
+    position: absolute;
+    /* 44px on screen: the tile is zoomed to 0.7, and so is this box. */
+    inset: min(0px, calc(50% - 32px)) -2px;
   }
 
   .rh-native .learn-guided-pvf .hand-container {
@@ -3979,21 +4036,23 @@
   }
 
   /* ── Sign in / create account ──────────────────────────────────────
-     In landscape the keyboard + its accessory bar cover everything below
-     ~120pt, and the app's web view doesn't scroll. So the modal sits at the
-     top and the fields sit side by side high up, where they stay visible
-     while typing. */
-  /* Always pinned to the top. It used to centre at rest and jump to the top
-     only while a field had focus, but tapping Sign in / Create account blurs
-     the field first: the card moved ~60px between press and release and the
-     tap never reached the button. A fixed position can't swallow taps. */
+     The app's web view does not scroll, so these dialogs are capped to the overlay and scroll inside. The account dialog
+     (sign in / create account) is centred; with the keyboard up, AuthModal sizes the overlay to the visible area
+     (useKeyboardViewport) and authModal.css arranges the card for it, so nothing moves on focus or blur alone.
+     The other dialogs that share these classes (choose a handle, set a new password) stay pinned to the top, above the
+     keyboard: they used to jump on focus, which moved the button away between press and release. */
   .rh-native .auth-modal-overlay {
     display: flex !important;
     flex-direction: column;
     align-items: center !important;
-    justify-content: flex-start !important;
-    padding: max(var(--rh-safe-top), 8px) max(var(--rh-safe-right), 16px) 8px max(var(--rh-safe-left), 16px) !important;
+    justify-content: center;
+    padding: max(var(--rh-safe-top), var(--rh-safe-bottom), 8px) max(var(--rh-safe-right), 16px);
     overflow: hidden !important;
+  }
+
+  .rh-native .auth-modal-overlay:not(:has(.auth-modal-form, .auth-modal-verify)) {
+    justify-content: flex-start;
+    padding: max(var(--rh-safe-top), 8px) max(var(--rh-safe-right), 16px) 8px max(var(--rh-safe-left), 16px);
   }
 
   /* Height-capped to the overlay and scrollable inside, so with the keyboard
@@ -4007,7 +4066,7 @@
     min-height: 0;
     max-height: 100%;
     margin: 0 auto !important;
-    padding: 12px 18px 14px !important;
+    padding: 12px 18px 14px;
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -4032,23 +4091,36 @@
   }
 
   .rh-native .auth-modal-title {
-    margin: 0 !important;
-    font-size: 20px !important;
+    margin: 0 0 8px;
+    font-size: 20px;
   }
 
-  /* Title alone; the subtitle would push the inputs under the keyboard. */
-  .rh-native .auth-modal-subtitle {
-    display: none !important;
+  /* Title alone on the pinned dialogs; the subtitle would push their inputs under the keyboard. */
+  .rh-native .auth-modal-overlay:not(:has(.auth-modal-form, .auth-modal-verify)) .auth-modal-subtitle {
+    display: none;
   }
 
-  .rh-native .auth-modal-title {
-    margin-bottom: 8px !important;
+  .rh-native .auth-modal-overlay:where(:has(.auth-modal-form, .auth-modal-verify)) .auth-modal-subtitle {
+    max-width: none;
+    margin: 0 0 14px;
+  }
+
+  .rh-native .auth-modal-overlay:where(:has(.auth-modal-form, .auth-modal-verify)) .auth-modal-card {
+    padding: 14px 20px 16px;
+  }
+
+  .rh-native .auth-modal-overlay:where(:has(.auth-modal-form, .auth-modal-verify)) .auth-modal-input {
+    height: 44px;
+  }
+
+  .rh-native .auth-modal-overlay:where(:has(.auth-modal-form, .auth-modal-verify)) .auth-modal-submit {
+    height: 46px;
   }
 
   .rh-native .auth-modal-fields {
-    display: grid !important;
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px 10px !important;
+    gap: 8px 10px;
   }
 
   .rh-native .auth-modal-card--wide .auth-modal-fields {
@@ -4056,7 +4128,7 @@
   }
 
   .rh-native .auth-modal-field {
-    gap: 4px !important;
+    gap: 4px;
     margin: 0 !important;
   }
 
@@ -4065,7 +4137,7 @@
   }
 
   .rh-native .auth-modal-input {
-    height: 40px !important;
+    height: 40px;
     min-height: 0 !important;
     padding: 0 12px !important;
     font-size: 16px !important;
@@ -4079,17 +4151,19 @@
   }
 
   .rh-native .auth-modal-form {
-    gap: 8px !important;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
   }
 
   .rh-native .auth-modal-submit {
-    height: 42px !important;
+    height: 42px;
     min-height: 0 !important;
-    margin: 0 !important;
+    margin: 0;
   }
 
   .rh-native .auth-modal-toggle {
-    margin-top: 6px !important;
+    margin-top: 8px !important;
     font-size: 12px !important;
   }
 

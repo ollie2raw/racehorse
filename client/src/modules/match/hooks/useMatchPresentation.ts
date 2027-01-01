@@ -14,7 +14,7 @@ import {
 } from '../runtime/botEngine.ts';
 import { asPlayMoves } from '../../../game/tileUtils.ts';
 import { compactSingleRowLimit } from '../../../match/compactLandscape.ts';
-import { isNativeShell, measureRack, resolveLandscapeRackHalfWidth } from '../../../match/rackTileSizing.ts';
+import { isNativeShell, measureRack, rackFitHalfWidth, resolveLandscapeRackHalfWidth } from '../../../match/rackTileSizing.ts';
 import {
   playMatchLoseSound,
   playMatchWinSound,
@@ -364,10 +364,23 @@ export function useMatchPresentation({
   }, [invalidateLocalRuns, toastTimerRef, scoreToastHideTimerRef, scoreToastClearTimerRef, lastPlayedTileTimerRef]);
 
   useEffect(() => {
+    let frame = 0;
     const updateHandTileSize = () => {
       if (lessonLayoutMode) {
         const tileCount = Math.max(1, match.players.you.hand.length);
         const handDeck = handAreaRef.current?.closest('[data-ui="live-hand-deck"]') as HTMLElement | null;
+        if (isNativeShell() && window.innerHeight <= SHORT_LANDSCAPE_MAX_HEIGHT) {
+          // Phone app: one row, as large as the tray allows (up to the lesson's 9 tiles). The tray mounts after the
+          // first run of this effect, so wait a frame for it rather than guessing its width.
+          const width = handAreaRef.current?.clientWidth;
+          if (!width) {
+            frame = requestAnimationFrame(updateHandTileSize);
+            return;
+          }
+          setLessonHandRowCount(1);
+          setHandTileSize(Math.min(48, rackFitHalfWidth(tileCount, width - 4, 3, 0.7))); // 0.7: the CSS zoom on these tiles
+          return;
+        }
         const containerWidth = handDeck?.clientWidth
           ? Math.max(handDeck.clientWidth - 36, 220)
           : Math.max(window.innerWidth - 56, 220);
@@ -433,7 +446,10 @@ export function useMatchPresentation({
 
     updateHandTileSize();
     window.addEventListener('resize', updateHandTileSize);
-    return () => window.removeEventListener('resize', updateHandTileSize);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', updateHandTileSize);
+    };
   }, [lessonLayoutMode, match.players.you.hand.length, handAreaRef]);
 
   const handActive = !bootstrap.preGameDrawActive && !match.handOver && !match.gameOver;
