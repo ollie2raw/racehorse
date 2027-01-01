@@ -5,10 +5,7 @@ import {
   Area,
   CartesianGrid,
   ComposedChart,
-  Legend,
-  Line,
   ResponsiveContainer,
-  Scatter,
   Tooltip,
   XAxis,
   YAxis,
@@ -35,10 +32,9 @@ type HistoryPoint = {
   delta: number;
   opponentLabel: string;
   resultLabel: string;
-  multiplayerRating: number | null;
-  fritzRating: number | null;
-  multiplayerPoint: number | null;
-  fritzPoint: number | null;
+  isFritz: boolean;
+  /** "Peak" / "Now" beside the two points worth finding. */
+  mark?: string;
 };
 
 function formatDate(value: string): string {
@@ -66,7 +62,13 @@ export function ratingAxisDomain(points: ReadonlyArray<Pick<HistoryPoint, 'lower
 
 function buildChartData(history: RatingHistoryResponse | null): HistoryPoint[] {
   if (!history) return [];
+  const ratings = history.games.map((game) => game.rating_after);
+  const high = Math.max(...ratings);
+  const highIndex = ratings.lastIndexOf(high);
+  // The list can be shorter than the career, so its highest point is only called the peak when it is.
+  const highName = Math.round(high) >= Math.round(history.peakRating) ? 'Peak' : 'High';
   return history.games.map((game, index) => {
+    const names = [index === highIndex && highName, index === ratings.length - 1 && 'Now'].filter(Boolean);
     const lower = game.rating_after - game.rd_after;
     return {
       gameNumber: index + 1,
@@ -77,13 +79,31 @@ function buildChartData(history: RatingHistoryResponse | null): HistoryPoint[] {
       delta: game.delta,
       opponentLabel: game.is_fritz ? 'Fritz' : 'Multiplayer',
       resultLabel: `${game.player_score}-${game.opponent_score}`,
-      multiplayerRating: game.is_fritz ? null : game.rating_after,
-      fritzRating: game.is_fritz ? game.rating_after : null,
-      multiplayerPoint: game.is_fritz ? null : game.rating_after,
-      fritzPoint: game.is_fritz ? game.rating_after : null,
+      isFritz: game.is_fritz,
+      mark: names.length ? names.join(' · ') : undefined,
     };
   });
 }
+
+/** One game on the line: a small dot in its mode's colour, or a large labelled one for the peak and the latest game. */
+function RatingDot({ cx, cy, index, payload, count }: { cx?: number; cy?: number; index?: number; payload?: HistoryPoint; count: number }) {
+  if (cx == null || cy == null || !payload) return null;
+  const { mark } = payload;
+  if (!mark) return count > 60 ? null : <circle cx={cx} cy={cy} r={3} fill={payload.isFritz ? 'var(--tier-standard)' : 'var(--accent-green)'} />;
+  const isPeak = mark[0] !== 'N';
+  const color = isPeak ? 'var(--tier-elite)' : 'var(--text-primary)';
+  const anchor = index === 0 ? 'start' : index! > count * 0.85 ? 'end' : 'middle';
+  return (
+    <g>
+      <circle cx={cx} cy={cy} r={6} fill={color} stroke="var(--bg-obsidian)" strokeWidth={2} />
+      <text x={cx} y={isPeak ? cy - 13 : cy + 23} textAnchor={anchor} fill={color} fontSize={13} fontWeight={700}>
+        {mark} {Math.round(payload.rating).toLocaleString()}
+      </text>
+    </g>
+  );
+}
+
+const KEY = [['var(--tier-standard)', 'Fritz'], ['var(--accent-green)', 'Multiplayer'], ['rgba(148,163,184,0.45)', 'Likely range']];
 
 export default function RatingHistoryPage({
   userId,
@@ -177,13 +197,18 @@ export default function RatingHistoryPage({
             gap: 12,
           }}
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
-            <div>
-              <h3 style={{ margin: 0, color: 'rgba(241,248,245,0.96)' }}>Rating progression</h3>
-              <p style={{ margin: '6px 0 0', color: 'rgba(191,213,223,0.72)', fontSize: '0.95rem' }}>
-                Confidence band uses current RD of {displayHistory ? Math.round(displayHistory.rd) : '—'}.
-              </p>
-            </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', gap: '4px 16px' }}>
+            <h3 style={{ margin: 0, color: 'rgba(241,248,245,0.96)' }}>Rating progression</h3>
+            {chartData.length > 0 && (
+              <div style={{ display: 'flex', gap: 14, color: 'rgba(191,213,223,0.8)', fontSize: 12 }}>
+                {KEY.map(([color, label]) => (
+                  <span key={label} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                    <i style={{ width: 8, height: 8, borderRadius: 4, background: color }} />
+                    {label}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
 
           {displayLoading && <p style={{ margin: 0, color: 'rgba(223,236,244,0.86)' }}>Loading rating history...</p>}
@@ -203,11 +228,11 @@ export default function RatingHistoryPage({
           {!displayLoading && !displayError && chartData.length > 0 && (
             <div className="rating-history-chart" style={{ width: '100%', height: 290 }}>
               <ResponsiveContainer>
-                <ComposedChart data={chartData} margin={{ top: 8, right: 16, bottom: 8, left: 4 }}>
+                <ComposedChart data={chartData} margin={{ top: 22, right: 14, bottom: 8, left: -8 }}>
                   <defs>
-                    <linearGradient id="ratingHistoryBand" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="rgba(148,163,184,0.22)" />
-                      <stop offset="100%" stopColor="rgba(148,163,184,0.04)" />
+                    <linearGradient id="ratingHistoryFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="var(--tier-standard)" stopOpacity={0.42} />
+                      <stop offset="100%" stopColor="var(--tier-standard)" stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid stroke="rgba(148,163,184,0.10)" vertical={false} />
@@ -224,7 +249,7 @@ export default function RatingHistoryPage({
                     tickLine={false}
                     domain={yDomain}
                     allowDataOverflow
-                    label={{ value: 'Rating', angle: -90, position: 'insideLeft', fill: 'rgba(191,213,223,0.72)' }}
+                    tickCount={5}
                   />
                   <Tooltip
                     contentStyle={{
@@ -256,29 +281,17 @@ export default function RatingHistoryPage({
                       );
                     }}
                   />
-                  <Legend wrapperStyle={{ color: 'rgba(191,213,223,0.72)', fontSize: 12 }} />
-                  <Area dataKey="lower" stackId="ci" stroke="none" fill="transparent" activeDot={false} />
-                  <Area dataKey="band" stackId="ci" stroke="none" fill="url(#ratingHistoryBand)" name="Rating ± RD" activeDot={false} />
-                  <Line
+                  <Area dataKey="lower" stackId="ci" stroke="none" fill="transparent" activeDot={false} isAnimationActive={false} />
+                  <Area dataKey="band" stackId="ci" stroke="none" fill="rgba(148,163,184,0.1)" activeDot={false} isAnimationActive={false} />
+                  <Area
                     type="monotone"
-                    dataKey="multiplayerRating"
-                    stroke="var(--accent-green)"
-                    strokeWidth={2.5}
-                    dot={false}
-                    connectNulls={false}
-                    name="Multiplayer"
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="fritzRating"
+                    dataKey="rating"
                     stroke="var(--tier-standard)"
-                    strokeWidth={2.5}
-                    dot={false}
-                    connectNulls={false}
-                    name="Fritz"
+                    strokeWidth={3}
+                    fill="url(#ratingHistoryFill)"
+                    isAnimationActive={false}
+                    dot={(props: object) => <RatingDot key={(props as { index: number }).index} {...props} count={chartData.length} />}
                   />
-                  <Scatter dataKey="multiplayerPoint" fill="var(--accent-green)" name="Multiplayer games" />
-                  <Scatter dataKey="fritzPoint" fill="var(--tier-standard)" name="Fritz games" />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>
@@ -297,31 +310,31 @@ export default function RatingHistoryPage({
             {
               label: 'Current Rating',
               value: displayHistory ? Math.round(displayHistory.currentRating).toLocaleString() : '—',
-              accent: '#34d399',
+              accent: 'var(--text-primary)',
               note: displayHistory?.provisional ? 'Provisional' : 'Established',
             },
             {
               label: 'Peak Rating',
               value: displayHistory ? Math.round(displayHistory.peakRating).toLocaleString() : '—',
-              accent: '#fbbf24',
+              accent: 'var(--tier-elite)',
               note: 'Career high',
             },
             {
               label: 'Total Games',
               value: stats.totalGames.toLocaleString(),
-              accent: '#93c5fd',
+              accent: 'var(--text-primary)',
               note: 'Rated results only',
             },
             {
               label: 'Fritz W/L',
               value: `${stats.fritzWins}-${stats.fritzLosses}`,
-              accent: '#60a5fa',
+              accent: 'var(--text-primary)',
               note: 'Bot matches',
             },
             {
               label: 'Multiplayer W/L',
               value: `${stats.multiplayerWins}-${stats.multiplayerLosses}`,
-              accent: '#34d399',
+              accent: 'var(--text-primary)',
               note: 'Human matches',
             },
           ].map((card) => (

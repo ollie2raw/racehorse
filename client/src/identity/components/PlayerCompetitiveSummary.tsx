@@ -9,15 +9,20 @@ const value = (number: number | null) =>
   number == null ? '—' : <AnimatedScore value={number} from={0} format={(n) => Math.round(n).toLocaleString()} />;
 
 export function PlayerCompetitiveSummary({ competitive }: Props) {
+  // Only what is known: an unknown streak is left out, not shown as a dash.
+  const facts = ([
+    [competitive.wins, 'wins vs players'],
+    [competitive.losses, 'losses vs players'],
+    [competitive.rankedGames, 'rated games, Fritz included'],
+    [competitive.currentStreak, 'current streak'],
+    [competitive.bestStreak, 'best streak'],
+  ] as const).filter(([number]) => number != null);
   return (
     <section className="identity-section identity-competitive" aria-labelledby="identity-competitive-title">
-      <div className="identity-section__heading">
-        <p className="identity-eyebrow">Competitive identity</p>
-        <h2 id="identity-competitive-title">How they play</h2>
-      </div>
+      <h2 id="identity-competitive-title" className="sr-only">Rating and record</h2>
       <div className="identity-competitive__lead">
         <div className="identity-rating-block">
-          <span className="identity-stat-label">RATING</span>
+          <span className="identity-stat-label">Rating</span>
           <strong>{value(competitive.rating)}</strong>
           {competitive.provisional === true && (
             <>
@@ -27,27 +32,25 @@ export function PlayerCompetitiveSummary({ competitive }: Props) {
           )}
         </div>
         <div className="identity-rating-block identity-rating-block--secondary">
-          <span className="identity-stat-label">PEAK RATING</span>
+          <span className="identity-stat-label">Peak</span>
           <strong>{value(competitive.peakRating)}</strong>
         </div>
         {competitive.globalRank != null && (
           <div className="identity-rating-block identity-rating-block--secondary">
-            <span className="identity-stat-label">GLOBAL RANK</span>
+            <span className="identity-stat-label">Global rank</span>
             <strong>#{competitive.globalRank.toLocaleString()}</strong>
           </div>
         )}
         <div className="identity-rating-block identity-rating-block--secondary">
-          <span className="identity-stat-label">HUMAN-V-HUMAN WIN RATE</span>
+          <span className="identity-stat-label">Win rate vs players</span>
           <strong>{competitive.winRate == null ? '—' : `${competitive.winRate.toFixed(1)}%`}</strong>
         </div>
       </div>
-      <div className="identity-fact-row">
-        <span><b>{value(competitive.wins)}</b> human wins</span>
-        <span><b>{value(competitive.losses)}</b> human losses</span>
-        <span><b>{value(competitive.rankedGames)}</b> rated games (Fritz + multiplayer)</span>
-        <span><b>{value(competitive.currentStreak)}</b> human current streak</span>
-        <span><b>{value(competitive.bestStreak)}</b> human best streak</span>
-      </div>
+      {facts.length > 0 && (
+        <div className="identity-fact-row">
+          {facts.map(([number, label]) => <span key={label}><b>{number}</b> {label}</span>)}
+        </div>
+      )}
     </section>
   );
 }

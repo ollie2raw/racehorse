@@ -3141,22 +3141,18 @@
     overflow-y: auto !important;
   }
 
-  .rh-native .rh-sb-thead,
   .rh-native .rh-sb-row {
     min-width: 0 !important;
   }
 
   .rh-native .rh-sb-row-grid {
-    grid-template-columns: 116px minmax(0, 1fr) 58px 86px 30px !important;
+    grid-template-columns: 128px minmax(0, 1fr) 84px 78px 28px !important;
     gap: 8px !important;
     padding: 0 10px !important;
   }
 
-  .rh-native .rh-sb-thead {
-    min-height: 26px !important;
-    font-size: 9px !important;
-    letter-spacing: 0.08em !important;
-    white-space: nowrap;
+  .rh-native .rh-sb-day {
+    padding: 9px 10px 4px;
   }
 
   .rh-native .rh-sb-row {
@@ -3601,7 +3597,6 @@
     background: var(--bg-obsidian);
   }
 
-  /* Settings: all six sections on one screen, three per row, compact. */
   /* The cards fit one screen when the screen is tall enough; on a short one (667x375) the page scrolls instead of cutting the top row. */
   .rh-native .rh-settings-scroll {
     overflow: hidden auto !important;
@@ -3612,17 +3607,30 @@
     min-height: 100%;
     display: grid !important;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-template-rows: auto auto;
-    align-content: center;
-    gap: 8px !important;
+    align-content: start;
+    gap: 10px !important;
     padding: 8px max(var(--rh-safe-right), 16px) max(var(--rh-safe-bottom), 8px) max(var(--rh-safe-left), 16px) !important;
   }
 
-  /* Bottom row: Sound (centred in its card) and the danger zone across
-     the other two columns, so its copy runs two lines wide. */
-  .rh-native .rh-settings > .rh-settings-section--danger {
+  /* Handle over Email, then Password, then Preferences, all on the first screen; Delete account and the legal links follow. */
+  .rh-native .rh-settings-section:is(.rh-settings-section--password, .rh-settings-section--preferences) {
+    grid-row: var(--rh-settings-row, 2) / span 2;
+  }
+
+  .rh-native .rh-settings-section--password {
+    grid-column: 2;
+  }
+
+  .rh-native .rh-settings-section--preferences {
+    grid-column: 3;
+  }
+
+  .rh-native .rh-settings-section--signin {
     grid-column: span 2;
-    justify-content: flex-start;
+  }
+
+  .rh-native .rh-settings-section:is(.rh-settings-section--danger, .rh-settings-section--legal) {
+    grid-column: 1 / -1;
   }
 
   .rh-native .rh-settings-section {
@@ -3630,9 +3638,9 @@
     overflow-x: hidden;
     overflow-y: auto;
     scrollbar-width: none;
-    gap: 5px !important;
-    padding: 8px 12px !important;
-    border-radius: 12px !important;
+    gap: 6px !important;
+    padding: 12px 14px !important;
+    border-radius: 14px !important;
   }
 
   /* The card titles say it; the small eyebrows only cost height here. */
@@ -3674,11 +3682,6 @@
     align-content: stretch;
   }
 
-  .rh-native .rh-settings-section:has(> .rh-settings-field + .rh-settings-field) {
-    grid-template-rows: auto auto auto auto;
-    align-content: space-between;
-  }
-
   .rh-native .rh-settings-section > .rh-settings-section-note {
     align-self: start;
   }
@@ -3689,11 +3692,6 @@
     line-height: 1.15;
   }
 
-  /* ...and a two-line label must not push its input below its neighbour's: side-by-side fields sit on their row's bottom edge. */
-  .rh-native .rh-settings-section:has(> .rh-settings-field + .rh-settings-field) > .rh-settings-field {
-    align-self: end;
-  }
-
   .rh-native .rh-settings-section-title {
     font-size: 17px !important;
     line-height: 1.05 !important;
@@ -3702,21 +3700,8 @@
 
   .rh-native .rh-settings-section-note {
     margin: 0 !important;
-    font-size: 11px !important;
-    line-height: 1.3 !important;
-  }
-
-  /* Password: new + confirm side by side so the card fits its cell. */
-  .rh-native .rh-settings-section:has(> .rh-settings-field + .rh-settings-field) {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-content: start;
-    column-gap: 8px;
-  }
-
-  .rh-native .rh-settings-section:has(> .rh-settings-field + .rh-settings-field) > :not(.rh-settings-field) {
-    grid-column: 1 / -1;
-    justify-self: start;
+    font-size: 12px !important;
+    line-height: 1.35 !important;
   }
 
   .rh-native .rh-settings-field {
@@ -3742,9 +3727,10 @@
     font-size: 11px !important;
   }
 
-  /* Update password sits right under the two fields: a little air above it so the button does not touch their inputs. */
-  .rh-native .rh-settings-section:has(> .rh-settings-field + .rh-settings-field) > .rh-btn {
-    margin-top: 6px;
+  /* Password fills its tall card, with its button on the floor beside the other two cards' buttons. */
+  .rh-native .rh-settings-section--password > .rh-btn {
+    width: 100%;
+    margin-top: auto;
   }
 
   /* ── Learn: No Brainer Lab ─────────────────────────────────────────
@@ -5518,30 +5504,16 @@
     font-size: 14px;
   }
 
-  .rh-native .rating-history-chart-card p {
-    font-size: 11px !important;
-    margin-top: 2px !important;
-  }
-
   .rh-native .rating-history-chart {
     flex: 1 1 auto;
     min-height: 0;
     height: auto !important;
   }
 
-  .rh-native .rating-history-chart .recharts-legend-wrapper {
-    font-size: 10px !important;
-    line-height: 1.2;
-  }
-
   /* The x-axis "Game" label sat under the legend at this height; the axis
      ticks already read as game numbers. */
   .rh-native .rating-history-chart .rating-history-x-label {
     display: none;
-  }
-
-  .rh-native .rating-history-chart .recharts-legend-item {
-    margin-right: 6px !important;
   }
 
   .rh-native .rating-history-stats {
@@ -5558,8 +5530,20 @@
     box-shadow: none !important;
   }
 
+  /* Current rating is the headline; the other four sit under it in pairs. */
+  .rh-native .rating-history-stats > div:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .rh-native .rating-history-stats > div:first-child > :nth-child(2) {
+    font-size: 30px !important;
+    line-height: 1 !important;
+  }
+
   .rh-native .rating-history-stats > div > span:first-child {
-    font-size: 9px !important;
+    font-size: 12px !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
   }
 
   .rh-native .rating-history-stats > div > :nth-child(2) {
@@ -6205,7 +6189,7 @@
 
   /* ── Player Profile: one landscape screen ──────────────────────────
      Identity (avatar, name, presence, actions) with its highlights on the
-     left; "How they play" on top of the right column, with modes/records and
+     left; the headline numbers on top of the right column, with modes/records and
      the recent-match list side by side under it. Long lists scroll inside
      their own card. The column wrappers are display: contents on the web. */
   .rh-native .rh-pp-screen .rh-pp-header {
@@ -6256,8 +6240,8 @@
     font-size: 9px;
   }
 
-  .rh-native .rh-pp-screen :is(.identity-section, .identity-highlights) h2 {
-    font-size: 15px;
+  .rh-native .rh-pp-screen :is(.identity-section, .identity-highlights) h2:not(.sr-only) {
+    font-size: 17px;
   }
 
   /* Identity card: avatar beside the name, actions on a row of their own. */
@@ -6294,7 +6278,7 @@
     font-size: 11px;
   }
 
-  /* One line; ranked games repeats in "How they play" if it gets cut. */
+  /* One line; ranked games repeats in the headline numbers if it gets cut. */
   .rh-native .rh-pp-screen .identity-header__context {
     flex-wrap: nowrap;
     gap: 10px;
@@ -6352,24 +6336,32 @@
     gap: 5px;
   }
 
+  /* One line each: what it is on the left, the number on the right. */
   .rh-native .rh-pp-screen .identity-highlight {
-    padding: 5px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 32px;
+    padding: 0 10px;
   }
 
   .rh-native .rh-pp-screen .identity-highlight__heading {
-    font-size: 9px;
+    overflow: hidden;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 
   .rh-native .rh-pp-screen .identity-highlight strong {
-    margin: 2px 0 1px;
-    font-size: 15px;
+    flex: none;
+    margin: 0;
+    font-size: 16px;
   }
 
   .rh-native .rh-pp-screen .identity-highlight__evidence {
-    font-size: 10px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    display: none;
   }
 
   /* Relationship: a compact strip, so the highlights above keep room. */
@@ -6401,7 +6393,7 @@
     font-size: 11px;
   }
 
-  /* How they play: one row of rating blocks and one of facts. */
+  /* The headline numbers: one row of rating blocks and one of facts. */
   .rh-native .rh-pp-screen .identity-section {
     padding: 10px 12px;
   }
@@ -6438,15 +6430,15 @@
   }
 
   .rh-native .rh-pp-screen .identity-stat-label {
-    font-size: 9px;
+    font-size: 12px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
   .rh-native .rh-pp-screen .identity-rating-block strong {
-    margin-top: 3px;
-    font-size: 20px;
+    margin-top: 4px;
+    font-size: 30px;
   }
 
   .rh-native .rh-pp-screen .identity-provisional {
@@ -6456,8 +6448,8 @@
 
   .rh-native .rh-pp-screen .identity-fact-row {
     gap: 2px 14px;
-    margin-top: 6px;
-    font-size: 11px;
+    margin-top: 8px;
+    font-size: 12px;
   }
 
   .rh-native .rh-pp-screen .identity-fact-row b {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { useAsyncData } from '../hooks/useAsyncData';
 import { fetchActivityFeed, fetchGlobalActivityFeed, type FeedItem } from './socialApi';
@@ -137,6 +137,16 @@ interface ActivityFeedPanelProps {
   onOpenAuth?: () => void;
   emptyAction?: React.ReactNode;
   onFeedChange?: (feed: FeedItem[]) => void;
+}
+
+/** The heading a result sits under: Today, Yesterday, or the date. */
+function dayLabel(isoDate: string): string {
+  const midnight = (date: Date) => new Date(date).setHours(0, 0, 0, 0);
+  const date = new Date(isoDate);
+  const days = Math.round((midnight(new Date()) - midnight(date)) / 86_400_000);
+  if (days < 1) return 'Today';
+  if (days === 1) return 'Yesterday';
+  return date.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
 }
 
 function timeAgo(isoDate: string): string {
@@ -325,24 +335,19 @@ export default function ActivityFeedPanel({
 
   return (
     <section className="rh-sb-table" aria-label="Activity feed">
-      <div className="rh-sb-thead rh-sb-row-grid" aria-hidden="true">
-        <span>Who</span>
-        <span>What happened</span>
-        <span>Score</span>
-        <span>Mode</span>
-        <span className="rh-sb-thead__when">When</span>
-      </div>
-
-      {visibleItems.map((item) => {
+      {visibleItems.map((item, index) => {
+        const day = dayLabel(item.created_at);
+        const newDay = index === 0 || day !== dayLabel(visibleItems[index - 1].created_at);
         const vm = buildFeedRowViewModel(item);
         const row = boardRow(item, vm);
         const isSelf = selfUserId != null && item.user_id === selfUserId;
         const outcomeClass =
           row.outcome === 'win' ? ' is-win' : row.outcome === 'loss' ? ' is-loss' : '';
         return (
+          <Fragment key={item.id}>
+          {newDay ? <h3 className="rh-sb-day">{day}</h3> : null}
           <button
             type="button"
-            key={item.id}
             className={`rh-sb-row rh-sb-row-grid${isSelf ? ' rh-sb-row--self' : ''}`}
             onClick={() => {
               if (user) onViewProfile(item.username);
@@ -368,11 +373,11 @@ export default function ActivityFeedPanel({
 
             <span className="rh-sb-what">
               {vm.action}
-              {row.badge ? (
+              {row.badge?.kind === 'skunk' || vm.badge?.label === 'Forfeit' || item.type === 'tournament' ? row.badge && (
                 <span className={`rh-sb-badge rh-sb-badge--${row.badge.kind}`}>{row.badge.label}</span>
               ) : null}
-              {vm.secondary ? (
-                <span className={`rh-sb-what__sub${row.badge?.kind === 'skunk' ? ' is-accent' : outcomeClass}`}>
+              {vm.secondary && vm.secondary !== row.modeLabel ? (
+                <span className="rh-sb-what__sub">
                   {vm.secondary}
                 </span>
               ) : null}
@@ -401,6 +406,7 @@ export default function ActivityFeedPanel({
               <time dateTime={item.created_at}>{timeAgo(item.created_at).replace(' ago', '')}</time>
             </span>
           </button>
+          </Fragment>
         );
       })}
 

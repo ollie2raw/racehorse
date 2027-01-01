@@ -82,35 +82,16 @@
   align-items: flex-start;
   gap: 12px;
   padding: var(--space-md);
-  border: 1px solid color-mix(in srgb, var(--rh-settings-accent) 26%, rgba(255, 255, 255, 0.1));
+  border: 1px solid rgba(255, 255, 255, 0.1);
   /* Fallback: the --pvf-radius-* scale only loads with the PvF stylesheet,
      which this route does not pull in. */
   border-radius: var(--pvf-radius-md, 14px);
-  background: color-mix(in srgb, var(--rh-settings-accent) 5%, rgba(0, 0, 0, 0.22));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.07),
-    0 0 28px color-mix(in srgb, var(--rh-settings-accent) 7%, transparent);
-}
-
-.rh-settings-section--green {
-  --rh-settings-accent: var(--accent-green);
-}
-
-.rh-settings-section--gold {
-  --rh-settings-accent: var(--tier-elite);
-}
-
-.rh-settings-section--danger {
-  --rh-settings-accent: var(--accent-danger);
-}
-
-.rh-settings-section--steel {
-  --rh-settings-accent: var(--accent-steel);
+  background: rgba(255, 255, 255, 0.03);
 }
 
 .rh-settings-section-eyebrow {
   margin: 0;
-  color: var(--rh-settings-accent);
+  color: var(--text-dim);
   font-family: var(--font-body);
   font-size: 12px;
   font-weight: 800;
@@ -119,9 +100,6 @@
 }
 
 .rh-settings-section-title {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
   margin: 0;
   font-family: var(--font-display);
   font-size: clamp(25px, 4vw, 30px);
@@ -130,17 +108,6 @@
   letter-spacing: 0.01em;
   color: var(--text-primary);
   text-wrap: balance;
-}
-
-/* The kicker dot, tying the heading to its panel accent. */
-.rh-settings-section-title::before {
-  content: '';
-  flex-shrink: 0;
-  width: 7px;
-  height: 7px;
-  border-radius: var(--radius-pill);
-  background: var(--rh-settings-accent);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--rh-settings-accent) 60%, transparent);
 }
 
 .rh-settings-section-note {
@@ -184,8 +151,8 @@
 
 .rh-settings-input:focus {
   outline: none;
-  border-color: color-mix(in srgb, var(--rh-settings-accent) 60%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--rh-settings-accent) 16%, transparent);
+  border-color: var(--tier-standard);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tier-standard) 18%, transparent);
 }
 
 .rh-settings-input:disabled {
@@ -310,7 +277,7 @@
 
 .rh-settings-legal-chevron {
   flex-shrink: 0;
-  color: var(--rh-settings-accent);
+  color: var(--text-dim);
   font-size: 22px;
   line-height: 1;
 }
@@ -329,8 +296,7 @@
 }
 
 /* Wide screens: one page of cards instead of a narrow column to scroll.
-   Handle / Email / Password on the first row, Sound / Session / Delete on
-   the second — the same order as the stack, so nothing moves on phones. */
+   Handle over Email, then Password, then Preferences; Delete account and the legal links run across the page under them. */
 @media (min-width: 1000px) {
   .rh-settings {
     max-width: 1180px;
@@ -350,13 +316,21 @@
     grid-column: 1 / -1;
   }
 
-  /* Second row: Sound, then the danger zone across the other two columns. */
-  .rh-settings-section--danger {
+  .rh-settings-section--password {
+    grid-row: 2 / span 2;
+    grid-column: 2;
+  }
+
+  .rh-settings-section--preferences {
+    grid-row: 2 / span 2;
+    grid-column: 3;
+  }
+
+  .rh-settings-section--signin {
     grid-column: span 2;
   }
 
-  /* Third row: legal and support across the page, links side by side. */
-  .rh-settings-section--steel {
+  .rh-settings-section:is(.rh-settings-section--danger, .rh-settings-section--legal) {
     grid-column: 1 / -1;
   }
 

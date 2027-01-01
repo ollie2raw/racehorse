@@ -65,24 +65,21 @@ function useSettingsAction() {
   return { pending, status, setStatus, run };
 }
 
-/**
- * One settings panel, in the same shape the how-to-play article uses for its
- * rules sections: an accent-tinted card, an uppercase eyebrow above the
- * heading, and a dot tying the heading to the panel's accent.
- */
+/** One settings panel. Every panel is the same neutral card; blue is the one accent, and red is kept for the delete button. */
 function SettingsSection({
   eyebrow,
   title,
-  accent = 'green',
+  area,
   children,
 }: {
   eyebrow: string;
   title: string;
-  accent?: 'green' | 'gold' | 'danger' | 'steel';
+  /** Where the card sits once the page is a grid. */
+  area: 'signin' | 'handle' | 'email' | 'password' | 'preferences' | 'danger' | 'legal';
   children: React.ReactNode;
 }) {
   return (
-    <section className={`rh-settings-section rh-settings-section--${accent}`}>
+    <section className={`rh-settings-section rh-settings-section--${area}`}>
       <p className="rh-settings-section-eyebrow">{eyebrow}</p>
       <h2 className="rh-settings-section-title">{title}</h2>
       {children}
@@ -108,7 +105,7 @@ function UsernameSection({
   const { pending, status, run } = useSettingsAction();
 
   return (
-    <SettingsSection eyebrow="Identity" title="Handle" accent="green">
+    <SettingsSection eyebrow="Identity" title="Handle" area="handle">
       <p className="rh-settings-section-note">
         This name appears on leaderboards, friends lists, and match results.
       </p>
@@ -159,7 +156,7 @@ function PasswordSection({
   }
 
   return (
-    <SettingsSection eyebrow="Sign-in" title="Password" accent="green">
+    <SettingsSection eyebrow="Sign-in" title="Password" area="password">
       <p className="rh-settings-section-note">
         Change it here while you are signed in. The emailed reset link is for when you cannot.
       </p>
@@ -209,7 +206,7 @@ function EmailSection({
   const { pending, status, run } = useSettingsAction();
 
   return (
-    <SettingsSection eyebrow="Sign-in" title="Email" accent="gold">
+    <SettingsSection eyebrow="Sign-in" title="Email" area="email">
       <p className="rh-settings-section-note">
         Signed in as <span className="rh-settings-current-email">{currentEmail ?? 'no address on record'}</span>.
       </p>
@@ -254,7 +251,7 @@ function DangerZoneSection({
     confirmation.trim().toLowerCase() === username.trim().toLowerCase();
 
   return (
-    <SettingsSection eyebrow="Irreversible" title="Delete account" accent="danger">
+    <SettingsSection eyebrow="Irreversible" title="Delete account" area="danger">
       <p className="rh-settings-section-note">
         This erases your profile, your handle, your friends, and your rating history. It cannot be
         undone, and the handle becomes available for someone else to take.
@@ -322,7 +319,7 @@ function PreferencesSection() {
   const [hapticsOn, setHapticsOn] = useHapticsPreference();
 
   return (
-    <SettingsSection eyebrow="Game" title="Preferences" accent="gold">
+    <SettingsSection eyebrow="Game" title="Preferences" area="preferences">
       <div className="rh-settings-toggle-row">
         <span className="rh-settings-toggle-copy">
           <span className="rh-settings-toggle-label">Sound</span>
@@ -395,7 +392,7 @@ const LEGAL_ROWS: { mode: LegalMode; label: string; note: string }[] = [
 
 function LegalSection({ onNavigate }: { onNavigate?: (mode: AppMode) => void }) {
   return (
-    <SettingsSection eyebrow="Help" title="Legal and support" accent="steel">
+    <SettingsSection eyebrow="Help" title="Legal and support" area="legal">
       <ul className="rh-settings-legal-list">
         {LEGAL_ROWS.map((row) => (
           <li key={row.mode}>
@@ -474,7 +471,7 @@ export function SettingsScreen({
             />
           </>
         ) : (
-          <SettingsSection eyebrow="Account" title="Not signed in" accent="green">
+          <SettingsSection eyebrow="Account" title="Not signed in" area="signin">
             <p className="rh-settings-section-note">
               Sign in to manage your handle, your sign-in details, and your game preferences.
             </p>
