@@ -1,3 +1,4 @@
+import { excludeGuestOrigin, guestOriginColumn } from '../../guests/guestOrigin';
 import { supabaseFetch } from '../../supabaseUtils';
 import { streakWindowStartKey } from '../../dailyStreak';
 import { getPacificDateKey } from '../../shared/pacificDate';
@@ -90,7 +91,7 @@ export async function scanCompletedRushRunsByDay<T extends { run_date: string | 
   for (let page = 0; page < RUSH_SCAN_MAX_PAGES; page += 1) {
     const rows: T[] = await supabaseFetch<T[]>(
       `/rest/v1/rush_runs?select=${select}&user_id=eq.${encodeURIComponent(userId)}` +
-        `&status=eq.completed&run_date=not.is.null` +
+        `${excludeGuestOrigin()}&status=eq.completed&run_date=not.is.null` +
         `&order=run_date.desc,id.desc&limit=${RUSH_SCAN_PAGE_SIZE}&offset=${offset}`,
       { method: 'GET' },
     );
@@ -116,6 +117,7 @@ export function isMissingRelationError(error: unknown, relationName: string): bo
 const FRITZ_WINDOW_ROW_LIMIT = 1000;
 
 type FritzHomeRow = {
+  guest_origin?: boolean;
   run_date: string | null;
   status: string;
   verification_status?: unknown;
@@ -133,7 +135,7 @@ export async function listDailyFritzHomeDatesForUser(
   today: string = getPacificDateKey(),
 ): Promise<{ played: string[]; streakEligible: string[] }> {
   const rows = await supabaseFetch<FritzHomeRow[]>(
-    `/rest/v1/daily_fritz_attempts?select=${DAILY_FRITZ_STREAK_SELECT}&user_id=eq.${encodeURIComponent(userId)}` +
+    `/rest/v1/daily_fritz_attempts?select=${DAILY_FRITZ_STREAK_SELECT}${guestOriginColumn()}&user_id=eq.${encodeURIComponent(userId)}` +
       `&status=eq.completed&run_date=gte.${streakWindowStartKey(today)}&order=run_date.desc&limit=${FRITZ_WINDOW_ROW_LIMIT}`,
     { method: 'GET' },
   );
@@ -145,6 +147,7 @@ export async function listDailyFritzHomeDatesForUser(
     played.add(date);
     if (
       isDailyFritzAttemptStreakEligible({
+        guestOrigin: row.guest_origin,
         status: row.status as Parameters<typeof isDailyFritzAttemptStreakEligible>[0]['status'],
         result: { verification_status: row.verification_status, unverified_hands: row.unverified_hands },
       })
@@ -176,7 +179,7 @@ export async function listCompletedDailyPuzzleLadderDatesForUser(userId: string)
 /**
  * Days this user completed a Puzzle Rush run.
  *
- * Deliberately **not** filtered on `is_official`: the streak counts *any*
+ * Deliberately **not** filtered on `is_official`: the streak counts any member
  * completed run that day, so abandoning a first attempt and finishing a later
  * one the same day still keeps a streak alive. `is_official` governs the daily
  * leaderboard, not the streak.

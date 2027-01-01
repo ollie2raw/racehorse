@@ -56,6 +56,13 @@ export type PuzzleRushHubViewModel = {
   signedOut?: boolean;
   /** Guest play funnel (flag on): says why a run needs an account. Shown only while signed out. */
   guestFunnelNote?: string | null;
+  /** Guest play is on: a signed-out visitor starts a run on a guest session instead of signing in first. */
+  guestPlayAvailable?: boolean;
+  /** Why a guest session could not be started. */
+  guestError?: string | null;
+  /** The player is a guest: says their runs are not ranked and offers an account. */
+  isGuest?: boolean;
+  latestGuestScore?: number | null;
   showNav?: boolean;
 };
 
@@ -109,8 +116,13 @@ export function PuzzleRushHubView({
     pendingSave = null,
     signedOut = false,
     guestFunnelNote = null,
+    guestPlayAvailable = false,
+    guestError = null,
+    isGuest = false,
+    latestGuestScore = null,
     showNav = true,
   } = viewModel;
+  const needsAccount = signedOut && !guestPlayAvailable;
   const { onBack, onStart, onNavigate, onOpenAuth, onSignOut, onOpenLeaderboard } =
     actions;
   const { onRetryPendingSave, onDismissPendingSave } = actions;
@@ -440,19 +452,26 @@ export function PuzzleRushHubView({
                   streak or the board. Play it out to clear it, then start a fresh run.
                 </p>
               ) : null}
+              {guestError ? (
+                <p className="df-hub-error" role="alert">
+                  {guestError}
+                </p>
+              ) : null}
               <Button
                 variant="tier-standard"
                 size="lg"
                 type="button"
                 className="df-start-match-btn df-pvf-start-btn"
                 disabled={startPending}
-                onClick={signedOut && onOpenAuth ? onOpenAuth : onStart}
+                onClick={needsAccount && onOpenAuth ? onOpenAuth : onStart}
                 data-ui="rush-start-button"
               >
                 {startPending
                   ? 'Starting…'
-                  : signedOut && onOpenAuth
+                  : needsAccount && onOpenAuth
                     ? 'Sign in to play'
+                    : signedOut && guestPlayAvailable
+                    ? 'Play as guest'
                     : officialInvalidated
                       ? 'Play practice run'
                       : playedToday
@@ -465,6 +484,17 @@ export function PuzzleRushHubView({
                   </span>
                 ) : null}
               </Button>
+              {isGuest && onOpenAuth ? (
+                <div className="df-guest-funnel" data-ui="rush-guest-save">
+                  <Button type="button" variant="outline" size="sm" onClick={onOpenAuth}>
+                    Create free account
+                  </Button>
+                  <p className="df-guest-funnel__note">
+                    {latestGuestScore == null ? '' : `Your last guest run: ${latestGuestScore}. `}
+                    Guest runs are never ranked. Runs you start with an account are.
+                  </p>
+                </div>
+              ) : null}
               {signedOut && guestFunnelNote ? (
                 <p className="df-guest-funnel__note" data-ui="guest-funnel-rush">
                   {guestFunnelNote}

@@ -62,6 +62,7 @@ export type PuzzleRushRun = {
   runDate: string | null;
   /** First run of that day for this user. Governs the daily leaderboard only. */
   isOfficial: boolean;
+  guestOrigin?: boolean;
   /** Server-owned ordinal order, persisted with the run. */
   assignedPuzzleIds: string[];
   completionClaimedAt: string | null;
@@ -133,6 +134,7 @@ export type RushRunRow = {
   config_version: number | null;
   run_date?: string | null;
   is_official?: boolean | null;
+  guest_origin?: boolean;
   assigned_puzzle_ids?: string[] | null;
   completion_claimed_at?: string | null;
   completion_client_score?: number | null;
@@ -201,7 +203,8 @@ export function normalizeRushRun(row: RushRunRow): PuzzleRushRun {
     invalidatedReason: row.invalidated_reason ?? null,
     configVersion: int(row.config_version, 1),
     runDate: typeof row.run_date === 'string' ? row.run_date : null,
-    isOfficial: row.is_official === true,
+    guestOrigin: row.guest_origin === true,
+    isOfficial: !row.guest_origin && row.is_official === true,
     assignedPuzzleIds: Array.isArray(row.assigned_puzzle_ids) ? row.assigned_puzzle_ids : [],
     completionClaimedAt: row.completion_claimed_at ?? null,
     completionClientScore: row.completion_client_score ?? null,

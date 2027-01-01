@@ -54,6 +54,7 @@ const {
 
 vi.mock('../../platform/auth/supabaseAuth', () => ({
   getAuthenticatedUserId: authUserMock,
+  isGuestBearerToken: vi.fn().mockResolvedValue(false),
 }));
 
 vi.mock('../stores/dailyFritzStore', async () => {

@@ -1,6 +1,7 @@
 import { createHash } from 'crypto';
 import { isDailyFritzNewcomerAttempt } from '../../dailyFritzNewcomerRamp';
 import { removeGuests } from '../../guests/guestEligibility';
+import { excludeGuestOrigin, guestOriginColumn } from '../../guests/guestOrigin';
 import {
   generateDailyFritzRun,
   generateSingleDailyFritzGameHand,
@@ -45,8 +46,8 @@ const DAILY_FRITZ_ATTEMPT_LEGACY_COLUMNS =
 const DAILY_FRITZ_ATTEMPT_AUTHORITY_COLUMNS =
   'current_game_number,revision,challenge_id,challenge_contract_version,generation_version,game_rules_version,transcript_protocol_version,fritz_policy_version,ranking_version,authority_schema_version';
 const getDailyFritzAttemptSelect = (): string => isDailyFritzTransactionalAuthorityEnabled()
-  ? `${DAILY_FRITZ_ATTEMPT_LEGACY_COLUMNS},${DAILY_FRITZ_ATTEMPT_AUTHORITY_COLUMNS}`
-  : DAILY_FRITZ_ATTEMPT_LEGACY_COLUMNS;
+  ? `${DAILY_FRITZ_ATTEMPT_LEGACY_COLUMNS},${DAILY_FRITZ_ATTEMPT_AUTHORITY_COLUMNS}${guestOriginColumn()}`
+  : `${DAILY_FRITZ_ATTEMPT_LEGACY_COLUMNS}${guestOriginColumn()}`;
 
 export type DailyFritzRunRow = {
   run_date: string;
@@ -62,6 +63,7 @@ export type DailyFritzRunRow = {
 };
 
 export type DailyFritzAttemptRow = {
+  guest_origin?: boolean;
   id: string;
   run_date: string;
   user_id: string;
@@ -112,6 +114,7 @@ export type DailyFritzRunSummary = {
 };
 
 export type DailyFritzAttemptRecord = {
+  guestOrigin?: boolean;
   id: string;
   runDate: string;
   userId: string;
@@ -237,6 +240,7 @@ export function toDailyFritzRunRow(record: DailyFritzRunRecord): DailyFritzRunRo
 
 export function toDailyFritzAttemptRecord(row: DailyFritzAttemptRow): DailyFritzAttemptRecord {
   return {
+    guestOrigin: row.guest_origin === true,
     id: row.id,
     runDate: row.run_date,
     userId: row.user_id,
@@ -694,7 +698,7 @@ const LEADERBOARD_ATTEMPT_CAP = 2_000;
 export async function listDailyFritzAttemptsForDate(runDate: string): Promise<DailyFritzAttemptRecord[]> {
   if (isDailyFritzMemoryStoreEnabled()) return memoryListAttemptsForDate(runDate);
   const rows = await supabaseFetch<DailyFritzAttemptRow[]>(
-    `/rest/v1/daily_fritz_attempts?select=${getDailyFritzAttemptSelect()}&run_date=eq.${encodeURIComponent(runDate)}&status=eq.completed&order=completed_at.asc,id.asc&limit=${LEADERBOARD_ATTEMPT_CAP}`,
+    `/rest/v1/daily_fritz_attempts?select=${getDailyFritzAttemptSelect()}&run_date=eq.${encodeURIComponent(runDate)}${excludeGuestOrigin()}&status=eq.completed&order=completed_at.asc,id.asc&limit=${LEADERBOARD_ATTEMPT_CAP}`,
     { method: 'GET', circuitBreakable: true },
   );
   return rows.map(toDailyFritzAttemptRecord);
@@ -741,7 +745,7 @@ export async function countCompletedDailyFritzSetsForUser(userId: string, limit 
   const bounded = Math.max(1, Math.min(30, Math.floor(limit)));
   if (isDailyFritzMemoryStoreEnabled()) return (await memoryListAttemptsForUser(userId, bounded)).length;
   const rows = await supabaseFetch<Array<{ id: string }>>(
-    `/rest/v1/daily_fritz_attempts?select=id&user_id=eq.${encodeURIComponent(userId)}&status=eq.completed&limit=${bounded}`,
+    `/rest/v1/daily_fritz_attempts?select=id&user_id=eq.${encodeURIComponent(userId)}${excludeGuestOrigin()}&status=eq.completed&limit=${bounded}`,
     { method: 'GET' },
   );
   return Array.isArray(rows) ? rows.length : 0;
@@ -763,7 +767,7 @@ export async function countVerifiedDailyFritzSetDaysForUser(userId: string, limi
     return Math.min(bounded, days.size);
   }
   const rows = await supabaseFetch<Array<{ run_date: string }>>(
-    `/rest/v1/daily_fritz_attempts?select=run_date&user_id=eq.${encodeURIComponent(userId)}&status=eq.completed&result->>verification_status=eq.verified&order=run_date.desc&limit=${Math.min(30, bounded * 4)}`,
+    `/rest/v1/daily_fritz_attempts?select=run_date&user_id=eq.${encodeURIComponent(userId)}${excludeGuestOrigin()}&status=eq.completed&result->>verification_status=eq.verified&order=run_date.desc&limit=${Math.min(30, bounded * 4)}`,
     { method: 'GET' },
   );
   if (!Array.isArray(rows)) return 0;
@@ -905,8 +909,9 @@ export async function buildDailyFritzLeaderboardWithVersion(
 }
 
 export function isDailyFritzAttemptLeaderboardEligible(
-  attempt: Pick<DailyFritzAttemptRecord, 'status' | 'result'> & { challengeId?: string | null },
+  attempt: Pick<DailyFritzAttemptRecord, 'status' | 'result' | 'guestOrigin'> & { challengeId?: string | null },
 ): boolean {
+  if (attempt.guestOrigin) return false;
   // A newcomer warm-up set is a completed set (it counts for streaks and history) but is played against a gentler Fritz than
   // the day's, so it is not comparable with the ranked board. It is excluded here and nowhere else; ranking math is untouched.
   if (isDailyFritzNewcomerAttempt({ challengeId: attempt.challengeId ?? null })) return false;
@@ -940,9 +945,9 @@ export function isDailyFritzAttemptLeaderboardEligible(
  * zero real players' streaks.
  */
 export function isDailyFritzAttemptStreakEligible(
-  attempt: Pick<DailyFritzAttemptRecord, 'status' | 'result'>,
+  attempt: Pick<DailyFritzAttemptRecord, 'status' | 'result' | 'guestOrigin'>,
 ): boolean {
-  if (attempt.status !== 'completed') return false;
+  if (attempt.guestOrigin || attempt.status !== 'completed') return false;
   if (getDailyFritzVerificationStatus(attempt.result) === 'rejected') return false;
   const unverifiedHands = attempt.result?.unverified_hands;
   return !Array.isArray(unverifiedHands) || unverifiedHands.length === 0;
@@ -972,7 +977,7 @@ export async function getDailyFritzStreak(userId: string, todayRunDate: string):
   // rows can ever contribute — the first gap terminates the count. 365 rows were
   // fetched per /today request to compute one integer.
   const rows = await supabaseFetch<DailyFritzStreakRow[]>(
-    `/rest/v1/daily_fritz_attempts?select=${DAILY_FRITZ_STREAK_SELECT}&user_id=eq.${encodeURIComponent(userId)}&status=eq.completed&run_date=gte.${streakWindowStartKey(todayRunDate)}&order=run_date.desc&limit=${DAILY_FRITZ_STREAK_ROW_LIMIT}`,
+    `/rest/v1/daily_fritz_attempts?select=${DAILY_FRITZ_STREAK_SELECT}&user_id=eq.${encodeURIComponent(userId)}${excludeGuestOrigin()}&status=eq.completed&run_date=gte.${streakWindowStartKey(todayRunDate)}&order=run_date.desc&limit=${DAILY_FRITZ_STREAK_ROW_LIMIT}`,
     { method: 'GET' },
   );
   const dates = rows

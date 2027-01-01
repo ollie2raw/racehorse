@@ -17,7 +17,7 @@ export function buildPuzzleRushLeaderboard(
   const bestByUser = new Map<string, PuzzleRushRun>();
 
   for (const run of runs) {
-    if (run.status !== 'completed') continue;
+    if (run.guestOrigin || run.status !== 'completed') continue;
     const current = bestByUser.get(run.userId);
     if (!current || isBetterRun(run, current)) {
       bestByUser.set(run.userId, run);
@@ -59,7 +59,7 @@ export function buildDailyPuzzleRushLeaderboard(
   runs: PuzzleRushRun[],
   config: PuzzleRushConfig = PUZZLE_RUSH_CONFIG,
 ): PuzzleRushLeaderboardEntry[] {
-  const official = runs.filter((run) => run.status === 'completed' && run.isOfficial);
+  const official = runs.filter((run) => !run.guestOrigin && run.status === 'completed' && run.isOfficial);
   const sorted = [...official].sort((a, b) => (isBetterRun(a, b) ? -1 : isBetterRun(b, a) ? 1 : 0));
   return sorted.slice(0, config.leaderboard.pageSize).map((run, index) => ({
     rank: index + 1,
@@ -76,7 +76,7 @@ export function buildDailyPuzzleRushLeaderboard(
 export function findPersonalBestRun(runs: PuzzleRushRun[], userId: string): PuzzleRushRun | null {
   let best: PuzzleRushRun | null = null;
   for (const run of runs) {
-    if (run.status !== 'completed' || run.userId !== userId) continue;
+    if (run.guestOrigin || run.status !== 'completed' || run.userId !== userId) continue;
     if (!best || isBetterRun(run, best)) best = run;
   }
   return best;

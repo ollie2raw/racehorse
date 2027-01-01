@@ -83,7 +83,7 @@ export function registerDailyFritzCompletionRoutes(app: Application): void {
       });
       const leaderboard = await buildDailyFritzLeaderboard(runDate);
       const isVerified = getDailyFritzVerificationStatus(attempt.result) === 'verified';
-      const rank = isVerified
+      const rank = isVerified && !attempt.guestOrigin
         ? leaderboard.find((entry) => entry.userId === authenticatedUserId)?.rank ?? null
         : null;
       res.json({
@@ -195,7 +195,7 @@ export function registerDailyFritzCompletionRoutes(app: Application): void {
     }
 
     const leaderboard = await buildDailyFritzLeaderboard(runDate);
-    const rank = isVerified
+    const rank = isVerified && !attempt.guestOrigin
       ? leaderboard.find((entry) => entry.userId === authenticatedUserId)?.rank ?? null
       : null;
     res.json({

@@ -41,6 +41,7 @@ const { authUserMock, getAttemptByIdMock, getAttemptMock, upsertAttemptMock, cre
 
 vi.mock('../../platform/auth/supabaseAuth', () => ({
   getAuthenticatedUserId: authUserMock,
+  isGuestBearerToken: vi.fn().mockResolvedValue(false),
   getAuthenticatedUserIdFromToken: vi.fn().mockResolvedValue(null),
 }));
 

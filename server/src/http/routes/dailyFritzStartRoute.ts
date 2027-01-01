@@ -1,3 +1,4 @@
+import { GUEST_DAILY_REFUSED, isGuestDailyStartRefused } from '../../guests/guestOrigin';
 import {
   DAILY_FRITZ_AUTHORITY_STATE_DIGEST_VERSION,
   DAILY_FRITZ_VERIFIER_VERSION,
@@ -180,6 +181,11 @@ export function registerDailyFritzStartRoute(app: Application): void {
     if (attempt && rejectModernAttemptWhenAuthorityDisabled(attempt, res)) return;
     if (attempt?.status === 'completed' || attempt?.status === 'abandoned') {
       res.status(409).json({ error: 'Today’s Daily Fritz attempt is already locked.', status: attempt.status });
+      return;
+    }
+    // A guest may finish a set already under way; only a new one needs guest play open.
+    if (!attempt && (await isGuestDailyStartRefused(req))) {
+      res.status(403).json(GUEST_DAILY_REFUSED);
       return;
     }
     let existingAuthorityContract = readDailyFritzAuthorityContract(attempt?.result ?? null);

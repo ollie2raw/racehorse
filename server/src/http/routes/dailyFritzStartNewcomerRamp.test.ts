@@ -44,8 +44,10 @@ const {
   };
 });
 
+const isGuestMock = vi.hoisted(() => vi.fn());
 vi.mock('../../platform/auth/supabaseAuth', () => ({
   getAuthenticatedUserId: authUserMock,
+  isGuestBearerToken: isGuestMock,
 }));
 
 vi.mock('../stores/dailyFritzStore', async () => {
@@ -257,6 +259,7 @@ describe('daily-fritz /start newcomer ramp', () => {
     vi.clearAllMocks();
     delete process.env.DAILY_FRITZ_NEWCOMER_RAMP;
     authUserMock.mockResolvedValue(USER_ID);
+    isGuestMock.mockResolvedValue(false);
     getRunMock.mockResolvedValue(baseRun());
     getAttemptMock.mockResolvedValue(null);
     startVerifiedMatchMock.mockResolvedValue({ matchId: 'verified-match-1' });
@@ -276,6 +279,23 @@ describe('daily-fritz /start newcomer ramp', () => {
   afterEach(() => {
     if (originalFlag === undefined) delete process.env.DAILY_FRITZ_NEWCOMER_RAMP;
     else process.env.DAILY_FRITZ_NEWCOMER_RAMP = originalFlag;
+  });
+
+  it('guest play off: a guest token cannot start a new set, and nothing is created', async () => {
+    isGuestMock.mockResolvedValue(true);
+    const result = await request('POST', '/api/daily-fritz/start', { body: startBody() });
+    expect(result.status).toBe(403);
+    expect(result.body.code).toBe('guest_play_off');
+    expect(startCommandMock).not.toHaveBeenCalled();
+    expect(upsertAttemptMock).not.toHaveBeenCalled();
+  });
+
+  it('guest play switched off mid-set: a guest may still finish the set they started', async () => {
+    isGuestMock.mockResolvedValue(true);
+    getAttemptMock.mockResolvedValue(attemptPinnedTo(REFERENCE_CHALLENGE));
+    const result = await request('POST', '/api/daily-fritz/start', { body: startBody() });
+    expect(result.status).toBe(200);
+    expect(startCommandMock).not.toHaveBeenCalled();
   });
 
   it('a newcomer is pinned to the standard variant: same hands, standard tier, marker in the answer', async () => {
