@@ -82,7 +82,7 @@ for (const vp of VIEWPORTS) {
       await page.goto(c.route);
       if (vp.native) await page.evaluate(() => document.documentElement.classList.add('rh-native'));
       await expect(page.locator('.rh-global-nav .rh-nav-brand').first()).toBeAttached({ timeout: 20_000 });
-      if (vp.native && (c.route === '/daily-fritz' || c.route === '/solo/fritz')) {
+      if (vp.native && ['/daily-fritz', '/solo/fritz', '/solo', '/multiplayer', '/social', '/learn', '/puzzle-rush'].includes(c.route)) {
         await expect(page.locator('.rh-mode-home')).toBeVisible();
         await expect(page.locator('.rh-global-nav')).toBeHidden();
         return;

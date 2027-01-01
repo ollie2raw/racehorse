@@ -432,8 +432,7 @@
      left, today / games-or-stages / CTA on the right. The set-summary strip
      and the hero's feature pills are dropped — they repeat what's shown. */
 
-  /* Only the two Fritz setup screens opt in. Leave the shared Puzzle,
-     Learn and multiplayer layouts and the desktop parent links alone. */
+  /* Each opted-in phone hub provides its own direct route Home. */
   .rh-native .app.rh-presentation:has(.rh-mode-home) {
     --rh-native-nav-h: var(--rh-safe-top);
   }
@@ -740,7 +739,7 @@
     font-size: 10px !important;
   }
 
-  .rh-native .df-shell--daily-fritz-hub .df-pvf-actions {
+  .rh-native .df-shell--daily-fritz:has(.rh-mode-home) .df-pvf-actions {
     margin-top: 0;
   }
 
@@ -1733,11 +1732,53 @@
     padding-bottom: 0 !important;
   }
 
-  .rh-native .rh-presentation .mp-topbar__start {
-    display: none !important;
+  .rh-native .sp-solo-main .rh-mode-home {
+    position: absolute;
+    left: max(var(--rh-safe-left), 16px);
+    top: 0;
+  }
+
+  .rh-native .rh-presentation .sp-solo-main .rh-mode-home > .rh-back-button {
+    display: inline-flex;
+  }
+
+  .rh-native .sp-solo-header .sp-solo-title {
+    color: var(--tier-master);
+    text-shadow: none !important;
+  }
+
+  .rh-native .social-main-column,
+  .rh-native .learn-academy__layout {
+    position: relative;
+  }
+
+  .rh-native .social-main-column > .rh-mode-home,
+  .rh-native .learn-academy__layout > .rh-mode-home {
+    position: absolute;
+    z-index: 2;
+  }
+
+  .rh-native .social-main-column .rh-sb-masthead {
+    margin-left: 84px;
+  }
+
+  .rh-native .learn-academy__layout > .rh-mode-home {
+    top: var(--rh-safe-top);
+    left: max(var(--rh-safe-left), 16px);
+  }
+
+  .rh-native .learn-academy__layout .learn-academy__path-rail {
+    width: auto;
+    margin-left: 84px;
+  }
+
+  .rh-native .rh-presentation .mp-topbar {
+    flex-wrap: nowrap;
+    gap: 6px;
   }
 
   .rh-native .rh-presentation .mp-topbar__mid {
+    flex: 0 0 auto;
     padding-left: 0 !important;
   }
 
@@ -1778,7 +1819,7 @@
   }
 
   .rh-native .rh-presentation .pvf-layout:has(.rh-mode-home) .pvf-start-btn,
-  .rh-native .df-shell--daily-fritz-hub .df-pvf-start-btn {
+  .rh-native .df-shell--daily-fritz:has(.rh-mode-home) .df-pvf-start-btn {
     height: 48px !important;
     min-height: 48px !important;
   }
@@ -2317,12 +2358,18 @@
     font-size: 26px !important;
   }
 
+  .rh-native .rh-sb-page [data-filter="tournaments"] {
+    display: none;
+  }
+
   .rh-native .rh-sb-page .rh-sb-masthead__actions {
+    display: flex;
+    flex: none;
     width: auto !important;
     margin-left: auto;
   }
 
-  /* The Social tab is already in the top bar; "← Home" is redundant. */
+  /* The compact control replaces the desktop Home action. */
   .rh-native .rh-sb-page .rh-sb-masthead__actions .rh-sb-btn:not(.rh-sb-btn--accent) {
     display: none !important;
   }

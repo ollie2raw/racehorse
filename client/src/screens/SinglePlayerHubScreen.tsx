@@ -1,3 +1,4 @@
+import { ModeHomeButton } from '../components/nav/ModeHomeButton';
 import React, { useCallback, useMemo } from "react";
 import type { CSSProperties } from "react";
 import "./RacehorseHomeArt.css";
@@ -211,6 +212,7 @@ export default function SinglePlayerHubScreen({
           </Button>
 
           <div className="relative z-10 text-center sp-solo-header">
+            <ModeHomeButton onHome={onBack} />
             <h1
               className="sp-solo-title font-black leading-[0.9] tracking-[-0.05em] text-[var(--rh-text)]"
               style={{ textShadow: "0 0 48px rgba(160,200,255,0.13), 0 2px 0 rgba(0,0,0,0.3)" }}

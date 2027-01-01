@@ -1,3 +1,4 @@
+import { ModeHomeButton } from '../components/nav/ModeHomeButton';
 import type { Socket } from 'socket.io-client';
 import { useQueueCounts } from './useQueueCounts';
 import './multiplayerTopBar.css';
@@ -41,6 +42,7 @@ export function MultiplayerTopBar({
   return (
     <header className="mp-topbar" role="banner">
       <div className="mp-topbar__start">
+        <ModeHomeButton onHome={onBackMultiplayer} />
         <button
           type="button"
           className="pvf-back-btn rh-back-button"

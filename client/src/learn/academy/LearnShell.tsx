@@ -1,3 +1,4 @@
+import { ModeHomeButton } from '../../components/nav/ModeHomeButton';
 import type { ReactNode } from 'react';
 import { GlobalNav } from '../../components';
 import type { AppMode } from '../../types';
@@ -58,6 +59,7 @@ export function LearnShell({
         />
 
         <div className="pvf-layout learn-academy__layout">
+          <ModeHomeButton onHome={onNavigate ? () => onNavigate('home') : onBack} />
           <LearnProgressTrack page={page} modules={modules} onGoTo={onGoTo} />
 
           <div className="learn-academy__module-card">
