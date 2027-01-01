@@ -207,7 +207,7 @@ export default function SinglePlayerHubScreen({
           <div className="relative z-10 text-center sp-solo-header">
             <ModeHomeButton onHome={onBack} />
             <h1
-              className="sp-solo-title font-black leading-[0.9] tracking-[-0.05em] text-[var(--tier-master)]"
+              className="sp-solo-title font-black leading-[0.9] tracking-[-0.05em] text-[var(--rh-text)]"
             >
               Single Player
             </h1>

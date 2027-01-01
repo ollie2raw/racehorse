@@ -569,7 +569,7 @@ export default function FriendsScreen({
         <div className="friends-page-preview-pane">
           {!selectedFriend && (
             <div className="friends-page-preview-empty">
-              <p>Select a friend to see their profile.</p>
+              <p>{friends.length ? 'Select a friend to see their profile.' : 'Add a friend to see their record here.'}</p>
             </div>
           )}
 
