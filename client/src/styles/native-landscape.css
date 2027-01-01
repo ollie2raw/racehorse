@@ -2259,12 +2259,13 @@
 
     .rh-native.rh-native.rh-native .pvf-root--setup .pvf-tier-card {
       --rh-tier-more: flex;
+      --rh-panel-tier-name: 15px;
 
       display: grid;
-      grid-template-columns: 1fr auto auto 1fr;
+      grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr);
       align-content: center;
       align-items: center;
-      gap: 5px 6px;
+      gap: 5px;
       height: 98px;
     }
 
