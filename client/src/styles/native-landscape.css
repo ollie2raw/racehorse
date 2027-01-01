@@ -391,7 +391,7 @@
      and the flat dim panel (sized for desktop cards) is dropped. */
   /* Art starts further right so the characters' faces clear the text column. */
   .rh-native .sp-solo-mode-card__art-slot {
-    left: 0 !important;
+    left: 0;
     mask-image: linear-gradient(var(--rh-card-fade));
   }
 
@@ -491,7 +491,8 @@
 
   .rh-native .sp-solo-main:not(.learn-hub-main) .sp-solo-stats {
     flex-wrap: nowrap;
-    column-gap: 14px;
+    column-gap: 12px;
+    white-space: nowrap;
   }
 
   @media (max-width: 900px) {
