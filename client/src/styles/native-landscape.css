@@ -210,46 +210,46 @@
      As on desktop, the section tabs live in the top bar. Sizing mirrors the
      narrow-desktop band in rh-mobile-chrome.css: logo mark only, tabs in
      sequence, avatar on the right. */
-  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-center-desktop {
+  .rh-native .rh-presentation:not(:has(.rh-global-nav--home)) > .rh-global-nav .rh-nav-center-desktop {
     display: flex;
     flex: 0 1 auto;
     width: auto;
     min-width: 0;
   }
 
-  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-center-desktop > div {
+  .rh-native .rh-presentation:not(:has(.rh-global-nav--home)) > .rh-global-nav .rh-nav-center-desktop > div {
     flex-wrap: nowrap;
     gap: 20px;
   }
 
-  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-tab {
+  .rh-native .rh-presentation:not(:has(.rh-global-nav--home)) > .rh-global-nav .rh-nav-tab {
     font-size: 16px;
     white-space: nowrap;
   }
 
-  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-wordmark {
+  .rh-native .rh-presentation:not(:has(.rh-global-nav--home)) > .rh-global-nav .rh-nav-wordmark {
     display: none;
   }
 
-  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-brand {
+  .rh-native .rh-presentation:not(:has(.rh-global-nav--home)) > .rh-global-nav .rh-nav-brand {
     flex: 0 0 auto;
   }
 
   /* Rating and friends live on Home; section screens keep only the avatar
      (account menu) so the five tabs get the width and sit truly centred. */
-  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-rating,
-  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-friends,
-  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-stat-divider {
+  .rh-native .rh-presentation:not(:has(.rh-global-nav--home)) > .rh-global-nav .rh-nav-rating,
+  .rh-native .rh-presentation:not(:has(.rh-global-nav--home)) > .rh-global-nav .rh-nav-friends,
+  .rh-native .rh-presentation:not(:has(.rh-global-nav--home)) > .rh-global-nav .rh-nav-stat-divider {
     display: none;
   }
 
-  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-inner {
+  .rh-native .rh-presentation:not(:has(.rh-global-nav--home)) > .rh-global-nav .rh-nav-inner {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
   }
 
-  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-stats {
+  .rh-native .rh-presentation:not(:has(.rh-global-nav--home)) > .rh-global-nav .rh-nav-stats {
     justify-self: end;
   }
 
@@ -266,18 +266,18 @@
   }
 
   /* Keep the home button's hit target to the logo, not the whole grid column. */
-  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-brand {
+  .rh-native .rh-presentation:not(:has(.rh-global-nav--home)) > .rh-global-nav .rh-nav-brand {
     justify-self: start;
   }
 
-  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-center-desktop > div {
+  .rh-native .rh-presentation:not(:has(.rh-global-nav--home)) > .rh-global-nav .rh-nav-center-desktop > div {
     gap: 26px;
   }
 
   /* At 667pt the five centred tabs start 57pt from the edge, 3pt inside the 60pt brand button, so the home button's hit box overlapped the
      first tab. A tighter gap moves the row clear. */
   @media (max-width: 700px) {
-    .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-center-desktop > div {
+    .rh-native .rh-presentation:not(:has(.rh-global-nav--home)) > .rh-global-nav .rh-nav-center-desktop > div {
       gap: 20px;
     }
   }
@@ -487,12 +487,12 @@
 
   /* Every other screen that still mounts the shared bar (Ghost, leaderboards, Settings, Games, legal pages) shows the same Home control and
      nothing else from it. Screens with a header row of their own put their title beside it; the rest sit under a slim row. */
-  .rh-native .app.rh-presentation:not(:has(.today-home, .rh-mode-home)) {
+  .rh-native .app.rh-presentation:not(:has(.rh-global-nav--home, .rh-mode-home)) {
     --rh-native-nav-h: calc(50px + var(--rh-safe-top));
     --rh-nav-home-w: 84px;
   }
 
-  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav {
+  .rh-native .rh-presentation:not(:has(.rh-global-nav--home)) > .rh-global-nav {
     z-index: 40;
     height: var(--rh-native-nav-h);
     min-height: 0;
@@ -500,18 +500,18 @@
     pointer-events: none;
   }
 
-  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav :is(.rh-nav-center-desktop, .rh-nav-stats, .rh-nav-wordmark),
-  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-brand > div {
+  .rh-native .rh-presentation:not(:has(.rh-global-nav--home)) > .rh-global-nav :is(.rh-nav-center-desktop, .rh-nav-stats, .rh-nav-wordmark),
+  .rh-native .rh-presentation:not(:has(.rh-global-nav--home)) > .rh-global-nav .rh-nav-brand > div {
     display: none;
   }
 
-  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-brand {
+  .rh-native .rh-presentation:not(:has(.rh-global-nav--home)) > .rh-global-nav .rh-nav-brand {
     align-self: start;
     min-height: 44px;
     pointer-events: auto;
   }
 
-  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-home.rh-back-button {
+  .rh-native .rh-presentation:not(:has(.rh-global-nav--home)) > .rh-global-nav .rh-nav-home.rh-back-button {
     display: inline-flex;
     min-height: 30px;
     padding: 6px 10px;
@@ -575,7 +575,7 @@
     line-height: 1;
   }
 
-  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-inner {
+  .rh-native .rh-presentation:not(:has(.rh-global-nav--home)) > .rh-global-nav .rh-nav-inner {
     display: flex;
     justify-content: flex-start;
     gap: 2px;
@@ -587,8 +587,8 @@
   }
 
   /* One surface edge to edge. These pages sat in a darker box inset by the safe areas; the page now pads itself. */
-  .rh-native .app.rh-presentation:not(:has(.today-home, .rh-mode-home)),
-  .rh-native .app.rh-presentation:not(:has(.today-home, .rh-mode-home)) > .rh-presentation-content > .app {
+  .rh-native .app.rh-presentation:not(:has(.rh-global-nav--home, .rh-mode-home)),
+  .rh-native .app.rh-presentation:not(:has(.rh-global-nav--home, .rh-mode-home)) > .rh-presentation-content > .app {
     background: var(--bg-obsidian) !important;
   }
 
