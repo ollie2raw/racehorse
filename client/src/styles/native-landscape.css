@@ -4360,7 +4360,7 @@
       display: block;
       font: 500 12px/1.2 'Barlow Condensed', sans-serif;
       color: var(--text-muted);
-      text-wrap: balance;
+      white-space: nowrap;
     }
   }
 

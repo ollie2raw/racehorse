@@ -79,6 +79,11 @@ for (const native of [true, false]) {
             await expect(hints).toHaveCount(width === 667 ? 0 : 1);
             for (const hint of await hints.all()) {
               await expect(hint).toHaveText('Free account saves your streak & rating');
+              expect(await hint.evaluate(n => {
+                const text = document.createRange();
+                text.selectNodeContents(n);
+                return text.getBoundingClientRect().right <= n.closest('section')!.getBoundingClientRect().right;
+              })).toBe(true);
               expect(await hint.evaluate(n => n.clientHeight <= Math.ceil(parseFloat(getComputedStyle(n).lineHeight)))).toBe(true);
             }
             for (const card of await cards.all()) {
