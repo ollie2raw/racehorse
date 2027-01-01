@@ -4469,6 +4469,11 @@
     padding-block: 0;
   }
 
+  /* A streak that could not load keeps its place and its Retry. */
+  .rh-native .today-home .streak-strip--note {
+    display: flex;
+  }
+
   .rh-native .today-home .streak-day {
     gap: 2px;
   }

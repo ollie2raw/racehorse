@@ -218,9 +218,11 @@ for (const card of ['welcome', 'regular'] as const) {
       const obsidian = await token(page, '--bg-obsidian');
       const row = page.locator('.rh-first-game');
       await expect(row).toBeVisible();
-      const frame = await row.evaluate((el) => { const cs = getComputedStyle(el); return { border: cs.borderTopColor, bw: cs.borderTopWidth, bg: cs.backgroundColor, r: cs.borderTopLeftRadius }; });
-      expect(frame.bw).toBe('1px');
-      expect(frame.border).toMatch(/^color\(srgb 0\.29\d* 0\.87\d* 0\.50\d* \/ 0\.42\)$|^rgba\(74, 222, 128, 0\.42\)$/);
+      const frame = await row.evaluate((el) => { const cs = getComputedStyle(el); return { border: cs.borderTopColor, bw: cs.borderTopWidth, shadow: cs.boxShadow, bg: cs.backgroundColor, r: cs.borderTopLeftRadius }; });
+      // The app draws the same 1px green line inside the row, so the row keeps the 44px of every other Home state.
+      const line = 'native' in l ? frame.shadow.replace(/ 0px 0px 0px 1px inset$/, '') : frame.border;
+      expect(frame.bw).toBe('native' in l ? '0px' : '1px');
+      expect(line).toMatch(/^color\(srgb 0\.29\d* 0\.87\d* 0\.50\d* \/ 0\.42\)$|^rgba\(74, 222, 128, 0\.42\)$/);
       expect(frame.r).toBe('4px');
       const primary = row.locator('.rh-first-game__actions > .rh-btn--tier-rookie');
       const p = await primary.evaluate((el) => { const cs = getComputedStyle(el); return { bg: cs.backgroundColor, color: cs.color, h: el.getBoundingClientRect().height, img: cs.backgroundImage, shadow: cs.boxShadow }; });
