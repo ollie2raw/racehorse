@@ -27,3 +27,36 @@ test('Play vs Fritz follows the chosen difficulty, title stays white', async ({ 
   }
   expect(seen.size).toBe(4);
 });
+
+for (const [width, height, safe] of [[932, 430, 59], [852, 393, 59], [844, 390, 47], [667, 375, 0]] as const) {
+  test(`every difficulty's text sits centred inside its card at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.addInitScript((inset) => {
+      window.localStorage.setItem('hasSeenWelcome', '1');
+      (window as unknown as { CapacitorCustomPlatform: unknown }).CapacitorCustomPlatform = { name: 'ios', plugins: {} };
+      const apply = () => {
+        const root = document.documentElement;
+        if (!root) return false;
+        root.classList.add('rh-native');
+        root.style.setProperty('--rh-safe-left', `${inset}px`);
+        root.style.setProperty('--rh-safe-right', `${inset}px`);
+        return true;
+      };
+      if (!apply()) new MutationObserver((_m, o) => { if (apply()) o.disconnect(); }).observe(document, { childList: true });
+    }, safe);
+    await page.goto('/solo/fritz');
+    await expect(page.locator('.pvf-tier-card--selected')).toBeVisible({ timeout: 30_000 });
+    await page.evaluate(() => document.fonts.ready);
+    const room = await page.locator('.pvf-tier-card').evaluateAll((cards) => cards.map((card) => {
+      const box = card.getBoundingClientRect();
+      const text = [...card.querySelectorAll('.pvf-tier-name, .pvf-tier-elo, .pvf-tier-approx')].flatMap((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const r = range.getBoundingClientRect();
+        return r.width ? [r] : [];
+      });
+      return Math.min(...text.flatMap((r) => [r.left - box.left, box.right - r.right]));
+    }));
+    expect(Math.min(...room), `side room per card: ${room}`).toBeGreaterThanOrEqual(3);
+  });
+}
