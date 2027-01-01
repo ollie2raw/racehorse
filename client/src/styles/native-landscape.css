@@ -4313,7 +4313,8 @@
 
   /* Fade the leading tiles before they reach the single-line guest copy. */
   .rh-native .today-home .home-daily-grid[data-signed-out] .home-card-art--puzzle {
-    mask-image: linear-gradient(90deg, transparent 46%, black 56%);
+    --home-art-fade-start: 46%;
+    --home-art-fade-end: 56%;
   }
 
   .rh-native .today-home .home-daily-grid .home-card-status-wrap {
