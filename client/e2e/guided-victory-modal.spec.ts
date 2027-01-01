@@ -113,6 +113,8 @@ for (const [width, height] of [[932, 430], [852, 393], [667, 375]]) {
       expect(box.y + box.height, 'clear of the home bar').toBeLessThanOrEqual(height - bottom);
     }
     expect(await card.evaluate((el) => el.scrollHeight - el.clientHeight), 'card needs no scrolling').toBeLessThanOrEqual(1);
+    expect(await card.locator('.dfd__stat').evaluateAll((cells) => cells.map((cell) => getComputedStyle(cell).borderLeftWidth)), 'lines between the three numbers')
+      .toEqual(['0px', '1px', '1px']);
     await close.click();
     expect((await callCounts(page)).finish).toBe(1);
   });

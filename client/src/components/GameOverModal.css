@@ -207,6 +207,13 @@
 
   /* One row of three here, so no cell needs the line above a second row. */
   .rh-native .dfd--guided-split .dfd__stats > .dfd__stat { border-top: 0; }
+  .rh-native .dfd--guided-split .dfd__stats > .dfd__stat:nth-child(3) { border-left: 1px solid var(--dfd-line); }
+
+  /* The lesson stays beside the result on the narrowest phone too, so its line is on the left. */
+  .rh-native .dfd--guided-split .dfd__split > * + * {
+    border-top: 0;
+    border-left: 1px solid var(--dfd-line);
+  }
   .rh-native .dfd--guided-split .dfd__standings { margin: 0; }
   .rh-native .dfd--guided-split .dfd__standing { padding-block: 4px; }
   .rh-native .dfd--guided-split .dfd__split .guided-match-final-debrief {
