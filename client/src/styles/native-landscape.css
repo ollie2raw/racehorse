@@ -1901,10 +1901,10 @@
   }
 
   .rh-native .df-result-overlay:where(:not(.rh-result)) .dfd {
-    width: min(760px, 100%) !important;
+    width: var(--rh-dfd-width, min(760px, 100%)) !important;
     max-width: none !important;
     max-height: 100% !important;
-    overflow: hidden !important;
+    overflow: var(--rh-dfd-overflow, hidden) !important;
   }
 
   .rh-native .df-result-overlay:where(:not(.rh-result)) .dfd__body {
@@ -1913,7 +1913,7 @@
     grid-auto-rows: min-content;
     column-gap: 24px;
     row-gap: 10px;
-    padding: 18px 20px !important;
+    padding: var(--rh-dfd-body-pad, 18px 20px) !important;
   }
 
   .rh-native .df-result-overlay:where(:not(.rh-result)) .dfd__body > header {
@@ -1949,7 +1949,7 @@
   }
 
   .rh-native .df-result-overlay:where(:not(.rh-result)) .dfd__stat {
-    padding: 8px 12px 9px !important;
+    padding: var(--rh-dfd-stat-pad, 8px 12px 9px) !important;
   }
 
   .rh-native .df-result-overlay:where(:not(.rh-result)) .dfd__stat dd {

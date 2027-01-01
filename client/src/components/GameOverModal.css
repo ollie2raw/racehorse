@@ -175,3 +175,48 @@
 .dfd--wide.dfd--guided-split .dfd__close {
   min-height: 44px;
 }
+
+/* A guided win already has two panels. Keep the result grid out of each panel. */
+@media (--short-landscape) {
+  /* Sizes the shared phone result rules in native-landscape.css read. */
+  .rh-native .dfd--guided-split {
+    --rh-dfd-width: min(900px, 100%);
+    --rh-dfd-overflow: hidden auto;
+    --rh-dfd-body-pad: 10px;
+    --rh-dfd-stat-pad: 5px;
+  }
+
+  .rh-native .dfd--guided-split .dfd__split {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  }
+
+  .rh-native .dfd--guided-split .dfd__split > .dfd__body {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .rh-native .dfd--guided-split .dfd__body > header { padding-right: 64px; }
+  .rh-native .dfd--guided-split .dfd__close { top: 8px; right: 8px; }
+  .rh-native .dfd--guided-split .dfd__stats {
+    width: 100%;
+    grid-template-columns: 1.3fr 1fr 1fr;
+  }
+
+  /* One row of three here, so no cell needs the line above a second row. */
+  .rh-native .dfd--guided-split .dfd__stats > .dfd__stat { border-top: 0; }
+  .rh-native .dfd--guided-split .dfd__standings { margin: 0; }
+  .rh-native .dfd--guided-split .dfd__standing { padding-block: 4px; }
+  .rh-native .dfd--guided-split .dfd__split .guided-match-final-debrief {
+    min-height: 0;
+    padding: 9px;
+    gap: 5px;
+  }
+
+  .rh-native .dfd--guided-split .guided-match-final-debrief__paragraph {
+    font-size: 12px;
+    line-height: 1.3;
+  }
+}
