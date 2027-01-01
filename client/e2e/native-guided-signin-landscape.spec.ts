@@ -113,7 +113,7 @@ async function tapHeight(locator: ReturnType<Page['locator']>) {
   return locator.evaluate((button) => {
     const b = button.getBoundingClientRect();
     let height = 0;
-    for (let y = Math.floor(b.top) - 12; y <= b.bottom + 12; y += 1) if (document.elementFromPoint(b.x + b.width / 2, y + 0.5) === button) height += 1;
+    for (let y = Math.floor(b.top) - 12; y <= b.bottom + 12; y += 1) if (button.contains(document.elementFromPoint(b.x + b.width / 2, y + 0.5))) height += 1;
     return height;
   });
 }
@@ -167,6 +167,11 @@ for (const size of LANDSCAPE) {
     expect(opening.coachShare, 'coach share of the two panels').toBeGreaterThanOrEqual(0.33);
     expect(opening.coachShare).toBeLessThanOrEqual(size.w < 700 ? 0.39 : 0.36);
     expectOneRow(opening, size.seven);
+    const scores = page.locator('button.learn-guided-summary-item');
+    await expect(scores).toHaveCount(2);
+    for (const score of await scores.all()) {
+      expect(await tapHeight(score), 'score track tap height').toBeGreaterThanOrEqual(44);
+    }
     expect(await tapHeight(play), 'Play Move tap height').toBeGreaterThanOrEqual(44);
     expect(await tapHeight(exit), 'Exit game tap height').toBeGreaterThanOrEqual(44);
     await expectInsideViewport(size, play, 'Play Move');
@@ -200,6 +205,8 @@ for (const size of LANDSCAPE) {
     }
     await expect(play).toBeEnabled({ timeout: 40_000 });
     await settle(page);
+    // The board camera runs on requestAnimationFrame, outside document.getAnimations().
+    await expect(page.locator('.learn-guided-live-board-zone .board-canvas')).toHaveAttribute('data-camera-settled', 'true');
     await capture(page, size, 'placed');
     const mid = await geometry(page);
     expect(Math.min(...mid.placed), 'placed tile long side').toBeGreaterThanOrEqual(size.placed);

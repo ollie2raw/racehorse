@@ -489,7 +489,7 @@
       "continuedTurnReason": "score",
       "coaching": {
         "title": "Keep the Open Ends on a Multiple of 5",
-        "body": "After scoring with the double-6, the best follow-up is to keep the scoring chain going. Playing 5-0 off the 5 changes the open count from 25 to 20, which is still a multiple of five. That means you score again — 4 more points — and your turn continues.\n\nThis is a core Racehorse concept: once you are in a scoring chain, look for moves that preserve the count on a multiple of 5. You are not just making a legal play — you are protecting the scoring setup and squeezing more value out of the same turn.",
+        "body": "You just scored with the double-6. Play 5-0 on the 5 to bring the open count from 25 to 20. That scores 4 more points and keeps your turn going.\n\nWhen you’re in a scoring chain, look for plays that keep the open count on a multiple of 5. You can often score again on the same turn.",
         "tags": []
       }
     },
@@ -951,7 +951,7 @@
       "continuedTurnReason": "double",
       "coaching": {
         "title": "Start Thinking One Move Ahead",
-        "body": "This is not just about the double-3. The idea is to see the chain before you start it.\n\nPlaying the double-3 keeps your turn alive because doubles let you continue. From there, you can follow up with 0-4 on the left, which brings the open count to 10 and scores 2 points.\n\nThis is where Racehorse starts to become more than just matching tiles. You are not only asking, “What can I play right now?” You are asking, “What does this move let me play next?”",
+        "body": "Before you play the double-3, look one move ahead. The double keeps your turn alive. That gives you a chance to play 0-4 on the left, bringing the open count to 10 for 2 points.\n\nTry asking yourself two questions: “What can I play now?” and “What will that let me play next?”",
         "tags": []
       }
     },
@@ -1030,7 +1030,7 @@
       "continuedTurnReason": "double",
       "coaching": {
         "title": "Dump a Double When Your Hand Is Double-Heavy",
-        "body": "After the scoring play, this is a good time to start getting rid of the double-4. This hand has a lot of doubles, which can be awkward because doubles are only strong when you have follow-up tiles to support them.\n\nIf you are holding too many doubles without enough matching tiles, they can become hard to use later. Playing the double-4 here keeps your turn alive and starts clearing one of those risky tiles out of your hand.",
+        "body": "You’ve just scored, and you’re holding a lot of doubles. A double keeps your turn alive, but you need a matching tile to follow it up. Without one, you may have to draw.\n\nPlay the double-4 now while you can use it. You keep the turn and have one less double to worry about later.",
         "tags": []
       }
     },
@@ -1502,7 +1502,7 @@
       "continuedTurnReason": "none",
       "coaching": {
         "title": "Going In Does Not Always Pay Off Immediately",
-        "body": "Sometimes a forced draw does not give you much. Here, 1-5 is basically all you have, so you just play it and move on. It does not score or continue the turn, but it is the only real option.\n\nThat is part of the risk of going in. You are drawing for more power, but the payoff is not guaranteed every time. Some draws only give you a simple playable tile. Other times, going in gives you a huge advantage: more options, more scoring chances, and stronger chains.",
+        "body": "Your forced draw left you with just one play: 1-5. It won’t score or keep your turn going, so play it and pass the turn to Fritz.\n\nThat’s the risk of going in. Sometimes a draw gives you more options and starts a scoring chain. Other times, all you get is a legal play.",
         "tags": []
       }
     },
@@ -3160,7 +3160,7 @@
       "continuedTurnReason": "none",
       "coaching": {
         "title": "Cross the Double-2 With Your Only Move",
-        "body": "After the scoring follow-up, your turn continues, and 2-1 is the only move available. Since it plays off the double-2, this move crosses the double and opens the double’s branches.\n\nThat means the double is no longer just one straight path — it now creates additional playable lanes from that double. Opening branches can give both players more options, so normally you want to be careful with it. But here, there is no real choice: 2-1 is the only playable tile, so you take the move and deal with the new board afterward.",
+        "body": "You scored, so you get to play again. Your only move is 2-1 on the double-2. That crosses the double and opens new branches where either player can play.\n\nBefore you cross a double, think about whether the new branches might help Fritz. Here you have no other play, so take the 2-1.",
         "tags": []
       }
     },

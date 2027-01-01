@@ -3681,8 +3681,8 @@
   .rh-native .rh-presentation .learn-guided-pvf .learn-guided-pvf__panel {
     display: flex !important;
     flex-direction: column !important;
-    gap: 4px !important;
-    padding: 5px !important;
+    gap: 2px !important;
+    padding: 2px 5px !important;
   }
 
   .rh-native .learn-guided-pvf .learn-guided-panel-section--state {
