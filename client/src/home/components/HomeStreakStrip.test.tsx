@@ -64,7 +64,7 @@ describe('HomeStreakStrip', () => {
   it('shows a played-but-not-counted day as a third, hollow state with an accessible name', () => {
     const week = mockSummary.data!.week.map((d) => (d.label === 'MON' ? { ...d, fritzCompleted: true, puzzleCompleted: false, complete: false } : d));
     const { container } = render(<HomeStreakStrip summary={{ ...mockSummary, data: { ...mockSummary.data!, week } }} />);
-    expect(screen.getByText('MON').parentElement).toHaveTextContent('MONplayed, not counted toward your streak');
+    expect(screen.getByText('MON: played, not counted toward your streak')).toBeInTheDocument();
     expect(container.querySelectorAll('.day-dot-played')).toHaveLength(1);
     // Counted days stay lit, untouched days stay empty.
     expect(container.querySelectorAll('.day-dot-done').length).toBeGreaterThan(0);
@@ -74,14 +74,14 @@ describe('HomeStreakStrip', () => {
     const week = mockSummary.data!.week.map((d) => (d.label === 'WED' ? { ...d, isToday: true } : { ...d, isToday: false }));
     const { container } = render(<HomeStreakStrip summary={{ ...mockSummary, data: { ...mockSummary.data!, week, todayComplete: false } }} />);
     expect([...container.querySelectorAll('.streak-day .sr-only')].map((e) => e.textContent)).toEqual(
-      ['counted', 'counted', 'today, still open', 'missed', 'missed', 'to come', 'to come'],
+      ['MON: counted', 'TUE: counted', 'WED: today, still open', 'THU: missed', 'FRI: missed', 'SAT: to come', 'SUN: to come'],
     );
   });
 
   it('keeps the seven-day banner visible when the summary has no week rows', () => {
     render(<HomeStreakStrip summary={{ ...mockSummary, data: { ...mockSummary.data!, week: [], currentStreakCount: 0, todayComplete: false } }} />);
     expect(screen.getByText('Start your streak')).toBeInTheDocument();
-    expect(screen.getAllByText(/^(MON|TUE|WED|THU|FRI|SAT|SUN)$/)).toHaveLength(7);
+    expect(screen.getAllByText(/^(MON|TUE|WED|THU|FRI|SAT|SUN): to come$/)).toHaveLength(7);
   });
   describe('when the daily summary could not be loaded', () => {
     const failed: HomeSourceState<DailySummaryBaseModel> = {

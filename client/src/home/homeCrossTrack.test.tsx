@@ -80,7 +80,7 @@ describe('Home with a rejected Daily Fritz run today (cross-track)', () => {
     mount();
     const hollow = document.querySelectorAll('.day-dot-played');
     expect(hollow).toHaveLength(1);
-    expect(hollow[0].parentElement?.textContent).toBe('MONplayed, not counted toward your streak');
+    expect(hollow[0].parentElement?.textContent).toBe('MMON: played, not counted toward your streak');
     // Today (Fritz rejected but Rush counted) is a normal lit dot, not hollow.
     expect(document.querySelectorAll('.day-dot-done')).toHaveLength(3);
   });
