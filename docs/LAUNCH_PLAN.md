@@ -108,13 +108,34 @@ second reason to lead with Fritz.
 - [ ] A shared daily result looks right in Messages, WhatsApp and X.
 - [ ] Somebody reads the support mailbox and player reports every day.
 
-## Decisions for you
+## Decisions
 
-In the order they are needed. My recommendation comes first.
+**Decided by the owner, 2027-01-01:**
 
-1. **Who do we speak to first?** Recommended: dominoes players who already play for points. The alternative is the daily-puzzle crowd, which is larger, but those visitors hit "Sign in to play" on the daily games. *Needed before stage 1.*
-2. **One launch day, or website first?** Recommended: one day for both, after Apple approves, no earlier than 2027-02-09. The alternative is announcing the website in January and the app later. That is sooner, but splits the attention, and most of it lands on a phone browser. *Needed by 2027-01-19, for the nomination.*
-3. **Is the checklist above your definition of marketing-ready?** Recommended: yes, and when every box is ticked the three plans are bought the day before launch. *Needed before stage 3. No spending before then.*
+1. **Dominoes players first.** People who already play for points are the first audience.
+2. **Dates.** Submit Friday 2027-01-22. Release by hand after Apple approves. Website and App Store launch together on one day, no earlier than 2027-02-09.
+3. **Featuring nomination** ready by 2027-01-19.
+
+**Still open:** is the checklist above your definition of marketing-ready? Recommended: yes, with the three plans bought the day before launch. *Needed before stage 3. No spending before then.*
+
+## Featuring nomination: draft, ready by 2027-01-19
+
+The owner submits it in App Store Connect. Field names and limits were not checked; the screen wins. Nothing has been submitted.
+
+| Item | Draft |
+|---|---|
+| Name | Racehorse Dominoes 1.0 |
+| Type | New app |
+| Expected date | 2027-02-09 or later. Update it if approval slips |
+| Description | Racehorse Dominoes is dominoes played for points: every tile can score, and the first to the target wins. Each day everyone plays the same best-of-three set against Fritz, our dominoes engine, and compares results on one leaderboard. A coached first game teaches the scoring move by move. There are no ads and no purchases. |
+| What is different | The daily deal is the same for everyone, and a commitment published beforehand lets anyone check it was not changed |
+| Platforms and price | iPhone, landscape. Free, no in-app purchases |
+
+Before submitting:
+
+- [ ] Engineering: check every sentence against the final build (2027-01-18).
+- [ ] Engineering: final screenshots from the iPhone 18 Pro Max and RH iPhone 16e simulators. Keep both simulators.
+- [ ] Owner: read the text, add your own line about why you made it, and submit by 2027-01-19.
 
 ## Not verified
 

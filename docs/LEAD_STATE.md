@@ -6,11 +6,13 @@ Last updated 2027-01-01 against GitHub main `9e293be5` (#937). Pages added today
 
 ## Now (2027-01-01)
 
+- **Owner decisions 2027-01-01 (do not re-ask):** dominoes players are the first audience. Submit 2027-01-22, release by hand after approval, one joint website and App Store launch day no earlier than 2027-02-09, featuring nomination ready by 2027-01-19 (draft in `docs/LAUNCH_PLAN.md`). Keep the iPhone 18 Pro Max and RH iPhone 16e simulators for store screenshots. The owner approves each disk clean-up batch.
+- **The owner is running Validate and the internal upload of 1.0 (2) now.** The Xcode Privacy Report matches `app-privacy-answers.md` on all 8 data types, no tracking.
 - **1.0 (2) is archived on the owner's Mac, not validated, not uploaded.** Source is exactly `4be8907d`, build 2 set locally, no newer main. Signature valid. App, Capacitor and Cordova symbols each match. Offline `check:ios-preupload` passes with no failure. `testflightPreflight.sh` fails three Git rows only (not on main, build number edited locally, differs from origin/main): expected for a pinned build. Archive: Organizer, 2027-01-01, Racehorse 1.0 (2). Next: the owner runs Validate, then TestFlight Internal Only, steps 8 to 10 of `docs/ops/oliver-1.0-2.md`. After upload: tag `4be8907d` as `ios-1.0-2`, then remove worktree `ios-1-0-2`.
 - 1.0 (1) was uploaded, installed from TestFlight on the owner's iPhone, and stayed signed in after a force-quit (owner report), so the App Store Connect record exists.
 - **Open lanes owned by Codex, do not touch:** #945, #946, #947, the victory-screen fix, guest safeguards and its migration draft.
 - #939 (end-of-hand screen): the owner rejected the last version. Parked as a draft; do not merge.
-- **Disk:** 8.6 GiB free at the start, floor 20 not met. Four finished worktrees were removed (three had unsaved work, backed up as verified bundles in `~/Documents/racehorse-backups/2027-01-01-*.bundle`). The allow-listed cleanup has nothing large left. The rest needs the owner's choice.
+- **Disk:** 8.6 GiB free at the start, 13.6 GiB after nine old home-folder worktrees were removed (every tip is in a merged PR; private settings saved in `~/Documents/racehorse-backups/2027-01-01-old-folder-settings`). `~/racehorse-dominoes-native-shell` is kept: it now holds the owner's Privacy Report. Floor 20 not met. Four finished worktrees were removed (three had unsaved work, backed up as verified bundles in `~/Documents/racehorse-backups/2027-01-01-*.bundle`). The allow-listed cleanup has nothing large left. The rest needs the owner's choice.
 - Main green x3: **1 of 3** since the last code merge (`9e293be5`, run 53107091390). The nightly run on the same commit does not count.
 - Checks 2027-01-01: `/healthz` and `/ready` 200, daily 401 signed out, tournaments off, liveRooms 0, server release `fff452a7`. Main CI, nightly production smoke and the WebKit preflight passed on `9e293be5`.
 
