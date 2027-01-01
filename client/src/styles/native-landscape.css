@@ -18,7 +18,7 @@
 }
 
 .rh-mode-home {
-  display: none !important;
+  display: none;
 }
 
 /* Rack overflow badge is app-only (see the in-game section below). */
@@ -439,12 +439,12 @@
   }
 
   .rh-native .rh-presentation:has(.rh-mode-home) > .rh-global-nav {
-    display: none !important;
+    display: none;
   }
 
   /* Keep the Home hit area taller than its compact desktop-style outline. */
   .rh-native .rh-mode-home {
-    display: flex !important;
+    display: flex;
     align-items: center;
     width: fit-content;
     min-height: 44px;
