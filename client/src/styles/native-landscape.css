@@ -2451,8 +2451,12 @@
     font-size: 15px;
   }
 
-  /* 375pt tall: Ghost starts at the top of its panel. */
+  /* 375pt tall: the Join cards keep their titles only; Ghost starts at the top of its panel. */
   @media (max-height: 388px) {
+    .rh-native .rh-presentation .pml-join-info-tile .pml-join-info-sub {
+      display: none;
+    }
+
     .rh-native .rh-presentation .ghost-pvf-control-body {
       --rh-panel-row-flex: 1 1 0;
 
@@ -2553,7 +2557,12 @@
     gap: 8px;
   }
 
+  .rh-native .rh-presentation .pml-join-info-grid {
+    flex: 1 1 0;
+  }
+
   .rh-native .rh-presentation .pml-join-info-tile {
+    justify-content: center;
     gap: 8px;
     padding: 12px 16px;
   }

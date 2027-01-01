@@ -440,7 +440,7 @@ export function PrivateMatchLobbyControlPanel({
                   <IconBolt />
                 </div>
                 <div className="pml-join-info-title">Instant Start</div>
-                <div className="pml-join-info-sub">Game begins as soon as host starts</div>
+                <div className="pml-join-info-sub">Begins when the host starts</div>
               </div>
               <div className="pml-join-info-tile" role="listitem">
                 <div className="pml-join-info-icon" aria-hidden>
@@ -504,7 +504,7 @@ export function PrivateMatchLobbyControlPanel({
                   <IconBolt />
                 </div>
                 <div className="pml-join-info-title">Instant Start</div>
-                <div className="pml-join-info-sub">Game begins as soon as host starts</div>
+                <div className="pml-join-info-sub">Begins when the host starts</div>
               </div>
               <div className="pml-join-info-tile" role="listitem">
                 <div className="pml-join-info-icon" aria-hidden>
