@@ -87,8 +87,8 @@ const MODES: CardConfig[] = [
     titleColor: "var(--tier-elite)",
     desc: "Fritz doesn't go easy. Find out if you're good enough.",
     shortDesc: "Choose from four different difficulty tiers.",
-    variant: "tier-elite",
-    chevronColor: "#F3C464",
+    variant: "tier-master",
+    chevronColor: "var(--tier-master)",
     ctaLabel: "Play",
   },
   {
@@ -99,8 +99,8 @@ const MODES: CardConfig[] = [
     titleColor: "#37C7F0",
     desc: "Race against a model of your own game. Can you beat yourself?",
     shortDesc: "Race a model of yourself or a friend.",
-    variant: "tier-standard",
-    chevronColor: "#5FE0FF",
+    variant: "tier-master",
+    chevronColor: "var(--tier-master)",
     ctaLabel: "Play",
   },
   {
@@ -112,7 +112,7 @@ const MODES: CardConfig[] = [
     desc: "A long march through Fritz — six chapters of instinct, tempo, and score pressure. Not a daily sprint.",
     shortDesc: "Six chapters of Fritz.",
     variant: "tier-master",
-    chevronColor: "#B994FF",
+    chevronColor: "var(--tier-master)",
     ctaLabel: "Start",
   },
 ];

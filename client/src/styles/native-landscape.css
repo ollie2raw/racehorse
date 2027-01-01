@@ -391,9 +391,8 @@
      and the flat dim panel (sized for desktop cards) is dropped. */
   /* Art starts further right so the characters' faces clear the text column. */
   .rh-native .sp-solo-mode-card__art-slot {
-    left: 42% !important;
-    mask-image: linear-gradient(90deg, transparent 0%, #000 38%);
-    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 38%);
+    left: 0 !important;
+    mask-image: linear-gradient(var(--rh-card-fade));
   }
 
   .rh-native .home-main.sp-solo-main .sp-solo-mode-card__art-slot::after {
@@ -431,8 +430,6 @@
   }
 
   .rh-native .learn-hub-main .rh-mode-card__cta {
-    background: linear-gradient(180deg, var(--tier-rookie) 0%, color-mix(in srgb, var(--tier-rookie) 82%, #05080f) 100%) !important;
-    box-shadow: none !important;
     font-size: 15px !important;
   }
 
@@ -453,34 +450,32 @@
 
   /* ── Single Player and Learn cards: light, like Home's ─────────────
      Thin neutral outline, no glow. The artwork covers the whole card and a scrim (not a shadow around each letter) keeps the words readable. */
-  .rh-native .sp-solo-main .sp-solo-mode-card {
-    border: 1px solid rgba(255, 255, 255, 0.1) !important;
-    box-shadow: none !important;
+  .rh-native.rh-native.rh-native .sp-solo-main .sp-solo-mode-card {
+    --rh-card-shade: transparent 0%, transparent 52%, rgba(5, 8, 15, 0.9) 88%;
+    --rh-card-scrim: linear-gradient(180deg, var(--rh-card-shade));
+
+    border-color: rgba(255, 255, 255, 0.1) !important;
+    box-shadow: none;
   }
 
-  .rh-native .sp-solo-main .sp-solo-mode-card :is(h2, p, .sp-solo-stat-label, .sp-solo-stat-value) {
-    text-shadow: none !important;
+  .rh-native.rh-native.rh-native .sp-solo-main .sp-solo-mode-card :is(h2, p, .sp-solo-stat-label, .sp-solo-stat-value) {
+    text-shadow: none;
   }
 
-  .rh-native .sp-solo-main:not(.learn-hub-main) .daily-fritz-card-container {
-    background: radial-gradient(ellipse 70% 90% at 76% 46%, rgba(231, 182, 74, 0.17), transparent 72%), #05080f;
-  }
+  .rh-native.rh-native.rh-native.rh-native .sp-solo-main:not(.learn-hub-main) .sp-solo-mode-card__art-slot {
+    --rh-card-fade: 90deg, transparent 30%, black 58%;
 
-  .rh-native .sp-solo-main:not(.learn-hub-main) .daily-puzzle-card-container {
-    background: radial-gradient(ellipse 70% 90% at 76% 46%, rgba(55, 199, 240, 0.15), transparent 72%), #05080f;
-  }
-
-  .rh-native .sp-solo-main:not(.learn-hub-main) .sp-solo-mode-card__art-slot {
-    inset: 0 !important;
-    width: auto !important;
-    mask-image: none;
-    -webkit-mask-image: none;
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
   }
 
   .rh-native .home-main.sp-solo-main:not(.learn-hub-main) .sp-solo-mode-card .sp-solo-mode-card__art {
     position: absolute;
     inset: auto -2% 0 auto;
     width: auto;
+    aspect-ratio: 0.8;
     max-width: none;
     height: 100%;
     object-fit: contain;
@@ -490,9 +485,7 @@
 
   .rh-native .home-main.sp-solo-main:not(.learn-hub-main) .home-card-scrim {
     z-index: 1;
-    background:
-      linear-gradient(0deg, #05080f 4%, rgba(5, 8, 15, 0.72) 20%, transparent 44%),
-      linear-gradient(90deg, #05080f 26%, rgba(5, 8, 15, 0.7) 40%, transparent 60%);
+    background-image: var(--rh-card-scrim);
     box-shadow: none;
   }
 
@@ -512,23 +505,14 @@
     }
   }
 
-  /* One button colour per mode: purple here, green on Learn. Names keep their own colour. */
-  .rh-native .sp-solo-main:not(.learn-hub-main) .sp-solo-mode-card__cta {
-    width: 100%;
-    border-color: color-mix(in srgb, var(--tier-master) 62%, transparent) !important;
-    background: color-mix(in srgb, var(--tier-master) 12%, rgba(6, 9, 15, 0.82)) !important;
-    box-shadow: none !important;
-  }
-
-  .rh-native .sp-solo-main .sp-solo-mode-card__cta > span:last-child:not(:first-child) {
-    color: var(--tier-master) !important;
+  .rh-native.rh-native.rh-native.rh-native .learn-hub-main .learn-mode-card {
+    --rh-card-shade: rgba(5, 8, 15, 0.94) 12%, rgba(5, 8, 15, 0.62) 25%, transparent 42%, transparent 62%, rgba(5, 8, 15, 0.9) 92%;
   }
 
   .rh-native .learn-hub-main .learn-mode-card .learn-art-slice {
-    left: 0 !important;
+    --rh-card-fade: 90deg, black, black;
+
     background-size: auto 118%;
-    mask-image: none;
-    -webkit-mask-image: none;
   }
 
   .rh-native .learn-hub-main .learn-art-slice--howToPlay {
@@ -558,7 +542,7 @@
 
   .rh-native .learn-hub-main .learn-mode-card .learn-mode-card__read-scrim.learn-mode-card__read-scrim {
     z-index: 4;
-    background: linear-gradient(180deg, rgba(5, 8, 15, 0.94) 12%, rgba(5, 8, 15, 0.62) 25%, transparent 42%, transparent 62%, rgba(5, 8, 15, 0.9) 92%);
+    background: var(--rh-card-scrim);
     box-shadow: none;
   }
 
