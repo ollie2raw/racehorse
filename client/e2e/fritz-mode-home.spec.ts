@@ -118,3 +118,30 @@ for (const [mode, path, action] of [
     });
   }
 }
+
+test('a finished Daily set has one full-width leaderboard button on one line', async ({ page }) => {
+  await installMobileFixture(page, 'home/completed');
+  await page.goto('/daily-fritz');
+  const button = page.getByRole('button', { name: /Today.s Leaderboard/ });
+  await expect(button).toBeVisible({ timeout: 20_000 });
+  for (const [width, height, native] of [[1280, 800, false], [932, 430, true], [852, 393, true], [667, 375, true]] as const) {
+    await page.setViewportSize({ width, height });
+    if (native) await page.evaluate(inset => {
+      const root = document.documentElement;
+      root.classList.add('rh-native');
+      root.style.setProperty('--rh-safe-left', inset + 'px');
+      root.style.setProperty('--rh-safe-right', inset + 'px');
+      root.style.setProperty('--rh-safe-bottom', inset ? '21px' : '0px');
+    }, width === 667 ? 0 : 59);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    await expect(page.getByRole('button', { name: /View Leaderboard|View Today/ })).toHaveCount(0);
+    const row = (await page.locator('.df-pvf-actions').boundingBox())!;
+    const box = (await button.boundingBox())!;
+    expect(Math.abs(box.width - row.width)).toBeLessThanOrEqual(1);
+    expect(box.height).toBeLessThanOrEqual(56);
+    expect(await button.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    if (process.env.FRITZ_SHOTS) await page.screenshot({ path: `${process.env.FRITZ_SHOTS}/daily-finished-${width}.png`, animations: 'disabled' });
+  }
+  await button.click();
+  await expect(page).toHaveURL(/leaderboard/);
+});

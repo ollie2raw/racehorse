@@ -341,11 +341,14 @@ export function DailyFritzHubView({
                   <p className="df-guest-funnel__note">{guestFunnel.note}</p>
                 </div>
               ) : null}
-              <div className="df-pvf-footer">
-                <Button type="button" variant="ghost" className="df-pvf-leaderboard-link" onClick={() => void onOpenLeaderboard()}>
-                  View Leaderboard →
-                </Button>
-              </div>
+              {/* A finished set already has the leaderboard as its main button. */}
+              {isComplete && isAuthenticated ? null : (
+                <div className="df-pvf-footer">
+                  <Button type="button" variant="ghost" className="df-pvf-leaderboard-link" onClick={() => void onOpenLeaderboard()}>
+                    View Leaderboard →
+                  </Button>
+                </div>
+              )}
             </div>
           </section>
           <LegalFooter onNavigate={onNavigate} />

@@ -66,9 +66,11 @@ export function buildDailyFritzHubGameCards(
     isStarted: boolean;
     startActionPending: boolean;
     winTarget: number;
+    /** Signed out with no guest play: nothing can start before signing in, so the first card says so. */
+    needsSignIn?: boolean;
   },
 ): DailyFritzHubGameCard[] {
-  const { isComplete, isStarted, startActionPending, winTarget } = options;
+  const { isComplete, isStarted, startActionPending, winTarget, needsSignIn = false } = options;
   const matchClinched =
     todaySetResult != null &&
     (todaySetResult.setWinner != null ||
@@ -102,7 +104,7 @@ export function buildDailyFritzHubGameCards(
     if (res) {
       statusSub = res.playerWon ? 'Won' : 'Lost';
     } else if (isActive) {
-      statusSub = n === 3 ? 'Decider' : 'Your move';
+      statusSub = n === 3 ? 'Decider' : needsSignIn ? 'Sign in to start' : 'Your move';
       showPlay = !isComplete && !startActionPending;
       unlockHint = isStarted ? 'Resume now' : `First to ${winTarget}`;
     } else if (isNotNeeded) {
@@ -165,7 +167,7 @@ export function buildDailyFritzHubViewModel(
       ? 'Play as guest'
       : 'Sign in to play'
     : nextAction === 'view_results'
-      ? "View Today's Result"
+      ? "Today's Leaderboard →"
       : nextAction === 'locked'
         ? 'Locked'
         : isStarted
@@ -177,6 +179,7 @@ export function buildDailyFritzHubViewModel(
     isStarted,
     startActionPending,
     winTarget,
+    needsSignIn: !isAuthenticated && !guestPlayAvailable,
   });
 
   const leaderboardRankLabel =

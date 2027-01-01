@@ -157,3 +157,18 @@ describe('Daily Fritz hub Fritz streak badge vs streak credit', () => {
     expect(screen.getByText('Fritz streak')).toBeTruthy();
   });
 });
+
+describe('Daily Fritz hub and the leaderboard', () => {
+  it('a finished set has one button to it, which opens the same page as before', () => {
+    const done = { ...TODAY, attempt_status: 'completed', next_action: 'view_results' } as DailyFritzTodayResponse;
+    const props = renderHub(true, { hub: buildDailyFritzHubViewModel(done, null, 0, false, true) });
+    expect(screen.queryByRole('button', { name: /View Leaderboard/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Today.s Leaderboard/ }));
+    expect(props.onSetAction).toHaveBeenCalledTimes(1);
+  });
+
+  it('an unfinished set keeps the separate link', () => {
+    renderHub(true);
+    expect(screen.getByRole('button', { name: /View Leaderboard/ })).toBeTruthy();
+  });
+});
