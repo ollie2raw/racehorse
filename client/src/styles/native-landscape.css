@@ -3162,6 +3162,8 @@
       grid-template-columns: minmax(0, 1fr) auto auto !important;
       grid-template-areas: "who score when" "what mode mode";
       gap: 4px 10px !important;
+      height: auto;
+      min-height: 62px !important;
     }
   }
 
