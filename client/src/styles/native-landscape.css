@@ -2287,13 +2287,17 @@
       flex-direction: column;
       min-height: 0;
     }
-  }
 
-  @media (min-height: 389px) {
     .rh-native .rh-presentation .pml-roomcode-cell {
-      flex: 1 1 0;
+      flex: 1 0 auto;
     }
 
+    /* Choosing a friend, or a dropped connection, needs the room more than the summary does. */
+    .rh-native .rh-presentation .pml-panel-body:has(.pml-friend-picker-dropdown, > .pml-muted-card) > .pml-section:has(> .fritz-summary-strip) {
+      --rh-panel-summary: none;
+
+      display: none;
+    }
   }
 
   /* Locked: three dashes say nothing; the progress towards unlocking does. */
@@ -2333,12 +2337,8 @@
     font-size: 15px;
   }
 
-  /* 375pt tall: the Join tiles keep their titles only, so Recent rooms stays on screen; Ghost starts at the top of its panel. */
+  /* 375pt tall: Ghost starts at the top of its panel. */
   @media (max-height: 388px) {
-    .rh-native .rh-presentation .pml-join-info-sub {
-      display: none;
-    }
-
     .rh-native .rh-presentation .ghost-pvf-control-body {
       --rh-panel-row-flex: 1 1 0;
 
@@ -2358,18 +2358,13 @@
       --rh-panel-seg-min: 48px;
     }
 
-    .rh-native .rh-presentation .pml-join-info-tile .pml-join-info-icon {
-      width: 20px;
-      height: 20px;
-    }
-
     .rh-native .df-pvf-progress-title {
       font-size: 15px;
       white-space: nowrap;
     }
   }
 
-  /* The placeholder already says it, and the line cost Recent rooms its place on screen. */
+  /* The placeholder already says it. */
   .rh-native .rh-presentation .pvf-control-panel:has(.pml-join-panel) .pml-panel-footer {
     display: none;
   }
@@ -2435,10 +2430,9 @@
     margin-inline: 0;
   }
 
-  /* Join: code, what to expect, and Recent rooms as one short row, all on screen. */
+  /* Join: the code, then what to expect in three cards that take the rest of the panel. */
   .rh-native .rh-presentation .pml-join-panel {
-    justify-content: space-between;
-    gap: 8px;
+    gap: 14px;
   }
 
   .rh-native .rh-presentation .pml-join-panel .pml-join-inline {
@@ -2446,42 +2440,22 @@
   }
 
   .rh-native .rh-presentation .pml-join-info-tile {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    column-gap: 9px;
-    row-gap: 4px;
-    padding: 9px 11px;
+    gap: 8px;
+    padding: 12px 16px;
   }
 
   .rh-native .rh-presentation .pml-join-info-icon {
-    width: 28px;
-    height: 28px;
+    width: 34px;
+    height: 34px;
     margin: 0;
+  }
+
+  .rh-native .rh-presentation .pml-join-info-title {
+    font-size: 15px;
   }
 
   .rh-native .rh-presentation .pml-join-info-sub {
-    grid-column: 1 / -1;
-  }
-
-  .rh-native .rh-presentation .pml-join-recent {
-    flex: 0 0 auto;
-  }
-
-  .rh-native .rh-presentation .pml-join-recent-empty {
-    display: grid;
-    flex: 0 0 auto;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    justify-items: start;
-    column-gap: 12px;
-    padding: 9px 12px;
-    text-align: left;
-  }
-
-  .rh-native .rh-presentation .pml-join-recent-icon {
-    grid-row: span 2;
-    margin: 0;
+    font-size: 12.5px;
   }
 
   .rh-native.rh-native.rh-native .rh-presentation .pml-duel-card .pml-duel-awaiting-hint {
