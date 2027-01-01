@@ -45,7 +45,7 @@ export function HomeStreakStrip({ summary, loading = false, onRetry }: HomeStrea
             <div className="skeleton-line skeleton-line--goal-label" />
             <div className="skeleton-line skeleton-line--goal-val" />
           </div>
-          <div className="goal-bar-track skeleton-pulse" />
+          <div className="streak-ring skeleton-pulse" />
         </div>
       </section>
     );
@@ -95,7 +95,6 @@ export function HomeStreakStrip({ summary, loading = false, onRetry }: HomeStrea
       : currentStreak > 0
         ? 'Play Fritz or Puzzle Rush today to keep it going.'
         : 'Play Fritz or Puzzle Rush today.';
-  const streakTitle = currentStreak > 0 ? `Daily streak: ${currentStreak} ${currentStreak === 1 ? 'day' : 'days'}` : 'Start your streak';
   const weekDays = data?.week?.length
     ? data.week
     : ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'].map((label, index) => ({
@@ -107,16 +106,17 @@ export function HomeStreakStrip({ summary, loading = false, onRetry }: HomeStrea
         isToday: false,
         isFuture: true,
       }));
-  const fillPercent = Math.min(100, Math.max(0, (weeklyCompletedCount / 7) * 100));
+  const ringCount = Math.min(7, Math.max(0, weeklyCompletedCount));
 
   return (
     <section className="streak-strip" aria-label="Daily streak status">
       <div className="streak-identity">
-        <div className="streak-flame-wrap" style={{ borderColor: currentStreak > 0 ? 'rgba(36, 84, 31, 0.9)' : 'var(--border-subtle)' }}>
+        <div className={`streak-flame-wrap${currentStreak > 0 ? ' is-lit' : ''}`}>
           <img src="/daystreak.webp" alt="" className="streak-flame-icon" />
         </div>
+        {currentStreak > 0 && <strong className="streak-count">{currentStreak}</strong>}
         <div>
-          <div className="streak-label">{streakTitle}</div>
+          <div className="streak-label">{currentStreak > 0 ? 'Day streak' : 'Start your streak'}</div>
           <div className="streak-sub">{subtitle}</div>
         </div>
       </div>
@@ -136,22 +136,14 @@ export function HomeStreakStrip({ summary, loading = false, onRetry }: HomeStrea
           }
 
           return (
-            <div key={day.dateKey} className="streak-day">
-              <span
-                className="day-label"
-                style={day.isToday && !day.complete ? { color: 'var(--tier-master)' } : undefined}
-              >
-                {day.label}
-              </span>
+            <div key={day.dateKey} className={`streak-day${day.isToday ? ' is-today' : ''}`}>
+              <span className="day-label">{day.label}</span>
               <div
                 className={`day-dot ${dotClass}`}
                 {...(playedNotCounted ? { role: 'img', 'aria-label': `${day.label}: Played, not counted toward your streak` } : {})}
               >
                 {day.complete && (
-                  <Check className="day-check-icon" stroke="var(--tier-rookie)" strokeWidth={3} />
-                )}
-                {day.isToday && !day.complete && !playedNotCounted && (
-                  <div className="day-dot-today-inner" />
+                  <Check className="day-check-icon" strokeWidth={4} />
                 )}
               </div>
             </div>
@@ -160,15 +152,16 @@ export function HomeStreakStrip({ summary, loading = false, onRetry }: HomeStrea
       </div>
 
       <div className="streak-goal">
-        <div className="goal-text">
-          <span className="goal-label">Weekly Goal</span>
-          <div className="goal-value">
-            <strong>{weeklyCompletedCount}</strong>
-            <span> / 7 Days</span>
-          </div>
+        <div className="streak-ring">
+          <svg viewBox="0 0 36 36" aria-hidden>
+            <circle cx="18" cy="18" r="15" pathLength={7} strokeDasharray=".8 .2" />
+            <circle className="streak-ring__done" cx="18" cy="18" r="15" pathLength={7} strokeDasharray={`${'.8 .2 '.repeat(ringCount)}0 9`} />
+          </svg>
+          <strong>{weeklyCompletedCount}</strong>
         </div>
-        <div className="goal-bar-track">
-          <div className="goal-bar-fill" style={{ width: `${fillPercent}%` }} />
+        <div className="goal-text">
+          <span className="goal-label">Weekly goal</span>
+          <span className="goal-value">of 7 days</span>
         </div>
       </div>
     </section>
