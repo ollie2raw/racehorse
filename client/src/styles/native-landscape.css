@@ -2224,7 +2224,6 @@
       --rh-panel-gap: 12px;
       --rh-panel-cta-h: 48px;
       --rh-panel-tier-name: 17px;
-      --rh-panel-summary: flex;
       --rh-ghost-row-h: 54px;
       --rh-room-code: 38px;
     }
@@ -2331,6 +2330,8 @@
 
     /* Quick Match: format, range and the live summary (your rating, players in the queue) as three even bands. */
     .rh-native .rh-presentation .mm-panel-body > .mm-section {
+      --rh-panel-summary: flex;
+
       display: flex;
       flex: 1 1 auto;
       flex-direction: column;
@@ -2354,6 +2355,8 @@
 
     /* Private: the two formats grow, and the match summary returns under them. */
     .rh-native .rh-presentation .pml-panel-body > .pml-section:has(> .fritz-summary-strip) {
+      --rh-panel-summary: flex;
+
       flex-direction: column;
     }
 
