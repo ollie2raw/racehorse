@@ -3453,14 +3453,9 @@
     font-size: 13px !important;
   }
 
-  /* Scoring (step 3): the real-tile chain is sized for desktop. */
+  /* Scoring (step 3) */
   .rh-native .learn-academy .learn-academy__scoring-stage {
-    gap: 8px !important;
-  }
-
-  .rh-native .learn-academy .learn-academy__scoring-chain {
-    zoom: 0.4;
-    gap: 6px;
+    gap: 8px;
   }
 
   .rh-native .learn-academy .learn-academy__scoring-end {
