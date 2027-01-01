@@ -60,3 +60,19 @@ for (const [width, height, safe] of [[932, 430, 59], [852, 393, 59], [844, 390, 
     expect(Math.min(...room), `side room per card: ${room}`).toBeGreaterThanOrEqual(3);
   });
 }
+
+test('Ghost Mode stays cyan: label and main button', async ({ page }) => {
+  await page.setViewportSize({ width: 932, height: 430 });
+  await page.addInitScript(() => window.localStorage.setItem('hasSeenWelcome', '1'));
+  await page.goto('/solo/ghost');
+  await expect(page.getByRole('heading', { name: 'Ghost Mode' })).toBeVisible({ timeout: 30_000 });
+  const cyan = await page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement('i'));
+    probe.style.color = 'var(--accent-ghost)';
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  });
+  await expect(page.locator('.pvf-label')).toHaveCSS('color', cyan);
+  await expect(page.locator('.pvf-start-btn')).toHaveCSS('background-color', cyan);
+});
