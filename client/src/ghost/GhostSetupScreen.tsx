@@ -230,7 +230,6 @@ export default function GhostSetupScreen({
       style={
         {
           '--pvf-dynamic-color': GHOST_ACCENT,
-          '--pvf-active-color': GHOST_ACCENT,
         } as React.CSSProperties
       }
     >
