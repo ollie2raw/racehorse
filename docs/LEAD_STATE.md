@@ -2,15 +2,19 @@
 
 Owner actions: see `docs/OWNER_ACTIONS.md` (one page, exact clicks).
 
-Last updated 2027-01-01 against GitHub main `9e293be5` (#937). Pages added today: `docs/FREEZE_TRIAGE_2027-01-01.md` (every dark feature) and `docs/LAUNCH_PLAN.md` (first 1,000 players).
+Last updated 2027-01-01 (after the owner's visual rulings) against GitHub main `dfe0879a` (#949). Pages added today: `docs/FREEZE_TRIAGE_2027-01-01.md` (every dark feature) and `docs/LAUNCH_PLAN.md` (first 1,000 players).
 
 ## Now (2027-01-01)
 
 - **Owner decisions 2027-01-01 (do not re-ask):** dominoes players are the first audience. Submit 2027-01-22, release by hand after approval, one joint website and App Store launch day no earlier than 2027-02-09, featuring nomination ready by 2027-01-19 (draft in `docs/LAUNCH_PLAN.md`). Keep the iPhone 18 Pro Max and RH iPhone 16e simulators for store screenshots. The owner approves each disk clean-up batch.
-- **The owner is running Validate and the internal upload of 1.0 (2) now.** The Xcode Privacy Report matches `app-privacy-answers.md` on all 8 data types, no tracking.
-- **1.0 (2) is archived on the owner's Mac, not validated, not uploaded.** Source is exactly `4be8907d`, build 2 set locally, no newer main. Signature valid. App, Capacitor and Cordova symbols each match. Offline `check:ios-preupload` passes with no failure. `testflightPreflight.sh` fails three Git rows only (not on main, build number edited locally, differs from origin/main): expected for a pinned build. Archive: Organizer, 2027-01-01, Racehorse 1.0 (2). Next: the owner runs Validate, then TestFlight Internal Only, steps 8 to 10 of `docs/ops/oliver-1.0-2.md`. After upload: tag `4be8907d` as `ios-1.0-2`, then remove worktree `ios-1-0-2`.
+- **1.0 (2) was uploaded to TestFlight on 2027-01-01 at 07:55 Pacific (owner report), validation clean.** Source is exactly `4be8907d`. Do not archive or upload it again. The Xcode Privacy Report matches `app-privacy-answers.md` on all 8 data types, no tracking. Next: the owner installs it and tests Home signed out and in.
+- **Next build is 1.0 (3), internal only, from merged main, and only after the owner approves the screens and they merge.** Steps: `docs/ops/oliver-1.0-3.md`. 1.0 (2) is tagged `ios-1.0-2` at `4be8907d`. Worktree `ios-1-0-2` can go once the build number edit in it is no longer needed.
 - 1.0 (1) was uploaded, installed from TestFlight on the owner's iPhone, and stayed signed in after a force-quit (owner report), so the App Store Connect record exists.
-- **Open lanes owned by Codex, do not touch:** #945, #946, #947, the victory-screen fix, guest safeguards and its migration draft.
+- **Claude owns every lane again; there is no parallel agent.** Open drafts, all Tier B waiting on the owner's screenshot approval: #945, #946, #947, #951, #952. #950 is Tier C. Read each PR for its current head, CI and review.
+- **Merge order (checked by simulating each squash on main 2027-01-01, no conflict):** #951, #952, #947, #946, #950, one at a time, liveRooms 0 before each. #947 is stacked on #945 and carries all of it plus the purple Single Player title, so it lands for both and #945 is then closed as included: landing #945 on its own first makes #947 conflict and costs another full CI run. Before merging #947, point it at main so CI Gate runs on it. #950 goes last and alone: it is the only one that restarts the server, and it needs the owner's go.
+- **Owner visual rulings 2027-01-01 (do not re-ask):** signed-in Home uses the exact frame of signed-out Home, content only changes. A finished Daily set has one button, "Today's Leaderboard →". Signed out, Game 1 says "Sign in to start". Labels above values and the small Home button stay. The Single Player title is purple on desktop and phone.
+- **Approval gallery, one file on the owner's Mac:** `~/Documents/Racehorse-Store-Shots/2027-01-01-approval/Phone screens to approve.html`.
+- **Guest play stays off. Owner decision 2027-01-01:** an older result with no proof that it came from an account is unranked. Before applying the SQL in #950 the owner runs the count in `docs/ops/guest-origin-count.sql`. Phone script for a later test: `docs/ops/guest-device-pass.md`. No agent runs SQL.
 - #939 (end-of-hand screen): the owner rejected the last version. Parked as a draft; do not merge.
 - **Disk:** 8.6 GiB free at the start, 13.6 GiB after nine old home-folder worktrees were removed (every tip is in a merged PR; private settings saved in `~/Documents/racehorse-backups/2027-01-01-old-folder-settings`). `~/racehorse-dominoes-native-shell` is kept: it now holds the owner's Privacy Report. Floor 20 not met. Four finished worktrees were removed (three had unsaved work, backed up as verified bundles in `~/Documents/racehorse-backups/2027-01-01-*.bundle`). The allow-listed cleanup has nothing large left. The rest needs the owner's choice.
 - Main green x3: **1 of 3** since the last code merge (`9e293be5`, run 53107091390). The nightly run on the same commit does not count.
@@ -21,7 +25,7 @@ Last updated 2027-01-01 against GitHub main `9e293be5` (#937). Pages added today
 - #910 and #930 restored Home styling. #935 (`4066fa33`) fixed the streak source, #936 (`fff452a7`) changed Home summary authentication and #938 (`3a78fe2c`) made match results full screen. #844 and #933 are merged too.
 - #942 passed [PR CI](https://github.com/ollie2raw/racehorse/actions/runs/53017203154), [full dispatch](https://github.com/ollie2raw/racehorse/actions/runs/53017222595) and independent review on `19f53fb7`. Owner approved for phone testing. Squash merge `4be8907d` starts a fresh main CI count. [Main CI](https://github.com/ollie2raw/racehorse/actions/runs/53022688447) passed on the Home merge.
 - #940 closed as superseded. Landscape Home A shipped in #942. Keep the slim app header, single-line guest descriptions without backing, full-width Guided or streak row and persistent mode lights. Tournament stays web-only. [Production smoke](https://github.com/ollie2raw/racehorse/actions/runs/53022688388) and [exact-SHA post-deploy check](https://github.com/ollie2raw/racehorse/actions/runs/53023235269) passed.
-- #937 merged as `9e293be5`. Landscape PR2 is now in Codex's #945 and #947: On the Daily Fritz hub, Single Player inherited gold at all three phone widths. Keep the mode label purple and the Daily accent gold. The unplayed fixture showed no clipped text, with 41.1, 47.5 and 37.6px of spare panel height at 932, 852 and 667 with wider lettering. Check other game states. How to Play web takeaways fell below the initial view at 393×852 (steps 1–3) and 375×667 (steps 1–4), but remained reachable by scrolling. Retain landscape-only native orientation.
+- #937 merged as `9e293be5`. Landscape PR2 is now in #945 and #947: On the Daily Fritz hub, Single Player inherited gold at all three phone widths. Keep the mode label purple and the Daily accent gold. The unplayed fixture showed no clipped text, with 41.1, 47.5 and 37.6px of spare panel height at 932, 852 and 667 with wider lettering. Check other game states. How to Play web takeaways fell below the initial view at 393×852 (steps 1–3) and 375×667 (steps 1–4), but remained reachable by scrolling. Retain landscape-only native orientation.
 - [Oliver’s internal TestFlight checklist](ops/oliver-1.0-2.md). The owner reported a signed 1.0 (1) install in #934. Verify the explicit App ID and unused build number locally. Use the pinned commit even if main advances. #937 proceeds separately for a later build. No cloud signing or upload.
 
 ### January 1 scope
@@ -54,7 +58,7 @@ How to check without credentials: `curl https://racehorse.onrender.com/health` (
 
 | PR | Scope | State |
 |---|---|---|
-| #945, #946, #947 | Fritz hubs, guest Home, mode hubs | B, drafts, Codex. Wait for the owner's screenshot approval |
+| #945, #946, #947 | Fritz hubs, guest Home, mode hubs | B, drafts. Wait for the owner's screenshot approval |
 | #939 | End-of-hand screen | B, draft, rejected by the owner, parked |
 | #908 | Hero art | Overlaps #910, #930, #942 and #946. Retire or reduce after #946 |
 | #809 | Policy manifest | C, held for owner migration confirmation |

@@ -55,7 +55,7 @@ for (const vp of VIEWPORTS) {
       expect(box!.height).toBeGreaterThanOrEqual(44);
       expect(box!.y).toBeGreaterThanOrEqual(0);
       expect(box!.y + box!.height).toBeLessThanOrEqual(vp.height + 1);
-      await expect(page.getByRole('button', { name: 'Play a guided game' })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: /Play a guided match/i })).toHaveCount(0);
 
       await cta.click();
       const regularSurface = page.locator('.pre-game-draw-board__tile-slot, .wl-hand-area, .hand-area').first();

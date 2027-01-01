@@ -3,6 +3,7 @@
  * debrief, so the three controls (Finish Lesson, Play a real game vs Fritz, Close) can be measured without playing a match.
  * Handlers record into window.__guidedVictory = { finish, realGame, close } call counts.
  */
+import '../../src/styles/fonts.css';
 import '../../src/styles/tokens.css';
 import '../../src/styles/rh-mobile-chrome.css';
 import '../../src/styles/buttons.css';

@@ -179,7 +179,7 @@ test('phone tab bar (390x844): all modes stay lit on hover/focus; the current ta
   expect(both.tabBg, 'active+hover: tint responds').not.toBe(active.tabBg);
 });
 
-// Signed-in new players: the welcome card (brand-new account) and the first regular game card share the signed-out invitation's look.
+// Signed-in new players: only the regular follow-up uses the invitation styling.
 async function openNewPlayer(page: Page, w: number, h: number, opts: { native?: boolean; card: 'welcome' | 'regular' }) {
   await page.setViewportSize({ width: w, height: h });
   await installMobileFixture(page, 'home/not-played');
@@ -200,22 +200,29 @@ async function openNewPlayer(page: Page, w: number, h: number, opts: { native?: 
     if (card === 'regular') window.localStorage.setItem('rh_first_regular_game_v1', 'offered');
   }, opts.card);
   await page.goto('/');
-  await page.locator('.rh-first-game').waitFor();
+  await page.locator(opts.card === 'regular' ? '.rh-first-game' : '.streak-strip').waitFor();
   if (opts.native) await page.evaluate(() => document.documentElement.classList.add('rh-native'));
   await page.evaluate(() => document.fonts.ready);
 }
 
 for (const card of ['welcome', 'regular'] as const) {
   for (const l of [LAYOUTS[0], LAYOUTS[2], LAYOUTS[3], LAYOUTS[4]]) {
-    test(`signed-in ${card} card: green invitation, solid primary, quiet secondary (${l.name})`, async ({ page }) => {
+    test(`signed-in ${card}: streak or regular invitation (${l.name})`, async ({ page }) => {
       await openNewPlayer(page, l.w, l.h, { native: 'native' in l, card });
+      if (card === 'welcome') {
+        await expect(page.locator('.streak-strip')).toBeVisible();
+        await expect(page.locator('.rh-first-game, .rh-guided-entry')).toHaveCount(0);
+        return;
+      }
       const green = await token(page, '--tier-rookie');
       const obsidian = await token(page, '--bg-obsidian');
       const row = page.locator('.rh-first-game');
       await expect(row).toBeVisible();
-      const frame = await row.evaluate((el) => { const cs = getComputedStyle(el); return { border: cs.borderTopColor, bw: cs.borderTopWidth, bg: cs.backgroundColor, r: cs.borderTopLeftRadius }; });
-      expect(frame.bw).toBe('1px');
-      expect(frame.border).toMatch(/^color\(srgb 0\.29\d* 0\.87\d* 0\.50\d* \/ 0\.42\)$|^rgba\(74, 222, 128, 0\.42\)$/);
+      const frame = await row.evaluate((el) => { const cs = getComputedStyle(el); return { border: cs.borderTopColor, bw: cs.borderTopWidth, shadow: cs.boxShadow, bg: cs.backgroundColor, r: cs.borderTopLeftRadius }; });
+      // The app draws the same 1px green line inside the row, so the row keeps the 44px of every other Home state.
+      const line = 'native' in l ? frame.shadow.replace(/ 0px 0px 0px 1px inset$/, '') : frame.border;
+      expect(frame.bw).toBe('native' in l ? '0px' : '1px');
+      expect(line).toMatch(/^color\(srgb 0\.29\d* 0\.87\d* 0\.50\d* \/ 0\.42\)$|^rgba\(74, 222, 128, 0\.42\)$/);
       expect(frame.r).toBe('4px');
       const primary = row.locator('.rh-first-game__actions > .rh-btn--tier-rookie');
       const p = await primary.evaluate((el) => { const cs = getComputedStyle(el); return { bg: cs.backgroundColor, color: cs.color, h: el.getBoundingClientRect().height, img: cs.backgroundImage, shadow: cs.boxShadow }; });

@@ -16,9 +16,9 @@ for (const vp of only()) {
     await shot(page, vp, 'a02-home-first-run');
     await note('copy', { screen: 'home-first-run', vp: vp.id, text: await visibleText(page) });
 
-    const guided = page.getByRole('button', { name: /play a guided game/i }).first();
+    const guided = page.getByRole('button', { name: /play a guided match/i }).first();
     if (!(await guided.isVisible().catch(() => false))) {
-      await note('missing', { vp: vp.id, what: 'Play a guided game button not visible on first-run Home' });
+      await note('missing', { vp: vp.id, what: 'Play a guided match button not visible on first-run Home' });
       return;
     }
     await guided.click();

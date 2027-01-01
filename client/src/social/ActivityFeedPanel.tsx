@@ -112,6 +112,7 @@ export function ActivityFeedFilterTabs({ filter, onFilterChange, signedIn }: Act
       {FILTER_TABS.filter((tab) => signedIn || (tab.id !== 'friends' && tab.id !== 'mentions')).map((tab) => (
         <button
           key={tab.id}
+          data-filter={tab.id}
           type="button"
           role="tab"
           aria-selected={filter === tab.id}

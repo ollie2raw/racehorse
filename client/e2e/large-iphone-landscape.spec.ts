@@ -60,6 +60,11 @@ for (const size of SIZES) {
     test('header logo sits fully inside the viewport and its bar', async ({ page }) => {
       for (const route of ['/', '/solo', '/learn', '/settings']) {
         await open(page, size, route, '.rh-global-nav .rh-nav-brand img');
+        if (route === '/solo' || route === '/learn') {
+          await expect(page.locator('.rh-mode-home')).toBeInViewport();
+          await expect(page.locator('.rh-global-nav')).toBeHidden();
+          continue;
+        }
         const g = await page.evaluate(() => {
           const logo = document.querySelector('.rh-global-nav .rh-nav-brand img')!.getBoundingClientRect();
           const nav = document.querySelector('.rh-global-nav')!.getBoundingClientRect();

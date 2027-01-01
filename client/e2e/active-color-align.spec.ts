@@ -5,6 +5,7 @@
  * Home has no primary area, so it keeps its default (gold star, brass ring), asserted exactly.
  */
 import { expect, test, type Page } from '@playwright/test';
+import { installMobileFixture } from './fixtures/mobile/loader';
 
 type Case = { name: string; route: string; token: string | null; needsTournaments?: boolean };
 
@@ -70,7 +71,9 @@ for (const vp of VIEWPORTS) {
     test(`${c.name} ${vp.w}x${vp.h}${vp.native ? ' native' : ''}: tab, underline, brand ring and rating star use the mode accent`, async ({ page }) => {
       test.skip(!!c.needsTournaments && process.env.VITE_ENABLE_TOURNAMENTS !== 'true', 'live tournaments are switched off in this build');
       await page.setViewportSize({ width: vp.w, height: vp.h });
-      await page.addInitScript(() => {
+      // The Daily skeleton already has a nav. Its Home control mounts only after today resolves.
+      if (c.route === '/daily-fritz') await installMobileFixture(page, 'home/not-played');
+      else await page.addInitScript(() => {
         try {
           window.localStorage.setItem('hasSeenWelcome', '1');
           window.localStorage.setItem('rh_first_game_card_done_v1', '1');
@@ -82,6 +85,11 @@ for (const vp of VIEWPORTS) {
       await page.goto(c.route);
       if (vp.native) await page.evaluate(() => document.documentElement.classList.add('rh-native'));
       await expect(page.locator('.rh-global-nav .rh-nav-brand').first()).toBeAttached({ timeout: 20_000 });
+      if (vp.native && ['/daily-fritz', '/solo/fritz', '/solo', '/multiplayer', '/social', '/learn', '/puzzle-rush'].includes(c.route)) {
+        await expect(page.locator('.rh-mode-home')).toBeVisible();
+        await expect(page.locator('.rh-global-nav')).toBeHidden();
+        return;
+      }
       if (!vp.native) await expect(page.locator('.rh-global-nav .rh-nav-stat-icon').first()).toBeAttached({ timeout: 20_000 });
       await page.evaluate(() => document.fonts.ready);
 

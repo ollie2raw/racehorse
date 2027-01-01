@@ -49,6 +49,8 @@ export type AbandonedMatchNotice = {
 
 export type MultiplayerAuthView = {
   authUser: User | null;
+  /** The saved session is still being restored: no user yet does not mean signed out. */
+  authLoading?: boolean;
   authProfile: {
     username?: string | null;
     glicko_rating?: number | null;
@@ -204,7 +206,7 @@ export default function MultiplayerModeController({
   const { socket, isConnected, isConnecting, roomRecoveryState, roomCode } = connectionState;
   const { serverUrl } = config;
 
-  const { authUser, authProfile, onOpenAuth, onOpenAuthModal, onSignOut } = authView;
+  const { authUser, authLoading, authProfile, onOpenAuth, onOpenAuthModal, onSignOut } = authView;
 
   const { overlayPayload, setOverlayPayload, handleMatchmakingAutoJoin, onStartFritzPractice } = matchmakingView;
 
@@ -312,6 +314,7 @@ export default function MultiplayerModeController({
               isConnecting={isConnecting}
               serverUrl={serverUrl}
               onRetryConnect={connect}
+              authLoading={authLoading}
               identity={
                 authUser?.id
                   ? {

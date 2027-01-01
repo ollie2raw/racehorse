@@ -1,5 +1,5 @@
 /**
- * Native landscape Home with the first-game card (guided invite for a brand-new player). The iOS shell is a fixed,
+ * Native landscape Home with the first-game card (regular follow-up or streak). The iOS shell is a fixed,
  * non-scrolling screen: the daily cards are the flexible row and shrink to fit. The first-game card used to keep its tall
  * phone-portrait stack there, so on a short screen it crushed the daily cards to slivers and the streak strip overlapped them.
  * Measured on boxes and hit-testing (not pixels), at the two landscape sizes iPhones report, with the card visible and dismissed.
@@ -19,7 +19,7 @@ const SIZES = [
   { width: 932, height: 430 }, // iPhone 14 / 15 Pro Max
 ] as const;
 
-type CardState = 'visible' | 'regular' | 'dismissed';
+type CardState = 'new' | 'regular' | 'dismissed';
 
 async function openNativeHome(page: Page, firstGameCard: CardState) {
   await installMobileFixture(page, 'home/not-played');
@@ -38,7 +38,7 @@ async function openNativeHome(page: Page, firstGameCard: CardState) {
     }));
   await page.addInitScript((state) => {
     try {
-      // The signed-in fixture is offered the account welcome card (own per-account flag); a guest gets the device-level card.
+      // Returning accounts may still have the legacy dismissal flags.
       if (state === 'dismissed') {
         window.localStorage.setItem('rh_first_game_card_done_v1', '1');
         window.localStorage.setItem('rh_welcome_step_done_v1:e2e-mobile-user', '1');
@@ -72,23 +72,24 @@ const box = async (loc: ReturnType<Page['locator']>): Promise<Box> => {
 };
 
 for (const size of SIZES) {
-  for (const state of ['visible', 'regular', 'dismissed'] as const) {
+  for (const state of ['new', 'regular', 'dismissed'] as const) {
     test.describe(`${size.width}x${size.height}, first-game card ${state}`, () => {
       test.use({ viewport: size, hasTouch: true });
 
       test('the daily cards keep their size, nothing overlaps, and every Play button is reachable', async ({ page }) => {
         await openNativeHome(page, state);
-        const card = page.getByRole('region', { name: state === 'regular' ? 'Ready for a real game' : 'Welcome to Racehorse' });
-        if (state !== 'dismissed') await expect(card).toBeVisible();
+        const card = page.locator('.rh-first-game');
+        await expect(page.locator('.rh-guided-entry')).toHaveCount(0);
+        if (state === 'regular') await expect(card).toBeVisible();
         else await expect(card).toHaveCount(0);
 
         const sections = page.locator('.home-daily-grid > section');
         await expect(sections).toHaveCount(2);
         // The streak strip is hidden while the first-game card shows (a new player has no streak); then the mode bar is the floor.
         const stripLoc = page.locator('.streak-strip');
-        if (state !== 'dismissed') await expect(stripLoc).toBeHidden();
+        if (state === 'regular') await expect(stripLoc).toBeHidden();
         else await expect(stripLoc).toBeVisible();
-        const strip = state === 'dismissed' ? await box(stripLoc) : null;
+        const strip = state !== 'regular' ? await box(stripLoc) : null;
         const tabs = await box(page.locator('.home-mode-tabs'));
         const gridBox = await box(page.locator('.home-daily-grid'));
         const gridBottom = gridBox.y + gridBox.height;
@@ -119,12 +120,12 @@ for (const size of SIZES) {
         if (strip) expect(strip.y + strip.height, 'streak strip ends above the mode bar').toBeLessThanOrEqual(tabs.y + 1);
         expect(tabs.y + tabs.height, 'mode bar on screen').toBeLessThanOrEqual(size.height);
 
-        if (state !== 'dismissed') {
+        if (state === 'regular') {
           const c = await box(card);
           expect(c.y, 'first-game card starts below the daily cards').toBeGreaterThanOrEqual(gridBottom - 1);
           expect(c.y + c.height, 'first-game card ends above the mode bar').toBeLessThanOrEqual(tabs.y + 1);
           expect(c.height, 'first-game card is compact in landscape').toBeLessThanOrEqual(110);
-          const cta = await box(card.getByRole('button', { name: state === 'regular' ? 'Play Fritz' : 'Play your guided first match' }));
+          const cta = await box(card.getByRole('button', { name: 'Play Fritz' }));
           expect(cta.height, 'CTA height').toBeGreaterThanOrEqual(44);
           expect(cta.y + cta.height, 'CTA on screen').toBeLessThanOrEqual(size.height);
           const notNow = await box(card.getByRole('button', { name: 'Not now' }));

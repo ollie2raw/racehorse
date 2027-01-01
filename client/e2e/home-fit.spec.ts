@@ -2,7 +2,7 @@
  * Home fits the viewport. At desktop (1280x800, 1440x900) and landscape (844x390, 667x375) Home is one screen: the page
  * does not scroll vertically, the Home content region does not scroll internally, every card sits inside the viewport,
  * nothing overflows sideways and no card overlaps the nav. Checked signed out, signed in, and signed in as a brand-new account
- * with the welcome card shown (route-mocked fixture; the welcome card is dismissed in the plain signed-in case).
+ * with an empty streak.
  * Portrait phones are measured and reported, not asserted: they may scroll when the content truly exceeds the screen.
  * Screenshots (after-*.png, or before-*.png with HOME_FIT_SHOT_PREFIX=before) land in docs/polish-audit/fixes/home-fit-viewport/.
  */
@@ -35,10 +35,10 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-type Mode = 'signed-out' | 'signed-out-first-game' | 'signed-in' | 'signed-in-welcome';
+type Mode = 'signed-out' | 'signed-out-first-game' | 'signed-in' | 'signed-in-new';
 const FIXTURE_USER = 'e2e-mobile-user';
 
-// A brand-new account: nothing played, empty week, no streak, so Home's isNewPlayer is true and the welcome card is offered.
+// A brand-new account: nothing played, empty week, no streak, with no previous onboarding.
 const EMPTY_WEEK = {
   ok: true, today: '2026-09-25', weeklyCompletedCount: 0, currentStreakCount: 0, todayComplete: false,
   week: ['21', '22', '23', '24', '25', '26', '27'].map((d, i) => ({
@@ -49,14 +49,14 @@ const EMPTY_WEEK = {
 
 async function openHome(page: Page, mode: Mode, size: { w: number; h: number }) {
   if (!mode.startsWith('signed-out')) await installMobileFixture(page, 'home/not-played');
-  if (mode === 'signed-in-welcome') {
+  if (mode === 'signed-in-new') {
     await page.route((url) => url.pathname === '/api/home/daily-summary', (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(EMPTY_WEEK) }));
   } else if (mode === 'signed-in') {
     // The welcome card, dismissed for this account.
     await page.addInitScript((id) => window.localStorage.setItem(`rh_welcome_step_done_v1:${id}`, '1'), FIXTURE_USER);
   }
-  // A new device: the first-game card is still on offer (the other modes have it dismissed, so signed out shows the quiet entry).
+  // A new device: no legacy dismissal flag.
   if (mode === 'signed-out-first-game') await page.addInitScript(() => window.localStorage.removeItem('rh_first_game_card_done_v1'));
   await page.setViewportSize({ width: size.w, height: size.h });
   await page.goto('/');
@@ -65,10 +65,9 @@ async function openHome(page: Page, mode: Mode, size: { w: number; h: number }) 
   // Measure the settled layout: the webfonts re-flow the text (and the first paint on a cold dev server uses fallback fonts).
   await page.evaluate(() => document.fonts.ready);
   if (!mode.startsWith('signed-out')) await waitForMobileVisualStability(page);
-  if (mode === 'signed-in-welcome') await expect(page.getByRole('region', { name: 'Welcome to Racehorse' })).toBeVisible();
-  else if (mode === 'signed-out-first-game') await expect(page.getByRole('region', { name: 'New to Racehorse' })).toBeVisible();
-  else await expect(page.locator('.rh-first-game')).toHaveCount(0);
-  if (mode === 'signed-out') await expect(page.locator('.rh-guided-entry')).toBeVisible();
+  await expect(page.locator('.rh-first-game')).toHaveCount(0);
+  if (mode.startsWith('signed-out')) await expect(page.locator('.rh-guided-entry')).toBeVisible();
+  else await expect(page.locator('.streak-strip')).toBeVisible();
   // Signed out has no stability harness: wait until two consecutive measurements agree (webfonts and the auth bootstrap re-flow it).
   if (mode === 'signed-out' || mode === 'signed-out-first-game') {
     let last = '';
@@ -135,12 +134,12 @@ async function measure(page: Page) {
   });
 }
 
-for (const mode of ['signed-out', 'signed-out-first-game', 'signed-in', 'signed-in-welcome'] as const) {
+for (const mode of ['signed-out', 'signed-out-first-game', 'signed-in', 'signed-in-new'] as const) {
   for (const size of FIT_SIZES) {
     test(`${mode} Home fits ${size.w}x${size.h} with no scroll, clipping or overlap`, async ({ page }) => {
       await openHome(page, mode, size);
       const m = await measure(page);
-      // Signed in (welcome card shown or not), Home is one screen with no footer strip; signed out it keeps the one-line legal footer.
+      // Signed in, Home is one screen with no footer strip; signed out it keeps the one-line legal footer.
       await expect(page.locator('footer.rh-site-footer')).toHaveCount(mode.startsWith('signed-out') ? 1 : 0);
       if (SHOOT) await page.screenshot({ path: `${SHOTS}/${PREFIX}-${mode}-${size.w}x${size.h}.png` });
       expect(m.docScroll, 'page scroll').toBeLessThanOrEqual(1);
@@ -167,7 +166,7 @@ for (const mode of ['signed-out', 'signed-out-first-game', 'signed-in', 'signed-
           expect(t.bottom, `${t.name} on screen`).toBeLessThanOrEqual(m.vh + 0.5);
         }
       } else {
-        expect(mode === 'signed-out' || mode === 'signed-out-first-game' || mode === 'signed-in-welcome', 'the entry is rendered').toBe(false);
+        expect(mode === 'signed-out' || mode === 'signed-out-first-game', 'the entry is rendered').toBe(false);
       }
     });
   }

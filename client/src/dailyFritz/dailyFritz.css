@@ -5192,6 +5192,23 @@
   color: var(--text-primary);
 }
 
+/* Leave room for a full month name when four desktop tiles share a narrow panel. */
+@media (min-width: 1101px) and (max-width: 1440px) {
+  .df-shell--daily-fritz-hub .df-pvf-overview-card {
+    padding-inline: 8px;
+    gap: 6px;
+  }
+
+  .df-shell--daily-fritz-hub .df-pvf-overview-icon {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+.df-shell--daily-fritz-hub .df-pvf-overview-key:first-child {
+  margin: 0 0 2px;
+}
+
 .df-pvf-overview-key {
   margin-top: 2px;
   font-family: var(--font-display);
