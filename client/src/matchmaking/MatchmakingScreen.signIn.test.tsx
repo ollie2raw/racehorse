@@ -30,3 +30,21 @@ it.each([true, false])('signed out, connected %s: the main button opens sign-in'
   expect(onOpenAuth).toHaveBeenCalledTimes(1);
   expect(emit).not.toHaveBeenCalledWith('queue:join', expect.anything());
 });
+
+it('while the saved session is still loading, nobody is asked to sign in', () => {
+  render(
+    <MatchmakingScreen
+      socket={null}
+      identity={null}
+      authLoading
+      isConnected
+      isConnecting={false}
+      onBackHome={vi.fn()}
+      onOpenPrivateMatch={vi.fn()}
+      onOpenAuth={vi.fn()}
+      onAutoJoinRoom={vi.fn()}
+    />,
+  );
+  expect(screen.queryByRole('button', { name: /Sign in to play/ })).toBeNull();
+  expect((screen.getByRole('button', { name: /Find Match/ }) as HTMLButtonElement).disabled).toBe(true);
+});

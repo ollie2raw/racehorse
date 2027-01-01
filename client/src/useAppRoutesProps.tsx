@@ -122,6 +122,7 @@ export function useAppRoutesProps(source: UseAppRoutesPropsSource): AppRoutesPro
         authUser: auth.authUser,
         authProfile: auth.authProfile,
         onOpenAuth: handleOpenAuthModal,
+        authLoading: auth.authLoading,
         onOpenAuthModal: handleOpenAuthModal,
         onSignOut: handleSignOut,
       },
@@ -224,6 +225,7 @@ export function useAppRoutesProps(source: UseAppRoutesPropsSource): AppRoutesPro
     [
       startFritzPractice,
       auth.authUser,
+      auth.authLoading,
       auth.authProfile,
       source.overlayPayload,
       source.handleMatchmakingAutoJoin,
