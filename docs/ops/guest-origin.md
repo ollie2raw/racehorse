@@ -12,7 +12,7 @@ What is guaranteed once the SQL is applied:
 - Turning guest play off stops new guest starts. It never brings old guest results back onto a board.
 
 - Good to know: a Puzzle Rush run left open by a guest cannot be resumed while guest play is off (a Daily Fritz set can be finished). A guest who signs up
-  during a run finishes that run unranked; the hub then shows it as their last guest run.
+  during a run finishes that run unranked; while the guest play flag is on in the app, the hub shows it as their last guest run.
 - Once guests have played, do not roll the server back to a build older than this one: it does not know the mark and would rank those results.
 
 ## Owner decision: results from before this change

@@ -55,6 +55,14 @@ describe('guest_origin column and the guest play switch', () => {
     expect(guestOriginState()).toBe('missing');
   });
 
+  it('a late "no such column" answer to one read does not undo a newer check that found the column', async () => {
+    setGuestOriginStateForTests('ready');
+    fetchMock.mockRejectedValue(MISSING);
+    await expect(listDailyFritzAttemptsForDate('2027-01-01')).rejects.toThrow();
+    expect(guestOriginState()).toBe('ready');
+    expect(excludeGuestOrigin()).toBe('&guest_origin=eq.false');
+  });
+
   it('any other failure is not retried without the exclusion', async () => {
     fetchMock.mockRejectedValue(new Error('Supabase request failed: 500 boom'));
     await expect(listCompletedRushRuns(1, 1)).rejects.toThrow('boom');
