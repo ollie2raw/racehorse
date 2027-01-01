@@ -1,4 +1,4 @@
-import { excludeGuestOrigin, guestOriginColumn } from '../../guests/guestOrigin';
+import { excludeGuestOrigin, guestOriginColumn, guestOriginFetch } from '../../guests/guestOrigin';
 import { supabaseFetch } from '../../supabaseUtils';
 import { streakWindowStartKey } from '../../dailyStreak';
 import { getPacificDateKey } from '../../shared/pacificDate';
@@ -89,8 +89,8 @@ export async function scanCompletedRushRunsByDay<T extends { run_date: string | 
   const days: string[] = [];
   let offset = 0;
   for (let page = 0; page < RUSH_SCAN_MAX_PAGES; page += 1) {
-    const rows: T[] = await supabaseFetch<T[]>(
-      `/rest/v1/rush_runs?select=${select}&user_id=eq.${encodeURIComponent(userId)}` +
+    const rows: T[] = await guestOriginFetch<T[]>(
+      () => `/rest/v1/rush_runs?select=${select}&user_id=eq.${encodeURIComponent(userId)}` +
         `${excludeGuestOrigin()}&status=eq.completed&run_date=not.is.null` +
         `&order=run_date.desc,id.desc&limit=${RUSH_SCAN_PAGE_SIZE}&offset=${offset}`,
       { method: 'GET' },
@@ -134,8 +134,8 @@ export async function listDailyFritzHomeDatesForUser(
   userId: string,
   today: string = getPacificDateKey(),
 ): Promise<{ played: string[]; streakEligible: string[] }> {
-  const rows = await supabaseFetch<FritzHomeRow[]>(
-    `/rest/v1/daily_fritz_attempts?select=${DAILY_FRITZ_STREAK_SELECT}${guestOriginColumn()}&user_id=eq.${encodeURIComponent(userId)}` +
+  const rows = await guestOriginFetch<FritzHomeRow[]>(
+      () => `/rest/v1/daily_fritz_attempts?select=${DAILY_FRITZ_STREAK_SELECT}${guestOriginColumn()}&user_id=eq.${encodeURIComponent(userId)}` +
       `&status=eq.completed&run_date=gte.${streakWindowStartKey(today)}&order=run_date.desc&limit=${FRITZ_WINDOW_ROW_LIMIT}`,
     { method: 'GET' },
   );

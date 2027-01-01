@@ -380,7 +380,8 @@ export function registerPuzzleRushRoutes(app: Application): void {
         listCompletedRushRunsForUser(userId),
         listCompletedPuzzleRushDatesForUser(userId),
         getOfficialRushRunStatusForDate(userId, runDate),
-        getLatestGuestRushRun(userId),
+        // Only a courtesy line on the hub: a failure here must not cost the player their stats.
+        getLatestGuestRushRun(userId).catch(() => null),
       ]);
 
       const best = findPersonalBestRun(ownRuns, userId);

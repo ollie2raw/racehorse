@@ -74,4 +74,12 @@ describe('Puzzle Rush guest entry', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create free account' }));
     expect(onOpenAuth).toHaveBeenCalledTimes(1);
   });
+
+  it('still shows the guest result after the player has an account, without asking for another', async () => {
+    auth.value = { ...auth.value, user: { id: 'g1', is_anonymous: false } };
+    vi.mocked(api.fetchPuzzleRushToday).mockResolvedValue(today({ latestGuestRun: { runDate: '2027-01-01', totalScore: 900 } }));
+    show();
+    expect(await screen.findByText(/Your last guest run: 900/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Create free account' })).toBeNull();
+  });
 });

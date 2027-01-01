@@ -25,6 +25,11 @@ update public.rush_runs r
   from auth.users u
  where u.id = r.user_id and r.guest_origin is null;
 
+-- A current guest's run must not hold the day's one official slot, which belongs to the first run they start with an account.
+update public.rush_runs r set is_official = false
+  from auth.users u
+ where u.id = r.user_id and u.is_anonymous and r.guest_origin and r.is_official;
+
 alter table public.daily_fritz_attempts alter column guest_origin set not null;
 alter table public.rush_runs alter column guest_origin set not null;
 

@@ -484,11 +484,13 @@ export function PuzzleRushHubView({
                   </span>
                 ) : null}
               </Button>
-              {isGuest && onOpenAuth ? (
+              {isGuest || latestGuestScore != null ? (
                 <div className="df-guest-funnel" data-ui="rush-guest-save">
-                  <Button type="button" variant="outline" size="sm" onClick={onOpenAuth}>
-                    Create free account
-                  </Button>
+                  {isGuest ? (
+                    <Button type="button" variant="outline" size="sm" onClick={onOpenAuth}>
+                      Create free account
+                    </Button>
+                  ) : null}
                   <p className="df-guest-funnel__note">
                     {latestGuestScore == null ? '' : `Your last guest run: ${latestGuestScore}. `}
                     Guest runs are never ranked. Runs you start with an account are.

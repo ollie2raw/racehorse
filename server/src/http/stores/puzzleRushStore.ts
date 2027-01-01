@@ -1,4 +1,4 @@
-import { excludeGuestOrigin, guestOriginColumn, guestOriginState } from '../../guests/guestOrigin';
+import { excludeGuestOrigin, guestOriginColumn, guestOriginFetch, guestOriginState } from '../../guests/guestOrigin';
 import { supabaseFetch } from '../../supabaseUtils';
 import { childLogger } from '../../logger';
 import {
@@ -132,8 +132,8 @@ export async function hasOfficialRushRunForDate(
   userId: string,
   runDate: string,
 ): Promise<boolean> {
-  const rows = await supabaseFetch<Array<{ id: string }>>(
-    `/rest/v1/rush_runs?select=id&user_id=eq.${encodeURIComponent(userId)}` +
+  const rows = await guestOriginFetch<Array<{ id: string }>>(
+      () => `/rest/v1/rush_runs?select=id&user_id=eq.${encodeURIComponent(userId)}` +
       `&run_date=eq.${encodeURIComponent(runDate)}${excludeGuestOrigin()}&is_official=is.true&limit=1`,
   );
   return Array.isArray(rows) && rows.length > 0;
@@ -150,8 +150,8 @@ export async function getOfficialRushRunStatusForDate(
   userId: string,
   runDate: string,
 ): Promise<OfficialRushRunStatus> {
-  const rows = await supabaseFetch<Array<{ status: string | null }>>(
-    `/rest/v1/rush_runs?select=status&user_id=eq.${encodeURIComponent(userId)}` +
+  const rows = await guestOriginFetch<Array<{ status: string | null }>>(
+      () => `/rest/v1/rush_runs?select=status&user_id=eq.${encodeURIComponent(userId)}` +
       `&run_date=eq.${encodeURIComponent(runDate)}${excludeGuestOrigin()}&is_official=is.true&limit=1`,
   );
   const status = Array.isArray(rows) ? rows[0]?.status : undefined;
@@ -259,16 +259,16 @@ export async function invalidateUnassignedRushRun(
 }
 
 export async function getOpenRushRunForUser(userId: string): Promise<PuzzleRushRun | null> {
-  const rows = await supabaseFetch<RushRunRow[]>(
-    `/rest/v1/rush_runs?select=${runSelect()}&user_id=eq.${encodeURIComponent(userId)}&status=eq.in_progress&order=started_at.desc&limit=1`,
+  const rows = await guestOriginFetch<RushRunRow[]>(
+      () => `/rest/v1/rush_runs?select=${runSelect()}&user_id=eq.${encodeURIComponent(userId)}&status=eq.in_progress&order=started_at.desc&limit=1`,
   );
   const row = rows?.[0];
   return row ? normalizeRushRun(row) : null;
 }
 
 export async function getRushRunById(runId: string, userId: string): Promise<PuzzleRushRun | null> {
-  const rows = await supabaseFetch<RushRunRow[]>(
-    `/rest/v1/rush_runs?select=${runSelect()}&id=eq.${encodeURIComponent(runId)}&user_id=eq.${encodeURIComponent(userId)}&limit=1`,
+  const rows = await guestOriginFetch<RushRunRow[]>(
+      () => `/rest/v1/rush_runs?select=${runSelect()}&id=eq.${encodeURIComponent(runId)}&user_id=eq.${encodeURIComponent(userId)}&limit=1`,
   );
   const row = rows?.[0];
   return row ? normalizeRushRun(row) : null;
@@ -451,8 +451,8 @@ export async function listCompletedRushRuns(
   const runs: PuzzleRushRun[] = [];
   const users = new Set<string>();
   for (let page = 0; page < RUSH_LEADERBOARD_MAX_PAGES; page += 1) {
-    const rows = await supabaseFetch<RushRunRow[]>(
-      `/rest/v1/rush_runs?select=${runSelect()}${excludeGuestOrigin()}&status=eq.completed&order=total_score.desc,puzzles_solved.desc,ended_at.asc,id.asc&limit=${size}&offset=${page * size}`,
+    const rows = await guestOriginFetch<RushRunRow[]>(
+      () => `/rest/v1/rush_runs?select=${runSelect()}${excludeGuestOrigin()}&status=eq.completed&order=total_score.desc,puzzles_solved.desc,ended_at.asc,id.asc&limit=${size}&offset=${page * size}`,
     );
     const batch = (rows ?? []).map(normalizeRushRun);
     for (const run of batch) {
@@ -475,8 +475,8 @@ export async function listOfficialRushRunsForDate(
   runDate: string,
   limit = RUSH_LEADERBOARD_RUN_LIMIT,
 ): Promise<PuzzleRushRun[]> {
-  const rows = await supabaseFetch<RushRunRow[]>(
-    `/rest/v1/rush_runs?select=${runSelect()}&run_date=eq.${encodeURIComponent(runDate)}` +
+  const rows = await guestOriginFetch<RushRunRow[]>(
+      () => `/rest/v1/rush_runs?select=${runSelect()}&run_date=eq.${encodeURIComponent(runDate)}` +
       `${excludeGuestOrigin()}&status=eq.completed&is_official=is.true` +
       `&order=total_score.desc,puzzles_solved.desc,ended_at.asc&limit=${Math.max(1, Math.round(limit))}`,
   );
@@ -484,8 +484,8 @@ export async function listOfficialRushRunsForDate(
 }
 
 export async function listCompletedRushRunsForUser(userId: string, limit = 50): Promise<PuzzleRushRun[]> {
-  const rows = await supabaseFetch<RushRunRow[]>(
-    `/rest/v1/rush_runs?select=${runSelect()}&user_id=eq.${encodeURIComponent(userId)}${excludeGuestOrigin()}&status=eq.completed&order=total_score.desc,puzzles_solved.desc&limit=${Math.max(1, Math.round(limit))}`,
+  const rows = await guestOriginFetch<RushRunRow[]>(
+      () => `/rest/v1/rush_runs?select=${runSelect()}&user_id=eq.${encodeURIComponent(userId)}${excludeGuestOrigin()}&status=eq.completed&order=total_score.desc,puzzles_solved.desc&limit=${Math.max(1, Math.round(limit))}`,
   );
   return (rows ?? []).map(normalizeRushRun);
 }

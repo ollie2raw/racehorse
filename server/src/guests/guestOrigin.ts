@@ -12,7 +12,7 @@ const log = childLogger('guest-origin');
  * The server and the SQL can be deployed in either order:
  *  - missing: the SQL is not applied. Queries leave the column out, and no guest may start a daily, so there is no guest result to exclude.
  *  - ready:   every competitive read excludes guest-origin rows, whatever GUEST_DAILY_PLAY_ENABLED says. Turning guests off never re-admits old results.
- *  - unknown: not checked yet, or the check failed. Reads ask for the exclusion, so a board fails rather than showing a guest.
+ *  - unknown: not checked yet, or the check failed. Reads ask for the exclusion; one answered "no such column" settles it and is repeated without.
  */
 type ColumnState = 'unknown' | 'missing' | 'ready';
 
@@ -20,6 +20,7 @@ const RECHECK_MISSING_MS = 60_000;
 const RECHECK_UNKNOWN_MS = 5_000;
 
 let state: ColumnState = 'unknown';
+let recheck: NodeJS.Timeout | null = null;
 
 export function guestOriginState(): ColumnState {
   return state;
@@ -58,8 +59,31 @@ export async function probeGuestOriginColumn(): Promise<ColumnState> {
 /** Checks at boot and keeps checking until the column is there, so applying the SQL needs no restart. */
 export async function watchGuestOriginColumn(): Promise<void> {
   const result = await probeGuestOriginColumn();
-  if (result === 'ready') return;
-  setTimeout(() => void watchGuestOriginColumn(), result === 'missing' ? RECHECK_MISSING_MS : RECHECK_UNKNOWN_MS).unref();
+  if (result !== 'ready') scheduleRecheck(result === 'missing' ? RECHECK_MISSING_MS : RECHECK_UNKNOWN_MS);
+}
+
+function scheduleRecheck(delayMs: number): void {
+  if (recheck) clearTimeout(recheck);
+  recheck = setTimeout(() => {
+    recheck = null;
+    void watchGuestOriginColumn();
+  }, delayMs);
+  recheck.unref();
+}
+
+/**
+ * A read whose path uses `guestOriginColumn()` or `excludeGuestOrigin()`. If the database says the column does not exist, the read is repeated once without
+ * it: no column means no guest result was ever recorded, so there is nothing to hide and the dailies must keep working.
+ */
+export async function guestOriginFetch<T>(path: () => string, init?: Parameters<typeof supabaseFetch>[1]): Promise<T> {
+  try {
+    return await supabaseFetch<T>(path(), init);
+  } catch (error) {
+    if (!isMissingColumn(error)) throw error;
+    state = 'missing';
+    scheduleRecheck(RECHECK_MISSING_MS);
+    return supabaseFetch<T>(path(), init);
+  }
 }
 
 export function isGuestDailyPlayOpen(): boolean {

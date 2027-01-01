@@ -1,7 +1,7 @@
 import { createHash } from 'crypto';
 import { isDailyFritzNewcomerAttempt } from '../../dailyFritzNewcomerRamp';
 import { removeGuests } from '../../guests/guestEligibility';
-import { excludeGuestOrigin, guestOriginColumn } from '../../guests/guestOrigin';
+import { excludeGuestOrigin, guestOriginColumn, guestOriginFetch } from '../../guests/guestOrigin';
 import {
   generateDailyFritzRun,
   generateSingleDailyFritzGameHand,
@@ -631,8 +631,8 @@ export async function ensureDailyFritzRunForDate(
 }
 export async function getDailyFritzAttempt(runDate: string, userId: string): Promise<DailyFritzAttemptRecord | null> {
   if (isDailyFritzMemoryStoreEnabled()) return memoryGetAttempt(runDate, userId);
-  const rows = await supabaseFetch<DailyFritzAttemptRow[]>(
-    `/rest/v1/daily_fritz_attempts?select=${getDailyFritzAttemptSelect()}&run_date=eq.${encodeURIComponent(runDate)}&user_id=eq.${encodeURIComponent(userId)}&limit=1`,
+  const rows = await guestOriginFetch<DailyFritzAttemptRow[]>(
+      () => `/rest/v1/daily_fritz_attempts?select=${getDailyFritzAttemptSelect()}&run_date=eq.${encodeURIComponent(runDate)}&user_id=eq.${encodeURIComponent(userId)}&limit=1`,
     { method: 'GET' },
   );
   return rows[0] ? toDailyFritzAttemptRecord(rows[0]) : null;
@@ -643,8 +643,8 @@ export async function getDailyFritzAttemptById(
   userId: string,
 ): Promise<DailyFritzAttemptRecord | null> {
   if (isDailyFritzMemoryStoreEnabled()) return memoryGetAttemptById(attemptId, userId);
-  const rows = await supabaseFetch<DailyFritzAttemptRow[]>(
-    `/rest/v1/daily_fritz_attempts?select=${getDailyFritzAttemptSelect()}&id=eq.${encodeURIComponent(attemptId)}&user_id=eq.${encodeURIComponent(userId)}&limit=1`,
+  const rows = await guestOriginFetch<DailyFritzAttemptRow[]>(
+      () => `/rest/v1/daily_fritz_attempts?select=${getDailyFritzAttemptSelect()}&id=eq.${encodeURIComponent(attemptId)}&user_id=eq.${encodeURIComponent(userId)}&limit=1`,
     { method: 'GET' },
   );
   return rows[0] ? toDailyFritzAttemptRecord(rows[0]) : null;
@@ -697,8 +697,8 @@ const LEADERBOARD_ATTEMPT_CAP = 2_000;
 
 export async function listDailyFritzAttemptsForDate(runDate: string): Promise<DailyFritzAttemptRecord[]> {
   if (isDailyFritzMemoryStoreEnabled()) return memoryListAttemptsForDate(runDate);
-  const rows = await supabaseFetch<DailyFritzAttemptRow[]>(
-    `/rest/v1/daily_fritz_attempts?select=${getDailyFritzAttemptSelect()}&run_date=eq.${encodeURIComponent(runDate)}${excludeGuestOrigin()}&status=eq.completed&order=completed_at.asc,id.asc&limit=${LEADERBOARD_ATTEMPT_CAP}`,
+  const rows = await guestOriginFetch<DailyFritzAttemptRow[]>(
+      () => `/rest/v1/daily_fritz_attempts?select=${getDailyFritzAttemptSelect()}&run_date=eq.${encodeURIComponent(runDate)}${excludeGuestOrigin()}&status=eq.completed&order=completed_at.asc,id.asc&limit=${LEADERBOARD_ATTEMPT_CAP}`,
     { method: 'GET', circuitBreakable: true },
   );
   return rows.map(toDailyFritzAttemptRecord);
@@ -720,8 +720,8 @@ export async function listStrandedDailyFritzAttempts(
     .map((attempt) => ({ id: attempt.id, userId: attempt.userId, runDate: attempt.runDate, startedAt: attempt.startedAt, result: projectDailyFritzRecoveryResult(attempt.result) }));
   const bounded = Math.max(1, Math.min(500, Math.floor(limit)));
   const select = ['id', 'user_id', 'run_date', 'started_at', ...DAILY_FRITZ_RECOVERY_RESULT_FIELDS.map((key) => `${key}:result->${key}`)].join(',');
-  const rows = await supabaseFetch<Array<{ id: string; user_id: string; run_date: string; started_at: string } & Record<string, unknown>>>(
-    `/rest/v1/daily_fritz_attempts?select=${select}&status=eq.started&started_at=lt.${encodeURIComponent(startedBeforeIso)}&order=id.asc&limit=${bounded}${afterId ? `&id=gt.${encodeURIComponent(afterId)}` : ''}`,
+  const rows = await guestOriginFetch<Array<{ id: string; user_id: string; run_date: string; started_at: string } & Record<string, unknown>>>(
+      () => `/rest/v1/daily_fritz_attempts?select=${select}&status=eq.started&started_at=lt.${encodeURIComponent(startedBeforeIso)}&order=id.asc&limit=${bounded}${afterId ? `&id=gt.${encodeURIComponent(afterId)}` : ''}`,
     { method: 'GET', circuitBreakable: true },
   );
   return rows.map((row) => ({ id: row.id, userId: row.user_id, runDate: row.run_date, startedAt: row.started_at, result: projectDailyFritzRecoveryResult(row) }));
@@ -730,8 +730,8 @@ export async function listStrandedDailyFritzAttempts(
 export async function listDailyFritzAttemptsForUser(userId: string, limit = 10): Promise<DailyFritzAttemptRecord[]> {
   const bounded = Math.max(1, Math.min(30, Math.floor(limit)));
   if (isDailyFritzMemoryStoreEnabled()) return memoryListAttemptsForUser(userId, bounded);
-  const rows = await supabaseFetch<DailyFritzAttemptRow[]>(
-    `/rest/v1/daily_fritz_attempts?select=${getDailyFritzAttemptSelect()}&user_id=eq.${encodeURIComponent(userId)}&status=eq.completed&order=run_date.desc,completed_at.desc&limit=${bounded}`,
+  const rows = await guestOriginFetch<DailyFritzAttemptRow[]>(
+      () => `/rest/v1/daily_fritz_attempts?select=${getDailyFritzAttemptSelect()}&user_id=eq.${encodeURIComponent(userId)}&status=eq.completed&order=run_date.desc,completed_at.desc&limit=${bounded}`,
     { method: 'GET' },
   );
   return rows.map(toDailyFritzAttemptRecord);
@@ -744,8 +744,8 @@ export async function listDailyFritzAttemptsForUser(userId: string, limit = 10):
 export async function countCompletedDailyFritzSetsForUser(userId: string, limit = 3): Promise<number> {
   const bounded = Math.max(1, Math.min(30, Math.floor(limit)));
   if (isDailyFritzMemoryStoreEnabled()) return (await memoryListAttemptsForUser(userId, bounded)).length;
-  const rows = await supabaseFetch<Array<{ id: string }>>(
-    `/rest/v1/daily_fritz_attempts?select=id&user_id=eq.${encodeURIComponent(userId)}${excludeGuestOrigin()}&status=eq.completed&limit=${bounded}`,
+  const rows = await guestOriginFetch<Array<{ id: string }>>(
+      () => `/rest/v1/daily_fritz_attempts?select=id&user_id=eq.${encodeURIComponent(userId)}${excludeGuestOrigin()}&status=eq.completed&limit=${bounded}`,
     { method: 'GET' },
   );
   return Array.isArray(rows) ? rows.length : 0;
@@ -766,8 +766,8 @@ export async function countVerifiedDailyFritzSetDaysForUser(userId: string, limi
     );
     return Math.min(bounded, days.size);
   }
-  const rows = await supabaseFetch<Array<{ run_date: string }>>(
-    `/rest/v1/daily_fritz_attempts?select=run_date&user_id=eq.${encodeURIComponent(userId)}${excludeGuestOrigin()}&status=eq.completed&result->>verification_status=eq.verified&order=run_date.desc&limit=${Math.min(30, bounded * 4)}`,
+  const rows = await guestOriginFetch<Array<{ run_date: string }>>(
+      () => `/rest/v1/daily_fritz_attempts?select=run_date&user_id=eq.${encodeURIComponent(userId)}${excludeGuestOrigin()}&status=eq.completed&result->>verification_status=eq.verified&order=run_date.desc&limit=${Math.min(30, bounded * 4)}`,
     { method: 'GET' },
   );
   if (!Array.isArray(rows)) return 0;
@@ -976,8 +976,8 @@ export async function getDailyFritzStreak(userId: string, todayRunDate: string):
   // A streak is a run of consecutive days ending today (or yesterday while today is unfinished), so only the most recent
   // rows can ever contribute — the first gap terminates the count. 365 rows were
   // fetched per /today request to compute one integer.
-  const rows = await supabaseFetch<DailyFritzStreakRow[]>(
-    `/rest/v1/daily_fritz_attempts?select=${DAILY_FRITZ_STREAK_SELECT}&user_id=eq.${encodeURIComponent(userId)}${excludeGuestOrigin()}&status=eq.completed&run_date=gte.${streakWindowStartKey(todayRunDate)}&order=run_date.desc&limit=${DAILY_FRITZ_STREAK_ROW_LIMIT}`,
+  const rows = await guestOriginFetch<DailyFritzStreakRow[]>(
+      () => `/rest/v1/daily_fritz_attempts?select=${DAILY_FRITZ_STREAK_SELECT}&user_id=eq.${encodeURIComponent(userId)}${excludeGuestOrigin()}&status=eq.completed&run_date=gte.${streakWindowStartKey(todayRunDate)}&order=run_date.desc&limit=${DAILY_FRITZ_STREAK_ROW_LIMIT}`,
     { method: 'GET' },
   );
   const dates = rows

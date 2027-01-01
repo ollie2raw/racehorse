@@ -48,6 +48,19 @@ describe('guest_origin column and the guest play switch', () => {
     expect(await fetchRankedRushLeaderboard({ userId: 'u', offset: 0, limit: 1 })).toMatchObject({ totalPlayers: 3 });
   });
 
+  it('boot check timed out and the SQL is not applied: the first read recovers by itself', async () => {
+    fetchMock.mockRejectedValueOnce(MISSING).mockResolvedValue([]);
+    expect(await listDailyFritzAttemptsForDate('2027-01-01')).toEqual([]);
+    expect(fetchMock.mock.calls.map(([path]) => path.includes('guest_origin'))).toEqual([true, false]);
+    expect(guestOriginState()).toBe('missing');
+  });
+
+  it('any other failure is not retried without the exclusion', async () => {
+    fetchMock.mockRejectedValue(new Error('Supabase request failed: 500 boom'));
+    await expect(listCompletedRushRuns(1, 1)).rejects.toThrow('boom');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('asks for the exclusion while the check has not succeeded, and never un-learns the column', async () => {
     fetchMock.mockRejectedValue(new Error('network down'));
     expect(await probeGuestOriginColumn()).toBe('unknown');
