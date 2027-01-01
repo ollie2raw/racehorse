@@ -60,6 +60,12 @@ for (const size of SIZES) {
     test('header logo sits fully inside the viewport and its bar', async ({ page }) => {
       for (const route of ['/', '/solo', '/learn', '/settings']) {
         await open(page, size, route, '.rh-global-nav .rh-nav-brand img');
+        if (route === '/settings') {
+          // Off Home the phone's bar shows only the Home control.
+          await expect(page.locator('.rh-global-nav .rh-nav-home')).toBeInViewport({ ratio: 1 });
+          await expect(page.locator('.rh-global-nav .rh-nav-brand img')).toBeHidden();
+          continue;
+        }
         if (route === '/solo' || route === '/learn') {
           await expect(page.locator('.rh-mode-home')).toBeInViewport();
           await expect(page.locator('.rh-global-nav')).toBeHidden();
