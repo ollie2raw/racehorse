@@ -210,46 +210,46 @@
      As on desktop, the section tabs live in the top bar. Sizing mirrors the
      narrow-desktop band in rh-mobile-chrome.css: logo mark only, tabs in
      sequence, avatar on the right. */
-  .rh-native .rh-presentation:not(:has(.rh-global-nav--home)) > .rh-global-nav .rh-nav-center-desktop {
+  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-center-desktop {
     display: flex;
     flex: 0 1 auto;
     width: auto;
     min-width: 0;
   }
 
-  .rh-native .rh-presentation:not(:has(.rh-global-nav--home)) > .rh-global-nav .rh-nav-center-desktop > div {
+  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-center-desktop > div {
     flex-wrap: nowrap;
     gap: 20px;
   }
 
-  .rh-native .rh-presentation:not(:has(.rh-global-nav--home)) > .rh-global-nav .rh-nav-tab {
+  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-tab {
     font-size: 16px;
     white-space: nowrap;
   }
 
-  .rh-native .rh-presentation:not(:has(.rh-global-nav--home)) > .rh-global-nav .rh-nav-wordmark {
+  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-wordmark {
     display: none;
   }
 
-  .rh-native .rh-presentation:not(:has(.rh-global-nav--home)) > .rh-global-nav .rh-nav-brand {
+  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-brand {
     flex: 0 0 auto;
   }
 
   /* Rating and friends live on Home; section screens keep only the avatar
      (account menu) so the five tabs get the width and sit truly centred. */
-  .rh-native .rh-presentation:not(:has(.rh-global-nav--home)) > .rh-global-nav .rh-nav-rating,
-  .rh-native .rh-presentation:not(:has(.rh-global-nav--home)) > .rh-global-nav .rh-nav-friends,
-  .rh-native .rh-presentation:not(:has(.rh-global-nav--home)) > .rh-global-nav .rh-nav-stat-divider {
+  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-rating,
+  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-friends,
+  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-stat-divider {
     display: none;
   }
 
-  .rh-native .rh-presentation:not(:has(.rh-global-nav--home)) > .rh-global-nav .rh-nav-inner {
+  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-inner {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
   }
 
-  .rh-native .rh-presentation:not(:has(.rh-global-nav--home)) > .rh-global-nav .rh-nav-stats {
+  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-stats {
     justify-self: end;
   }
 
@@ -266,18 +266,18 @@
   }
 
   /* Keep the home button's hit target to the logo, not the whole grid column. */
-  .rh-native .rh-presentation:not(:has(.rh-global-nav--home)) > .rh-global-nav .rh-nav-brand {
+  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-brand {
     justify-self: start;
   }
 
-  .rh-native .rh-presentation:not(:has(.rh-global-nav--home)) > .rh-global-nav .rh-nav-center-desktop > div {
+  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-center-desktop > div {
     gap: 26px;
   }
 
   /* At 667pt the five centred tabs start 57pt from the edge, 3pt inside the 60pt brand button, so the home button's hit box overlapped the
      first tab. A tighter gap moves the row clear. */
   @media (max-width: 700px) {
-    .rh-native .rh-presentation:not(:has(.rh-global-nav--home)) > .rh-global-nav .rh-nav-center-desktop > div {
+    .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-center-desktop > div {
       gap: 20px;
     }
   }
@@ -619,7 +619,7 @@
     display: none;
   }
 
-  .rh-native .rh-presentation:not(:has(.rh-global-nav--home)) > .rh-global-nav .rh-nav-brand {
+  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-brand {
     align-self: start;
     min-height: 44px;
     pointer-events: auto;
@@ -689,7 +689,7 @@
     line-height: 1;
   }
 
-  .rh-native .rh-presentation:not(:has(.rh-global-nav--home)) > .rh-global-nav .rh-nav-inner {
+  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-inner {
     display: flex;
     justify-content: flex-start;
     gap: 2px;
@@ -3604,6 +3604,7 @@
 
   .rh-native .rh-settings > .rh-settings-section--danger {
     grid-column: span 2;
+    justify-content: flex-start;
   }
 
   .rh-native .rh-settings-section {
@@ -3649,10 +3650,10 @@
   /* Top row: the note takes the slack, so inputs + actions sit on one
      shared bottom line across Handle, Email and Password. */
   /* Rows are content-sized (the note row used to be minmax(0, 1fr), which let it collapse below its text and print over the label, the input and
-     the button whenever a card was short); the slack goes between the rows, so the inputs still share one bottom line across the cards. */
+     the button whenever a card was short); the slack goes under the note, so the inputs still share one bottom line across the cards. */
   .rh-native .rh-settings-section:has(> label.rh-settings-field:only-of-type) {
-    grid-template-rows: auto auto auto;
-    align-content: space-between;
+    grid-template-rows: auto minmax(min-content, 1fr) auto;
+    align-content: stretch;
   }
 
   .rh-native .rh-settings-section:has(> .rh-settings-field + .rh-settings-field) {
@@ -5481,6 +5482,11 @@
     grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr) auto;
     gap: 8px !important;
+  }
+
+  /* Games has one column of its own: it takes the full width. */
+  .rh-native .rating-history-body:not(:has(.rating-history-chart-card)) {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .rh-native .rating-history-chart-card {
