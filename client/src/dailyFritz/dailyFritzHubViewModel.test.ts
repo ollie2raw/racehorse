@@ -96,7 +96,7 @@ describe('buildDailyFritzHubViewModel', () => {
 
   it('maps view_results to completed render', () => {
     const vm = buildDailyFritzHubViewModel(makeToday('completed', 'view_results'), emptySetResult, 0, false, true);
-    expect(vm.primaryCtaLabel).toBe("View Today's Result");
+    expect(vm.primaryCtaLabel).toBe("Today's Leaderboard →");
     expect(vm.setStatusLabel).toBe('Complete');
     expect(vm.isComplete).toBe(true);
   });
@@ -115,6 +115,12 @@ describe('buildDailyFritzHubViewModel for a signed-out visitor', () => {
     const vm = buildDailyFritzHubViewModel(null, null, 0, false, false);
     expect(vm.primaryCtaLabel).toBe('Sign in to play');
     expect(vm.isAuthenticated).toBe(false);
+  });
+
+  it('Game 1 asks for sign-in too; with guest play on it is their move', () => {
+    const first = (guestPlay: boolean) => buildDailyFritzHubViewModel(null, null, 0, false, false, guestPlay).games[0].statusSub;
+    expect(first(false)).toBe('Sign in to start');
+    expect(first(true)).toBe('Your move');
   });
 
   it('previews the set with real values instead of dashes: today in Pacific time, best of 3, the same-deal line', () => {

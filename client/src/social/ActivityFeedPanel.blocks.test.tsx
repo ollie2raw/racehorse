@@ -67,8 +67,11 @@ describe('ActivityFeedPanel — blocked players', () => {
     render(<ActivityFeedPanel user={user} filter="all" onViewProfile={vi.fn()} onFeedChange={onFeedChange} />);
 
     await waitFor(() => expect(screen.getByText('friendly_one')).toBeInTheDocument());
-    const last = onFeedChange.mock.calls.at(-1)?.[0] as FeedItem[];
-    expect(last.map((i) => i.username)).toEqual(['friendly_one']);
+    // The parent hears about it in an effect that runs just after the row is drawn.
+    await waitFor(() => {
+      const last = onFeedChange.mock.calls.at(-1)?.[0] as FeedItem[] | undefined;
+      expect(last?.map((i) => i.username)).toEqual(['friendly_one']);
+    });
     for (const call of onFeedChange.mock.calls) {
       expect((call[0] as FeedItem[]).some((i) => i.username === 'blocked_one')).toBe(false);
     }
@@ -110,6 +113,7 @@ describe('ActivityFeedPanel — blocked players', () => {
     fetchBlockedUserIds.mockResolvedValueOnce(null);
     rerender(<ActivityFeedPanel user={{ id: 'other', email: 'o@example.com' } as never} filter="all" onViewProfile={vi.fn()} onFeedChange={onFeedChange} />);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument());
-    expect(onFeedChange.mock.calls.at(-1)?.[0]).toEqual([]);
+    // The parent hears about it in an effect that runs just after Retry is drawn.
+    await waitFor(() => expect(onFeedChange.mock.calls.at(-1)?.[0]).toEqual([]));
   });
 });

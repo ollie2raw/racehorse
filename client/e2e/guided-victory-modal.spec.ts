@@ -76,3 +76,46 @@ for (const vp of VIEWPORTS) {
     });
   });
 }
+
+for (const [width, height] of [[932, 430], [852, 393], [667, 375]]) {
+  test(`native victory keeps Margin and the full lesson visible at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page);
+    await page.evaluate(async (wide) => {
+      document.documentElement.classList.add('rh-native');
+      if (wide) {
+        document.documentElement.style.setProperty('--rh-safe-left', '59px');
+        document.documentElement.style.setProperty('--rh-safe-right', '59px');
+        document.documentElement.style.setProperty('--rh-safe-bottom', '21px');
+      }
+      await document.fonts.ready;
+      await Promise.all(document.getAnimations().filter(a => a.effect?.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => {})));
+    }, width > 700);
+    const card = dialog(page).locator('.dfd--guided-split');
+    const close = card.locator('.dfd__close');
+    const margin = card.getByText('Margin', { exact: true });
+    const lesson = card.locator('.guided-match-final-debrief');
+    if (process.env.VICTORY_DIR) await page.screenshot({ path: `${process.env.VICTORY_DIR}/${width}.png` });
+    const a = (await close.boundingBox())!;
+    const b = (await margin.boundingBox())!;
+    expect(a.y + a.height <= b.y || b.y + b.height <= a.y || a.x + a.width <= b.x || b.x + b.width <= a.x).toBe(true);
+    await expect(lesson).toBeInViewport({ ratio: 0.99 });
+    await expect(card.locator('.guided-match-final-debrief__takeaway')).toBeInViewport({ ratio: 0.99 });
+    await expectControls(page, 36, 'native victory');
+    // Everything stays clear of the camera side, the rounded corners and the home bar, with nothing left to scroll to.
+    const side = width > 700 ? 59 : 0;
+    const bottom = width > 700 ? 21 : 0;
+    for (const part of [card, close, margin, lesson, ...(await card.getByRole('button').all())]) {
+      const box = (await part.boundingBox())!;
+      expect(box.x, 'clear of the left safe area').toBeGreaterThanOrEqual(side);
+      expect(box.x + box.width, 'clear of the right safe area').toBeLessThanOrEqual(width - side);
+      expect(box.y, 'clear of the top edge').toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height, 'clear of the home bar').toBeLessThanOrEqual(height - bottom);
+    }
+    expect(await card.evaluate((el) => el.scrollHeight - el.clientHeight), 'card needs no scrolling').toBeLessThanOrEqual(1);
+    expect(await card.locator('.dfd__stat').evaluateAll((cells) => cells.map((cell) => getComputedStyle(cell).borderLeftWidth)), 'lines between the three numbers')
+      .toEqual(['0px', '1px', '1px']);
+    await close.click();
+    expect((await callCounts(page)).finish).toBe(1);
+  });
+}

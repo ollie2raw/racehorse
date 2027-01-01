@@ -17,7 +17,7 @@ It complements [apple-owner-checklist.md](apple-owner-checklist.md) (step-by-ste
 | Signing style | Automatic (`CODE_SIGN_STYLE = Automatic`, identity `iPhone Developer`) |
 | Bundle ID | `com.playracehorse.dominoes` (both configurations; matches `capacitor.config.ts` `appId`) |
 | Version / build | `MARKETING_VERSION 1.0`, `CURRENT_PROJECT_VERSION 1` |
-| Entitlements / capabilities | None (no entitlements file; no push, Sign in with Apple, associated domains, background modes) |
+| Entitlements / capabilities | `App.entitlements` with the Keychain access group only (added after this snapshot; no push, Sign in with Apple, associated domains, background modes) |
 | Scheme / configuration | No shared scheme is committed; Xcode's default `App` scheme archives **Release** |
 | Real iOS env file | Exists at `~/racehorse-dominoes-native-main/client/.env.ios` (not in the repo or this checkout). It passes `iosReleaseGuard` (production server + Supabase project, all six keys non-empty) but has **no `VITE_LEGAL_*` values** |
 
@@ -31,7 +31,7 @@ asset in the repo; no approved 1024 px master exists anywhere in it).
 ## 2. Release identity (verified in the final archive)
 
 Product **Racehorse Dominoes** (`appName`, App Store name) · home-screen label **Racehorse** (`CFBundleDisplayName`) ·
-`com.playracehorse.dominoes` · iPhone only (`TARGETED_DEVICE_FAMILY = 1`) · minimum iOS 16.4 · landscape left/right only ·
+`com.playracehorse.dominoes` (the ID was changed on 2026-12-28, after this run) · iPhone only (`TARGETED_DEVICE_FAMILY = 1`) · minimum iOS 16.4 · landscape left/right only ·
 `ITSAppUsesNonExemptEncryption = false` · `arm64` · `CAPACITOR_DEBUG` empty · `loggingBehavior: "none"`.
 Unsigned Release archive of the candidate with the **real** `.env.ios` plus the canonical legal values: archive succeeds, 3 valid
 privacy manifests (app, `Capacitor.framework`, `Cordova.framework`), no dev URLs, no service-role key, no source maps, no permission

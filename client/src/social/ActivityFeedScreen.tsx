@@ -1,3 +1,4 @@
+import { ModeHomeButton } from '../components/nav/ModeHomeButton';
 import { useEffect, useMemo, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import type { Socket } from 'socket.io-client';
@@ -383,6 +384,7 @@ export default function ActivityFeedScreen({
       <div className="rh-hub-inner rh-sf-page-inner social-page-inner">
         <div className="rh-hub-grid rh-sf-layout-grid social-layout-grid">
           <main className="rh-hub-main rh-sf-main-column social-main-column">
+            <ModeHomeButton onHome={onClose} />
             <SocialPageHero
               eyebrow="Community"
               title="Social"

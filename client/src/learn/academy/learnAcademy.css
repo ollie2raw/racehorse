@@ -968,21 +968,23 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  container: scoring / inline-size;
   padding: clamp(6px, 1vh, 12px) clamp(4px, 0.6vw, 8px);
 }
 
+/* Each label sits above its own end of the chain, so the tiles can use the full width and never cover a label. */
 .learn-academy__scoring-stage {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: space-between;
   gap: clamp(6px, 1vw, 14px);
-  width: 100%;
+  width: fit-content;
   max-width: 100%;
   min-height: 0;
 }
 
 .learn-academy__scoring-chain-wrap {
-  flex: 1 1 0;
+  grid-area: 2 / 1 / auto / span 2;
   min-width: 0;
   display: flex;
   align-items: center;
@@ -997,6 +999,18 @@
   max-width: 100%;
   user-select: none;
   pointer-events: none;
+}
+
+/* Five tiles and their gaps are 661px at full size: step down to what the column can hold. */
+@container scoring (max-width: 663px) { .learn-academy__scoring-chain { zoom: 0.85; } }
+@container scoring (max-width: 564px) { .learn-academy__scoring-chain { zoom: 0.7; } }
+@container scoring (max-width: 465px) { .learn-academy__scoring-chain { zoom: 0.55; } }
+@container scoring (max-width: 366px) { .learn-academy__scoring-chain { zoom: 0.45; } }
+@container scoring (max-width: 300px) { .learn-academy__scoring-chain { zoom: 0.36; } }
+@container scoring (max-width: 240px) { .learn-academy__scoring-chain { zoom: 0.29; } }
+
+.learn-academy__scoring-chain-wrap + .learn-academy__scoring-end {
+  justify-self: end;
 }
 
 .learn-academy__scoring-end {

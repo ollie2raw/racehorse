@@ -133,10 +133,26 @@ for (const size of OPPONENT_SIZES) {
   }
 }
 
+const TARGET_LETTER_PX = 5.167; // 4.927px is this copy on a Mac
 // The How to Play layout variables apply to every step, not just step 1: the visual column is never clipped and the copy fits (see budget).
 for (const size of SHORT) {
   test(`How to Play steps 2-5 are not clipped at ${size.width}x${size.height} (native)`, async ({ page }) => {
     await open(page, '/learn/how-to-play', size, '.learn-academy__momentum');
+    // The CI runner's text is a few percent wider than a Mac's. Widen to one fixed width (a Mac's plus 0.24px a letter), so both see the same
+    // line breaks; a fixed 0.24px on the runner would count its wider text twice.
+    const natural = await page.evaluate(() => {
+      const probe = document.querySelector('.learn-academy__coach-col .learn-academy__lede')!.cloneNode() as HTMLElement;
+      probe.textContent = 'the quick brown fox jumps over the lazy dog '.repeat(4);
+      probe.style.cssText = 'position:absolute;width:auto;max-width:none;white-space:nowrap;letter-spacing:0';
+      document.querySelector('.learn-academy__coach-col')!.append(probe);
+      const perLetter = probe.getBoundingClientRect().width / probe.textContent.length;
+      probe.remove();
+      return perLetter;
+    });
+    const spacing = Math.max(0, TARGET_LETTER_PX - natural);
+    test.info().annotations.push({ type: 'letter-width', description: `${natural.toFixed(3)}px natural, ${spacing.toFixed(3)}px added` });
+    console.log(`LETTER WIDTH ${size.width}x${size.height}: ${natural.toFixed(3)}px natural, ${spacing.toFixed(3)}px added`);
+    await page.addStyleTag({ content: `.learn-academy__coach-col * { letter-spacing: ${spacing}px !important; }` });
     const count = await page.locator('.learn-academy__path-node').count();
     for (let i = 1; i < count; i++) {
       await page.locator('.learn-academy__path-node').nth(i).click();
@@ -152,11 +168,13 @@ for (const size of SHORT) {
         out.stageOverflow = Math.max(0, ...kids.map((r) => Math.max(r.right - col.right, r.bottom - col.bottom, col.left - r.left, col.top - r.top)));
         return out;
       });
+      // The bottom bar takes the same height on every step: a taller Next button (a shared Start-button rule once reached it) cut the copy.
+      const dock = (await page.locator('.learn-academy__dock').boundingBox())!;
+      expect(dock.height, `step ${i + 1} bottom bar height`).toBeLessThanOrEqual(36);
       expect(c['.learn-academy__coach-col'], `step ${i + 1} coach column clipped`).toBeLessThanOrEqual(1);
       expect(c['.learn-academy__stage-col'], `step ${i + 1} visual column clipped`).toBeLessThanOrEqual(1);
-      // The copy region scrolls inside the fixed shell. At 400 and 390 high it is fully visible on every step; at 375 high a step may
-      // still run over by a few lines (it ran over by 60 to 74px on origin/main), so the budget there is 40px: step 4 measures about 10px on a Mac and 36px on the CI runner, whose text renders a few percent wider.
-      expect(c['.learn-academy__coach-main'], `step ${i + 1} copy clipped`).toBeLessThanOrEqual(size.height > 380 ? 1 : 40);
+      // All of the copy is visible without scrolling on every step and size.
+      expect(c['.learn-academy__coach-main'], `step ${i + 1} copy clipped`).toBeLessThanOrEqual(1);
       // Step 4's third card is a few px wider than its column on origin/main too (its "10" is clipped at the edge), and more so on the
       // CI font, so 375-high sizes get a small tolerance; anything bigger means the column split squeezed a visual.
       expect(c.stageOverflow, `step ${i + 1} visual content outside its column`).toBeLessThanOrEqual(size.height > 380 ? 1 : 8);

@@ -1,3 +1,5 @@
+import { ModeHubBackground } from '../components/ModeHubBackground';
+import { ModeHomeButton } from '../components/nav/ModeHomeButton';
 import { useCallback } from 'react';
 import { formatClock } from './rushScoring';
 import type { CSSProperties } from 'react';
@@ -147,15 +149,7 @@ export function PuzzleRushHubView({
         } as CSSProperties
       }
     >
-      <div className="home-bg" aria-hidden="true">
-        <div className="home-bg__halo" />
-        <div className="home-bg__domino home-bg__domino--tl" />
-        <div className="home-bg__domino home-bg__domino--tr" />
-        <div className="home-bg__line home-bg__line--1" />
-        <div className="home-bg__line home-bg__line--2" />
-        <div className="home-bg__line home-bg__line--3" />
-        <div className="home-bg__texture" />
-      </div>
+      <ModeHubBackground />
 
       {showNav ? (
         <GlobalNav
@@ -170,6 +164,7 @@ export function PuzzleRushHubView({
       <main className="df-shell df-shell--daily-fritz">
         <div className="df-layout df-pvf-layout">
           <div className="df-pvf-left-col">
+            <ModeHomeButton onHome={onBack} />
             <button type="button" className="df-back-btn df-pvf-back-btn rh-back-button" data-rh-parent-back onClick={onBack}>
               <span aria-hidden>←</span> Back to home
             </button>
@@ -247,8 +242,8 @@ export function PuzzleRushHubView({
                     <DplIconCalendar />
                   </div>
                   <div className="df-pvf-overview-body">
-                    <div className="df-pvf-overview-value">{formatDateLabel(runDate)}</div>
                     <div className="df-pvf-overview-key">Date</div>
+                    <div className="df-pvf-overview-value">{formatDateLabel(runDate)}</div>
                   </div>
                 </div>
                 <div className="df-pvf-overview-card df-pvf-overview-card--active" role="listitem">
@@ -256,10 +251,10 @@ export function PuzzleRushHubView({
                     <DplIconTrophy />
                   </div>
                   <div className="df-pvf-overview-body">
+                    <div className="df-pvf-overview-key">Personal best</div>
                     <div className="df-pvf-overview-value" data-ui="rush-hub-personal-best">
                       {personalBest == null ? '—' : personalBest}
                     </div>
-                    <div className="df-pvf-overview-key">Personal best</div>
                   </div>
                 </div>
                 <div className="df-pvf-overview-card" role="listitem">
@@ -267,8 +262,8 @@ export function PuzzleRushHubView({
                     <DplIconFlame />
                   </div>
                   <div className="df-pvf-overview-body">
-                    <div className="df-pvf-overview-value">{streakDays} {streakDays === 1 ? 'day' : 'days'}</div>
                     <div className="df-pvf-overview-key">Daily streak</div>
+                    <div className="df-pvf-overview-value">{streakDays} {streakDays === 1 ? 'day' : 'days'}</div>
                   </div>
                 </div>
                 <div className="df-pvf-overview-card" role="listitem">
@@ -276,10 +271,10 @@ export function PuzzleRushHubView({
                     <LadderIconLeaderboard />
                   </div>
                   <div className="df-pvf-overview-body">
+                    <div className="df-pvf-overview-key">Today</div>
                     <div className="df-pvf-overview-value" data-ui="rush-hub-today-status">
                       {playedToday ? 'Played' : 'Not yet'}
                     </div>
-                    <div className="df-pvf-overview-key">Today</div>
                   </div>
                 </div>
               </div>

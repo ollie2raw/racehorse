@@ -1,3 +1,5 @@
+import { ModeHubBackground } from '../components/ModeHubBackground';
+import { ModeHomeButton } from '../components/nav/ModeHomeButton';
 import React, { useCallback, useMemo } from "react";
 import type { CSSProperties } from "react";
 import "./RacehorseHomeArt.css";
@@ -177,15 +179,7 @@ export default function SinglePlayerHubScreen({
       className="relative flex max-h-full min-h-0 flex-1 overflow-hidden bg-[#040b17] text-[var(--rh-text)] home-page-root"
       style={themeVars}
     >
-      <div className="home-bg" aria-hidden="true">
-        <div className="home-bg__halo" />
-        <div className="home-bg__domino home-bg__domino--tl" />
-        <div className="home-bg__domino home-bg__domino--tr" />
-        <div className="home-bg__line home-bg__line--1" />
-        <div className="home-bg__line home-bg__line--2" />
-        <div className="home-bg__line home-bg__line--3" />
-        <div className="home-bg__texture" />
-      </div>
+      <ModeHubBackground />
 
       <div className="home-shell relative mx-auto flex min-h-0 w-full max-w-[1580px] flex-1 flex-col">
         <GlobalNav
@@ -211,9 +205,9 @@ export default function SinglePlayerHubScreen({
           </Button>
 
           <div className="relative z-10 text-center sp-solo-header">
+            <ModeHomeButton onHome={onBack} />
             <h1
-              className="sp-solo-title font-black leading-[0.9] tracking-[-0.05em] text-[var(--rh-text)]"
-              style={{ textShadow: "0 0 48px rgba(160,200,255,0.13), 0 2px 0 rgba(0,0,0,0.3)" }}
+              className="sp-solo-title font-black leading-[0.9] tracking-[-0.05em] text-[var(--tier-master)]"
             >
               Single Player
             </h1>
