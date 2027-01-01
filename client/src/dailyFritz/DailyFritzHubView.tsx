@@ -1,3 +1,4 @@
+import { ModeHomeButton } from '../components/nav/ModeHomeButton';
 import { BoneyardStackIcon, GlobalNav } from '../components';
 import { Button } from '../components/primitives';
 import type { AppMode } from '../types';
@@ -96,6 +97,7 @@ export function DailyFritzHubView({
             </button>
 
             <div className="df-pvf-header">
+              <ModeHomeButton onHome={onBack} />
               <div className="df-pvf-label">DAILY FRITZ</div>
               <h1 className="df-pvf-title">Daily Fritz</h1>
               <p className="df-pvf-subtitle">Win two games before Fritz. Each game is first to {winTarget}.</p>
@@ -169,11 +171,11 @@ export function DailyFritzHubView({
                     <DfIconCalendar />
                   </div>
                   <div className="df-pvf-overview-body">
+                    <div className="df-pvf-overview-key">Date</div>
                     <div className="df-pvf-overview-value">
                       <span className="rh-web-only">{dateLabel}</span>
                       <span className="rh-app-only" aria-hidden="true">{hub.dateShortLabel}</span>
                     </div>
-                    <div className="df-pvf-overview-key">Date</div>
                   </div>
                 </div>
                 <div className="df-pvf-overview-card df-pvf-overview-card--active" role="listitem">
@@ -181,11 +183,11 @@ export function DailyFritzHubView({
                     <DfPvfIconCrown color="var(--tier-elite)" />
                   </div>
                   <div className="df-pvf-overview-body">
+                    <div className="df-pvf-overview-key">Deal</div>
                     <div className="df-pvf-overview-value">
                       <span className="rh-web-only">{dealLabel}</span>
                       <span className="rh-app-only" aria-hidden="true">{hub.dealShortLabel}</span>
                     </div>
-                    <div className="df-pvf-overview-key">Deal</div>
                   </div>
                 </div>
                 <div className="df-pvf-overview-card" role="listitem">
@@ -193,8 +195,8 @@ export function DailyFritzHubView({
                     <DfIconSwords />
                   </div>
                   <div className="df-pvf-overview-body">
-                    <div className="df-pvf-overview-value">{formatLabel}</div>
                     <div className="df-pvf-overview-key">Format</div>
+                    <div className="df-pvf-overview-value">{formatLabel}</div>
                   </div>
                 </div>
                 <div className="df-pvf-overview-card" role="listitem">
@@ -205,8 +207,8 @@ export function DailyFritzHubView({
                     </svg>
                   </div>
                   <div className="df-pvf-overview-body">
-                    <div className="df-pvf-overview-value">{resetCountdownLabel}</div>
                     <div className="df-pvf-overview-key">Resets In</div>
+                    <div className="df-pvf-overview-value">{resetCountdownLabel}</div>
                   </div>
                 </div>
               </div>

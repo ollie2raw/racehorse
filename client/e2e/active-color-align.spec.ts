@@ -82,6 +82,11 @@ for (const vp of VIEWPORTS) {
       await page.goto(c.route);
       if (vp.native) await page.evaluate(() => document.documentElement.classList.add('rh-native'));
       await expect(page.locator('.rh-global-nav .rh-nav-brand').first()).toBeAttached({ timeout: 20_000 });
+      if (vp.native && (c.route === '/daily-fritz' || c.route === '/solo/fritz')) {
+        await expect(page.locator('.rh-mode-home')).toBeVisible();
+        await expect(page.locator('.rh-global-nav')).toBeHidden();
+        return;
+      }
       if (!vp.native) await expect(page.locator('.rh-global-nav .rh-nav-stat-icon').first()).toBeAttached({ timeout: 20_000 });
       await page.evaluate(() => document.fonts.ready);
 
