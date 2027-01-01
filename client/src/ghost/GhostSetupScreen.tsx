@@ -513,14 +513,6 @@ export default function GhostSetupScreen({
                   className="pvf-start-btn ghost-pvf-start-btn"
                   onClick={() => summary && onStart(summary, selectedUsername, selectedUserId)}
                   disabled={!canPlay}
-                  style={{
-                    background: canPlay
-                      ? `linear-gradient(180deg, ${GHOST_ACCENT} 0%, color-mix(in srgb, ${GHOST_ACCENT} 80%, transparent) 100%)`
-                      : undefined,
-                    boxShadow: canPlay ? `0 0 32px color-mix(in srgb, ${GHOST_ACCENT} 20%, transparent), inset 0 1px 0 rgba(255,255,255,0.4)` : undefined,
-                    opacity: canPlay ? 1 : 0.45,
-                    cursor: canPlay ? 'pointer' : 'not-allowed',
-                  }}
                 >
                   <span>Play Ghost</span>
                   <span className="pvf-start-arrow">›</span>

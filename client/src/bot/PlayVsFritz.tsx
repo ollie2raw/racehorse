@@ -164,6 +164,9 @@ interface PlayVsFritzProps {
   onSignOut?: () => void;
 }
 
+/** Single Player's colour (selected options and the main button). */
+const MODE_ACCENT = 'var(--tier-master)';
+
 export default function PlayVsFritz({ 
   onBack, 
   onStart, 
@@ -344,18 +347,18 @@ export default function PlayVsFritz({
                   className={`pvf-deal-card${dealSize === id ? " pvf-deal-card--selected" : ""}`}
                   onClick={() => setDealSize(id)}
                   style={{ 
-                    borderColor: dealSize === id ? dynamicColor : undefined,
-                    boxShadow: dealSize === id ? `inset 0 0 20px color-mix(in srgb, ${dynamicColor} 6.667%, transparent)` : undefined
+                    borderColor: dealSize === id ? MODE_ACCENT : undefined,
+                    boxShadow: dealSize === id ? `inset 0 0 20px color-mix(in srgb, ${MODE_ACCENT} 6.667%, transparent)` : undefined
                   }}
                 >
                   {dealSize === id && (
-                    <div className="pvf-deal-check" style={{ background: dynamicColor }}>✓</div>
+                    <div className="pvf-deal-check" style={{ background: MODE_ACCENT }}>✓</div>
                   )}
                   <div className="pvf-deal-icon">
                     <IconComp size={24} />
                   </div>
                   <div className="pvf-deal-content">
-                    <div className="pvf-deal-label" style={{ color: dealSize === id ? dynamicColor : 'var(--text-primary)' }}>{label}</div>
+                    <div className="pvf-deal-label" style={{ color: dealSize === id ? MODE_ACCENT : 'var(--text-primary)' }}>{label}</div>
                     <div className="pvf-deal-sub">{sublabel}</div>
                   </div>
                 </div>
@@ -408,10 +411,6 @@ export default function PlayVsFritz({
               onClick={() => {
                 writeStoredPvfFritzTier(difficulty);
                 onStart({ difficulty, dealSize });
-              }}
-              style={{ 
-                background: `linear-gradient(180deg, ${dynamicColor} 0%, color-mix(in srgb, ${dynamicColor} 80%, transparent) 100%)`,
-                boxShadow: `0 0 32px color-mix(in srgb, ${dynamicColor} 20%, transparent), inset 0 1px 0 rgba(255,255,255,0.4)`
               }}
             >
               <span>Start Match</span>
