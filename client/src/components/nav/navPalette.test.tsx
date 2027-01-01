@@ -52,7 +52,7 @@ describe('nav palette: one accent mapping', () => {
     const vars = btns.map((b) => b.style.getPropertyValue('--rh-tab-color'));
     expect(new Set(vars).size).toBe(btns.length);
     for (const v of vars) expect(Object.values(MODE_BAR_ACCENT)).toContain(v);
-    const labels = btns.map((b) => b.style.getPropertyValue('--rh-tab-label') || b.style.getPropertyValue('--rh-tab-color'));
+    const labels = btns.map((b) => b.style.getPropertyValue('--rh-tab-label'));
     // Each label has its tab's accent (Social: white). The stylesheet dims it at rest; only the active or pressed tab shows it in full.
     expect(labels).toEqual(vars.map((v) => (v === MODE_BAR_ACCENT.social ? 'var(--text-primary)' : v)));
     expect(container.querySelectorAll('.rh-bottom-tab.is-active')).toHaveLength(1);

@@ -505,7 +505,7 @@
     display: none;
   }
 
-  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-brand {
+  .rh-native .rh-presentation:not(:has(.rh-global-nav--home)) > .rh-global-nav .rh-nav-brand {
     align-self: start;
     min-height: 44px;
     pointer-events: auto;
@@ -575,7 +575,7 @@
     line-height: 1;
   }
 
-  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-inner {
+  .rh-native .rh-presentation:not(:has(.rh-global-nav--home)) > .rh-global-nav .rh-nav-inner {
     display: flex;
     justify-content: flex-start;
     gap: 2px;
