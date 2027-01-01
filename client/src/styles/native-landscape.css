@@ -17,7 +17,8 @@
   display: none !important;
 }
 
-.rh-mode-home {
+.rh-mode-home,
+.rh-presentation .rh-global-nav .rh-nav-home.rh-back-button {
   display: none;
 }
 
@@ -146,6 +147,22 @@
     transform: scale(0.66);
     transform-origin: left center;
     margin-right: -18px;
+  }
+
+  /* Rating | Friends | account: one even rhythm, 14px either side of each divider. */
+  .rh-native .rh-presentation:has(.today-home) > .rh-global-nav .rh-nav-stat-block {
+    gap: 9px;
+    padding: 4px 14px;
+  }
+
+  .rh-native .rh-presentation:has(.today-home) > .rh-global-nav .rh-nav-stat-divider {
+    height: 24px;
+    margin-inline: 0;
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  .rh-native .rh-presentation:has(.today-home) > .rh-global-nav .rh-nav-user-block {
+    padding-left: 14px;
   }
 
   /* The smallest phones have no room for Rating and Friends; their divider lines go with them. */
@@ -466,6 +483,199 @@
     padding: 6px 10px;
     gap: 5px;
     pointer-events: none;
+  }
+
+  /* Every other screen that still mounts the shared bar (Ghost, leaderboards, Settings, Games, legal pages) shows the same Home control and
+     nothing else from it. Screens with a header row of their own put their title beside it; the rest sit under a slim row. */
+  .rh-native .app.rh-presentation:not(:has(.today-home, .rh-mode-home)) {
+    --rh-native-nav-h: calc(50px + var(--rh-safe-top));
+    --rh-nav-home-w: 84px;
+  }
+
+  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav {
+    z-index: 40;
+    height: var(--rh-native-nav-h);
+    min-height: 0;
+    padding-top: calc(4px + var(--rh-safe-top));
+    pointer-events: none;
+  }
+
+  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav :is(.rh-nav-center-desktop, .rh-nav-stats, .rh-nav-wordmark),
+  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-brand > div {
+    display: none;
+  }
+
+  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-brand {
+    align-self: start;
+    min-height: 44px;
+    pointer-events: auto;
+  }
+
+  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-home.rh-back-button {
+    display: inline-flex;
+    min-height: 30px;
+    padding: 6px 10px;
+    gap: 5px;
+  }
+
+  /* Title beside Home: no reserved row above the page. */
+  .rh-native .app.rh-presentation:not(:has(.rh-mode-home)):has(.dfl-page, .rh-lb-screen, .rating-history-screen, .pvf-layout, .rh-pp-screen) {
+    --rh-native-nav-h: var(--rh-safe-top);
+  }
+
+  .rh-native .rh-presentation:not(:has(.rh-mode-home)):has(.dfl-page, .rh-lb-screen, .rating-history-screen, .pvf-layout, .rh-pp-screen) > .rh-global-nav {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: auto;
+    height: auto;
+  }
+
+  .rh-native .dfl-page .dfl-masthead,
+  .rh-native .rh-lb-screen .rh-lb-header {
+    margin-left: var(--rh-nav-home-w);
+  }
+
+  .rh-native .screen.rating-history-screen .layout-screen-header {
+    box-sizing: border-box;
+    min-height: 36px;
+    padding-left: var(--rh-nav-home-w) !important;
+    line-height: 36px;
+  }
+
+  .rh-native .rh-pp-screen .rh-pp-col--identity {
+    padding-top: 42px;
+  }
+
+  /* A page opened from another one (a friend, a profile, a policy) keeps the way back to it: the same small square the leaderboard uses. */
+  .rh-native .rh-presentation:has(.friends-page, .rh-stats-page, .rating-history-screen, .rh-pp-screen, .rh-legal-page) > .rh-global-nav .rh-nav-context-back.rh-nav-context-back {
+    display: grid !important;
+    place-items: center;
+    order: 1;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    pointer-events: auto;
+  }
+
+  .rh-native .rh-global-nav .rh-nav-context-back > span {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-primary);
+    font-size: 20px;
+    line-height: 1;
+  }
+
+  .rh-native .rh-presentation:not(:has(.today-home)) > .rh-global-nav .rh-nav-inner {
+    display: flex;
+    justify-content: flex-start;
+    gap: 2px;
+    height: 44px;
+  }
+
+  .rh-native .screen.rating-history-screen {
+    --rh-nav-home-w: 126px;
+  }
+
+  /* One surface edge to edge. These pages sat in a darker box inset by the safe areas; the page now pads itself. */
+  .rh-native .app.rh-presentation:not(:has(.today-home, .rh-mode-home)),
+  .rh-native .app.rh-presentation:not(:has(.today-home, .rh-mode-home)) > .rh-presentation-content > .app {
+    background: var(--bg-obsidian) !important;
+  }
+
+  .rh-native .rh-presentation-content:has(.friends-page, .rating-history-screen, .rh-legal-page) {
+    padding: 0 !important;
+  }
+
+  .rh-native :is(.friends-page, .friends-page-list-pane, .friends-page-preview-pane, .screen.rating-history-screen, .rh-legal-page) {
+    background: none !important;
+  }
+
+  .rh-native .rh-legal-scroll {
+    padding-inline: max(var(--rh-safe-left), 16px) max(var(--rh-safe-right), 16px);
+  }
+
+  .rh-native .friends-page-split {
+    padding: 0 max(var(--rh-safe-right), 16px) max(var(--rh-safe-bottom), 10px) max(var(--rh-safe-left), 16px);
+  }
+
+  .rh-native .friends-page-list-pane {
+    padding: 6px 16px 12px 0;
+  }
+
+  /* Nothing to show yet: the message sits in the middle of its panel with room around it, never a bare line in a corner. */
+  .rh-native .rh-sb-table:has(.rh-sb-feed-state) {
+    display: grid;
+  }
+
+  .rh-native .rh-sb-feed-state {
+    align-self: center;
+    justify-self: center;
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding: 12px 20px;
+    text-align: center;
+  }
+
+  .rh-native .rh-sb-feed-state > p {
+    margin: 0;
+  }
+
+  .rh-native .rh-sb-feed-state > .rh-btn {
+    margin-top: 12px;
+  }
+
+  .rh-native .dfl-tbody:has(> .dfl-state) {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-bottom: 0;
+  }
+
+  .rh-native .dfl-tbody > .dfl-state {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+  }
+
+  .rh-native .friends-page-note {
+    margin: 6px 0 0;
+    padding: 16px;
+    border: 1px dashed rgba(255, 255, 255, 0.14);
+    border-radius: 12px;
+    text-align: center;
+  }
+
+  /* Settings: the bar no longer names the page, so its own title sits beside Home. */
+  .rh-native .rh-settings-page .rh-settings-head {
+    display: block !important;
+    position: fixed;
+    top: calc(var(--rh-safe-top) + 10px);
+    left: calc(max(var(--rh-safe-left), 16px) + var(--rh-nav-home-w));
+    z-index: 41;
+  }
+
+  .rh-native .rh-settings-page .rh-settings-eyebrow {
+    display: none;
+  }
+
+  .rh-native .rh-settings-page .rh-settings-title {
+    margin: 0;
+    font-size: 26px;
+    line-height: 30px;
+  }
+
+  .rh-native .rh-presentation .ghost-pvf-root .pvf-left-col {
+    padding-top: 44px;
   }
 
   .rh-native .rh-global-nav .rh-nav-context-back,
@@ -3079,11 +3289,6 @@
 
   .rh-native .rh-settings > .rh-settings-section--danger {
     grid-column: span 2;
-  }
-
-  /* The nav already says where you are. */
-  .rh-native .rh-settings-head {
-    display: none !important;
   }
 
   .rh-native .rh-settings-section {

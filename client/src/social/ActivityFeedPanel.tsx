@@ -315,7 +315,7 @@ export default function ActivityFeedPanel({
           <p>
             {filter === 'mentions'
               ? 'Follow active players to turn this into a real conversation.'
-              : 'Wins, streaks, Daily Fritz runs, and tournament results will land here first.'}
+              : 'Wins, streaks and Daily Fritz runs will land here first.'}
           </p>
           {emptyAction}
         </div>

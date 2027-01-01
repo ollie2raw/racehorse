@@ -480,7 +480,7 @@
 
 /* Ghost setup — PVF shell accents (Play vs Fritz shared layout) */
 .ghost-pvf-root .pvf-title {
-  color: var(--pvf-dynamic-color);
+  color: var(--text-primary);
 }
 
 .ghost-pvf-root .ghost-pvf-opponent-row.fritz-selectable-row--active.ghost-pvf-opponent-row--purple {

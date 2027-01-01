@@ -248,7 +248,7 @@ function GlobalNavChrome({
     if (!username) return authUser || !authSettled ? '?' : '→';
     const parts = username.replace(/[^a-zA-Z0-9 ]/g, ' ').split(/\s+/).filter(Boolean);
     const init = parts.slice(0, 2).map((p) => p[0]?.toUpperCase() ?? '').join('');
-    return init || username.slice(0, 2).toUpperCase();
+    return init.length > 1 ? init : username.slice(0, 2).toUpperCase();
   }, [authProfile?.username, authUser, authSettled, isGuest]);
 
   // A guest's handle is a placeholder ("user_ab12cd34"); the nav calls them what they are.
@@ -316,6 +316,8 @@ function GlobalNavChrome({
           >
             RACEHORSE
           </div>
+          {/* Phone app: the only part of this bar shown outside Home (native-landscape.css). */}
+          <span className="rh-nav-home rh-back-button" aria-hidden>← Home</span>
         </button>
 
         {/* Center Content Logic (The Switch) */}

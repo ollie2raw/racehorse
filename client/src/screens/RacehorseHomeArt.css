@@ -59,7 +59,7 @@
       ellipse 62% 38% at 50% 5%,
       rgba(45, 105, 210, 0.18) 0%,
       rgba(26, 68, 155, 0.08) 30%,
-      transparent 58%
+      transparent 44%
     );
   opacity: 1;
 }
@@ -247,7 +247,7 @@
   background:
     linear-gradient(90deg, rgba(4, 7, 12, 0.62) 0%, rgba(4, 7, 12, 0.22) 36%, transparent 52%),
     linear-gradient(180deg, rgba(4, 7, 12, 0.34) 0%, transparent 40%),
-    radial-gradient(ellipse 44% 58% at 90% 50%, rgba(56, 148, 255, 0.14) 0%, transparent 58%);
+    radial-gradient(ellipse 44% 44% at 90% 50%, rgba(56, 148, 255, 0.14) 0%, transparent 44%);
 }
 
 /* Legacy wide Home scrim stays with the wide composition until that page is
@@ -1244,8 +1244,30 @@
   }
 }
 
-/* Every available mode stays lit, including during keyboard and pointer use. */
+/* Home is not one of these modes, so none is lit at rest: quiet colour, no bar. Press, focus or hover lights the one in use. */
+.home-mode-tabs button > span:first-of-type {
+  color: color-mix(in srgb, var(--tab-color) 44%, var(--text-muted));
+}
+
+.home-mode-tabs button > span:last-of-type {
+  color: color-mix(in srgb, var(--tab-label) 44%, var(--text-muted));
+}
+
+.home-mode-tabs button:is(:focus-visible, :active) > span:first-of-type {
+  color: var(--tab-color);
+}
+
+.home-mode-tabs button:is(:focus-visible, :active) > span:last-of-type {
+  color: var(--tab-label);
+}
+
+.home-mode-tabs button:is(:focus-visible, :active)::after {
+  opacity: 1;
+}
+
 .home-mode-tabs button::after {
+  opacity: 0;
+  transition: opacity 0.16s ease;
   content: '';
   position: absolute;
   left: 25%;
@@ -1265,8 +1287,16 @@
 
 /* Hover only where a pointer can hover: a tap on a touch screen must not leave the brighter label stuck. */
 @media (hover: hover) {
+  .home-mode-tabs button:hover > span:first-of-type {
+    color: var(--tab-color);
+  }
+
   .home-mode-tabs button:hover > span:last-of-type {
-    filter: brightness(1.12);
+    color: var(--tab-label);
+  }
+
+  .home-mode-tabs button:hover::after {
+    opacity: 1;
   }
 }
 

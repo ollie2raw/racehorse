@@ -77,12 +77,12 @@ export function AppBottomTabBar({
               className={`rh-bottom-tab${isActive ? ' is-active' : ''}`}
               aria-current={isActive ? 'page' : undefined}
               onClick={() => onNavigate?.(tab.mode)}
-              style={{ '--rh-tab-color': accent } as CSSProperties}
+              style={{ '--rh-tab-color': accent, '--rh-tab-label': modeBarLabelColor(tab.area) } as CSSProperties}
             >
               <span className="rh-bottom-tab__icon">
-                <TabIcon label={tab.label} color={accent} />
+                <TabIcon label={tab.label} color="currentColor" />
               </span>
-              <span className="rh-bottom-tab__label" style={{ color: modeBarLabelColor(tab.area) }}>
+              <span className="rh-bottom-tab__label">
                 {tab.shortLabel}
               </span>
             </button>
