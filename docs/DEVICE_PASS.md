@@ -29,7 +29,7 @@ check), `docs/ios-device-checklist.md` (audio, lifecycle, feel).
 | Item | Value | Source |
 |---|---|---|
 | App | Racehorse Dominoes; home-screen label `Racehorse` | `docs/ops/app-store-candidate/apple-handoff.md:33` |
-| Bundle ID | `com.playracehorse.dominoes` | `client/capacitor.config.ts:4`; `client/ios/App/App.xcodeproj/project.pbxproj:316,337` |
+| Bundle ID | `com.playracehorse.dominoes` | `client/capacitor.config.ts:4`; `client/ios/App/App.xcodeproj/project.pbxproj:320,343` |
 | Version / build | `MARKETING_VERSION 1.0`, `CURRENT_PROJECT_VERSION 1`. Raise the build for every upload, never reuse one | `project.pbxproj:307,314`; `apple-handoff.md:64` |
 | Minimum iOS | 16.4. iPhone only, landscape only | `project.pbxproj:309`; `docs/LAUNCH_V1.md:43` |
 | How the build is made | `npm run build:ios` in `client/`, then Xcode Archive, Validate, Distribute, Upload | `docs/ops/ios-release-build.md:39-72`; `docs/ops/app-store-candidate/testflight-candidate.md:11-36` |
@@ -281,7 +281,7 @@ the repo. Who: **Owner** = only the account holder can act; **Eng** = a repo cha
 | 10 | Internal Testing group with both testers and the build | missing | Owner | `testflight-candidate.md:44-46`; `LAUNCH_STATUS.md:140` |
 | 11 | Beta App Review | not needed for internal testing; no plan for external testers found | Owner | `testflight-candidate.md:47` |
 | 12 | Export compliance | done in code (`ITSAppUsesNonExemptEncryption = NO`); confirm App Store Connect asks nothing | none | `apple-owner-checklist.md:105-106`; `ios-release-build.md:82` |
-| 13 | Entitlements and capabilities (push, Sign in with Apple, associated domains, background modes) | none by decision; no entitlements file and no `UIBackgroundModes` or `NS*UsageDescription` in `client/ios/App/App/Info.plist` (checked) | none | `apple-handoff.md:20,67-68,72`; `apple-owner-checklist.md:23-24`; `LAUNCH_V1.md:70-71` |
+| 13 | Entitlements and capabilities (push, Sign in with Apple, associated domains, background modes) | none by decision; `App.entitlements` holds only the Keychain access group, and there is no `UIBackgroundModes` or `NS*UsageDescription` in `client/ios/App/App/Info.plist` (checked) | none | `apple-handoff.md:20,67-68,72`; `apple-owner-checklist.md:23-24`; `LAUNCH_V1.md:70-71` |
 | 14 | Sign in with Apple | not required | none | `LAUNCH_V1.md:137`; `apple-handoff.md:67` |
 
 ### B. Backend and accounts the device pass depends on
