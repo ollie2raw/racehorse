@@ -685,6 +685,10 @@
   .learn-hub-main .learn-mode-card__desc {
     max-width: 24ch;
   }
+
+  .learn-hub-main .learn-lab-card-container .learn-mode-card__desc {
+    max-width: 17ch;
+  }
 }
 
 .learn-hub-main .learn-mode-card__badge {

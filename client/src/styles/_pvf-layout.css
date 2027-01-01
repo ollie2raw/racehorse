@@ -640,8 +640,7 @@
 }
 
 .pvf-deal-grid:has(.pvf-deal-card--selected) .pvf-deal-card:not(.pvf-deal-card--selected) {
-  opacity: 0.45;
-  filter: saturate(0.4);
+  opacity: 0.72;
 }
 .pvf-deal-icon {
   flex-shrink: 0;
@@ -739,8 +738,8 @@
 /* Match summary section: pin Start Match to panel floor without clipping */
 /* On a tall window the spare height is air between the groups, not one hole above the button. */
 @media (min-width: 1000px) and (min-height: 760px) {
-  .pvf-root--setup .pvf-control-panel {
-    gap: clamp(20px, 5vh, 56px);
+  .pvf-root--setup .pvf-control-panel > .pvf-section-gap {
+    margin-top: clamp(20px, 6vh, 64px);
   }
 }
 
