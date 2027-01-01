@@ -2,14 +2,24 @@
 
 Owner actions: see `docs/OWNER_ACTIONS.md` (one page, exact clicks).
 
-Last updated 2026-12-31 against GitHub main `1fc26e1a` (#943, docs and test comment). Oliver chose Home first. The 1.0 (2) source is pinned to `4be8907d` without #937. Physical acceptance remains with Oliver.
+Last updated 2027-01-01 against GitHub main `9e293be5` (#937). Pages added today: `docs/FREEZE_TRIAGE_2027-01-01.md` (every dark feature) and `docs/LAUNCH_PLAN.md` (first 1,000 players).
+
+## Now (2027-01-01)
+
+- **1.0 (2) is archived on the owner's Mac, not validated, not uploaded.** Source is exactly `4be8907d`, build 2 set locally, no newer main. Signature valid. App, Capacitor and Cordova symbols each match. Offline `check:ios-preupload` passes with no failure. `testflightPreflight.sh` fails three Git rows only (not on main, build number edited locally, differs from origin/main): expected for a pinned build. Archive: Organizer, 2027-01-01, Racehorse 1.0 (2). Next: the owner runs Validate, then TestFlight Internal Only, steps 8 to 10 of `docs/ops/oliver-1.0-2.md`. After upload: tag `4be8907d` as `ios-1.0-2`, then remove worktree `ios-1-0-2`.
+- 1.0 (1) was uploaded, installed from TestFlight on the owner's iPhone, and stayed signed in after a force-quit (owner report), so the App Store Connect record exists.
+- **Open lanes owned by Codex, do not touch:** #945, #946, #947, the victory-screen fix, guest safeguards and its migration draft.
+- #939 (end-of-hand screen): the owner rejected the last version. Parked as a draft; do not merge.
+- **Disk:** 8.6 GiB free at the start, floor 20 not met. Four finished worktrees were removed (three had unsaved work, backed up as verified bundles in `~/Documents/racehorse-backups/2027-01-01-*.bundle`). The allow-listed cleanup has nothing large left. The rest needs the owner's choice.
+- Main green x3: **1 of 3** since the last code merge (`9e293be5`, run 53107091390). The nightly run on the same commit does not count.
+- Checks 2027-01-01: `/healthz` and `/ready` 200, daily 401 signed out, tournaments off, liveRooms 0, server release `fff452a7`. Main CI, nightly production smoke and the WebKit preflight passed on `9e293be5`.
 
 ## Phone Home handoff
 
 - #910 and #930 restored Home styling. #935 (`4066fa33`) fixed the streak source, #936 (`fff452a7`) changed Home summary authentication and #938 (`3a78fe2c`) made match results full screen. #844 and #933 are merged too.
 - #942 passed [PR CI](https://github.com/ollie2raw/racehorse/actions/runs/53017203154), [full dispatch](https://github.com/ollie2raw/racehorse/actions/runs/53017222595) and independent review on `19f53fb7`. Owner approved for phone testing. Squash merge `4be8907d` starts a fresh main CI count. [Main CI](https://github.com/ollie2raw/racehorse/actions/runs/53022688447) passed on the Home merge.
 - #940 closed as superseded. Landscape Home A shipped in #942. Keep the slim app header, single-line guest descriptions without backing, full-width Guided or streak row and persistent mode lights. Tournament stays web-only. [Production smoke](https://github.com/ollie2raw/racehorse/actions/runs/53022688388) and [exact-SHA post-deploy check](https://github.com/ollie2raw/racehorse/actions/runs/53023235269) passed.
-- After #937, finish landscape PR2. On the Daily Fritz hub, Single Player inherited gold at all three phone widths. Keep the mode label purple and the Daily accent gold. The unplayed fixture showed no clipped text, with 41.1, 47.5 and 37.6px of spare panel height at 932, 852 and 667 with wider lettering. Check other game states. How to Play web takeaways fell below the initial view at 393×852 (steps 1–3) and 375×667 (steps 1–4), but remained reachable by scrolling. Retain landscape-only native orientation.
+- #937 merged as `9e293be5`. Landscape PR2 is now in Codex's #945 and #947: On the Daily Fritz hub, Single Player inherited gold at all three phone widths. Keep the mode label purple and the Daily accent gold. The unplayed fixture showed no clipped text, with 41.1, 47.5 and 37.6px of spare panel height at 932, 852 and 667 with wider lettering. Check other game states. How to Play web takeaways fell below the initial view at 393×852 (steps 1–3) and 375×667 (steps 1–4), but remained reachable by scrolling. Retain landscape-only native orientation.
 - [Oliver’s internal TestFlight checklist](ops/oliver-1.0-2.md). The owner reported a signed 1.0 (1) install in #934. Verify the explicit App ID and unused build number locally. Use the pinned commit even if main advances. #937 proceeds separately for a later build. No cloud signing or upload.
 
 ### January 1 scope
@@ -38,27 +48,26 @@ How to check without credentials: `curl https://racehorse.onrender.com/health` (
 1. Landscape PR2. Start from the integrated Home and Guided changes. Capture the Daily Fritz hub at 932×430, 852×393 and 667×375 with normal and wide fonts. Check the full text against the DOM and the 44px targets against neighboring controls. Use `tight-screens-geometry.spec.ts` for #929 coverage. Check the Single Player label against `--tier-master` separately from the Daily Fritz hub accent in `active-color-align.spec.ts`. Reproduce missing How to Play text in a portrait browser at the reversed sizes and compare every lesson step with `how-to-play-fit.spec.ts`. Record the exact missing text before changing CSS.
 2. Keep Home and menus landscape. The owner declined portrait Home. Leave native orientation and signing settings unchanged.
 
-## Open pull requests at handoff
+## Open pull requests, 2027-01-01
 
 | PR | Scope | State |
 |---|---|---|
-| #939 | Hand result | B, draft. Distinct from the merged match result |
-| #937 | Guided and sign-in | B, separate from 1.0 (2). Independent review passed on `5791fd5a`. Require [PR gate](https://github.com/ollie2raw/racehorse/actions/runs/53024476291) and [full dispatch](https://github.com/ollie2raw/racehorse/actions/runs/53024479766) before merge. |
-| #934 | iOS checkpoint | A, draft pending phone report, conflicts. Preserve device and release notes when reconciling |
-| #908 | Hero art | Conflicts and overlaps #910 and #930. Compare remaining asset changes before retiring |
+| #945, #946, #947 | Fritz hubs, guest Home, mode hubs | B, drafts, Codex. Wait for the owner's screenshot approval |
+| #939 | End-of-hand screen | B, draft, rejected by the owner, parked |
+| #908 | Hero art | Overlaps #910, #930, #942 and #946. Retire or reduce after #946 |
 | #809 | Policy manifest | C, held for owner migration confirmation |
 | #676 | Synthetic health checks | Held for owner setup |
 
 ## Historical launch gate (2026-12-24; evidence in `docs/ops/launch-gate-audit-2026-12-24.md`)
 | Gate | Status |
 |---|---|
-| Main green x3 (RULED 12-25: three consecutive completed full CI runs on main, different commits, no re-run; final count after the last code merge, 1/17) | provisionally met on 4 runs (281fb2c3 9c3c7c6a c88b7625 0661faab); restarts at each code merge; one unexplained red (MP-JIT-1 persist test, server shard 4) watched |
+| Main green x3 (RULED 12-25: three consecutive completed full CI runs on main, different commits, no re-run; final count after the last code merge, 1/17) | see "Now" above. The count restarts at each code merge |
 | Prod smoke full loop (RULED 12-25: account-free smoke + real-phone signed-in flows; #676 deferred to a date) | account-free smoke proven from a GitHub runner (all rows PASS, #830); guest-game loop NOT built (documented gap); signed-in loop stays in held #676 plus the real-phone gate |
 | LCP locked (proposal: lab figure + byte budget for v1 + one on-device LCP in the device pass; field RUM after launch) | in progress; lab about 4.05 s throttled; RUM beacon v2 is a post-launch decision |
 | Accessibility device pass | code merged (#787); device part waits for TestFlight |
 | Moderation live check | runbook merged (#829); owner-run with two test accounts; handled-status migration applied and verified by the owner 2026-12-23; owner reads `user_reports` daily |
-| Legal / App Privacy match | PostHog IP discard, GeoIP paused, Sentry IP prevention confirmed ON (owner, 2026-12-23); seller name "Oliver Javad Morid" and the support mailbox confirmed; the live privacy page still showed the old name: owner row 19 (Vercel variable present; theory: Build Command override with inline legal values) |
-| TestFlight real-device loop | runbook (#765/#831), offline `check:ios-preupload`, unsigned archive dry run in progress; first upload target 2026-12-30, hard stop 2027-01-08 |
+| Legal / App Privacy match | PostHog IP discard, GeoIP paused, Sentry IP prevention confirmed ON (owner, 2026-12-23); #844 merged with the owner's approval; live `/privacy` and `/terms` show the seller name, and the signed iOS build carries the same policy and date. App Privacy answers are still to be entered in App Store Connect |
+| TestFlight real-device loop | Signed build 1.0 (1) from `dff5382c`: signature valid, Keychain entitlement present, both preflights pass, installed on the owner's iPhone 15 Pro Max 2026-12-28. Uploaded and installed from TestFlight; sign-in survived a force-quit. 1.0 (2) status is in "Now" above |
 | REAL-PHONE GATE (12 flows, two iPhones, screen recordings kept outside the repo; `docs/DEVICE_PASS.md`) | not started; pulled earlier than 2027-01-11 once a TestFlight build exists |
 | Rollback rehearsed | runbook only; no rehearsal yet |
 | Owner list zero or deferred-dated | every row dated in the audit |
@@ -139,7 +148,7 @@ Later lessons (night): after a merge other PRs conflict on shared files (envSche
 
 
 ## Update 2026-12-28 (run summary; properties only)
-- **Merged since the 12-26 refresh (#888 to #912):** #888 #889 #890 #891 #892 #893 #894 #896 #897 #898 #899 #900 #901 #902 #903 #904 #905 #906 #909 #911 #912 (docs, Home and nav accent work, native short-landscape fixes, a11y, social e2e). Open and not merged: #910 (Home look restore), #844 (Privacy wording, held as above).
+- **Merged since the 12-26 refresh (#888 to #912):** #888 #889 #890 #891 #892 #893 #894 #896 #897 #898 #899 #900 #901 #902 #903 #904 #905 #906 #909 #911 #912 (docs, Home and nav accent work, native short-landscape fixes, a11y, social e2e). (#910, #930, #844 and #933 merged later the same day.)
 - **Owner rulings 2026-12-28 (do not re-ask):** the Tournament tab is visible on web and hidden on the iOS build; the Ghost art shift and the 26px 956x440 Fritz name are approved; UGC answer usernames ship only with report, block and filter; profile visibility is disclosed in wording only; the P2 queue (remove unreferenced images and similar) is not started.
 - **Schedule:** freeze the week of 2027-01-18, submit 2027-01-22; first TestFlight upload target 2026-12-30, hard stop 2027-01-08.
 - **CI fast gate:** #919 merged (`9e27aa7d`). `CI Gate` is now the fast gate on a pull request; the full suite runs on main, nightly and `workflow_dispatch`; a risky-path PR needs a successful full dispatch on the same head.
@@ -149,13 +158,21 @@ Later lessons (night): after a merge other PRs conflict on shared files (envSche
 - **Restart resume steps (after #930 merges and nothing is in flight):** (1) owner relaunches Claude Code with `RH_DISK_WARN_GIB=20` set; (2) run `/private/tmp/claude-501/post-restart-verify.sh` (hook tests 82/82 incl. the secret-scan trigger fix, reviewer guard tests, kill switches, reviewer has no write tools); fix any FAIL first and report which; (3) read the model list and set the three `~/.claude/agents/lane-*.md` `model:` lines to the 5.6 full IDs (backups in `~/Documents/racehorse-backups/agents-20261228/`), then verify from transcript metadata that the first author and reviewer ran on 5.6; (4) report plugin settings (vercel, designkit, document-skills, superpowers enabled; disabling for lanes needs the project `.claude/settings.local.json`, ask first); (5) run `scripts/diskJanitor.sh` (dry run), then set up the owner-approved hourly launchd job only after reading the dry run; (6) single post-batch health check if any code merged since the last one, the Home retake on the three simulators (`scripts/simulatorReshoot.sh`, route home; owner taps for signed-in screens), then the owner-approved simulator data erase; (7) TestFlight prep per `docs/testflight-upload-runbook.md` (target 2026-12-30; Team ID committed in #920; tag convention `ios-<version>-<build>`); (8) queue, not started (P2): hub quarantine follow-ups done; shared ghost hover gating; refresh the 3 stale Mobile Visual baselines; `gap: 16px !important` in `_pvf-layout.css`; `/api/daily-fritz/today` per-IP limit of 20/min (Tier C, owner decision); remove unreferenced images.
 - **Restart plan (superseded by the steps above):** the owner restarts Claude Code after #929 and #930 merge; then run the post-restart verification script first, switch to the 5.6 model IDs, and set `RH_DISK_WARN_GIB=20`.
 
+- **TestFlight checkpoint 2026-12-28, 14:00 PST (history; "Now" at the top is newer):**
+  - Merged: #930 `f1f0999f`, #844 `f66392e7` (full dispatch `52386506996`), #933 `dff5382c` (bundle ID `com.playracehorse.dominoes`, full dispatch `52384354108`). Note: #930 was merged before its review and full dispatch had finished; both passed afterwards (`52364477468`).
+  - Signing: automatic, with the owner's Xcode sign-in. Xcode used the general team profile (`*`), and the later upload of 1.0 (1) shows the App Store Connect record exists. An archive for a generic device does not add a new phone to the profile; a `build` with `-destination id=<phone>` does.
+  - Store shots (signed out: Home and Daily Fritz hub at 6.9in, 6.3in, 16e and 852x393) are kept outside the repo. Signed-in shots are still to do. A simulator that has just been erased can show a plain dark screen for up to about a minute while the Mac is overloaded; once settled, Home appeared in 3 to 4 s after a clean install.
+  - Lane agents run on the 5.6 models (author and auditor Sonnet, reviewer Opus). The disk janitor runs hourly from launchd (alert under 20 GiB).
+  - P2, not started: the `published-artifact-freshness` posture job lacks the current daily seed settings, so its alarm of 2026-12-28 (run `52373310114`) was false and it cannot check current rows; the launch screen shows no progress sign while Home loads; Puzzle Rush art edge (#908).
+  - For later, not a TestFlight blocker (owner 2026-12-28): trademark and brand clearance for "Racehorse Dominoes" before any marketing spend.
+
 ## Parked, with the reason
 - Closed, branches kept: #695 (owner's own unreviewed Journey work, not wired into the app), #690 (needs the device pass), #688/#694/#697 (measurement, staging and the Leave Room fix are cut from scope). #676: starts a 15-minute scheduled run that would refill the CI queue; also needs owner secrets. #678: needs the #681 migration applied first (an unapplied function only logs a warning, but the owner asked to wait).
 - Polish branches `wip/compact`, `wip/guided`, `wip/leaveroom`, `wip/dispfix2`, `wip/healthfix2`: partial work saved, not scheduled.
 - Backups (never delete): `backup/owner-wip-from-main-checkout`, `~/Documents/racehorse-backups/`.
 
 ## Owner blockers (date first asked)
-Full list with exact steps and what each unblocks: `docs/OWNER_ACTIONS.md` (in dependency order). Open now: Apple enrolment (long pole; verification blocked the evening of 2026-12-22, owner retries 2026-12-23); iOS legal values; Render plan and memory, then the S1 decision; Supabase backups (Pro or `pg_dump`, needs the DB password, owner only); #676 secrets; moderation live check; share-card wording flag; ghost unlock question (do warm-up sets count) and whether to build it before the freeze; backup-table drops (ramp tables now, the #681 table after one deletion check); staging measurement yes/no; native share sheet on the first Xcode build; branch protection (optional); OG art regenerate if Puzzle Rush figures change (the art says 15 puzzles, 2:00).
+Full list with exact steps and what each unblocks: `docs/OWNER_ACTIONS.md` (in dependency order). Open now: Validate and upload 1.0 (2), then the phone test; Render plan and memory, then the S1 decision; Supabase backups (Pro or `pg_dump`, needs the DB password, owner only); #676 secrets; moderation live check; share-card wording flag; ghost unlock question (do warm-up sets count) and whether to build it before the freeze; backup-table drops (ramp tables now, the #681 table after one deletion check); staging measurement yes/no; native share sheet on the first Xcode build; OG art regenerate if Puzzle Rush figures change (the art says 15 puzzles, 2:00).
 
 ## Standing rulings (do not re-ask)
 - **Ramp takes the migration route before launch** (lead reviews, owner applies, never auto-applied). **Guided-tile backstop merges;** its real cause is checked on the device pass. **Smoke list tuned by the lead from timings** (`client/e2e/pr-smoke.txt`).
