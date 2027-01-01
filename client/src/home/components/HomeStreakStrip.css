@@ -90,21 +90,23 @@
 }
 
 .streak-day {
-  --dot: 20px;
+  --dot: 38px;
 
   position: relative;
-  display: flex;
+  display: grid;
   flex: 1 1 0;
-  flex-direction: column;
-  align-items: center;
-  gap: 7px;
+  place-items: center;
   min-width: 0;
+}
+
+.streak-day > :is(.day-label, .day-dot) {
+  grid-area: 1 / 1;
 }
 
 /* The line runs from this day's dot to the next one, and turns gold between two days that counted. */
 .streak-day:not(:last-child)::before {
   position: absolute;
-  bottom: calc(var(--dot) / 2 - 1px);
+  top: calc(50% - 1px);
   left: calc(50% + var(--dot) / 2);
   width: calc(100% - var(--dot));
   height: 2px;
@@ -117,15 +119,18 @@
 }
 
 .day-label {
-  font-size: 13px;
-  font-weight: 700;
+  z-index: 1;
+  font-size: 17px;
+  font-weight: 800;
   line-height: 1;
-  letter-spacing: 0.05em;
   color: var(--text-secondary);
-  text-transform: uppercase;
 }
 
-.streak-day.is-today .day-label {
+.streak-day:has(.day-dot-done) .day-label {
+  color: var(--bg-obsidian);
+}
+
+.streak-day.is-today:not(:has(.day-dot-done)) .day-label {
   color: var(--text-primary);
 }
 
@@ -169,7 +174,7 @@
 }
 
 .day-dot-missed {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.13);
 }
 
 .day-dot-future {
@@ -322,14 +327,11 @@
   }
 
   .streak-day {
-    --dot: 16px;
-
-    gap: 4px;
+    --dot: 30px;
   }
 
   .day-label {
-    font-size: 12px;
-    letter-spacing: 0.02em;
+    font-size: 14px;
   }
 
   .streak-goal {
