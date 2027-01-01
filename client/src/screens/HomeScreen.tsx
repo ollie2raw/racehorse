@@ -377,7 +377,7 @@ export default function RacehorseHomeScreen({
             </section>
           </div>
 
-          {signedOut && onStartGuidedGame && (
+          {signedOut && !homeModel.authLoading && onStartGuidedGame && (
             <div className="rh-guided-entry">
               <Button variant="tier-rookie" onClick={() => {
                 // Only a confirmed new player qualifies for the first regular game after Guided.
