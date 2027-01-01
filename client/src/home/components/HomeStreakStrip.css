@@ -90,7 +90,7 @@
 }
 
 .streak-day {
-  --dot: 38px;
+  --dot: 44px;
 
   position: relative;
   display: grid;
@@ -120,9 +120,10 @@
 
 .day-label {
   z-index: 1;
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 800;
   line-height: 1;
+  letter-spacing: -0.02em;
   color: var(--text-secondary);
 }
 
@@ -327,7 +328,7 @@
   }
 
   .streak-day {
-    --dot: 30px;
+    --dot: 34px;
   }
 
   .day-label {

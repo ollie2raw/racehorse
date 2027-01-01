@@ -688,9 +688,9 @@
 .pvf-start-btn:active { transform:scale(0.98); }
 .pvf-start-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
-/* Play vs Fritz takes the colour of the chosen difficulty everywhere (owner, 2027-01-01) and eases into it. Ghost Mode's label and button are Single Player purple. */
+/* Play vs Fritz takes the colour of the chosen difficulty everywhere (owner, 2027-01-01) and eases into it. Ghost Mode is always cyan. */
 .pvf-root.ghost-pvf-root {
-  --pvf-active-color: var(--tier-master);
+  --pvf-active-color: var(--accent-ghost);
 }
 
 .pvf-root--setup :is(.pvf-label, .pvf-card-name, .pvf-tier-card, .pvf-tier-check, .pvf-deal-card, .pvf-deal-check, .pvf-deal-label, .fritz-summary-icon, .pvf-start-btn),

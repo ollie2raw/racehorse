@@ -143,7 +143,7 @@ export function HomeStreakStrip({ summary, loading = false, onRetry }: HomeStrea
 
           return (
             <div key={day.dateKey} className={`streak-day${day.isToday ? ' is-today' : ''}`}>
-              <span className="day-label" aria-hidden>{day.label[0]}</span>
+              <span className="day-label" aria-hidden>{day.label[0]}{day.label[1].toLowerCase()}</span>
               <span className="sr-only">{day.label}: {day.isToday && 'today, '}{state}</span>
               <div className={`day-dot ${dotClass}`} />
             </div>
