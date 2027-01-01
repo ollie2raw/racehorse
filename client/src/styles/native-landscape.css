@@ -1068,7 +1068,7 @@
 
   .rh-native .df-shell--daily-fritz-hub .df-pvf-overview-key,
   .rh-native .df-shell--daily-fritz-hub .df-pvf-progress-meta {
-    font-size: 11px !important;
+    font-size: var(--rh-hub-meta, 10px) !important;
   }
 
   .rh-native .df-shell--daily-fritz:has(.rh-mode-home) .df-pvf-actions {
@@ -2314,6 +2314,10 @@
       font-size: 13px;
     }
 
+    .rh-native .df-pvf-control-panel {
+      --rh-hub-meta: 11px;
+    }
+
     .rh-native .df-pvf-progress-meta {
       font-size: 11px;
     }
@@ -2349,7 +2353,7 @@
 
     .rh-native .rh-presentation .mm-panel-body .fritz-summary-strip {
       --rh-sum-value: 15px;
-      --rh-sum-key: 10px;
+      --rh-sum-key: 11px;
 
       min-height: 50px;
     }
@@ -2357,6 +2361,7 @@
     /* Private: the two formats grow, and the match summary returns under them. */
     .rh-native .rh-presentation .pml-panel-body > .pml-section:has(> .fritz-summary-strip) {
       --rh-panel-summary: flex;
+      --rh-sum-key: 11px;
 
       flex-direction: column;
     }
@@ -2389,7 +2394,7 @@
 
     .rh-native .rh-presentation .ghost-pvf-status-strip {
       --rh-sum-value: 16px;
-      --rh-sum-key: 10px;
+      --rh-sum-key: 11px;
 
       min-height: 58px;
     }
