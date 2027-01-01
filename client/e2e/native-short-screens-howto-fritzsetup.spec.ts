@@ -133,12 +133,26 @@ for (const size of OPPONENT_SIZES) {
   }
 }
 
+const TARGET_LETTER_PX = 5.167; // 4.927px is this copy on a Mac
 // The How to Play layout variables apply to every step, not just step 1: the visual column is never clipped and the copy fits (see budget).
 for (const size of SHORT) {
   test(`How to Play steps 2-5 are not clipped at ${size.width}x${size.height} (native)`, async ({ page }) => {
     await open(page, '/learn/how-to-play', size, '.learn-academy__momentum');
-    // The CI runner's text is a few percent wider than a Mac's: widen it here so both see the same line breaks.
-    await page.addStyleTag({ content: '.learn-academy__coach-col * { letter-spacing: 0.24px !important; }' });
+    // The CI runner's text is a few percent wider than a Mac's. Widen to one fixed width (a Mac's plus 0.24px a letter), so both see the same
+    // line breaks; a fixed 0.24px on the runner would count its wider text twice.
+    const natural = await page.evaluate(() => {
+      const probe = document.querySelector('.learn-academy__coach-col .learn-academy__lede')!.cloneNode() as HTMLElement;
+      probe.textContent = 'the quick brown fox jumps over the lazy dog '.repeat(4);
+      probe.style.cssText = 'position:absolute;width:auto;max-width:none;white-space:nowrap;letter-spacing:0';
+      document.querySelector('.learn-academy__coach-col')!.append(probe);
+      const perLetter = probe.getBoundingClientRect().width / probe.textContent.length;
+      probe.remove();
+      return perLetter;
+    });
+    const spacing = Math.max(0, TARGET_LETTER_PX - natural);
+    test.info().annotations.push({ type: 'letter-width', description: `${natural.toFixed(3)}px natural, ${spacing.toFixed(3)}px added` });
+    console.log(`LETTER WIDTH ${size.width}x${size.height}: ${natural.toFixed(3)}px natural, ${spacing.toFixed(3)}px added`);
+    await page.addStyleTag({ content: `.learn-academy__coach-col * { letter-spacing: ${spacing}px !important; }` });
     const count = await page.locator('.learn-academy__path-node').count();
     for (let i = 1; i < count; i++) {
       await page.locator('.learn-academy__path-node').nth(i).click();
