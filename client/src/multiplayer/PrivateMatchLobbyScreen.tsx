@@ -1,3 +1,4 @@
+import { ModeHubBackground } from '../components/ModeHubBackground';
 import { useMemo } from 'react';
 import { GlobalNav } from '../components';
 import { MultiplayerTopBar } from '../matchmaking/MultiplayerTopBar';
@@ -88,15 +89,7 @@ export default function PrivateMatchLobbyScreen({
 
   return (
     <div className="pml-root pml-mp-bridge multiplayer-hub">
-      <div className="home-bg" aria-hidden>
-        <div className="home-bg__halo" />
-        <div className="home-bg__domino home-bg__domino--tl" />
-        <div className="home-bg__domino home-bg__domino--tr" />
-        <div className="home-bg__line home-bg__line--1" />
-        <div className="home-bg__line home-bg__line--2" />
-        <div className="home-bg__line home-bg__line--3" />
-        <div className="home-bg__texture" />
-      </div>
+      <ModeHubBackground />
 
       <GlobalNav
         currentMode="multiplayer"

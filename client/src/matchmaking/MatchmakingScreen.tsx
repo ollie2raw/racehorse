@@ -43,6 +43,8 @@ export interface MatchmakingScreenProps {
    */
   onStartFritzPractice?: (tier: PracticeTier) => void;
   onOpenAuth?: () => void;
+  /** The saved session is still being restored: wait before asking anyone to sign in. */
+  authLoading?: boolean;
   onSignOut?: () => void;
   onBackHome: () => void;
   onOpenPrivateMatch: () => void;
@@ -297,6 +299,9 @@ export default function MatchmakingScreen(props: MatchmakingScreenProps) {
   const opponentAwaitingHint = isSearching
     ? 'Searching the rated queue…'
     : 'Waiting to start matchmaking…';
+
+  // Signed out, the main button opens sign-in, as on Puzzle Rush: the phone screen has no navigation bar to sign in from.
+  const askSignIn = !props.identity && !props.authLoading && !!props.onOpenAuth;
 
   return (
     <div className="mm-page mm-mp-bridge multiplayer-hub">
@@ -601,10 +606,10 @@ export default function MatchmakingScreen(props: MatchmakingScreenProps) {
                 <button
                   type="button"
                   className="mm-cta"
-                  onClick={mm.findMatch}
-                  disabled={!props.isConnected || !props.identity}
+                  onClick={askSignIn ? props.onOpenAuth : mm.findMatch}
+                  disabled={!askSignIn && (!props.isConnected || !props.identity)}
                 >
-                  Find Match
+                  {askSignIn ? 'Sign in to play' : 'Find Match'}
                   <span className="mm-cta-chevron" aria-hidden>
                     ›
                   </span>

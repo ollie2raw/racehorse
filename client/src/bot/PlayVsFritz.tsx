@@ -1,3 +1,4 @@
+import { ModeHomeButton } from '../components/nav/ModeHomeButton';
 import React, { useCallback, useState } from "react";
 import type { FritzTier } from "../modules/fritz/fritzConfig.ts";
 import type { BotDealSize } from "../modules/match/runtime/botEngine.ts";
@@ -211,6 +212,7 @@ export default function PlayVsFritz({
           </button>
 
           <div className="pvf-header">
+            <ModeHomeButton onHome={() => onNavigate ? onNavigate('home') : onBack()} />
             <div className="pvf-label">SINGLE PLAYER</div>
             <h1 className="pvf-title">Play vs Fritz</h1>
             <p className="pvf-subtitle">Choose your tier and format, then start a match against Fritz.</p>
