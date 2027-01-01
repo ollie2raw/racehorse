@@ -3533,6 +3533,25 @@
     font-size: 11px !important;
   }
 
+  /* Step 4 has a narrower coach column to leave room for three boards. */
+  @media (max-height: 400px) {
+    .rh-native .learn-academy .learn-academy__module-inner--doubles {
+      --rh-ht-copy-lh: 1.2;
+      --rh-ht-coach-col-pad: 4px 9px;
+      --rh-ht-beats-pad: 4px 6px;
+    }
+
+    .rh-native .learn-academy__module-inner--doubles .learn-academy__takeaway {
+      display: block;
+      line-height: 15px;
+    }
+
+    .rh-native .learn-academy__module-inner--doubles .learn-academy__takeaway > * {
+      display: inline;
+      margin-right: 6px;
+    }
+  }
+
   /* Doubles (step 4): three panels side by side, boards scaled down. */
   .rh-native .learn-academy .learn-academy__module-inner--doubles {
     grid-template-rows: minmax(0, 1fr) !important;
