@@ -340,6 +340,7 @@ describe('leaderboards', () => {
     it('asks the database for one page and the caller\'s own row, and maps what comes back', async () => {
       const { fetchRankedRushLeaderboard } = await import('../http/stores/puzzleRushStore');
       mocks.supabaseFetch.mockResolvedValueOnce({
+        originFiltered: true,
         rows: [entry(1, 'a', 900), { ...entry(2, 'b', 800), username: '  ' }],
         totalPlayers: 120,
         self: entry(87, 'me', 300),
@@ -359,7 +360,7 @@ describe('leaderboards', () => {
 
     it('reports no own row when the caller has no completed run', async () => {
       const { fetchRankedRushLeaderboard } = await import('../http/stores/puzzleRushStore');
-      mocks.supabaseFetch.mockResolvedValueOnce({ rows: [entry(1, 'a', 900)], totalPlayers: 1, self: null });
+      mocks.supabaseFetch.mockResolvedValueOnce({ originFiltered: true, rows: [entry(1, 'a', 900)], totalPlayers: 1, self: null });
       const result = await fetchRankedRushLeaderboard({ limit: 50, offset: 0, userId: 'nobody' });
       expect(result?.self).toBeNull();
     });
@@ -376,7 +377,7 @@ describe('leaderboards', () => {
 
       // and once it has passed, the next request tries again and can succeed
       resetRankedRushLeaderboardCooldown();
-      mocks.supabaseFetch.mockResolvedValueOnce({ rows: [], totalPlayers: 0, self: null });
+      mocks.supabaseFetch.mockResolvedValueOnce({ originFiltered: true, rows: [], totalPlayers: 0, self: null });
       expect(await fetchRankedRushLeaderboard({ limit: 50, offset: 0, userId: null })).toEqual({ rows: [], totalPlayers: 0, self: null });
       expect(mocks.supabaseFetch).toHaveBeenCalledTimes(2);
     });

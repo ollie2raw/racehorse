@@ -5,6 +5,7 @@ const h = vi.hoisted(() => ({
   officialStatus: vi.fn(),
   completedRuns: vi.fn(),
   completedDates: vi.fn(),
+  latestGuest: vi.fn(),
 }));
 
 vi.mock('@sentry/node', () => ({ captureException: vi.fn() }));
@@ -28,6 +29,7 @@ vi.mock('../stores/puzzleRushStore', () => ({
   finalizeRushRun: vi.fn(),
   hasOfficialRushRunForDate: vi.fn(),
   getOfficialRushRunStatusForDate: h.officialStatus,
+  getLatestGuestRushRun: h.latestGuest,
   getRushRunById: vi.fn(),
   invalidateUnassignedRushRun: vi.fn(),
   incrementPuzzlePoolPlayCounts: vi.fn(),
@@ -69,6 +71,7 @@ describe('GET /api/puzzle-rush/today officialRunStatus', () => {
     h.completedRuns.mockResolvedValue([]);
     h.completedDates.mockResolvedValue([]);
     h.officialStatus.mockResolvedValue('none');
+    h.latestGuest.mockResolvedValue(null);
   });
 
   it('invalidated official run: status invalidated, playedToday/officialRunComplete unchanged (false)', async () => {
@@ -103,9 +106,20 @@ describe('GET /api/puzzle-rush/today officialRunStatus', () => {
     expect(res.body).toMatchObject({ playedToday: true, officialRunComplete: false, officialRunStatus: 'none' });
   });
 
+  it('shows the converted owner their last guest result without competitive credit', async () => {
+    const latestGuestRun = { runDate: '2026-09-28', totalScore: 900 };
+    h.latestGuest.mockResolvedValue(latestGuestRun);
+    const res = await callToday();
+    expect(h.latestGuest).toHaveBeenCalledWith('user-1');
+    expect(res.body).toMatchObject({
+      latestGuestRun, personalBest: null, playedToday: false, streakDays: 0, officialRunStatus: 'none',
+    });
+  });
+
   it('signed out: status none, no store lookups', async () => {
     h.userId = null;
     const res = await callToday();
+    expect(h.latestGuest).not.toHaveBeenCalled();
     expect(res.body).toEqual({
       ok: true, runDate: '2026-09-28', personalBest: null, streakDays: 0,
       playedToday: false, officialRunComplete: false, officialRunStatus: 'none',

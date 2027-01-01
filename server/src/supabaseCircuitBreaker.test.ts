@@ -56,6 +56,13 @@ describe('Supabase circuit breaker (item 3.2)', () => {
     expect(isCircuitOpen()).toBe(false);
   });
 
+  it('stays closed when a healthy database only says a column does not exist', async () => {
+    const body = JSON.stringify({ code: '42703', message: 'column does not exist' });
+    mockFetch.mockResolvedValue({ ok: false, status: 400, text: async () => body } as unknown as Response);
+    for (let i = 0; i < 4; i++) await expect(supabaseFetch('/rest/v1/test', { circuitBreakable: true })).rejects.toThrow('42703');
+    expect(isCircuitOpen()).toBe(false);
+  });
+
   it('opens the breaker after 3 failures in the window', async () => {
     mockFetch.mockResolvedValue(makeFailResponse());
 

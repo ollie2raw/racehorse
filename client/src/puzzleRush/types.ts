@@ -141,6 +141,8 @@ export interface PuzzleRushTodayResponse {
   officialRunComplete: boolean;
   /** Absent on older servers. 'invalidated' = today's official attempt did not count. */
   officialRunStatus?: 'none' | 'in_progress' | 'completed' | 'invalidated';
+  /** The player's most recent run from before they had an account. Theirs to see, never ranked. Absent on older servers. */
+  latestGuestRun?: { runDate: string; totalScore: number } | null;
 }
 
 /**

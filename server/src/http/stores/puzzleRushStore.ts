@@ -1,3 +1,4 @@
+import { excludeGuestOrigin, guestOriginColumn, guestOriginFetch, guestOriginState } from '../../guests/guestOrigin';
 import { supabaseFetch } from '../../supabaseUtils';
 import { childLogger } from '../../logger';
 import {
@@ -23,8 +24,9 @@ const log = childLogger('puzzle-rush');
 
 const POOL_SELECT =
   'id,source,source_puzzle_id,starting_board,starting_hand,max_moves,puzzle_type,tier,deal_size,target_score,best_possible_score,difficulty_score,play_count,enabled';
-const RUN_SELECT =
+const RUN_COLUMNS =
   'id,user_id,username,status,started_at,ended_at,total_score,puzzles_solved,client_reported_score,invalidated_reason,config_version,run_date,is_official,assigned_puzzle_ids,completion_claimed_at,completion_client_score';
+const runSelect = (): string => `${RUN_COLUMNS}${guestOriginColumn()}`;
 const RUN_PUZZLE_SELECT =
   'id,run_id,puzzle_id,ordinal,raw_score,awarded_points,client_raw_score,solved,perfect,moves_used,bonus_seconds,submitted_line,client_reported_at,graded_at,grading_error,stage_reached_key';
 
@@ -130,9 +132,9 @@ export async function hasOfficialRushRunForDate(
   userId: string,
   runDate: string,
 ): Promise<boolean> {
-  const rows = await supabaseFetch<Array<{ id: string }>>(
-    `/rest/v1/rush_runs?select=id&user_id=eq.${encodeURIComponent(userId)}` +
-      `&run_date=eq.${encodeURIComponent(runDate)}&is_official=is.true&limit=1`,
+  const rows = await guestOriginFetch<Array<{ id: string }>>(
+      () => `/rest/v1/rush_runs?select=id&user_id=eq.${encodeURIComponent(userId)}` +
+      `&run_date=eq.${encodeURIComponent(runDate)}${excludeGuestOrigin()}&is_official=is.true&limit=1`,
   );
   return Array.isArray(rows) && rows.length > 0;
 }
@@ -148,9 +150,9 @@ export async function getOfficialRushRunStatusForDate(
   userId: string,
   runDate: string,
 ): Promise<OfficialRushRunStatus> {
-  const rows = await supabaseFetch<Array<{ status: string | null }>>(
-    `/rest/v1/rush_runs?select=status&user_id=eq.${encodeURIComponent(userId)}` +
-      `&run_date=eq.${encodeURIComponent(runDate)}&is_official=is.true&limit=1`,
+  const rows = await guestOriginFetch<Array<{ status: string | null }>>(
+      () => `/rest/v1/rush_runs?select=status&user_id=eq.${encodeURIComponent(userId)}` +
+      `&run_date=eq.${encodeURIComponent(runDate)}${excludeGuestOrigin()}&is_official=is.true&limit=1`,
   );
   const status = Array.isArray(rows) ? rows[0]?.status : undefined;
   if (status === 'completed' || status === 'invalidated') return status;
@@ -193,8 +195,8 @@ export async function createRushRun(params: {
    *
    * Idempotent start therefore comes from catching the unique violation and
    * replaying the winner, not from ON CONFLICT. `is_official` is just a column
-   * value here; it is decided by the caller's existence check, never by a
-   * conflict target.
+   * value here. The database forces it false for guest-origin runs. Always
+   * return the stored row, including on resumption after signup.
    */
   const insert = async (isOfficial: boolean) =>
     supabaseFetch<RushRunRow[]>(
@@ -257,16 +259,16 @@ export async function invalidateUnassignedRushRun(
 }
 
 export async function getOpenRushRunForUser(userId: string): Promise<PuzzleRushRun | null> {
-  const rows = await supabaseFetch<RushRunRow[]>(
-    `/rest/v1/rush_runs?select=${RUN_SELECT}&user_id=eq.${encodeURIComponent(userId)}&status=eq.in_progress&order=started_at.desc&limit=1`,
+  const rows = await guestOriginFetch<RushRunRow[]>(
+      () => `/rest/v1/rush_runs?select=${runSelect()}&user_id=eq.${encodeURIComponent(userId)}&status=eq.in_progress&order=started_at.desc&limit=1`,
   );
   const row = rows?.[0];
   return row ? normalizeRushRun(row) : null;
 }
 
 export async function getRushRunById(runId: string, userId: string): Promise<PuzzleRushRun | null> {
-  const rows = await supabaseFetch<RushRunRow[]>(
-    `/rest/v1/rush_runs?select=${RUN_SELECT}&id=eq.${encodeURIComponent(runId)}&user_id=eq.${encodeURIComponent(userId)}&limit=1`,
+  const rows = await guestOriginFetch<RushRunRow[]>(
+      () => `/rest/v1/rush_runs?select=${runSelect()}&id=eq.${encodeURIComponent(runId)}&user_id=eq.${encodeURIComponent(userId)}&limit=1`,
   );
   const row = rows?.[0];
   return row ? normalizeRushRun(row) : null;
@@ -405,7 +407,7 @@ function normalizeRankedEntry(raw: unknown): PuzzleRushLeaderboardEntry | null {
 /**
  * One page of the all-time board, ranked in the database (supabase/migrations/2026-11-02_rush_leaderboard_ranked_v1.sql), plus
  * the caller's own rank wherever it falls. Returns null when the function is not available, so the caller falls back to the
- * in-memory ranking above: applying the migration is not a deploy dependency in either order.
+ * origin-filtered scan. Once guest_origin exists, an older body of the function is refused: only the one that excludes guest-origin runs says so.
  */
 export async function fetchRankedRushLeaderboard(input: {
   limit: number;
@@ -414,14 +416,14 @@ export async function fetchRankedRushLeaderboard(input: {
 }): Promise<RankedRushLeaderboard | null> {
   if (Date.now() < rankedRpcUnavailableUntil) return null;
   try {
-    const raw = await supabaseFetch<{ rows?: unknown; totalPlayers?: unknown; self?: unknown } | undefined>(
+    const raw = await supabaseFetch<{ rows?: unknown; totalPlayers?: unknown; self?: unknown; originFiltered?: unknown } | undefined>(
       '/rest/v1/rpc/rush_leaderboard_ranked_v1',
       {
         method: 'POST',
         body: JSON.stringify({ p_limit: input.limit, p_offset: input.offset, p_user_id: input.userId }),
       },
     );
-    if (!raw || !Array.isArray(raw.rows)) throw new Error('rush_leaderboard_ranked_v1 returned an unexpected shape');
+    if (!raw || !Array.isArray(raw.rows) || (guestOriginState() !== 'missing' && raw.originFiltered !== true)) throw new Error('rush_leaderboard_ranked_v1 returned an unexpected shape');
     const rows = raw.rows.map(normalizeRankedEntry).filter((row): row is PuzzleRushLeaderboardEntry => row !== null);
     return { rows, totalPlayers: Number(raw.totalPlayers) || 0, self: normalizeRankedEntry(raw.self) };
   } catch (error) {
@@ -449,8 +451,8 @@ export async function listCompletedRushRuns(
   const runs: PuzzleRushRun[] = [];
   const users = new Set<string>();
   for (let page = 0; page < RUSH_LEADERBOARD_MAX_PAGES; page += 1) {
-    const rows = await supabaseFetch<RushRunRow[]>(
-      `/rest/v1/rush_runs?select=${RUN_SELECT}&status=eq.completed&order=total_score.desc,puzzles_solved.desc,ended_at.asc,id.asc&limit=${size}&offset=${page * size}`,
+    const rows = await guestOriginFetch<RushRunRow[]>(
+      () => `/rest/v1/rush_runs?select=${runSelect()}${excludeGuestOrigin()}&status=eq.completed&order=total_score.desc,puzzles_solved.desc,ended_at.asc,id.asc&limit=${size}&offset=${page * size}`,
     );
     const batch = (rows ?? []).map(normalizeRushRun);
     for (const run of batch) {
@@ -473,17 +475,27 @@ export async function listOfficialRushRunsForDate(
   runDate: string,
   limit = RUSH_LEADERBOARD_RUN_LIMIT,
 ): Promise<PuzzleRushRun[]> {
-  const rows = await supabaseFetch<RushRunRow[]>(
-    `/rest/v1/rush_runs?select=${RUN_SELECT}&run_date=eq.${encodeURIComponent(runDate)}` +
-      '&status=eq.completed&is_official=is.true' +
+  const rows = await guestOriginFetch<RushRunRow[]>(
+      () => `/rest/v1/rush_runs?select=${runSelect()}&run_date=eq.${encodeURIComponent(runDate)}` +
+      `${excludeGuestOrigin()}&status=eq.completed&is_official=is.true` +
       `&order=total_score.desc,puzzles_solved.desc,ended_at.asc&limit=${Math.max(1, Math.round(limit))}`,
   );
   return (rows ?? []).map(normalizeRushRun);
 }
 
 export async function listCompletedRushRunsForUser(userId: string, limit = 50): Promise<PuzzleRushRun[]> {
-  const rows = await supabaseFetch<RushRunRow[]>(
-    `/rest/v1/rush_runs?select=${RUN_SELECT}&user_id=eq.${encodeURIComponent(userId)}&status=eq.completed&order=total_score.desc,puzzles_solved.desc&limit=${Math.max(1, Math.round(limit))}`,
+  const rows = await guestOriginFetch<RushRunRow[]>(
+      () => `/rest/v1/rush_runs?select=${runSelect()}&user_id=eq.${encodeURIComponent(userId)}${excludeGuestOrigin()}&status=eq.completed&order=total_score.desc,puzzles_solved.desc&limit=${Math.max(1, Math.round(limit))}`,
   );
   return (rows ?? []).map(normalizeRushRun);
+}
+
+/** Only the owner sees their most recent guest result. Never feed it to a competitive aggregate. */
+export async function getLatestGuestRushRun(userId: string): Promise<{ runDate: string; totalScore: number } | null> {
+  if (guestOriginState() === 'missing') return null;
+  const rows = await supabaseFetch<Array<{ run_date: string; total_score: number }>>(
+    `/rest/v1/rush_runs?select=run_date,total_score&user_id=eq.${encodeURIComponent(userId)}` +
+      '&guest_origin=eq.true&status=eq.completed&run_date=not.is.null&order=ended_at.desc.nullslast,id.desc&limit=1',
+  );
+  return rows[0] ? { runDate: rows[0].run_date, totalScore: rows[0].total_score } : null;
 }

@@ -488,7 +488,7 @@ export function registerDailyFritzRecordGameRoute(app: Application): void {
     );
     // Public surface: publish only a result the verifier derived (`terminalHandReceipt`, whose scores replace the claim above).
     // A score-only or rejected game is still saved (never-strand) but, like the leaderboard and streak, never reaches friends' feeds.
-    if (recordedGame && terminalHandReceipt) {
+    if (recordedGame && terminalHandReceipt && !saved.guestOrigin) {
       void writeDailyFritzGameActivity({
         userId: authenticatedUserId,
         gameNumber: recordedGame.gameNumber,

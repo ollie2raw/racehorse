@@ -8,7 +8,8 @@ const store = vi.hoisted(() => ({
 const captured = vi.hoisted(() => ({ captureException: vi.fn() }));
 
 vi.mock('@sentry/node', () => ({ captureException: captured.captureException }));
-vi.mock('../../platform/auth/supabaseAuth', () => ({ getAuthenticatedUserId: vi.fn(async () => 'user-1') }));
+const isGuest = vi.hoisted(() => vi.fn(async () => false));
+vi.mock('../../platform/auth/supabaseAuth', () => ({ getAuthenticatedUserId: vi.fn(async () => 'user-1'), isGuestBearerToken: isGuest }));
 vi.mock('../stores/dailyPuzzleStore', () => ({ getUsernameForUserId: vi.fn(async () => 'player') }));
 vi.mock('../../puzzleRush/difficulty', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../puzzleRush/difficulty')>()),
@@ -91,6 +92,16 @@ describe('POST /api/puzzle-rush/start pool failures', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     store.hasOfficialRushRunForDate.mockResolvedValue(false);
+  });
+
+  it('guest play off: a guest token is refused before anything is read or created', async () => {
+    isGuest.mockResolvedValueOnce(true);
+    const res = fakeRes();
+    await startHandler()({ headers: {} }, res);
+    expect(res.statusCode).toBe(403);
+    expect(res.body).toMatchObject({ code: 'guest_play_off' });
+    expect(store.listPuzzlePoolCandidates).not.toHaveBeenCalled();
+    expect(store.createRushRun).not.toHaveBeenCalled();
   });
 
   it('a genuinely empty pool keeps the existing 409', async () => {

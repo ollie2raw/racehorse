@@ -96,7 +96,7 @@ describe('GET /api/daily-fritz/today — hard refresh after the full set is veri
     else process.env.DAILY_FRITZ_TEST_FIXTURES_ENABLED = previousFixturesFlag;
   });
 
-  it('reconstructs the exact verified final result from server storage alone — not a client cache, not a default', async () => {
+  it.each([false, true])('restores the full verified result and only ranks member play (guest origin %s)', async (guestOrigin) => {
     const run: DailyFritzRunRecord = {
       runDate: RUN_DATE,
       seed: 'seed-x',
@@ -148,7 +148,8 @@ describe('GET /api/daily-fritz/today — hard refresh after the full set is veri
       movesUsed: 2,
       handsPlayed: 2,
     };
-    getAttemptMock.mockResolvedValue(completedAttempt);
+    getAttemptMock.mockResolvedValue({ ...completedAttempt, guestOrigin });
+    leaderboardMock.mockResolvedValue([{ userId: USER_ID, rank: 1 }]);
     getRunMock.mockResolvedValue(run);
     getRunSummaryMock.mockResolvedValue({
       runDate: run.runDate,
@@ -166,6 +167,8 @@ describe('GET /api/daily-fritz/today — hard refresh after the full set is veri
 
     expect(response.status).toBe(200);
     expect(response.body.attempt_status).toBe('completed');
+    expect(response.body.guest_origin).toBe(guestOrigin);
+    expect(response.body.rank).toBe(guestOrigin ? null : 1);
     expect(response.body.result).toEqual(verifiedResult);
     expect(response.body.result.games[0].finalScore > 0 || response.body.result.games[0].opponentScore > 0).toBe(true);
   });

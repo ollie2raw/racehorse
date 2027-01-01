@@ -16,6 +16,7 @@ import {
   findPersonalBestRun,
 } from '../../puzzleRush/leaderboard';
 import { removeGuests } from '../../guests/guestEligibility';
+import { GUEST_DAILY_REFUSED, isGuestDailyStartRefused } from '../../guests/guestOrigin';
 import { buildHomeDailySummary, createHomeDailyCompletionMap } from '../../homeDailySummary';
 import { listCompletedPuzzleRushDatesForUser } from '../stores/homeCompletionDates';
 import {
@@ -24,6 +25,7 @@ import {
   finalizeRushRun,
   hasOfficialRushRunForDate,
   getOfficialRushRunStatusForDate,
+  getLatestGuestRushRun,
   getRushRunById,
   invalidateUnassignedRushRun,
   incrementPuzzlePoolPlayCounts,
@@ -95,6 +97,10 @@ export function registerPuzzleRushRoutes(app: Application): void {
       const userId = await getAuthenticatedUserId(req);
       if (!userId) {
         res.status(401).json({ error: 'Authentication required.' });
+        return;
+      }
+      if (await isGuestDailyStartRefused(req)) {
+        res.status(403).json(GUEST_DAILY_REFUSED);
         return;
       }
 
@@ -370,10 +376,12 @@ export function registerPuzzleRushRoutes(app: Application): void {
         return;
       }
 
-      const [ownRuns, rushDates, officialRunStatus] = await Promise.all([
+      const [ownRuns, rushDates, officialRunStatus, latestGuestRun] = await Promise.all([
         listCompletedRushRunsForUser(userId),
         listCompletedPuzzleRushDatesForUser(userId),
         getOfficialRushRunStatusForDate(userId, runDate),
+        // Only a courtesy line on the hub: a failure here must not cost the player their stats.
+        getLatestGuestRushRun(userId).catch(() => null),
       ]);
 
       const best = findPersonalBestRun(ownRuns, userId);
@@ -386,6 +394,7 @@ export function registerPuzzleRushRoutes(app: Application): void {
         ok: true,
         runDate,
         personalBest: best?.totalScore ?? null,
+        latestGuestRun,
         streakDays: summary.currentStreakCount,
         playedToday: rushDates.includes(runDate),
         officialRunComplete: officialToday !== null,

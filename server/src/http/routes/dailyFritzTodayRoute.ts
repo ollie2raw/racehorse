@@ -52,7 +52,7 @@ export function registerDailyFritzTodayRoutes(app: Application): void {
       if (!userId) { res.status(401).json({ error: 'Unauthorized' }); return; }
       const attempts = await listDailyFritzAttemptsForUser(userId, Number(req.query.limit ?? 10));
       setPrivateShortCache(res, 60);
-      res.json({ ok: true, results: attempts.map((attempt) => ({ challenge_date: attempt.runDate, player_score: attempt.finalScore ?? 0, fritz_score: attempt.opponentScore ?? 0, won: attempt.won === true, completed_at: attempt.completedAt, verification_status: getDailyFritzVerificationStatus(attempt.result) })) });
+      res.json({ ok: true, results: attempts.map((attempt) => ({ challenge_date: attempt.runDate, guest_origin: attempt.guestOrigin === true, player_score: attempt.finalScore ?? 0, fritz_score: attempt.opponentScore ?? 0, won: attempt.won === true, completed_at: attempt.completedAt, verification_status: getDailyFritzVerificationStatus(attempt.result) })) });
     } catch (error) {
       capture500(error, { route: 'history' });
       res.status(500).json({ error: prodSafeError(error, 'Daily Fritz history is unavailable.') });
@@ -210,7 +210,7 @@ export function registerDailyFritzTodayRoutes(app: Application): void {
     const attemptAuthorityContract = readDailyFritzAuthorityContract(attempt?.result ?? null);
     const needsCompletion = attempt?.status === 'started' && Boolean(attemptSetResult?.setWinner);
     let ownRank: number | null = null;
-    if (attempt?.status === 'completed') {
+    if (attempt?.status === 'completed' && !attempt.guestOrigin) {
       const leaderboardStartedAt = Date.now();
       const leaderboard = await buildDailyFritzLeaderboard(runDate);
       mark('buildDailyFritzLeaderboard', leaderboardStartedAt, {
@@ -262,6 +262,7 @@ export function registerDailyFritzTodayRoutes(app: Application): void {
       state_digest_version: attemptAuthorityContract?.stateDigestVersion ?? 1,
       state_digest_required: attemptAuthorityContract?.stateDigestRequired ?? true,
       verifier_version: DAILY_FRITZ_VERIFIER_VERSION,
+      guest_origin: attempt?.guestOrigin === true,
       competitive_verification_available: DAILY_FRITZ_COMPETITIVE_VERIFICATION_AVAILABLE,
       verification_status: getDailyFritzVerificationStatus(attempt?.result ?? null),
       current_game_number:

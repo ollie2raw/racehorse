@@ -130,6 +130,7 @@ import {
   isFritzId,
 } from './ranking/glicko2';
 import { startRankingCron } from './ranking/cron';
+import { watchGuestOriginColumn } from './guests/guestOrigin';
 import { scheduleGuestCleanup } from './guests/guestCleanup';
 import { buildApiHealthPayload } from './platform/health/apiHealthPayload';
 import {
@@ -909,7 +910,7 @@ registerHealthRoutes({
   probeDailyFritzAuthoritySchema,
 });
 
-server.listen(PORT, () => {
+const onListening = (): void => {
   log.info({ port: PORT }, 'server listening');
   // GC-1 / GC-9 (HARDENING_PLAN §7.3): assert the game-core `dist/` this process
   // loaded was built from the committed `src/`, and surface the invariant-guard
@@ -995,4 +996,9 @@ server.listen(PORT, () => {
     },
   });
   onProcessStop(() => lagMonitor.stop());
-});
+};
+
+// Know whether guest_origin exists before the first request, so a deploy made before its SQL never asks for a column that is not there. Bounded: an
+// unreachable database delays the start by at most four seconds.
+void Promise.race([watchGuestOriginColumn(), new Promise((resolve) => setTimeout(resolve, 4_000).unref())])
+  .finally(() => server.listen(PORT, onListening));

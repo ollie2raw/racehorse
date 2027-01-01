@@ -17,6 +17,8 @@ import type { PuzzleRushStage, PuzzleRushStartResponse } from './types';
 import './puzzleRush.css';
 import { useGameplayPresentation } from '../presentation/gameplayPresentation';
 import { usePageTitle } from '../utils/usePageTitle';
+import { isGuestPlayEnabled } from '../config/guestPlayFeature';
+import { isGuestUser } from '../auth/guestSession';
 import { GUEST_PLAY_FUNNEL_ON } from '../config/guestPlayFunnelFeature';
 import { GUEST_FUNNEL_COPY } from '../guestFunnel/guestFunnelCopy';
 
@@ -110,8 +112,10 @@ const FALLBACK_STAGES: PuzzleRushStage[] = [
 
 export function PuzzleRushScreen({ onBack, onNavigate, onOpenAuth, onSignOut }: PuzzleRushScreenProps) {
   usePageTitle('Puzzle Rush');
-  const { user, profile, loading: authLoading } = useAuth();
+  const { user, profile, loading: authLoading, ensureGuestSession } = useAuth();
   const signedOut = !authLoading && !user;
+  const guestPlayAvailable = signedOut && isGuestPlayEnabled();
+  const [guestError, setGuestError] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>('intro');
   const [startResponse, setStartResponse] = useState<PuzzleRushStartResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -207,6 +211,19 @@ export function PuzzleRushScreen({ onBack, onNavigate, onOpenAuth, onSignOut }: 
     }
   }, []);
 
+  // "Play as guest": make the session, then go straight into the run, so the visitor taps once.
+  const beginGuestRun = useCallback(async () => {
+    setGuestError(null);
+    setPhase('starting');
+    const { error: sessionError } = await ensureGuestSession();
+    if (sessionError) {
+      setGuestError(sessionError);
+      setPhase('intro');
+      return;
+    }
+    await beginRun();
+  }, [beginRun, ensureGuestSession]);
+
   if (phase === 'leaderboard') {
     return (
       <ChunkLoadGuard onBack={() => setPhase('intro')}>
@@ -263,7 +280,11 @@ export function PuzzleRushScreen({ onBack, onNavigate, onOpenAuth, onSignOut }: 
         staleRunNotice: staleRunHeld,
         pendingSave,
         signedOut,
-        guestFunnelNote: GUEST_PLAY_FUNNEL_ON ? GUEST_FUNNEL_COPY.rushNote : null,
+        guestFunnelNote: GUEST_PLAY_FUNNEL_ON && !guestPlayAvailable ? GUEST_FUNNEL_COPY.rushNote : null,
+        guestPlayAvailable,
+        guestError,
+        isGuest: isGuestUser(user),
+        latestGuestScore: isGuestPlayEnabled() ? today?.latestGuestRun?.totalScore ?? null : null,
       }}
       actions={{
         onBack,
@@ -273,7 +294,7 @@ export function PuzzleRushScreen({ onBack, onNavigate, onOpenAuth, onSignOut }: 
             setPhase('running');
             return;
           }
-          void beginRun();
+          void (guestPlayAvailable ? beginGuestRun() : beginRun());
         },
         onNavigate,
         onOpenAuth,

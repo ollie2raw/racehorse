@@ -39,5 +39,13 @@ if [ "$hard" != "0" ]; then
   psql -X -q -At -d "$DB" -c "select ' - ' || (x->>'check') || ' on ' || (x->>'object') || ': ' || left(x->>'detail', 160) from jsonb_array_elements((public.assert_security_posture()::jsonb)->'hard_fails') x" >&2
   exit 1
 fi
+# Behaviour a clean apply alone does not prove: guest results stay unranked before and after the guest makes an account. Then the rollback and a second
+# apply must both work on the same database. The test uses synthetic users and rolls itself back.
+guest="2027-01-01_daily_guest_origin.sql"
+for f in "tests/daily_guest_origin.sql" "rollbacks/$guest" "migrations/$guest" "tests/daily_guest_origin.sql" "tests/daily_guest_origin_backfill.sql"; do
+  psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/../../supabase/$f" >/dev/null || { echo "FAILED: supabase/$f" >&2; exit 1; }
+done
+echo "guest results stay unranked through account conversion; older results are marked as documented; rollback and re-apply work"
+
 count="$(ls "$HERE/../../supabase/migrations"/*.sql | wc -l | tr -d ' ')"
 echo "OK: schema.sql, the top-level SQL and $count migrations applied cleanly and the posture has no hard failures."

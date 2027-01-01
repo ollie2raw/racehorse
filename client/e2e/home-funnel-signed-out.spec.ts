@@ -67,9 +67,9 @@ test('neither daily card asks a signed-out visitor to sign in; the header is the
   await expect(page.getByRole('navigation', { name: 'Top navigation' }).getByRole('button', { name: /sign in/i })).toBeVisible();
 });
 
-test('tapping Play on a signed-out Puzzle Rush card still reaches the sign-in flow', async ({ page }) => {
+test('tapping Play on a signed-out Puzzle Rush card reaches the guest start on the hub', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
   await page.getByRole('region', { name: /^Puzzle Rush/ }).getByRole('button', { name: /^Play/ }).click({ timeout: 20_000 });
-  await expect(page.getByRole('region', { name: /^Puzzle Rush/ }).getByRole('button', { name: /Sign in to play/ })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('region', { name: /^Puzzle Rush/ }).getByRole('button', { name: /^Play as guest/ })).toBeVisible({ timeout: 20_000 });
 });

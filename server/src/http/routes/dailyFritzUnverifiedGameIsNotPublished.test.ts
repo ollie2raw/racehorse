@@ -254,9 +254,9 @@ describe('the activity feed only carries a verified result', () => {
     expect(activityMock).not.toHaveBeenCalled();
   });
 
-  it('positive control: a game backed by a verified receipt IS published, with the receipt\'s scores, not the claim', async () => {
+  it.each([true, false])('stores verified scores and publishes only member play (guest origin %s)', async (guestOrigin) => {
     const transcript = terminalTranscript(3);
-    useAttempt(attemptWith([{
+    useAttempt({ guestOrigin, ...attemptWith([{
       gameNumber: 3,
       handIndex: TERMINAL_HAND_INDEX,
       transcriptDigest: digestDailyFritzTranscript(transcript),
@@ -265,7 +265,7 @@ describe('the activity feed only carries a verified result', () => {
       fritzScoreAfter: 33,
       winner: 'player',
       verificationVersion: 2,
-    }]));
+    }]) });
     const response = await makeHarness()('/api/daily-fritz/record-game', {
       ...claim,
       player_score: 150,
@@ -274,6 +274,10 @@ describe('the activity feed only carries a verified result', () => {
     });
     expect(response.status).toBe(200);
     expect(response.body.unverified).toBeUndefined();
+    if (guestOrigin) {
+      expect(activityMock).not.toHaveBeenCalled();
+      return;
+    }
     expect(activityMock).toHaveBeenCalledTimes(1);
     expect(activityMock.mock.calls[0]?.[0]).toMatchObject({ userId: USER_ID, gameNumber: 3, playerWon: true, playerScore: 62, fritzScore: 33 });
   });
