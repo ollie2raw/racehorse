@@ -680,6 +680,13 @@
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
 }
 
+/* Wide cards: the description keeps to the dark side, clear of the character's face. */
+@media (min-width: 1000px) {
+  .learn-hub-main .learn-mode-card__desc {
+    max-width: 24ch;
+  }
+}
+
 .learn-hub-main .learn-mode-card__badge {
   color: rgba(255, 255, 255, 0.82);
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
