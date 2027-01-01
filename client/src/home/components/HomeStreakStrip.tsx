@@ -138,13 +138,13 @@ export function HomeStreakStrip({ summary, loading = false, onRetry }: HomeStrea
             state = 'played, not counted toward your streak';
           } else if (day.isToday) {
             dotClass = 'day-dot-today';
-            state = 'today, still open';
+            state = 'still open';
           }
 
           return (
             <div key={day.dateKey} className={`streak-day${day.isToday ? ' is-today' : ''}`}>
               <span className="day-label" aria-hidden>{day.label[0]}</span>
-              <span className="sr-only">{day.label}: {state}</span>
+              <span className="sr-only">{day.label}: {day.isToday && 'today, '}{state}</span>
               <div className={`day-dot ${dotClass}`} />
             </div>
           );
