@@ -298,6 +298,9 @@ export default function MatchmakingScreen(props: MatchmakingScreenProps) {
     ? 'Searching the rated queue…'
     : 'Waiting to start matchmaking…';
 
+  // Signed out, the main button opens sign-in, as on Puzzle Rush: the phone screen has no navigation bar to sign in from.
+  const askSignIn = !props.identity && !!props.onOpenAuth;
+
   return (
     <div className="mm-page mm-mp-bridge multiplayer-hub">
       {friendToast ? (
@@ -601,10 +604,10 @@ export default function MatchmakingScreen(props: MatchmakingScreenProps) {
                 <button
                   type="button"
                   className="mm-cta"
-                  onClick={mm.findMatch}
-                  disabled={!props.isConnected || !props.identity}
+                  onClick={askSignIn ? props.onOpenAuth : mm.findMatch}
+                  disabled={!askSignIn && (!props.isConnected || !props.identity)}
                 >
-                  Find Match
+                  {askSignIn ? 'Sign in to play' : 'Find Match'}
                   <span className="mm-cta-chevron" aria-hidden>
                     ›
                   </span>
