@@ -29,8 +29,6 @@ type CardConfig = {
   desc: string;
   /** One-line version for the native app's compact cards (desc stays for screen readers). */
   shortDesc: string;
-  variant: "tier-elite" | "tier-standard" | "tier-master";
-  chevronColor: string;
   ctaLabel: string;
   eyebrow?: string;
 };
@@ -87,8 +85,6 @@ const MODES: CardConfig[] = [
     titleColor: "var(--tier-elite)",
     desc: "Fritz doesn't go easy. Find out if you're good enough.",
     shortDesc: "Choose from four different difficulty tiers.",
-    variant: "tier-master",
-    chevronColor: "var(--tier-master)",
     ctaLabel: "Play",
   },
   {
@@ -99,8 +95,6 @@ const MODES: CardConfig[] = [
     titleColor: "#37C7F0",
     desc: "Race against a model of your own game. Can you beat yourself?",
     shortDesc: "Race a model of yourself or a friend.",
-    variant: "tier-master",
-    chevronColor: "var(--tier-master)",
     ctaLabel: "Play",
   },
   {
@@ -111,8 +105,6 @@ const MODES: CardConfig[] = [
     titleColor: "#9B6EF3",
     desc: "A long march through Fritz — six chapters of instinct, tempo, and score pressure. Not a daily sprint.",
     shortDesc: "Six chapters of Fritz.",
-    variant: "tier-master",
-    chevronColor: "var(--tier-master)",
     ctaLabel: "Start",
   },
 ];
@@ -272,7 +264,7 @@ export default function SinglePlayerHubScreen({
                     </div>
                   </div>
                   <Button
-                    variant={mode.variant}
+                    variant="tier-master"
                     onClick={(e: React.MouseEvent) => {
                       e.stopPropagation();
                       onNavigate(mode.key);
@@ -283,7 +275,7 @@ export default function SinglePlayerHubScreen({
                   >
                     <span>{mode.ctaLabel}</span>
                     <span
-                      style={{ fontSize: 22, lineHeight: 1, color: mode.chevronColor, opacity: 0.9 }}
+                      style={{ fontSize: 22, lineHeight: 1, color: "var(--tier-master)", opacity: 0.9 }}
                       aria-hidden="true"
                     >
                       ›

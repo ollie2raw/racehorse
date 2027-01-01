@@ -63,8 +63,6 @@ type LearnModeCard = {
   /** One-line version for the native app's compact cards (desc stays for screen readers). */
   shortDesc?: string;
   badges?: string[];
-  variant?: 'tier-elite' | 'tier-standard' | 'tier-master';
-  chevronColor?: string;
   action?: LearnCardAction;
   ctaLabel?: string;
 };
@@ -91,8 +89,6 @@ const LEARN_MODE_CARDS: LearnModeCard[] = [
     titleColor: 'var(--tier-elite)',
     desc: 'One coached game, every move narrated.',
     shortDesc: 'A coached game, move by move.',
-    variant: 'tier-elite',
-    chevronColor: '#F3C464',
     action: 'guided',
     ctaLabel: 'Play',
   },
@@ -105,8 +101,6 @@ const LEARN_MODE_CARDS: LearnModeCard[] = [
     titleColor: '#9B6EF3',
     desc: "Some starting hands win in one turn — all 7 tiles in a single chain. Learn to spot them instantly.",
     shortDesc: 'Spot the hands that win in one turn.',
-    variant: 'tier-master',
-    chevronColor: '#B994FF',
     action: 'noBrainer',
     ctaLabel: 'Play',
   },
