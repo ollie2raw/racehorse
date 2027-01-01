@@ -1818,7 +1818,8 @@
     padding-block: clamp(12px, 4vh, 18px) !important;
   }
 
-  .rh-native .rh-presentation .pvf-layout:has(.rh-mode-home) .pvf-start-btn,
+  /* Not the lesson: its Next button keeps the height of Back beside it. */
+  .rh-native .rh-presentation .pvf-layout:not(.learn-academy__layout):has(.rh-mode-home) .pvf-start-btn,
   .rh-native .df-shell--daily-fritz:has(.rh-mode-home) .df-pvf-start-btn {
     height: 48px !important;
     min-height: 48px !important;
