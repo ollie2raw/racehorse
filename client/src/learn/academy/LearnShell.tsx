@@ -47,16 +47,7 @@ export function LearnShell({
         </div>
         <div className="learn-academy__bokeh" aria-hidden="true" />
 
-        <GlobalNav
-          currentMode="learn"
-          onNavigate={(mode) => {
-            if (mode === 'home') {
-              onNavigate?.('home');
-              return;
-            }
-            onNavigate?.(mode);
-          }}
-        />
+        <GlobalNav currentMode="learn" onNavigate={onNavigate} />
 
         <div className="pvf-layout learn-academy__layout">
           <ModeHomeButton onHome={onNavigate ? () => onNavigate('home') : onBack} />

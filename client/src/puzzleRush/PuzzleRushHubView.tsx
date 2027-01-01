@@ -1,3 +1,4 @@
+import { ModeHubBackground } from '../components/ModeHubBackground';
 import { ModeHomeButton } from '../components/nav/ModeHomeButton';
 import { useCallback } from 'react';
 import { formatClock } from './rushScoring';
@@ -148,15 +149,7 @@ export function PuzzleRushHubView({
         } as CSSProperties
       }
     >
-      <div className="home-bg" aria-hidden="true">
-        <div className="home-bg__halo" />
-        <div className="home-bg__domino home-bg__domino--tl" />
-        <div className="home-bg__domino home-bg__domino--tr" />
-        <div className="home-bg__line home-bg__line--1" />
-        <div className="home-bg__line home-bg__line--2" />
-        <div className="home-bg__line home-bg__line--3" />
-        <div className="home-bg__texture" />
-      </div>
+      <ModeHubBackground />
 
       {showNav ? (
         <GlobalNav
@@ -171,7 +164,7 @@ export function PuzzleRushHubView({
       <main className="df-shell df-shell--daily-fritz">
         <div className="df-layout df-pvf-layout">
           <div className="df-pvf-left-col">
-            <ModeHomeButton onHome={onNavigate ? () => onNavigate('home') : onBack} />
+            <ModeHomeButton onHome={onBack} />
             <button type="button" className="df-back-btn df-pvf-back-btn rh-back-button" data-rh-parent-back onClick={onBack}>
               <span aria-hidden>←</span> Back to home
             </button>
