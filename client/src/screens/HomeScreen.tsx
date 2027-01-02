@@ -4,7 +4,7 @@ import { useState, type CSSProperties } from 'react';
 import { getLocalDateKey } from '../dailyPuzzle/date';
 import { GlobalNav } from '../components';
 import { Button } from '../components/primitives';
-import { getHomeDailyCardState, getHomeDailyResultCopy, getHomeFritzCardState, getHomeFritzCardView, HOME_FRITZ_NOT_ON_LEADERBOARD_COPY, HOME_FRITZ_UNRANKED_COPY } from '../home/homeDailyCardPresentation';
+import { getHomeDailyCardState, getHomeDailyResultCopy, getHomeFritzCardState, getHomeFritzCardView, getHomeFritzResultParts, getHomeLeadCard, HOME_FRITZ_NOT_ON_LEADERBOARD_COPY, HOME_FRITZ_UNRANKED_COPY } from '../home/homeDailyCardPresentation';
 import { MODE_BAR_ACCENT, modeBarLabelColor } from '../components/nav/modeBarAccent';
 import { tournamentTabHidden } from '../components/nav/appPrimaryTabs';
 import { HomeStreakStrip } from '../home/components/HomeStreakStrip';
@@ -36,8 +36,8 @@ const coreTabs: { label: string; color: string; labelColor: string; icon: 'robot
   { label: 'Multiplayer', color: MODE_BAR_ACCENT.multiplayer, labelColor: modeBarLabelColor('multiplayer'), icon: 'users', mode: 'multiplayer' },
   { label: 'Single Player', color: MODE_BAR_ACCENT.solo, labelColor: modeBarLabelColor('solo'), icon: 'robot', mode: 'singlePlayerHub' },
   { label: 'Tournament', color: MODE_BAR_ACCENT.tournament, labelColor: modeBarLabelColor('tournament'), icon: 'trophy', mode: 'tournament' },
-  { label: 'Social', color: MODE_BAR_ACCENT.social, labelColor: modeBarLabelColor('social'), icon: 'medal', mode: 'feed' },
   { label: 'Learn', color: MODE_BAR_ACCENT.learn, labelColor: modeBarLabelColor('learn'), icon: 'cap', mode: 'learn' },
+  { label: 'Social', color: MODE_BAR_ACCENT.social, labelColor: modeBarLabelColor('social'), icon: 'medal', mode: 'feed' },
 ];
 
 export function getHomeTabs(spectatorEnabled = isSpectatorModeEnabled(), hideTournament = tournamentTabHidden()) {
@@ -120,6 +120,20 @@ function TabIcon({ icon, color, size = 22 }: { icon: (typeof tabs)[number]['icon
   );
 }
 
+/** Desktop's result ("Win · #2 today"). Hidden on the compact layouts, which keep the badge row. An unranked note goes on its own line,
+    because on one line it would run over Fritz's face; only a win or a solved puzzle gets the green tick. */
+function ResultLine({ parts, good = true, note = false }: { parts: string[]; good?: boolean; note?: boolean }) {
+  return (
+    <p role="status" className={`home-daily-result-line${good ? '' : ' home-daily-result-line--neutral'}${note ? ' home-daily-result-line--note' : ''}`}>
+      <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+        <circle cx="10" cy="10" r="9" />
+        <path d="M6 10.3l2.7 2.7L14 7.6" />
+      </svg>
+      <span>{parts.join(note ? '\n' : ' · ')}</span>
+    </p>
+  );
+}
+
 function StatusRow({
   status,
   color = 'var(--accent-green)',
@@ -178,7 +192,7 @@ function StatusRow({
     );
   }
   return (
-    <div className="home-card-status mt-6 flex items-center gap-3 text-[15px]">
+    <div className="home-card-status home-card-status--quiet mt-6 flex items-center gap-3 text-[15px]">
       <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-white/20">
         <div className="h-2 w-2 rounded-full bg-white/25" />
       </span>
@@ -248,6 +262,11 @@ export default function RacehorseHomeScreen({
   const puzzleCompleted = getHomeDailyCardState(homeModel.daily.puzzle.status, puzzle?.state ?? null) === 'completed';
   const puzzleResultCopy = getHomeDailyResultCopy('puzzle');
   const signedOut = homeModel.identity.kind === 'guest';
+  const leadCard = getHomeLeadCard({
+    otherEntryLeads: signedOut || (authenticated && picked === 'regular' && onStartRegularGame != null),
+    fritz: fritzCard.kind,
+    puzzle: getHomeDailyCardState(homeModel.daily.puzzle.status, puzzle?.state ?? null),
+  });
   // Asking again after a summary that cannot be right. A failed request ends in 'error', which must show Retry, not a skeleton.
   const { status: summaryStatus, stale: summaryStale } = homeModel.daily.summary;
   const recheckingStreak = summaryData?.belowFritzStreak === true && summaryStale && summaryStatus === 'ready';
@@ -296,13 +315,14 @@ export default function RacehorseHomeScreen({
           </div>
 
           <div data-signed-out={signedOut || undefined} className="home-daily-grid mt-4 grid grid-cols-1 gap-4 px-4 desk:mt-6 desk:grid-cols-2 desk:gap-5 desk:px-14">
-            <section className={`daily-fritz-card-container relative overflow-hidden rounded-[20px] rounded-tl-[5px] px-5 py-5 desk:px-7 desk:py-8${fritzCompleted ? ' daily-card--completed' : ''}`} aria-label={fritzCompleted ? 'Daily Fritz completed results' : 'Daily Fritz'}>
+            <section className={`daily-fritz-card-container relative overflow-hidden rounded-[20px] rounded-tl-[5px] px-5 py-5 desk:px-7 desk:py-8${fritzCompleted ? ' daily-card--completed' : leadCard === 'fritz' ? ' daily-card--lead' : ''}`} aria-label={fritzCompleted ? 'Daily Fritz completed results' : 'Daily Fritz'}>
               <div className="home-card-art home-card-art--fritz" aria-hidden="true" />
               <div className="home-card-scrim" aria-hidden="true" />
               <div className="home-card-content relative flex items-center desk:h-full desk:min-h-0">
                 <div className="home-card-text flex flex-1 flex-col justify-center">
                   <h2 className="home-card-title text-[27px] font-bold tracking-[-0.05em] text-[color:var(--home-heading-gold)] desk:tracking-[-0.055em]">Daily Fritz</h2>
-                  <p className="home-card-description mt-1.5 text-[14px] text-[color:var(--home-heading-muted)] leading-snug desk:mt-3 desk:text-[18px] desk:leading-relaxed">{fritzCompleted ? "Today's result" : 'Best of 3 series. Same deal for everyone.'}</p>
+                  <p className="home-card-description mt-1.5 text-[14px] text-[color:var(--home-heading-muted)] leading-snug desk:mt-3 desk:text-[18px] desk:leading-relaxed">{fritzCompleted ? "Today's result" : <>Best of 3 series. <br className="home-card-break" />Same deal for everyone.</>}</p>
+                  {fritzCompleted && <ResultLine parts={getHomeFritzResultParts(fritzCard)} good={'outcome' in fritzCard && fritzCard.outcome === 'win'} note={fritzCard.kind === 'completedUnranked'} />}
                   {fritzCompleted && (
                     <div className="home-daily-result-summary" aria-label="Daily Fritz result summary">
                       <span className="home-daily-result-badge" role="status">{fritzResultCopy.badge}</span>
@@ -331,20 +351,21 @@ export default function RacehorseHomeScreen({
                     style={{ justifyContent: 'space-between' }}
                   >
                     <span>{fritzCtaLabel}</span>
-                    <span style={{ fontSize: 22, lineHeight: 1, color: 'var(--tier-elite)', opacity: 0.9 }}>›</span>
+                    <span style={{ fontSize: 22, lineHeight: 1, color: 'var(--home-cta-arrow, var(--tier-elite))', opacity: 0.9 }}>›</span>
                   </Button>
                   {signedOut && <span className="home-account-hint hidden">Free account saves your streak &amp; rating</span>}
                 </div>
               </div>
             </section>
 
-            <section className={`daily-puzzle-card-container relative overflow-hidden rounded-[20px] rounded-tr-[5px] px-5 py-5 desk:px-7 desk:py-8${puzzleCompleted ? ' daily-card--completed' : ''}`} aria-label={puzzleCompleted ? 'Puzzle Rush completed results' : 'Puzzle Rush'}>
+            <section className={`daily-puzzle-card-container relative overflow-hidden rounded-[20px] rounded-tr-[5px] px-5 py-5 desk:px-7 desk:py-8${puzzleCompleted ? ' daily-card--completed' : leadCard === 'puzzle' ? ' daily-card--lead' : ''}`} aria-label={puzzleCompleted ? 'Puzzle Rush completed results' : 'Puzzle Rush'}>
               <div className="home-card-art home-card-art--puzzle" aria-hidden="true" />
               <div className="home-card-scrim" aria-hidden="true" />
               <div className="home-card-content relative flex items-center desk:h-full desk:min-h-0">
                 <div className="home-card-text flex flex-1 flex-col justify-center">
                   <h2 className="home-card-title text-[27px] font-bold tracking-[-0.05em] text-[var(--tier-standard)] desk:tracking-[-0.055em]">Puzzle Rush</h2>
-                  <p className="home-card-description mt-1.5 text-[14px] text-[color:var(--home-heading-muted)] leading-snug desk:mt-3 desk:text-[18px] desk:leading-relaxed">{puzzleCompleted ? "Today's result" : 'Beat the clock. Solve as many as you can.'}</p>
+                  <p className="home-card-description mt-1.5 text-[14px] text-[color:var(--home-heading-muted)] leading-snug desk:mt-3 desk:text-[18px] desk:leading-relaxed">{puzzleCompleted ? "Today's result" : <>Beat the clock. <br className="home-card-break" />Solve as many as you can.</>}</p>
+                  {puzzleCompleted && <ResultLine parts={[puzzleScore != null ? `${puzzleScore.toLocaleString('en-US')} points` : puzzleResultCopy.badge]} />}
                   {puzzleCompleted && (
                     <div className="home-daily-result-summary" aria-label="Puzzle Rush result summary">
                       <span className="home-daily-result-badge" role="status">{puzzleResultCopy.badge}</span>
@@ -369,8 +390,11 @@ export default function RacehorseHomeScreen({
                     className="home-card-action mt-7"
                     style={{ justifyContent: 'space-between' }}
                   >
-                    <span>{puzzleCompleted ? 'View Results' : puzzleStatus === 'started' ? 'Continue' : 'Play'}</span>
-                    <span style={{ fontSize: 22, lineHeight: 1, color: 'var(--accent-blue)', opacity: 0.9 }}>›</span>
+                    <span>
+                      {puzzleCompleted ? 'View Results' : puzzleStatus === 'started' ? 'Continue' : 'Play'}
+                      {leadCard === 'puzzle' && puzzleStatus === 'none' && <span className="home-card-action__more"> today’s puzzles</span>}
+                    </span>
+                    <span style={{ fontSize: 22, lineHeight: 1, color: 'var(--home-cta-arrow, var(--accent-blue))', opacity: 0.9 }}>›</span>
                   </Button>
                 </div>
               </div>

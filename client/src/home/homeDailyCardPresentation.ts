@@ -116,3 +116,25 @@ export function getHomeFritzCardView(card: HomeFritzCardState) {
     resultCopy: getHomeDailyResultCopy('fritz', completed ? card.outcome : null),
   };
 }
+
+/**
+ * The one daily card that leads on desktop Home (solid button): the next thing to play. None while a guided or first-game entry is
+ * on screen (that row leads), until the Fritz answer is in, or when both are done.
+ */
+export function getHomeLeadCard(input: {
+  otherEntryLeads: boolean;
+  fritz: HomeFritzCardState['kind'];
+  puzzle: HomeDailyCardState;
+}): HomeDailyResultKind | null {
+  if (input.otherEntryLeads || input.fritz === 'loading' || input.fritz === 'signedOut') return null;
+  if (input.fritz === 'notStarted' || input.fritz === 'inProgress') return 'fritz';
+  return input.puzzle === 'incomplete' ? 'puzzle' : null;
+}
+
+/** The one-line result desktop Home shows on a finished card, e.g. ['Win', '#2 today']. */
+export function getHomeFritzResultParts(card: HomeFritzCardState): string[] {
+  if (card.kind !== 'completedVerified' && card.kind !== 'completedUnranked') return [];
+  const outcome = getHomeDailyResultCopy('fritz', card.outcome).outcome ?? 'Finished';
+  if (card.kind === 'completedVerified') return card.rank == null ? [outcome] : [outcome, `#${card.rank} today`];
+  return [outcome, card.leaderboard === 'not_ranked_rejected' ? 'Not ranked' : 'Not on leaderboard'];
+}
