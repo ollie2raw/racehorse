@@ -2259,7 +2259,7 @@
 
     .rh-native.rh-native.rh-native .pvf-root--setup .pvf-tier-card {
       --rh-tier-more: flex;
-      --rh-panel-tier-name: 15px;
+      --rh-panel-tier-name: 14.5px;
 
       display: grid;
       grid-template-columns: auto auto;
@@ -2296,7 +2296,8 @@
     }
 
     .rh-native .pvf-root--setup .pvf-tier-approx {
-      font-size: 12px;
+      font-size: 11.5px;
+      letter-spacing: 0;
       white-space: nowrap;
     }
 
