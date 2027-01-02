@@ -52,29 +52,31 @@
   fill: color-mix(in srgb, var(--streak) 35%, white);
 }
 
+/* One block: the number is exactly as tall as the two lines beside it, from the top of "Day streak" to the foot of the sentence. Change these
+   three sizes together. */
 .streak-count {
   color: var(--text-primary);
   font-family: 'Outfit', sans-serif;
-  font-size: 38px;
+  font-size: 41px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  line-height: 0.9;
+  line-height: 0.7;
   letter-spacing: -0.04em;
 }
 
 .streak-label {
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--text-primary);
-  line-height: 1.1;
+  line-height: 1;
   letter-spacing: -0.01em;
 }
 
 .streak-sub {
   margin-top: 4px;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--text-secondary);
-  line-height: 1.2;
+  line-height: 1;
 }
 
 /* A slim row that supports the cards above it: only today's open day glows.
@@ -318,7 +320,7 @@
   }
 
   .streak-identity {
-    gap: 8px;
+    gap: 10px;
     min-width: 0;
     flex: 0 1 auto;
   }
@@ -334,16 +336,16 @@
   }
 
   .streak-count {
-    font-size: 30px;
+    font-size: 36px;
   }
 
   .streak-label {
-    font-size: 15px;
+    font-size: 14px;
     white-space: nowrap;
   }
 
   .streak-sub {
-    margin-top: 1px;
+    margin-top: 3px;
     font-size: 12px;
     white-space: nowrap;
   }
@@ -375,6 +377,14 @@
 @media (--short-landscape) and (max-width: 840px) {
   .streak-strip:not(.streak-strip--note) .streak-sub {
     display: none;
+  }
+
+  .streak-count {
+    font-size: 30px;
+  }
+
+  .streak-label {
+    font-size: 15px;
   }
 }
 
@@ -426,6 +436,7 @@
   /* At 320px the sentence is wider than the strip; it wraps instead of pushing Home sideways. */
   .streak-sub {
     display: block;
+    line-height: 1.2;
     white-space: normal;
   }
 
