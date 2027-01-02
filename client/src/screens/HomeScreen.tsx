@@ -120,15 +120,16 @@ function TabIcon({ icon, color, size = 22 }: { icon: (typeof tabs)[number]['icon
   );
 }
 
-/** Desktop's one-line result ("Win · #2 today"). Hidden on the compact layouts, which keep the badge row. */
-function ResultLine({ parts }: { parts: string[] }) {
+/** Desktop's result ("Win · #2 today"). Hidden on the compact layouts, which keep the badge row. An unranked note goes on its own line,
+    because on one line it would run over Fritz's face; only a win or a solved puzzle gets the green tick. */
+function ResultLine({ parts, good = true, note = false }: { parts: string[]; good?: boolean; note?: boolean }) {
   return (
-    <p className="home-daily-result-line">
+    <p role="status" className={`home-daily-result-line${good ? '' : ' home-daily-result-line--neutral'}`}>
       <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
         <circle cx="10" cy="10" r="9" />
         <path d="M6 10.3l2.7 2.7L14 7.6" />
       </svg>
-      {parts.join(' · ')}
+      {note ? <span>{parts[0]}<small>{parts.slice(1).join(' · ')}</small></span> : parts.join(' · ')}
     </p>
   );
 }
@@ -160,7 +161,7 @@ function StatusRow({
   }
   if (status === 'loading' || status === 'locked') {
     return (
-      <div className={`home-card-status mt-6 flex items-center gap-3 text-[15px]${status === 'loading' ? ' home-card-status--quiet' : ''}`}>
+      <div className="home-card-status mt-6 flex items-center gap-3 text-[15px]">
         <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-white/20">
           <div className="h-2 w-2 rounded-full bg-white/25" />
         </span>
@@ -321,7 +322,7 @@ export default function RacehorseHomeScreen({
                 <div className="home-card-text flex flex-1 flex-col justify-center">
                   <h2 className="home-card-title text-[27px] font-bold tracking-[-0.05em] text-[color:var(--home-heading-gold)] desk:tracking-[-0.055em]">Daily Fritz</h2>
                   <p className="home-card-description mt-1.5 text-[14px] text-[color:var(--home-heading-muted)] leading-snug desk:mt-3 desk:text-[18px] desk:leading-relaxed">{fritzCompleted ? "Today's result" : <>Best of 3 series. <br className="home-card-break" />Same deal for everyone.</>}</p>
-                  {fritzCompleted && <ResultLine parts={getHomeFritzResultParts(fritzCard)} />}
+                  {fritzCompleted && <ResultLine parts={getHomeFritzResultParts(fritzCard)} good={'outcome' in fritzCard && fritzCard.outcome === 'win'} note={fritzCard.kind === 'completedUnranked'} />}
                   {fritzCompleted && (
                     <div className="home-daily-result-summary" aria-label="Daily Fritz result summary">
                       <span className="home-daily-result-badge" role="status">{fritzResultCopy.badge}</span>

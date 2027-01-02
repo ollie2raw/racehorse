@@ -6,14 +6,10 @@
   align-items: center;
   /* Same inset as the mode bar below it (Tailwind mx-14), which scales with the root font size; a fixed 56px sat inside the cards above by about 19px a side. */
   margin: 16px 3.5rem 0;
-  padding: 12px 24px;
+  padding: 8px 24px;
   border-radius: 18px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   background: rgba(8, 13, 24, 0.78);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.07),
-    inset 120px 0 90px -90px color-mix(in srgb, var(--streak) 16%, transparent),
-    0 12px 26px rgba(0, 0, 0, 0.34);
   gap: 32px;
 }
 
@@ -34,13 +30,13 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 44px;
-  height: 48px;
+  width: 32px;
+  height: 34px;
 }
 
 .streak-flame-icon {
-  width: 44px;
-  height: 44px;
+  width: 32px;
+  height: 34px;
   fill: rgba(255, 255, 255, 0.22);
 }
 
@@ -50,7 +46,6 @@
 
 .is-lit .streak-flame-icon {
   fill: var(--streak);
-  filter: drop-shadow(0 0 9px color-mix(in srgb, var(--streak) 65%, transparent));
 }
 
 .is-lit .streak-flame-core {
@@ -60,7 +55,7 @@
 .streak-count {
   color: var(--text-primary);
   font-family: 'Outfit', sans-serif;
-  font-size: 52px;
+  font-size: 38px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   line-height: 0.9;
@@ -68,7 +63,7 @@
 }
 
 .streak-label {
-  font-size: 19px;
+  font-size: 17px;
   font-weight: 700;
   color: var(--text-primary);
   line-height: 1.1;
@@ -82,7 +77,8 @@
   line-height: 1.2;
 }
 
-/* Seven days on one line: filled gold = counted, thin gold ring = played but not counted, glowing ring = today, dim = missed. */
+/* A slim row that supports the cards above it: only today's open day glows.
+   Seven days on one line: filled gold = counted, thin gold ring = played but not counted, glowing ring = today, dim = missed. */
 .streak-days {
   display: flex;
   flex: 1;
@@ -90,7 +86,7 @@
 }
 
 .streak-day {
-  --dot: 44px;
+  --dot: 32px;
 
   position: relative;
   display: grid;
@@ -120,7 +116,7 @@
 
 .day-label {
   z-index: 1;
-  font-size: 18px;
+  font-size: 13px;
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.02em;
@@ -146,7 +142,6 @@
 
 .day-dot-done {
   background: var(--streak);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--streak) 45%, transparent), inset 0 1px 1px rgba(255, 255, 255, 0.5);
 }
 
 /* Today already counted: a light edge keeps it findable. */
@@ -279,44 +274,6 @@
   100% { opacity: 0.6; }
 }
 
-/* Desktop: a slim row that supports the two cards above it. Only today's open day glows. */
-@media (min-width: 769px) and (min-height: 600px) {
-  .streak-strip {
-    padding-block: 8px;
-    box-shadow: none;
-  }
-
-  .streak-day {
-    --dot: 32px;
-  }
-
-  .day-label {
-    font-size: 13px;
-  }
-
-  .streak-count {
-    font-size: 38px;
-  }
-
-  .streak-label {
-    font-size: 17px;
-  }
-
-  .streak-flame-wrap,
-  .streak-flame-icon {
-    width: 32px;
-    height: 34px;
-  }
-
-  .is-lit .streak-flame-icon {
-    filter: none;
-  }
-
-  .day-dot-done {
-    box-shadow: none;
-  }
-}
-
 /* Tablets and narrow windows: the days need the width more than the sentence does, and below 940px they take a row of their own. */
 @media (min-width: 769px) and (max-width: 1180px) and (min-height: 600px) {
   .streak-strip:not(.streak-strip--note) {
@@ -367,17 +324,17 @@
   }
 
   .streak-flame-wrap {
-    width: 32px;
-    height: 34px;
+    width: 26px;
+    height: 28px;
   }
 
   .streak-flame-icon {
-    width: 32px;
-    height: 32px;
+    width: 26px;
+    height: 26px;
   }
 
   .streak-count {
-    font-size: 36px;
+    font-size: 30px;
   }
 
   .streak-label {
@@ -392,11 +349,11 @@
   }
 
   .streak-day {
-    --dot: 34px;
+    --dot: 26px;
   }
 
   .day-label {
-    font-size: 14px;
+    font-size: 12px;
   }
 
   .streak-goal {
@@ -433,11 +390,11 @@
 
   .streak-flame-wrap,
   .streak-flame-icon {
-    width: 27px;
+    width: 24px;
   }
 
   .streak-count {
-    font-size: 30px;
+    font-size: 27px;
   }
 
   .streak-label {

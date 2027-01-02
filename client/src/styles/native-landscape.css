@@ -5440,10 +5440,9 @@
   .rh-native .today-home .home-mode-tabs {
     display: block;
     flex-shrink: 0;
-    margin: auto 0 var(--rh-safe-bottom);
-    padding-inline: var(--home-left) var(--home-right);
-    border-radius: 0;
-    border-width: 1px 0 0;
+    /* Ends in line with the cards and the streak row above it. */
+    margin: auto var(--home-right) max(var(--rh-safe-bottom), 4px) var(--home-left);
+    border-radius: 15px;
   }
 
   .rh-native .today-home .home-mode-tabs button {

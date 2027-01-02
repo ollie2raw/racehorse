@@ -698,8 +698,8 @@
 
 /* ── Desktop layer ──────────────────────────────────────────────── */
 @media (min-width: 769px) and (min-height: 600px) {
-  /* The text column is a share of the card's content width (card padding 28px, desk:px-7 in HomeScreen.tsx). The art fills the whole card
-     and the scrim below keeps that column solid, so text never sits over bright art. */
+  /* The text column is a share of the card's content width (card padding 28px, desk:px-7 in HomeScreen.tsx). The art fills the whole card;
+     the scrim only shades its left part, so lines in this column must stay short. */
   .daily-fritz-card-container {
     --home-text-share: 0.6;
   }
@@ -738,8 +738,8 @@
     font-size: 17px;
   }
 
-  /* "Not played yet" is what the Play button already says, so it stays for screen readers only; real states (in progress, locked,
-     unavailable) keep their line. */
+  /* "Not played yet" is what the Play button already says, so it stays for screen readers only; real states (checking, in progress,
+     locked, unavailable) keep their line. */
   .today-home .home-card-status-wrap:has(.home-card-status--quiet) {
     position: absolute;
     width: 1px;
@@ -769,6 +769,17 @@
   .home-daily-result-line svg {
     flex: none;
     fill: var(--tier-rookie);
+  }
+
+  .home-daily-result-line--neutral svg {
+    fill: var(--text-muted);
+  }
+
+  .home-daily-result-line small {
+    display: block;
+    color: var(--text-muted);
+    font-size: 15px;
+    font-weight: 600;
   }
 
   .home-daily-result-line path {
@@ -812,6 +823,13 @@
     background: var(--home-cta);
     box-shadow: 0 0 22px color-mix(in srgb, var(--home-cta) 50%, transparent);
     color: var(--bg-obsidian);
+  }
+
+  @media (hover: hover) {
+    .today-home .home-daily-grid .home-card-action:hover {
+      border-color: var(--home-cta);
+      box-shadow: 0 0 22px color-mix(in srgb, var(--home-cta) 50%, transparent);
+    }
   }
 
   .today-home .daily-card--lead .home-card-action:has(.home-card-action__more) {
