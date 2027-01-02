@@ -10,16 +10,16 @@ describe('tournaments feature flag', () => {
   });
 
   it('top nav: no Tournament tab while off, the full set when on', () => {
-    expect(getAppPrimaryTabs(false).map((t) => t.label)).toEqual(['Multiplayer', 'Single Player', 'Social', 'Learn']);
-    expect(getAppPrimaryTabs(true).map((t) => t.label)).toEqual(['Multiplayer', 'Single Player', 'Tournament', 'Social', 'Learn']);
+    expect(getAppPrimaryTabs(false).map((t) => t.label)).toEqual(['Multiplayer', 'Single Player', 'Learn', 'Social']);
+    expect(getAppPrimaryTabs(true).map((t) => t.label)).toEqual(['Multiplayer', 'Single Player', 'Tournament', 'Learn', 'Social']);
   });
 
   it('bottom bars: the web lists a plain Tournament tab while off (the hub shows a neutral state); the native app has none and no entry point', () => {
     expect(tournamentTabHidden(false, false)).toBe(false);
     expect(tournamentTabHidden(false, true)).toBe(true);
     expect(tournamentTabHidden(true, true)).toBe(false);
-    expect(getBottomBarTabs(false).map((t) => t.label)).toEqual(['Multiplayer', 'Single Player', 'Tournament', 'Social', 'Learn']);
-    expect(getBottomBarTabs(true).map((t) => t.label)).toEqual(['Multiplayer', 'Single Player', 'Social', 'Learn']);
+    expect(getBottomBarTabs(false).map((t) => t.label)).toEqual(['Multiplayer', 'Single Player', 'Tournament', 'Learn', 'Social']);
+    expect(getBottomBarTabs(true).map((t) => t.label)).toEqual(['Multiplayer', 'Single Player', 'Learn', 'Social']);
     expect(BOTTOM_BAR_TABS.map((t) => t.label)).toContain('Tournament'); // the unit-test platform is not native
   });
 });

@@ -80,7 +80,7 @@ for (const l of LAYOUTS) {
     expect(p.color, 'primary text is obsidian').toBe(obsidian);
     expect(p.bgImage, 'no gradient on the primary').toBe('none');
     expect(p.shadow, 'no glow on the primary').toBe('none');
-    expect(p.radius).toBe('4px');
+    expect(p.radius, 'desktop matches the soft corners of the daily cards').toBe(l.name.startsWith('web') ? '14px' : '4px');
     expect(p.h).toBeGreaterThanOrEqual(44);
     expect(s.h).toBeGreaterThanOrEqual(44);
     expect(s.bg, 'secondary has no fill').toBe('rgba(0, 0, 0, 0)');
@@ -228,7 +228,7 @@ for (const card of ['welcome', 'regular'] as const) {
       const line = 'native' in l ? frame.shadow.replace(/ 0px 0px 0px 1px inset$/, '') : frame.border;
       expect(frame.bw).toBe('native' in l ? '0px' : '1px');
       expect(line).toMatch(/^color\(srgb 0\.29\d* 0\.87\d* 0\.50\d* \/ 0\.42\)$|^rgba\(74, 222, 128, 0\.42\)$/);
-      expect(frame.r).toBe('4px');
+      expect(frame.r, 'desktop matches the soft corners of the daily cards').toBe(l.name.startsWith('web') ? '18px' : '4px');
       const primary = row.locator('.rh-first-game__actions > .rh-btn--tier-rookie');
       const p = await primary.evaluate((el) => { const cs = getComputedStyle(el); return { bg: cs.backgroundColor, color: cs.color, h: el.getBoundingClientRect().height, img: cs.backgroundImage, shadow: cs.boxShadow }; });
       expect(p.bg).toBe(green);

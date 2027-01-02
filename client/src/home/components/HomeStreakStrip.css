@@ -279,6 +279,44 @@
   100% { opacity: 0.6; }
 }
 
+/* Desktop: a slim row that supports the two cards above it. Only today's open day glows. */
+@media (min-width: 769px) and (min-height: 600px) {
+  .streak-strip {
+    padding-block: 8px;
+    box-shadow: none;
+  }
+
+  .streak-day {
+    --dot: 32px;
+  }
+
+  .day-label {
+    font-size: 13px;
+  }
+
+  .streak-count {
+    font-size: 38px;
+  }
+
+  .streak-label {
+    font-size: 17px;
+  }
+
+  .streak-flame-wrap,
+  .streak-flame-icon {
+    width: 32px;
+    height: 34px;
+  }
+
+  .is-lit .streak-flame-icon {
+    filter: none;
+  }
+
+  .day-dot-done {
+    box-shadow: none;
+  }
+}
+
 /* Tablets and narrow windows: the days need the width more than the sentence does, and below 940px they take a row of their own. */
 @media (min-width: 769px) and (max-width: 1180px) and (min-height: 600px) {
   .streak-strip:not(.streak-strip--note) {
@@ -296,14 +334,6 @@
   .streak-goal {
     width: 180px;
     padding-left: 22px;
-  }
-
-  .streak-day {
-    --dot: 38px;
-  }
-
-  .day-label {
-    font-size: 16px;
   }
 }
 
