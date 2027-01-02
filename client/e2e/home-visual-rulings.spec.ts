@@ -1,7 +1,7 @@
 /**
  * Owner visual rulings for Home (2026-12-26):
  *  (a) the Daily Fritz and Puzzle Rush cards are equal width (side by side and stacked);
- *  (b) every mode tab in the bottom mode bar has its own accent; none is lit at rest (2027-01-01), the focused/hovered tab is;
+ *  (b) every mode tab in the bottom mode bar has its own accent; every bar is fully lit at rest (2027-01-01); hover and focus brighten the label;
  *  (c) the top nav accent follows the current mode (Daily Fritz gold, Puzzle Rush blue).
  * Token values are read from the resolved CSS, never hard-coded here.
  */
