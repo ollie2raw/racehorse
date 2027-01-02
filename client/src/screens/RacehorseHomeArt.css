@@ -1244,8 +1244,30 @@
   }
 }
 
-/* Every available mode stays lit, including during keyboard and pointer use. */
+/* Home is not one of these modes, so none is lit at rest: quiet colour, no bar. Press, focus or hover lights the one in use. */
+.home-mode-tabs button > span:first-of-type {
+  color: color-mix(in srgb, var(--tab-color) 44%, var(--text-muted));
+}
+
+.home-mode-tabs button > span:last-of-type {
+  color: color-mix(in srgb, var(--tab-label) 44%, var(--text-muted));
+}
+
+.home-mode-tabs button:is(:focus-visible, :active) > span:first-of-type {
+  color: var(--tab-color);
+}
+
+.home-mode-tabs button:is(:focus-visible, :active) > span:last-of-type {
+  color: var(--tab-label);
+}
+
+.home-mode-tabs button:is(:focus-visible, :active)::after {
+  opacity: 1;
+}
+
 .home-mode-tabs button::after {
+  opacity: 0;
+  transition: opacity 0.16s ease;
   content: '';
   position: absolute;
   left: 25%;
@@ -1265,8 +1287,16 @@
 
 /* Hover only where a pointer can hover: a tap on a touch screen must not leave the brighter label stuck. */
 @media (hover: hover) {
+  .home-mode-tabs button:hover > span:first-of-type {
+    color: var(--tab-color);
+  }
+
   .home-mode-tabs button:hover > span:last-of-type {
-    filter: brightness(1.12);
+    color: var(--tab-label);
+  }
+
+  .home-mode-tabs button:hover::after {
+    opacity: 1;
   }
 }
 

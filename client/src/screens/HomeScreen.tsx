@@ -418,14 +418,13 @@ export default function RacehorseHomeScreen({
                   onClick={() => enterGame(tab.mode)}
                   className="group relative flex h-[76px] flex-1 items-center justify-center gap-[13px] border-r border-white/[0.05] last:border-r-0 cursor-pointer transition-all hover:bg-white/[0.025] active:bg-white/[0.04]"
                   type="button"
-                  style={{ ['--tab-color' as string]: tab.color } as CSSProperties}
+                  style={{ ['--tab-color' as string]: tab.color, ['--tab-label' as string]: tab.labelColor } as CSSProperties}
                 >
-                  <span className="relative z-10 flex-shrink-0" style={{ color: tab.color }}>
-                    <TabIcon icon={tab.icon} color={tab.color} size={26} />
+                  <span className="relative z-10 flex-shrink-0">
+                    <TabIcon icon={tab.icon} color="currentColor" size={26} />
                   </span>
                   <span
                     className="relative z-10 text-[19px] font-bold tracking-[-0.01em]"
-                    style={{ color: tab.labelColor }}
                   >
                     {tab.label}
                   </span>

@@ -111,14 +111,15 @@ async function underline(tab: import('@playwright/test').Locator) {
   return tab.evaluate(async (el) => {
     await Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished));
     const a = getComputedStyle(el, '::after');
-    return { h: a.height, l: a.left, shadow: a.boxShadow, bg: a.backgroundColor, tabShadow: getComputedStyle(el).boxShadow, tabBg: getComputedStyle(el).backgroundColor, label: getComputedStyle(el.querySelector('.rh-bottom-tab__label, span:last-of-type') as HTMLElement).filter };
+    return { h: a.height, l: a.left, shadow: a.boxShadow, bg: a.backgroundColor, tabShadow: getComputedStyle(el).boxShadow, tabBg: getComputedStyle(el).backgroundColor, lit: a.opacity, label: getComputedStyle(el.querySelector('.rh-bottom-tab__label, span:last-of-type') as HTMLElement).color, filter: getComputedStyle(el.querySelector('.rh-bottom-tab__label, span:last-of-type') as HTMLElement).filter };
   });
 }
 
-/** All available modes stay lit on hover and focus. Keyboard focus also keeps its outline. */
+/** A mode that is not the current one is quiet at rest (owner, 2027-01-01) and lights up on hover and focus. Keyboard focus also keeps its outline. */
 async function assertRestingTabHoverFocus(page: Page, tabs: import('@playwright/test').Locator, restIdx: number, focusIdx: number) {
   const rest = await underline(tabs.nth(restIdx));
   expect(rest.h).toBe('4px');
+  expect(rest.lit, 'no underline at rest').toBe('0');
   await tabs.nth(restIdx).hover();
   const hover = await underline(tabs.nth(restIdx));
   expect(hover.h).toBe('4px');
@@ -126,13 +127,15 @@ async function assertRestingTabHoverFocus(page: Page, tabs: import('@playwright/
   expect(hover.shadow).toBe(rest.shadow);
   expect(hover.tabShadow, 'hover: no inset line or glow on the tab').toBe('none');
   expect(hover.bg, 'the underline keeps the tab colour').toBe(rest.bg);
-  expect(hover.label, 'hover: label brightens').toContain('brightness');
+  expect(hover.lit, 'hover: the underline shows').toBe('1');
+  expect(hover.label, 'hover: label takes its full colour').not.toBe(rest.label);
   await page.mouse.move(2, 2);
   await tabs.nth(focusIdx).focus();
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Tab');
   const focus = await underline(tabs.nth(focusIdx));
   expect(focus.h).toBe('4px');
+  expect(focus.lit, 'focus: the underline shows').toBe('1');
   expect(focus.shadow).not.toBe('none');
   expect(focus.tabShadow).toBe('none');
   const ring = await tabs.nth(focusIdx).evaluate((el) => { const cs = getComputedStyle(el); return { s: cs.outlineStyle, w: cs.outlineWidth }; });
@@ -140,17 +143,17 @@ async function assertRestingTabHoverFocus(page: Page, tabs: import('@playwright/
   expect(ring.w).toBe('2px');
 }
 
-test('Home mode row (web 1280x800, no current tab): hover and focus keep every mode lit', async ({ page }) => {
+test('Home mode row (web 1280x800, no current tab): quiet at rest, lit on hover and focus', async ({ page }) => {
   await openHome(page, 1280, 800);
   await assertRestingTabHoverFocus(page, page.locator('.home-mode-tabs button'), 1, 2);
 });
 
-test('Home mode row (native 844x390, no current tab): hover and focus keep every mode lit', async ({ page }) => {
+test('Home mode row (native 844x390, no current tab): quiet at rest, lit on hover and focus', async ({ page }) => {
   await openHome(page, 844, 390, { native: true });
   await assertRestingTabHoverFocus(page, page.locator('.home-mode-tabs button'), 1, 2);
 });
 
-test('phone tab bar (390x844): all modes stay lit on hover/focus; the current tab keeps its thick underline hovered or not', async ({ page }) => {
+test('phone tab bar (390x844): other modes light on hover/focus; the current tab keeps its thick underline hovered or not', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/multiplayer');
   const tabs = page.locator('.rh-bottom-tab');
@@ -164,6 +167,7 @@ test('phone tab bar (390x844): all modes stay lit on hover/focus; the current ta
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   const active = await underline(tabs.nth(activeIdx));
   expect(active.h, 'current tab keeps the thick underline').toBe('4px');
+  expect(active.lit, 'the current tab is lit at rest').toBe('1');
   expect(active.shadow).not.toBe('none');
   expect(active.tabShadow, 'no inset glow on the current tab').toBe('none');
   expect(active.tabBg, 'current tab is tinted').not.toBe('rgba(0, 0, 0, 0)');
@@ -175,7 +179,7 @@ test('phone tab bar (390x844): all modes stay lit on hover/focus; the current ta
   expect(both.l, 'active+hover: same bar geometry').toBe(active.l);
   expect(both.shadow).toBe(active.shadow);
   expect(both.tabShadow, 'active+hover: no extra glow').toBe('none');
-  expect(both.label, 'active+hover: label responds').toContain('brightness');
+  expect(both.filter, 'active+hover: label responds').toContain('brightness');
   expect(both.tabBg, 'active+hover: tint responds').not.toBe(active.tabBg);
 });
 
@@ -261,7 +265,9 @@ test.describe('no sticky hover on touch devices', () => {
     const after = await underline(tabs.nth(idx));
     expect(after.h, 'bar stays thick').toBe(before.h);
     expect(after.tabBg, 'no tint').toBe(before.tabBg);
+    expect(after.lit, 'no underline').toBe(before.lit);
     expect(after.label, 'label not brightened').toBe(before.label);
+    expect(after.filter).toBe(before.filter);
   });
 
   test('guided entry: the primary does not lift when the device cannot hover', async ({ page }) => {
