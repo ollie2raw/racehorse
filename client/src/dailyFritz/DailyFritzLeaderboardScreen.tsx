@@ -10,6 +10,7 @@ import { avatarHue, getInitials } from '../components/hub/playerInitialsAvatarUt
 import { useAsyncData } from '../hooks/useAsyncData';
 import { useAuth } from '../auth/useAuth';
 import { isGuestUser } from '../auth/guestSession';
+import { DAILY_FRITZ_GUEST_CARD_NOTE } from './dailyFritzCopy';
 import { Button } from '../components/primitives';
 import {
   fetchDailyFritzLeaderboardBoard,
@@ -614,7 +615,9 @@ export default function DailyFritzLeaderboardScreen({
                     ) : (
                       <p className="dfl-position__empty">
                         {completedButUnranked
-                          ? today?.verification_status === 'verified'
+                          ? today?.guest_origin === true || isGuestUser(user)
+                            ? DAILY_FRITZ_GUEST_CARD_NOTE
+                            : today?.verification_status === 'verified'
                             ? 'Your result is still syncing to the board.'
                             : 'Finished today — not on the ranked board.'
                           : "Play today's set to take your place."}

@@ -252,8 +252,9 @@ function DangerZoneSection({
   const [confirmation, setConfirmation] = useState('');
   const { pending, status, run } = useSettingsAction();
 
-  const expected = guest ? 'delete' : username.trim().toLowerCase();
-  const matches = expected.length > 0 && confirmation.trim().toLowerCase() === expected;
+  const typed = confirmation.trim().toLowerCase();
+  // A guest who has just signed up can still look like a guest here until the session refreshes, while the server already wants their username.
+  const matches = typed.length > 0 && (typed === username.trim().toLowerCase() || (guest && typed === 'delete'));
 
   return (
     <SettingsSection eyebrow="Irreversible" title="Delete account" area="danger">

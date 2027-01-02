@@ -131,6 +131,14 @@ describe('deleting a guest account', () => {
     await waitFor(() => expect(onDeleteAccount).toHaveBeenCalledWith('Delete'));
   });
 
+  it('also takes the username, for a guest who has just signed up and whose session has not caught up', async () => {
+    vi.stubEnv('VITE_ENABLE_GUEST_PLAY', 'true');
+    const onDeleteAccount = show({ id: 'g1', is_anonymous: true }, 'oliver');
+    fireEvent.change(screen.getByLabelText('Type DELETE to confirm'), { target: { value: 'Oliver' } });
+    fireEvent.click(screen.getByRole('button', { name: /delete my account/i }));
+    await waitFor(() => expect(onDeleteAccount).toHaveBeenCalledWith('Oliver'));
+  });
+
   it('still asks a registered account for its username', () => {
     vi.stubEnv('VITE_ENABLE_GUEST_PLAY', 'true');
     show({ id: 'u1', email: 'a@b.test' }, 'oliver');
