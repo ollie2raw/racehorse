@@ -19,7 +19,11 @@ export type AnalyticsMode =
   | 'daily_fritz'
   | 'daily_puzzle_ladder'
   | 'puzzle_rush'
-  | 'multiplayer';
+  | 'multiplayer'
+  // Local games, counted by modules/match/hooks/useGameAnalytics.ts.
+  | 'vs_fritz'
+  | 'guided'
+  | 'ghost';
 
 export type AnalyticsEvent =
   /** Once per page load. Retention is derived from this plus the person id. */
