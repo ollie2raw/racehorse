@@ -149,6 +149,8 @@ for (const size of [{ w: 667, h: 375 }, { w: 844, h: 390 }, { w: 852, h: 393 }, 
   for (const players of ['', '&players=1']) {
     test(`hosting a private room, the invite button is clear of the summary and Start at ${size.w}x${size.h}${players ? ', waiting' : ''}`, async ({ page }) => {
       await open(page, { ...size, safe: 0 } as (typeof SIZES)[number], `/e2e/harness/private-lobby.html?seat=host${players}`, '.pml-invite-action');
+      // Phones with a home indicator lose this much height at the bottom; the one with a home button loses none.
+      if (size.h > 375) await page.evaluate(() => document.documentElement.style.setProperty('--rh-safe-bottom', '21px'));
       const clashes = await page.evaluate(() => {
         const invite = document.querySelector('.pml-invite-action')!.getBoundingClientRect();
         return Array.from(document.querySelectorAll('.pml-panel-body .fritz-section-label, .pml-panel-body .fritz-summary-strip, .pml-start-btn, .pml-roomcode-cell'))
