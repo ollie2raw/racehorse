@@ -54,7 +54,7 @@ The final drafts are in `docs/ops/app-store-candidate/store-listing-final.md` (n
 Changes needed in the drafts since they were written (2026-12-20): none to the wording itself; add a line to the review notes about what is new (section 5).
 
 ## 5. App Review notes
-Paste-ready block: `docs/ops/app-store-candidate/app-review-notes.md` section 4 (1,907 of 4,000 characters). Updates to make before you paste it:
+Paste-ready block: `docs/ops/app-store-connect-final-drafts.md` section 5 (the one source). Checks before you paste it:
 1. State the minimum age only once you have decided it (the notes assume 13).
 2. Account deletion line: keep "use a new account for this"; once pull request #656 is merged it also says what stays and shows a clear retry on failure.
 3. Do not claim moderation is verified until the live check has been run and recorded.

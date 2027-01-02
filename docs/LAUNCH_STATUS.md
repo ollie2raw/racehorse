@@ -37,18 +37,15 @@ What changed since 2026-12-18, each with its evidence. Anything I could not chec
 | Open for the owner 2026-12-22 | not listed | Tier C PRs waiting for a read: #675 (display names from the verified profile; supersedes #661), #674 (public health endpoints), #677 (profile endpoints), #679 (socket events), #680 (small hardening), #678 and #681 (anonymise a deleted player's old match logs: #681 is a DRAFT migration with owner steps), #682 (native share sheet, flag off, Tier B). Tier A open: #676 (synthetic health check, needs four secrets), #684 (rollback doc). | PR list |
 | Daily Fritz rollback | "`DAILY_FRITZ_TRANSACTIONAL_COMMANDS=false` fails closed" | A local rehearsal (#684) found in-flight players are NOT refused with the flag off; they continue on the old write path, and the board ranks with version 1 until the flag is back on. Nothing was changed. | `docs/ops/daily-fritz-transactional-rollback.md` |
 
-**Still the long pole: Apple Developer enrolment.** This file said the earliest honest submission is **Friday 2027-01-22 if enrolment starts by Monday 2026-12-21 as an individual**. That date is today. There is still no record in the repository that enrolment has started; if it has not, every date after it moves right (see `docs/OWNER_CHECKLIST_2026-12-21.md`).
+**(Superseded: enrolment was verified 2026-12-23.) Still the long pole: Apple Developer enrolment.** This file said the earliest honest submission is **Friday 2027-01-22 if enrolment starts by Monday 2026-12-21 as an individual**. That date is today. There is still no record in the repository that enrolment has started; if it has not, every date after it moves right (see `docs/OWNER_CHECKLIST_2026-12-21.md`).
 
 ## 1. The honest summary
 
-- **Engineering gates are closed on `main`; nothing has run on a real iPhone.** The only device evidence is from the iOS simulator
-  (2026-12-17, 2026-12-18). The simulator cannot send taps, so no signed-in screen, no Quick Match with two players and no finished game has
-  been seen in the iOS build.
-- **Every Apple-side step is still ahead.** There is no record of an Apple Developer enrolment, a signed archive, an App Store Connect
-  record, a TestFlight build or a final icon. Enrolment is the long pole.
-- **The earliest honest submission is Friday 2027-01-22 if enrolment starts by Monday 2026-12-21 as an individual.** An organisation
-  enrolment (D-U-N-S number) moves it 2 to 4 weeks right.
-- **Recommended code freeze: Friday 2027-01-15** (section 6).
+- **Updated 2027-01-01: builds are on a real iPhone, but the device pass has not been run.** 1.0 (1), (2) and (3) have been on TestFlight (owner-reported);
+  1.0 (4) is archived from `cc6a79cb` and not uploaded yet (`docs/ops/oliver-1.0-4.md`). The 12-flow, two-iPhone pass (`docs/DEVICE_PASS.md`) has no recorded run.
+- **Apple steps done:** enrolment (verified 2026-12-23), signing, App Store Connect record, TestFlight upload, app icon. **Not done:** the listing, App Privacy
+  answers, age rating, demo accounts and submission.
+- **Dates** (`docs/LAUNCH_V1.md` section 4): code freeze the week of 2027-01-18, submit target Friday 2027-01-22.
 
 ## 2. Every gate in `docs/LAUNCH_V1.md`
 
@@ -82,7 +79,7 @@ What changed since 2026-12-18, each with its evidence. Anything I could not chec
 | D4 guest play | decided: out | |
 | Full `npm run build:ios` | **not run** | refuses to run without the real `.env.ios` public values (O9) by design, so the store-configuration build has never been produced |
 
-### 2c. Owner tasks (LAUNCH_V1 section 2a). All are open; none has a record of completion
+### 2c. Owner tasks (2026-12-18 table). Since done: O1, O2, O9, signing and the record in O3 (1.0 (1) to (3) on TestFlight, owner-reported). Current state: LAUNCH_V1 section 2a
 
 Lead times are LAUNCH_V1's estimates (Unverified) unless a source is named. "Starts after" is the real dependency.
 
@@ -122,8 +119,9 @@ Lead times are LAUNCH_V1's estimates (Unverified) unless a source is named. "Sta
 
 ## 3. What is verified on a real iPhone
 
-**Nothing.** No document, test or commit in this repository records a run on a physical device. Everything below is simulator evidence
-(iPhone 18 Pro simulator, iOS 27.0, unsigned build, loopback backend):
+**Updated 2027-01-01 (all owner-reported):** 1.0 (1) was installed on the owner's iPhone 15 Pro Max, installed again from TestFlight, and stayed signed in after a
+force-quit (2026-12-28, `docs/LEAD_STATE.md`). 1.0 (3) has been on the phone. **No flow of the two-iPhone pass has a recorded PASS.** The table below is the older
+simulator evidence (iPhone 18 Pro simulator, iOS 27.0, unsigned build, loopback backend):
 
 | Seen in the simulator | Date | Not seen |
 |---|---|---|

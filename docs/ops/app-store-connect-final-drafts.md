@@ -6,7 +6,8 @@ Written 2026-12-25. Docs only, Tier A. Assembled from `docs/ops/app-privacy-cros
 **Nothing was entered in App Store Connect, no build, simulator, device or live page was used to write this.** Public file: the only
 address in it is the public support address; every private value is a `<TOKEN>` the owner types into App Store Connect only.
 
-Where this file and an older doc disagree, this file is the later, narrower statement; the sources stay the evidence.
+Where this file and an older doc disagree, this file is the later, narrower statement; the sources stay the evidence. It is the **one source** for the review notes
+(section 5) and the demo accounts (sections 8 and 9). Screen labels were re-read in the client source at `cc6a79cb` (2027-01-01): inside screens in the app have no top menu, only a Home button, so every path below starts at Home.
 
 Marking used throughout: **Apple limit from memory, confirm in App Store Connect** (every limit and every Apple field or category name below).
 **Verified in code** = read in the repo at the commit this PR is based on. **Not verified** = not walked on a device, not read on Apple's screen.
@@ -33,7 +34,7 @@ Counts were measured by script (section 11) on the exact text in the fenced bloc
 | Export compliance | section 7 | READY (confirm question text on screen) |
 | Content rights | section 7 | needs owner input (audio, icon, fonts licences) |
 | Advertising identifier | section 7 | READY |
-| Review notes | 2,804 before tokens / 4000 | needs owner input (tokens, contact, device B) |
+| Review notes | 3,028 before tokens / 4000 | needs owner input (tokens, contact, device B) |
 | Demo account and contact block | section 8 | needs owner input |
 
 ## 1. Rules this text follows
@@ -195,25 +196,26 @@ SIGN IN
 Use the demo account in the fields above. The game server may be asleep when first opened: if the first screen or Find Match says "Waking up game server", please wait up to one minute once. It then stays awake.
 
 WHAT TO TRY (one device is enough)
-1. Home: Daily Fritz and Daily Puzzles cards.
+1. Home: Daily Fritz and Puzzle Rush cards. Every other screen has a Home button to come back.
 2. Single Player > Play vs Fritz: choose a difficulty and play a game against the engine. Single Player > Ghost Mode.
 3. Daily Fritz: best-of-three set against Fritz; leaderboard.
-4. Daily Puzzles opens Puzzle Rush: solve dominoes puzzles against the clock.
+4. Puzzle Rush (its card on Home): solve dominoes puzzles against the clock.
 5. Learn: Guided Match (a coached game), How to Play, The Lab (practice drills).
-6. Social: activity feed, friends, leaderboards, a player profile.
+6. Social: activity feed, Find Players (friends), View Leaderboard, a player profile.
 
 HOW TO TEST MULTIPLAYER (needs a second player)
 Online play is 1v1 between two people. We keep a second demo account (display name <DEMO_ACCOUNT_B_DISPLAY_NAME>, already your friend) signed in on a second device that we are tending during the review period. Please use a private room:
-1. Home > Multiplayer > Create lobby.
-2. Tap Invite a friend, then Invite next to <DEMO_ACCOUNT_B_DISPLAY_NAME>. The invite stays open for 60 seconds; our second device accepts it and the game starts. The result counts toward the ratings of the two demo accounts only.
-3. If the invite is not accepted in time, tap Invite again, or read us the room code shown in the lobby (Contact: <SUPPORT_CONTACT_EMAIL> or Resolution Center) and we will join it with the second account (Join lobby, enter the code).
+1. Home > Multiplayer > Private. If you see Connect to Server, tap it. Then tap Create lobby.
+2. Tap Invite a friend, then Challenge next to <DEMO_ACCOUNT_B_DISPLAY_NAME>. The invite stays open for 60 seconds; our second device accepts it.
+3. When both players show, tap Start Match. The result counts toward the ratings of the two demo accounts only.
+4. If the invite is not accepted in time, tap Challenge again, or read us the room code shown in the lobby (Contact: <SUPPORT_CONTACT_EMAIL> or Resolution Center) and we will join it with the second account (Join lobby, enter the code, Join).
 Please do not use Quick Match for this: ranked matches need two people searching at the same moment, and if you try it you may see "No opponent found" after 90 seconds. Everything in WHAT TO TRY above works with one device. If you still cannot reach a second player, please contact <SUPPORT_CONTACT_EMAIL> or reply in Resolution Center and we will join a private room with you right away.
 
 USER SAFETY (Guideline 1.2)
 There is no free-text chat; players communicate only with preset emotes. Report and Block are on every other player's profile (Social > a player); during a live match a player can be reported. Reports use four fixed reasons and contain no typed text.
 
 ACCOUNT DELETION (Guideline 5.1.1(v))
-Settings > Delete account, then type the username to confirm. Please use a new account for this; the demo account is needed for the review.
+Home > account button (top right) > Settings > Delete account, type the username, then Delete my account. Please use a new account for this; the demo account is needed for the review.
 
 NOT IN THIS VERSION
 Tournaments, guest play and spectating are switched off and have no entry point.
@@ -222,7 +224,7 @@ PRIVACY
 Policy: https://playracehorse.com/privacy. App Privacy answers match the privacy manifest in the build.
 ```
 
-2,804 characters before tokens are replaced; each token is replaced by a value of similar length, so re-count after replacing. Status: needs owner input.
+3,028 characters before tokens are replaced; each token is replaced by a value of similar length, so re-count after replacing. Status: needs owner input.
 
 Claims to confirm before pasting (none was walked on a device):
 - "It then stays awake": true only while the `/ping` monitor and the warm-up routine hold (plan section 2.3).
@@ -237,13 +239,13 @@ Fallback if device B is unavailable: do not change the notes to promise more; th
 
 Solo modes, one device, account A:
 1. Sign in with the demo credentials; wait up to one minute on first open if "Waking up game server" shows.
-2. Home > Daily Fritz (best of three, leaderboard) and Daily Puzzles (Puzzle Rush, Warm-Up, Building and Master stages).
+2. Home > Daily Fritz (best of three, leaderboard) and Puzzle Rush (Warm-Up, Building and Master stages).
 3. Single Player > Play vs Fritz (Rookie, Standard, Elite, Master; 7 or 14 tile hand) and Ghost Mode.
 4. Learn > Guided Match, How to Play, The Lab.
-5. Social > feed, friends, leaderboards, a player profile with Report and Block.
-6. Settings > sound and haptics; Delete account only with a throw-away account C, never A.
+5. Social > feed, Find Players, View Leaderboard, a player profile with Report and Block.
+6. Home > account button > Settings > Sound and Haptics; Delete account only with a throw-away account C, never A.
 
-Multiplayer, private lobby only: Home > Multiplayer > Create lobby > Invite a friend > Invite next to account B; the owner accepts on device B within 60 seconds; or Join lobby with the room code read out. Quick Match is not a reviewer path.
+Multiplayer, private lobby only: Home > Multiplayer > Private > Create lobby > Invite a friend > Challenge next to account B; the owner accepts on device B within 60 seconds; the reviewer taps Start Match; or Join lobby with the room code read out. Quick Match is not a reviewer path.
 
 ## 7. Export compliance, content rights, advertising identifier
 
