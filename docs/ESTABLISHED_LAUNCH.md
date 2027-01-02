@@ -48,7 +48,7 @@ Owner ruling 2027-01-02: hit this date. Cut guest daily play only if the safety 
 
 | By | What | Who | State 2027-01-02 |
 |---|---|---|---|
-| 01-05 | Run the count, then the SQL, step by step in `ops/guest-origin.md` | Owner | Not run |
+| 01-05 | Run the count, then the SQL, step by step in `ops/guest-origin.md` | Owner | **Done 2027-01-01** (owner-run): 667 results counted, 0 affected; 0 marked after |
 | 01-05 | Guest games never rated (#967): full run green, owner reads it, merged | Codex, owner | Draft, full run queued |
 | 01-08 | Bot check on making a guest, in every sign-in path of the app, off until its key is set | Claude | Starting |
 | 01-08 | A guest returning to a private room, also after making an account, and the two extra tests named in #967 | Codex or Claude, to agree | Not started |
