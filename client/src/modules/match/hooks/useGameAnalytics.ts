@@ -16,7 +16,7 @@ export function gameAnalyticsMode(flags: GameAnalyticsFlags): AnalyticsMode | nu
 }
 
 /**
- * Counts games that never reach the server: one `game_opened` when a match is on the table, one `game_completed` when it ends.
+ * Counts games that never reach the server: one `game_opened` when the match screen opens, one `game_completed` when it ends.
  * A rematch clears `gameOver` in place, so it is the next game. The ref survives StrictMode's second effect pass.
  */
 export function useGameAnalytics(flags: GameAnalyticsFlags, gameOver: boolean): void {

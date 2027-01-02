@@ -7,6 +7,7 @@
  * effects in development, so an effect-based `session_start` would over-count
  * by construction. Every call site here is either outside React entirely (the
  * bootstrap, the mode APIs) or a user-gesture callback.
+ * The one exception is modules/match/hooks/useGameAnalytics.ts (local games have no API call): a ref keeps it to one event.
  *
  * The client is loaded lazily so PostHog stays out of the entry bundle, and
  * every call is a no-op when no key is configured — which is the case in tests
