@@ -354,7 +354,7 @@ export default function RacehorseHomeScreen({
                   >
                     <span>
                       {fritzCtaLabel.replace(' Daily Fritz', '')}
-                      {fritzCtaLabel.endsWith(' Daily Fritz') && <span className="home-card-action__name"> Daily Fritz</span>}
+                      {fritzCtaLabel.endsWith(' Daily Fritz') && <>{' '}<span className="home-card-action__name">Daily Fritz</span></>}
                     </span>
                     <span style={{ fontSize: 22, lineHeight: 1, color: 'var(--home-cta-arrow, var(--tier-elite))', opacity: 0.9 }}>›</span>
                   </Button>
