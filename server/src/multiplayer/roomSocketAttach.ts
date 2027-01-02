@@ -483,8 +483,14 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
     const upsertOwnSeat = (entry: RoomPlayer): { roster: RoomPlayer[]; existed: boolean } => {
       const fresh = readFreshRoster();
       const idx = fresh.findIndex((player) => player.id === entry.id);
-      if (idx >= 0) fresh[idx] = entry;
-      else fresh.push(entry);
+      if (idx >= 0) {
+        if (existingRoom.state && roomKind(existingRoom) === 'private' && isGuestSeatIdentity(fresh[idx].userId)) {
+          markGuestSeat(roomCode, entry.id);
+        }
+        fresh[idx] = entry;
+      } else {
+        fresh.push(entry);
+      }
       setRoomRoster(roomCode, fresh);
       return { roster: fresh, existed: idx >= 0 };
     };

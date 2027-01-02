@@ -119,6 +119,7 @@ const cfg = (authToken: string, extra: Record<string, unknown> = {}) => ({
   authToken,
   ...extra,
 });
+const signedOut = { username: 'Ann', userId: 'guest_local_1' };
 
 /** A private room with a running game: Ann (token `first`) against Bo, an account. */
 async function startMatch(first: 'guest' | 'account') {
@@ -200,10 +201,13 @@ describe('guest sessions are unranked everywhere (seats)', () => {
     expect(insertRanked).not.toHaveBeenCalled();
   });
 
-  it('an upgrade and rejoin before the game starts counts as an account game', async () => {
+  it.each([
+    { name: 'guest session', config: cfg('guest') },
+    { name: 'signed-out player', config: signedOut },
+  ])('$name signing in before the game starts counts as an account game', async ({ config }) => {
     const ann = makeSocket('ann-1');
     const bo = makeSocket('bo-1');
-    const created = await call(ann, 'room:create', cfg('guest', { skipPregameDraw: true }));
+    const created = await call(ann, 'room:create', { ...config, skipPregameDraw: true });
     const code = created.roomCode as string;
     await upgradeAndRejoin(ann, code);
     expect((await call(bo, 'room:join', code, cfg('other'))).ok).toBe(true);
@@ -252,17 +256,16 @@ describe('guest sessions are unranked everywhere (seats)', () => {
     expect(ratedPlayers()).toEqual([U, V]);
   });
 
-  it('a signed-out player who signs in mid-game and rejoins is unaffected', async () => {
+  it('a seat that starts a game signed out stays unrated', async () => {
     const ann = makeSocket('ann-1');
     const bo = makeSocket('bo-1');
-    const signedOut = { username: 'Ann', userId: 'guest_local_1' };
     const created = await call(ann, 'room:create', { ...signedOut, skipPregameDraw: true });
     const code = created.roomCode as string;
     expect((await call(bo, 'room:join', code, cfg('other'))).ok).toBe(true);
     await startGame(code, io);
     await upgradeAndRejoin(ann, code);
     await finishGame(code, created.you);
-    expect(ratedPlayers()).toEqual([U, V]);
+    expect(insertRanked).not.toHaveBeenCalled();
   });
 
   /** Bo's lobby with a second player in it who has not started a game. */
