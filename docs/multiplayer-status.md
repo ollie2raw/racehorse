@@ -181,5 +181,11 @@ included, also if that player signs in partway (new for signed-out players, who 
 partway keeps their seat and, once they have rejoined with the account, can reconnect to it. An upgraded player counts as an account in any new room. Upgrading in the lobby without
 rejoining leaves the first game unrated.
 
-Limits: after a server restart a guest, or someone who signed in partway, cannot return to that seat; a player who stayed signed out still can. Follow-ups before guest play is switched on: guest
-reconnect to a private room, including after a restart; tell both players before the game that it is unranked; rejoin by itself after a lobby upgrade.
+Returning to a seat (2027-01-02): a guest can return to their own seat after a drop and after a server restart, also after upgrading to an
+account. The server keeps the guest session's verified id only to match the seat; it is never the seat's account. The unranked mark and that
+id are stored with the live room's roster (no migration). A stored seat of a running private game with no account id is restored unranked,
+marked or not. Someone who started signed out returns after a restart once they had rejoined with the account. Kill switch
+`PRIVATE_SEAT_RETURN_ENABLED=false` turns the return off (unranked mark unaffected); rollback is a revert, with guest sign-in off first.
+
+Limits: a private room still in its lobby cannot be resumed after a restart, for anyone. Follow-ups before guest play is switched on: tell
+both players before the game that it is unranked; rejoin by itself after a lobby upgrade.
