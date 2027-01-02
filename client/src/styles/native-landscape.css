@@ -5329,11 +5329,6 @@
     gap: 2px;
   }
 
-  .rh-native .today-home .day-dot {
-    width: 20px;
-    height: 20px;
-  }
-
   /* Finished-card result: FINISHED badge, then stat columns (value over
      label, divided), then the outcome — as in the mockup. */
   /* Two rows so it stays inside the text column, clear of the art:

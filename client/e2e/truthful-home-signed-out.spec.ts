@@ -28,7 +28,7 @@ test.describe('a signed-out visitor', () => {
     await expect(page.getByRole('region', { name: 'Daily streak status' })).toHaveCount(0);
     await expect(page.locator('.streak-strip')).toHaveCount(0);
     await expect(page.getByText(/start your streak/i)).toHaveCount(0);
-    await expect(page.getByText('/ 7 Days')).toHaveCount(0);
+    await expect(page.getByText(/\/ 7$/)).toHaveCount(0);
   });
 
   test('the Home Puzzle Rush card leads to a hub that offers "Play as guest", not a 401 error', async ({ page }) => {

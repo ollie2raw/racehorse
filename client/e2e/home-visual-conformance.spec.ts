@@ -72,13 +72,13 @@ for (const state of ['home/not-played', 'home/completed'] as const) {
     if (state === 'home/completed') {
       await expect(page.locator('.daily-fritz-card-container')).toContainText('Placement');
       await expect(page.locator('.daily-fritz-card-container')).toContainText('View Results');
-      await expect(page.locator('.streak-label')).toContainText('Daily streak: 4 days');
+      await expect(page.locator('.streak-count')).toHaveText('4');
       await expect(page.locator('.daily-puzzle-card-container')).toContainText('Not played yet today');
       await expect(page.locator('.daily-puzzle-card-container button').first()).toHaveAccessibleName(/play/i);
     } else {
       await expect(page.locator('.daily-fritz-card-container')).toContainText('Not played yet today');
       await expect(page.locator('.daily-puzzle-card-container')).toContainText('Not played yet today');
-      await expect(page.locator('.streak-label')).toContainText('Daily streak: 3 days');
+      await expect(page.locator('.streak-count')).toHaveText('3');
     }
     if (diagnosticDir) await page.screenshot({ path: `${diagnosticDir}/after-home-844x390-${state.split('/')[1]}.png` });
     // The two approved pixel goldens are captured in the dedicated visual

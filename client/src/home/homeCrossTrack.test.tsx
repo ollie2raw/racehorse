@@ -73,15 +73,14 @@ describe('Home with a rejected Daily Fritz run today (cross-track)', () => {
     const puzzleSummary = within(screen.getByLabelText('Puzzle Rush result summary'));
     const num = puzzleSummary.getByText('Daily streak', { selector: 'span' }).querySelector('strong');
     expect(num?.textContent).toBe(String(SERVER_RULE_STREAK));
-    expect(screen.getByText(`Daily streak: ${SERVER_RULE_STREAK} days`)).toBeTruthy();
+    expect(document.querySelector('.streak-count')?.textContent).toBe(String(SERVER_RULE_STREAK));
   });
 
   it('the strip draws a hollow, named dot for the played-but-not-counted day only', () => {
     mount();
-    const hollow = screen.getAllByRole('img', { name: /Played, not counted toward your streak/ });
+    const hollow = document.querySelectorAll('.day-dot-played');
     expect(hollow).toHaveLength(1);
-    expect(hollow[0].getAttribute('aria-label')).toBe('MON: Played, not counted toward your streak');
-    expect(hollow[0].className).toContain('day-dot-played');
+    expect(hollow[0].parentElement?.textContent).toBe('MoMON: played, not counted toward your streak');
     // Today (Fritz rejected but Rush counted) is a normal lit dot, not hollow.
     expect(document.querySelectorAll('.day-dot-done')).toHaveLength(3);
   });

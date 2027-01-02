@@ -36,11 +36,12 @@ const mockSummary: HomeSourceState<DailySummaryBaseModel> = {
 describe('HomeStreakStrip', () => {
   it('renders the streak count and goal info', () => {
     render(<HomeStreakStrip summary={mockSummary} />);
-    expect(screen.getByText('Daily streak: 14 days')).toBeInTheDocument();
+    expect(screen.getByText('14')).toHaveClass('streak-count');
+    expect(screen.getByText('Day streak')).toBeInTheDocument();
     expect(screen.getByText('Nice — today is complete.')).toBeInTheDocument();
-    expect(screen.getByText('Weekly Goal')).toBeInTheDocument();
-    expect(screen.getByText('2')).toBeInTheDocument();
-    expect(screen.getByText('/ 7 Days')).toBeInTheDocument();
+    expect(screen.getByText('Weekly goal')).toBeInTheDocument();
+    expect(screen.getByText('2 / 7')).toBeInTheDocument();
+    expect(document.querySelectorAll('.goal-track .is-done')).toHaveLength(2);
   });
 
   it('renders loading skeleton when loading', () => {
@@ -57,23 +58,30 @@ describe('HomeStreakStrip', () => {
       },
     };
     render(<HomeStreakStrip summary={incompleteSummary} />);
-    expect(screen.getByText('Play Fritz or Puzzle Rush today to keep it going.')).toBeInTheDocument();
+    expect(screen.getByText('Play a daily to keep it going.')).toBeInTheDocument();
   });
 
   it('shows a played-but-not-counted day as a third, hollow state with an accessible name', () => {
     const week = mockSummary.data!.week.map((d) => (d.label === 'MON' ? { ...d, fritzCompleted: true, puzzleCompleted: false, complete: false } : d));
     const { container } = render(<HomeStreakStrip summary={{ ...mockSummary, data: { ...mockSummary.data!, week } }} />);
-    expect(screen.getByRole('img', { name: 'MON: Played, not counted toward your streak' })).toBeInTheDocument();
+    expect(screen.getByText('MON: played, not counted toward your streak')).toBeInTheDocument();
     expect(container.querySelectorAll('.day-dot-played')).toHaveLength(1);
     // Counted days stay lit, untouched days stay empty.
     expect(container.querySelectorAll('.day-dot-done').length).toBeGreaterThan(0);
-    expect(container.querySelectorAll('.day-dot-played .day-check-icon')).toHaveLength(0);
+  });
+
+  it('says each day state in words, not only by colour', () => {
+    const week = mockSummary.data!.week.map((d) => (d.label === 'WED' ? { ...d, isToday: true } : { ...d, isToday: false }));
+    const { container } = render(<HomeStreakStrip summary={{ ...mockSummary, data: { ...mockSummary.data!, week, todayComplete: false } }} />);
+    expect([...container.querySelectorAll('.streak-day .sr-only')].map((e) => e.textContent)).toEqual(
+      ['MON: counted', 'TUE: counted', 'WED: today, still open', 'THU: missed', 'FRI: missed', 'SAT: to come', 'SUN: to come'],
+    );
   });
 
   it('keeps the seven-day banner visible when the summary has no week rows', () => {
     render(<HomeStreakStrip summary={{ ...mockSummary, data: { ...mockSummary.data!, week: [], currentStreakCount: 0, todayComplete: false } }} />);
     expect(screen.getByText('Start your streak')).toBeInTheDocument();
-    expect(screen.getAllByText(/^(MON|TUE|WED|THU|FRI|SAT|SUN)$/)).toHaveLength(7);
+    expect(screen.getAllByText(/^(MON|TUE|WED|THU|FRI|SAT|SUN): to come$/)).toHaveLength(7);
   });
   describe('when the daily summary could not be loaded', () => {
     const failed: HomeSourceState<DailySummaryBaseModel> = {
@@ -87,7 +95,7 @@ describe('HomeStreakStrip', () => {
     it('does not tell the player to start a streak or claim a zero week', () => {
       render(<HomeStreakStrip summary={failed} />);
       expect(screen.queryByText(/start your streak/i)).toBeNull();
-      expect(screen.queryByText('/ 7 Days')).toBeNull();
+      expect(screen.queryByText(/\/ 7$/)).toBeNull();
       expect(screen.queryByText('Play Fritz or Puzzle Rush today.')).toBeNull();
     });
 
@@ -112,7 +120,7 @@ describe('HomeStreakStrip', () => {
 
     it('still renders the real streak when the summary loaded', () => {
       render(<HomeStreakStrip summary={mockSummary} />);
-      expect(screen.getByText('Daily streak: 14 days')).toBeInTheDocument();
+      expect(screen.getByText('14')).toHaveClass('streak-count');
     });
   });
 });

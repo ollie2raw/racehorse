@@ -56,6 +56,6 @@ test.describe('a signed-in player, route-mocked daily summary', () => {
     await expect(card.getByText('Not played yet today')).toHaveCount(0);
     const strip = page.getByRole('region', { name: 'Daily streak status' });
     await expect(strip).toContainText(/Streak unavailable/i);
-    await expect(strip).not.toContainText('/ 7 Days');
+    await expect(strip).not.toContainText('/ 7');
   });
 });

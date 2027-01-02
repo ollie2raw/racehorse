@@ -1,14 +1,20 @@
+/* The same dark glass as the hero cards. Gold is the only colour: the flame, the days that counted and the weekly goal. */
 .streak-strip {
+  --streak: var(--tier-elite);
+
   display: flex;
   align-items: center;
   /* Same inset as the mode bar below it (Tailwind mx-14), which scales with the root font size; a fixed 56px sat inside the cards above by about 19px a side. */
   margin: 16px 3.5rem 0;
-  padding: 14px 22px;
+  padding: 12px 24px;
   border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  background: #09101a;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 8px 20px rgba(0, 0, 0, 0.22);
-  gap: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(8, 13, 24, 0.78);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    inset 120px 0 90px -90px color-mix(in srgb, var(--streak) 16%, transparent),
+    0 12px 26px rgba(0, 0, 0, 0.34);
+  gap: 32px;
 }
 
 .streak-strip--loading {
@@ -24,158 +30,213 @@
 }
 
 .streak-flame-wrap {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: #0e1b0d;
-  box-shadow: 0 0 16px rgba(103, 217, 87, 0.1);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  width: 44px;
+  height: 48px;
 }
 
 .streak-flame-icon {
-  width: 22px;
-  height: 22px;
-  object-fit: contain;
+  width: 44px;
+  height: 44px;
+  fill: rgba(255, 255, 255, 0.22);
+}
+
+.streak-flame-core {
+  fill: rgba(255, 255, 255, 0.16);
+}
+
+.is-lit .streak-flame-icon {
+  fill: var(--streak);
+  filter: drop-shadow(0 0 9px color-mix(in srgb, var(--streak) 65%, transparent));
+}
+
+.is-lit .streak-flame-core {
+  fill: color-mix(in srgb, var(--streak) 35%, white);
+}
+
+.streak-count {
+  color: var(--text-primary);
+  font-family: 'Outfit', sans-serif;
+  font-size: 52px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
 }
 
 .streak-label {
-  font-size: 17px;
-  font-weight: 750;
-  color: #67d957;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--text-primary);
   line-height: 1.1;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
 
 .streak-sub {
-  margin-top: 3px;
-  font-size: 12px;
-  color: #9d98a9;
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--text-secondary);
   line-height: 1.2;
 }
 
-/* Day dots */
+/* Seven days on one line: filled gold = counted, thin gold ring = played but not counted, glowing ring = today, dim = missed. */
 .streak-days {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
   flex: 1;
+  min-width: 0;
 }
 
 .streak-day {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 7px;
+  --dot: 44px;
+
+  position: relative;
+  display: grid;
+  flex: 1 1 0;
+  place-items: center;
+  min-width: 0;
+}
+
+.streak-day > :is(.day-label, .day-dot) {
+  grid-area: 1 / 1;
+}
+
+/* The line runs from this day's dot to the next one, and turns gold between two days that counted. */
+.streak-day:not(:last-child)::before {
+  position: absolute;
+  top: calc(50% - 1px);
+  left: calc(50% + var(--dot) / 2);
+  width: calc(100% - var(--dot));
+  height: 2px;
+  background: rgba(255, 255, 255, 0.14);
+  content: '';
+}
+
+.streak-day:has(.day-dot-done):has(+ .streak-day .day-dot-done)::before {
+  background: color-mix(in srgb, var(--streak) 75%, transparent);
 }
 
 .day-label {
-  font-size: 11px;
+  z-index: 1;
+  font-size: 18px;
   font-weight: 800;
-  letter-spacing: 0.05em;
-  color: #9090a0;
-  text-transform: uppercase;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--text-secondary);
+}
+
+.streak-day:has(.day-dot-done) .day-label {
+  color: var(--bg-obsidian);
+}
+
+.streak-day.is-today:not(:has(.day-dot-done)) .day-label {
+  color: var(--text-primary);
 }
 
 .day-dot {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  position: relative;
   box-sizing: border-box;
+  width: var(--dot);
+  height: var(--dot);
+  border: 2px solid transparent;
+  border-radius: 50%;
 }
 
 .day-dot-done {
-  border: 1px solid #2e5223;
-  background: #172e14;
-  box-shadow: 0 0 12px rgba(103, 217, 87, 0.12);
+  background: var(--streak);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--streak) 45%, transparent), inset 0 1px 1px rgba(255, 255, 255, 0.5);
 }
 
-.day-check-icon {
-  width: 16px;
-  height: 16px;
+/* Today already counted: a light edge keeps it findable. */
+.is-today .day-dot-done {
+  border-color: var(--text-primary);
 }
 
+/* Today, still open: a ring with a centre, breathing. The glow is its own layer, so only its opacity animates. */
 .day-dot-today {
-  border: 1.5px solid #9b6cff;
+  border-color: var(--streak);
+  background: color-mix(in srgb, var(--streak) 24%, transparent);
 }
 
-.day-dot-today-inner {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #a77cff;
+.day-dot-today::after {
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  box-shadow: 0 0 14px 3px color-mix(in srgb, var(--streak) 75%, transparent);
+  content: '';
+  animation: streak-today-pulse 2.2s ease-in-out infinite;
 }
 
 .day-dot-played {
-  border: 1.5px solid var(--tier-elite);
-  background: transparent;
+  border-width: 1.5px;
+  border-color: var(--streak);
+}
+
+.day-dot-missed {
+  background: rgba(255, 255, 255, 0.13);
 }
 
 .day-dot-future {
-  border: 1px solid #2a3144;
-  background: transparent;
+  border-width: 1.5px;
+  border-color: rgba(255, 255, 255, 0.2);
 }
 
-/* Weekly goal */
+@keyframes streak-today-pulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day-dot-today::after {
+    animation: none;
+  }
+}
+
+/* Weekly goal: seven parts. */
 .streak-goal {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  border-left: 1px solid rgba(255, 255, 255, 0.08);
-  padding-left: 22px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 9px 14px;
+  width: 210px;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  padding-left: 28px;
   flex-shrink: 0;
-  min-width: 260px;
-}
-
-.goal-text {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 80px;
 }
 
 .goal-label {
-  font-size: 12px;
-  color: #b6b1bf;
-  font-weight: 500;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
 }
 
 .goal-value {
-  font-size: 15px;
+  font-size: 19px;
+  font-weight: 800;
   line-height: 1;
+  color: var(--text-primary);
+  white-space: nowrap;
 }
 
-.goal-value strong {
-  font-weight: 750;
-  color: #67d957;
+.goal-track {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 4px;
+  height: 8px;
+  border-radius: 4px;
 }
 
-.goal-value span {
-  color: #b6b1bf;
-}
-
-.goal-bar-track {
-  width: 148px;
-  height: 6px;
+.goal-track i {
+  flex: 1;
   border-radius: 3px;
-  background: #161e2c;
-  flex-shrink: 0;
-  overflow: hidden;
+  background: rgba(255, 255, 255, 0.14);
 }
 
-.goal-bar-fill {
-  height: 100%;
-  border-radius: 3px;
-  background: #67d957;
-  box-shadow: 0 0 8px rgba(103, 217, 87, 0.22);
-  transition: width 0.3s ease-out;
+.goal-track .is-done {
+  background: var(--streak);
 }
 
 /* Skeleton Loading styles */
@@ -207,20 +268,9 @@
   height: 10px;
 }
 
-.skeleton-line--day-label {
-  width: 24px;
-  height: 8px;
-  margin-bottom: 4px;
-}
-
 .skeleton-line--goal-label {
   width: 70px;
   height: 10px;
-}
-
-.skeleton-line--goal-val {
-  width: 50px;
-  height: 12px;
 }
 
 @keyframes streak-skeleton-pulse {
@@ -229,32 +279,75 @@
   100% { opacity: 0.6; }
 }
 
+/* Tablets and narrow windows: the days need the width more than the sentence does, and below 940px they take a row of their own. */
+@media (min-width: 769px) and (max-width: 1180px) and (min-height: 600px) {
+  .streak-strip:not(.streak-strip--note) {
+    gap: 14px 22px;
+  }
+
+  .streak-strip:not(.streak-strip--note) .streak-sub {
+    display: none;
+  }
+
+  .streak-identity {
+    min-width: 0;
+  }
+
+  .streak-goal {
+    width: 180px;
+    padding-left: 22px;
+  }
+
+  .streak-day {
+    --dot: 38px;
+  }
+
+  .day-label {
+    font-size: 16px;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 940px) and (min-height: 600px) {
+  .streak-strip:not(.streak-strip--note) {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .streak-days {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
+
 /* Home owns this compact strip; AppPresentation owns the available height. */
 @media (--compact-shell) {
   .streak-strip {
     flex: 0 0 47px;
     min-height: 47px;
     margin: 0;
-    padding: 5px 12px;
-    gap: 10px;
-    border-color: rgb(103 217 87 / 18%);
+    padding: 4px 16px;
+    gap: 18px;
     border-radius: 15px;
   }
 
   .streak-identity {
     gap: 8px;
     min-width: 0;
-    flex: 0 1 205px;
+    flex: 0 1 auto;
   }
 
   .streak-flame-wrap {
-    width: 34px;
+    width: 32px;
     height: 34px;
   }
 
   .streak-flame-icon {
-    width: 19px;
-    height: 19px;
+    width: 32px;
+    height: 32px;
+  }
+
+  .streak-count {
+    font-size: 36px;
   }
 
   .streak-label {
@@ -263,95 +356,67 @@
   }
 
   .streak-sub {
-    overflow: hidden;
-    max-width: 165px;
-    font-size: 10px;
-    text-overflow: ellipsis;
+    margin-top: 1px;
+    font-size: 12px;
     white-space: nowrap;
   }
 
-  .streak-days {
-    justify-content: space-between;
-    gap: 2px;
-    min-width: 0;
-  }
-
   .streak-day {
-    gap: 3px;
+    --dot: 34px;
   }
 
   .day-label {
-    font-size: 10px;
-  }
-
-  .day-dot {
-    width: 22px;
-    height: 22px;
-  }
-
-  .day-check-icon {
-    width: 12px;
-    height: 12px;
+    font-size: 14px;
   }
 
   .streak-goal {
-    gap: 8px;
-    min-width: 0;
-    flex: 0 0 158px;
-    padding-left: 10px;
-  }
-
-  .goal-text {
-    gap: 2px;
-    min-width: 61px;
+    gap: 5px 8px;
+    width: 140px;
+    padding-left: 18px;
   }
 
   .goal-label {
-    font-size: 10px;
-  }
-
-  .goal-value {
     font-size: 13px;
   }
 
-  .goal-bar-track {
-    flex: 1;
-    min-width: 30px;
-    max-width: 78px;
+  .goal-value {
+    font-size: 16px;
+  }
+}
+
+/* Narrower phones: the days need the width more than the sentence does. */
+@media (--short-landscape) and (max-width: 840px) {
+  .streak-strip:not(.streak-strip--note) .streak-sub {
+    display: none;
   }
 }
 
 @media (--short-landscape) and (max-width: 760px) {
   .streak-strip {
-    padding-inline: 8px;
-    gap: 7px;
+    padding-inline: 12px;
+    gap: 12px;
   }
 
-  /* "Daily streak: 3 days" at 15px is wider than this column and ran under the Monday dot at 667px: a smaller label and flame fit it. */
   .streak-identity {
-    flex-basis: 153px;
+    gap: 6px;
+  }
+
+  .streak-flame-wrap,
+  .streak-flame-icon {
+    width: 27px;
+  }
+
+  .streak-count {
+    font-size: 30px;
   }
 
   .streak-label {
-    font-size: 13px;
-    /* With wide fallback fonts the label is wider than its column: it wraps to a second line instead of running under the day dots. */
-    line-height: 1.05;
-    white-space: normal;
-  }
-
-  .streak-flame-wrap {
-    width: 28px;
-    height: 28px;
-  }
-
-  .streak-sub,
-  .goal-bar-track {
-    display: none;
+    font-size: 14px;
   }
 
   .streak-goal {
-    flex-basis: 100px;
-    padding-left: 7px;
+    width: 126px;
+    padding-left: 12px;
   }
 }
 
@@ -367,31 +432,19 @@
     display: grid;
     flex: 0 0 auto;
     grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
+    gap: 12px;
     padding: 13px;
   }
 
-  .streak-identity {
-    flex-basis: auto;
-    min-width: 0;
-  }
-
-  /* At 320px the note's sentence is wider than the strip; it wraps instead of pushing Home sideways. */
+  /* At 320px the sentence is wider than the strip; it wraps instead of pushing Home sideways. */
   .streak-sub {
     display: block;
-    max-width: none;
     white-space: normal;
   }
 
   .streak-goal {
-    flex-basis: auto;
-    justify-content: space-between;
-    padding: 8px 0 0;
-    border-top: 1px solid rgb(255 255 255 / 8%);
+    width: auto;
+    padding-left: 0;
     border-left: 0;
-  }
-
-  .goal-bar-track {
-    display: block;
   }
 }
