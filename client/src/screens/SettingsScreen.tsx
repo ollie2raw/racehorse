@@ -1,4 +1,4 @@
-import { Suspense, useId, useState } from 'react';
+import { lazy, Suspense, useId, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { Button } from '../components/primitives';
 import { GlobalNav } from '../components/GlobalNav';
@@ -13,14 +13,13 @@ import { LegalLink } from '../legal/LegalLinks';
 import type { LegalMode } from '../legal/legalModes';
 import './settingsScreen.css';
 import { isAvatarsEnabled } from '../config/avatarsFeature';
-import { ErrorBoundary } from '../components/ErrorBoundary';
-import { retryableLazy } from '../routes/retryableLazy';
 import { useSettingsAction, type SettingsMutationResult } from './settingsAction';
 import { SettingsSection, StatusLine } from './SettingsSection';
 
 export type { SettingsMutationResult } from './settingsAction';
 
-const CharacterSection = retryableLazy(() => import('../avatars/CharacterSection'));
+// If the picker cannot load, leave it out: the rest of Settings has to stay usable.
+const CharacterSection = lazy(() => import('../avatars/CharacterSection').catch(() => ({ default: () => null })));
 
 export interface SettingsScreenProps {
   authUser: User | null;
@@ -405,11 +404,9 @@ export function SettingsScreen({
               onSaveUsername={onSaveUsername}
             />
             {isAvatarsEnabled() && (
-              <ErrorBoundary context="settings-character" fallback={null}>
-                <Suspense fallback={null}>
-                  <CharacterSection key={authUser.id} user={authUser} username={authProfile?.username ?? ''} />
-                </Suspense>
-              </ErrorBoundary>
+              <Suspense fallback={null}>
+                <CharacterSection key={authUser.id} user={authUser} username={authProfile?.username ?? ''} />
+              </Suspense>
             )}
             <EmailSection currentEmail={authUser.email ?? null} onUpdateEmail={onUpdateEmail} />
             <PasswordSection onUpdatePassword={onUpdatePassword} />
