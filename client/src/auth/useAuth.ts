@@ -16,6 +16,7 @@ import { ANONYMOUS_PLAYER_NAME } from '../identity/publicPlayerName';
 import { isGuestPlayEnabled } from '../config/guestPlayFeature';
 import { isAnonymousUser, isGuestUser } from './guestSession';
 import { DISPLAY_DEFAULT_RATING, resolveDisplayRating } from '../ranking/displayRating';
+import { setAvatarViewer } from '../avatars/avatarStore';
 
 export interface UserProfile {
   id: string;
@@ -1033,6 +1034,8 @@ const AuthContext = createContext<AuthContextType | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const value = useAuthInternal();
   useAnalyticsIdentity(value.user?.id ?? null, isGuestUser(value.user));
+  const viewerId = value.user?.id ?? null;
+  useEffect(() => setAvatarViewer(viewerId, supabase), [viewerId]);
   return React.createElement(AuthContext.Provider, { value }, children);
 }
 

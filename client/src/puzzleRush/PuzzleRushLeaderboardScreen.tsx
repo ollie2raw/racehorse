@@ -19,6 +19,7 @@ import { Button } from '../components/primitives/Button';
 import '../social/hub/hubShared.css';
 import '../dailyFritz/dailyFritzLeaderboardBoard.css';
 import './puzzleRush.css';
+import { AvatarArt } from '../avatars/AvatarArt';
 
 /**
  * Puzzle Rush leaderboard, built on Daily Fritz's leaderboard.
@@ -69,7 +70,7 @@ function ordinalSuffix(rank: number): string {
   return 'th';
 }
 
-function PlayerAvatar({ username }: { username: string }) {
+function PlayerAvatar({ username, userId }: { username: string; userId: string }) {
   const hue = avatarHue(username);
   return (
     <span
@@ -79,7 +80,7 @@ function PlayerAvatar({ username }: { username: string }) {
         background: `linear-gradient(145deg, hsl(${hue} 42% 38%), hsl(${(hue + 48) % 360} 48% 24%))`,
       }}
     >
-      {getInitials(username)}
+      <AvatarArt userId={userId}>{getInitials(username)}</AvatarArt>
     </span>
   );
 }
@@ -103,7 +104,7 @@ function LeaderboardRow({ row, isSelf }: { row: PuzzleRushLeaderboardEntry; isSe
       </div>
 
       <div className="dfl-racer">
-        <PlayerAvatar username={row.username} />
+        <PlayerAvatar username={row.username} userId={row.userId} />
         <div className="dfl-racer__copy">
           <div className="dfl-racer__name">
             <span className="dfl-racer__handle">{row.username}</span>

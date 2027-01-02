@@ -20,6 +20,7 @@ import { playMatchFoundSound } from '../utils/sound';
 import { mutePreference } from '../utils/mutePreference';
 import '../multiplayer/privateMatchLobby.css';
 import './matchmakingScreen.css';
+import { AvatarArt } from '../avatars/AvatarArt';
 
 type Identity = { userId: string; username: string } | null;
 
@@ -352,7 +353,9 @@ export default function MatchmakingScreen(props: MatchmakingScreenProps) {
                   <div className="pml-duel-card pml-duel-card--host">
                     <div className="pml-duel-avatar-frame">
                       <div className="pml-duel-avatar" aria-hidden>
-                        <IconUserBust gradientId="mm-bust-you" />
+                        <AvatarArt userId={props.identity?.userId}>
+                          <IconUserBust gradientId="mm-bust-you" />
+                        </AvatarArt>
                       </div>
                     </div>
                     <div className="pml-duel-name">
@@ -401,7 +404,9 @@ export default function MatchmakingScreen(props: MatchmakingScreenProps) {
                       <>
                         <div className="pml-duel-avatar-frame">
                           <div className="pml-duel-avatar" aria-hidden>
-                            <IconUserBust gradientId="mm-bust-opp" />
+                            <AvatarArt userId={matchedOpponent.isSim ? null : matchedOpponent.userId}>
+                              <IconUserBust gradientId="mm-bust-opp" />
+                            </AvatarArt>
                           </div>
                           {!matchedOpponent.isSim && props.identity ? (
                             <DuelOpponentFriendButton

@@ -1,0 +1,101 @@
+/* Character picker on the Settings page: a radio group drawn as a grid of faces. Flat, no glow. */
+
+.rh-avatar-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rh-avatar-picker:disabled {
+  opacity: 0.55;
+}
+
+.rh-avatar-picker-legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.rh-avatar-choice {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: var(--touch-min);
+  padding: 8px 4px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.rh-avatar-choice:has(input:checked) {
+  border-color: var(--tier-standard);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.rh-avatar-choice:has(input:focus-visible) {
+  outline: 2px solid var(--tier-standard);
+  outline-offset: 1px;
+}
+
+/* Covers the whole tile, so the tile is the target and VoiceOver outlines it. */
+.rh-avatar-choice-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.rh-avatar-choice-face {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 50%;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.rh-avatar-choice-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rh-avatar-choice-name {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: center;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--text-secondary);
+}
+
+@media (min-width: 1000px) {
+  .rh-settings .rh-settings-section--character {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .rh-settings:has(.rh-settings-section--character) .rh-settings-section:is(.rh-settings-section--password, .rh-settings-section--preferences) {
+    grid-row: 3 / span 2;
+  }
+}

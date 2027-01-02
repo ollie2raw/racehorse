@@ -3,6 +3,7 @@ import { IconFlame, IconPlus, IconUserBust } from './MultiplayerDuelIcons';
 import type { PrivateLobbyDuelViewModel } from './privateMatchLobbyViewModel';
 import type { PendingChallenge, PrivateMatchLobbyPhase } from './privateMatchLobbyScreenTypes';
 import type { UsePrivateMatchLobbyGuestProfileResult } from './usePrivateMatchLobbyGuestProfile';
+import { AvatarArt } from '../avatars/AvatarArt';
 
 export interface PrivateMatchLobbyMatchupViewProps {
   phase: PrivateMatchLobbyPhase;
@@ -12,6 +13,9 @@ export interface PrivateMatchLobbyMatchupViewProps {
   pendingInviteActive: boolean;
   pendingInviteName: string | null;
   pendingChallenge?: PendingChallenge | null;
+  /** Account ids of the two seats, when known, for their picked characters. */
+  hostUserId?: string | null;
+  guestUserId?: string | null;
 }
 
 export function PrivateMatchLobbyMatchupView({
@@ -22,6 +26,8 @@ export function PrivateMatchLobbyMatchupView({
   pendingInviteActive,
   pendingInviteName,
   pendingChallenge = null,
+  hostUserId,
+  guestUserId,
 }: PrivateMatchLobbyMatchupViewProps) {
   const { leftPlainName, leftCardIsCurrentUser, leftRatingStr, guestPresent, guestDisplayName, youSeat } =
     duelViewModel;
@@ -35,7 +41,9 @@ export function PrivateMatchLobbyMatchupView({
           <div className="pml-duel-card pml-duel-card--host">
             <div className="pml-duel-avatar-frame">
               <div className="pml-duel-avatar" aria-hidden>
-                <IconUserBust gradientId="pml-bust-host" />
+                <AvatarArt userId={hostUserId}>
+                  <IconUserBust gradientId="pml-bust-host" />
+                </AvatarArt>
               </div>
             </div>
             <div className="pml-duel-name">
@@ -83,7 +91,9 @@ export function PrivateMatchLobbyMatchupView({
               <>
                 <div className="pml-duel-avatar-frame">
                   <div className="pml-duel-avatar" aria-hidden>
-                    <IconUserBust gradientId="pml-bust-guest" />
+                    <AvatarArt userId={guestUserId}>
+                      <IconUserBust gradientId="pml-bust-guest" />
+                    </AvatarArt>
                   </div>
                 </div>
                 <div className="pml-duel-name">

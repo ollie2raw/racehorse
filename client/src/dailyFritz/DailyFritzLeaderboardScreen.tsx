@@ -28,6 +28,8 @@ import { useShareFeedback } from '../lib/shareOrCopy';
 import '../components/hub/hubDesignTokens.css';
 import '../social/hub/hubShared.css';
 import './dailyFritzLeaderboardBoard.css';
+import { AvatarArt } from '../avatars/AvatarArt';
+import { useAvatarViewerId } from '../avatars/avatarStore';
 
 type LeaderboardFilter = 'global' | 'friends' | 'topRated';
 
@@ -117,7 +119,9 @@ function isCurrentUserRow(row: DailyFritzLeaderboardRow, currentUsername: string
   );
 }
 
-function RacerAvatar({ username }: { username: string }) {
+function RacerAvatar({ username, isSelf }: { username: string; isSelf: boolean }) {
+  // The board carries no account ids, so only the viewer's own row can show a picked character.
+  const viewerId = useAvatarViewerId();
   const hue = avatarHue(username);
   return (
     <span
@@ -127,7 +131,7 @@ function RacerAvatar({ username }: { username: string }) {
         background: `linear-gradient(145deg, hsl(${hue} 42% 38%), hsl(${(hue + 48) % 360} 48% 24%))`,
       }}
     >
-      {getInitials(username)}
+      <AvatarArt userId={isSelf ? viewerId : null}>{getInitials(username)}</AvatarArt>
     </span>
   );
 }
@@ -186,7 +190,7 @@ function LeaderboardRow({
       </div>
 
       <div className="dfl-racer">
-        <RacerAvatar username={row.username} />
+        <RacerAvatar username={row.username} isSelf={Boolean(row.is_current_user)} />
         <div className="dfl-racer__copy">
           <div className="dfl-racer__name">
             <span className="dfl-racer__handle">{row.username}</span>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { FRIEND_CHALLENGE_MATCH_SUMMARY, type FriendInvitePayload } from './friendChallenge';
 import './friendChallenge.css';
+import { AvatarArt } from '../avatars/AvatarArt';
 
 interface IncomingFriendChallengeCardProps {
   invite: FriendInvitePayload;
@@ -36,7 +37,7 @@ export default function IncomingFriendChallengeCard({
   return (
     <div className="rh-friend-challenge-card" role="dialog" aria-label="Incoming challenge">
       <div className="rh-friend-challenge-card__avatar" aria-hidden>
-        {initials}
+        <AvatarArt userId={invite.fromUserId}>{initials}</AvatarArt>
       </div>
       <div className="rh-friend-challenge-card__copy">
         <p className="rh-friend-challenge-card__title">
