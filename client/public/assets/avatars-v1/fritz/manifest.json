@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "icons": [
+    {
+      "id": "fritz",
+      "displayName": "Fritz",
+      "reserved": true,
+      "botOnly": true,
+      "reservedFor": "bot",
+      "pickerEligible": false,
+      "files": [
+        {
+          "format": "png",
+          "path": "png/1024/fritz.png",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 1593223
+        },
+        {
+          "format": "webp",
+          "path": "webp/256/fritz.webp",
+          "width": 256,
+          "height": 256,
+          "bytes": 20190
+        },
+        {
+          "format": "webp",
+          "path": "webp/128/fritz.webp",
+          "width": 128,
+          "height": 128,
+          "bytes": 7648
+        }
+      ]
+    }
+  ],
+  "contactSheetPath": "contact-sheet.png"
+}
