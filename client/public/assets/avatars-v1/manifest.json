@@ -1,0 +1,519 @@
+{
+  "version": 1,
+  "artDirection": "Racehorse matte navy and brass circular character avatars",
+  "transparentOutsideCircle": true,
+  "sourceSheet": "source/avatars-v1-source-sheet.png",
+  "contactSheet": "contact-sheet.png",
+  "icons": [
+    {
+      "id": "white-horse",
+      "displayName": "White Horse",
+      "files": [
+        {
+          "format": "png",
+          "path": "png/1024/white-horse.png",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 927574
+        },
+        {
+          "format": "webp",
+          "path": "webp/512/white-horse.webp",
+          "width": 512,
+          "height": 512,
+          "bytes": 38082
+        },
+        {
+          "format": "webp",
+          "path": "webp/256/white-horse.webp",
+          "width": 256,
+          "height": 256,
+          "bytes": 16102
+        },
+        {
+          "format": "webp",
+          "path": "webp/128/white-horse.webp",
+          "width": 128,
+          "height": 128,
+          "bytes": 7026
+        }
+      ]
+    },
+    {
+      "id": "black-horse",
+      "displayName": "Black Horse",
+      "files": [
+        {
+          "format": "png",
+          "path": "png/1024/black-horse.png",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 873778
+        },
+        {
+          "format": "webp",
+          "path": "webp/512/black-horse.webp",
+          "width": 512,
+          "height": 512,
+          "bytes": 34764
+        },
+        {
+          "format": "webp",
+          "path": "webp/256/black-horse.webp",
+          "width": 256,
+          "height": 256,
+          "bytes": 15014
+        },
+        {
+          "format": "webp",
+          "path": "webp/128/black-horse.webp",
+          "width": 128,
+          "height": 128,
+          "bytes": 6650
+        }
+      ]
+    },
+    {
+      "id": "grey-horse",
+      "displayName": "Grey Horse",
+      "files": [
+        {
+          "format": "png",
+          "path": "png/1024/grey-horse.png",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 1028506
+        },
+        {
+          "format": "webp",
+          "path": "webp/512/grey-horse.webp",
+          "width": 512,
+          "height": 512,
+          "bytes": 40690
+        },
+        {
+          "format": "webp",
+          "path": "webp/256/grey-horse.webp",
+          "width": 256,
+          "height": 256,
+          "bytes": 17640
+        },
+        {
+          "format": "webp",
+          "path": "webp/128/grey-horse.webp",
+          "width": 128,
+          "height": 128,
+          "bytes": 7510
+        }
+      ]
+    },
+    {
+      "id": "chestnut-horse",
+      "displayName": "Chestnut Horse",
+      "files": [
+        {
+          "format": "png",
+          "path": "png/1024/chestnut-horse.png",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 883757
+        },
+        {
+          "format": "webp",
+          "path": "webp/512/chestnut-horse.webp",
+          "width": 512,
+          "height": 512,
+          "bytes": 36126
+        },
+        {
+          "format": "webp",
+          "path": "webp/256/chestnut-horse.webp",
+          "width": 256,
+          "height": 256,
+          "bytes": 15710
+        },
+        {
+          "format": "webp",
+          "path": "webp/128/chestnut-horse.webp",
+          "width": 128,
+          "height": 128,
+          "bytes": 6702
+        }
+      ]
+    },
+    {
+      "id": "fox",
+      "displayName": "Fox",
+      "files": [
+        {
+          "format": "png",
+          "path": "png/1024/fox.png",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 890091
+        },
+        {
+          "format": "webp",
+          "path": "webp/512/fox.webp",
+          "width": 512,
+          "height": 512,
+          "bytes": 36798
+        },
+        {
+          "format": "webp",
+          "path": "webp/256/fox.webp",
+          "width": 256,
+          "height": 256,
+          "bytes": 15622
+        },
+        {
+          "format": "webp",
+          "path": "webp/128/fox.webp",
+          "width": 128,
+          "height": 128,
+          "bytes": 6862
+        }
+      ]
+    },
+    {
+      "id": "rabbit",
+      "displayName": "Rabbit",
+      "files": [
+        {
+          "format": "png",
+          "path": "png/1024/rabbit.png",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 1008826
+        },
+        {
+          "format": "webp",
+          "path": "webp/512/rabbit.webp",
+          "width": 512,
+          "height": 512,
+          "bytes": 41584
+        },
+        {
+          "format": "webp",
+          "path": "webp/256/rabbit.webp",
+          "width": 256,
+          "height": 256,
+          "bytes": 17384
+        },
+        {
+          "format": "webp",
+          "path": "webp/128/rabbit.webp",
+          "width": 128,
+          "height": 128,
+          "bytes": 7328
+        }
+      ]
+    },
+    {
+      "id": "owl",
+      "displayName": "Owl",
+      "files": [
+        {
+          "format": "png",
+          "path": "png/1024/owl.png",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 955863
+        },
+        {
+          "format": "webp",
+          "path": "webp/512/owl.webp",
+          "width": 512,
+          "height": 512,
+          "bytes": 39166
+        },
+        {
+          "format": "webp",
+          "path": "webp/256/owl.webp",
+          "width": 256,
+          "height": 256,
+          "bytes": 16928
+        },
+        {
+          "format": "webp",
+          "path": "webp/128/owl.webp",
+          "width": 128,
+          "height": 128,
+          "bytes": 7142
+        }
+      ]
+    },
+    {
+      "id": "raven",
+      "displayName": "Raven",
+      "files": [
+        {
+          "format": "png",
+          "path": "png/1024/raven.png",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 869213
+        },
+        {
+          "format": "webp",
+          "path": "webp/512/raven.webp",
+          "width": 512,
+          "height": 512,
+          "bytes": 34180
+        },
+        {
+          "format": "webp",
+          "path": "webp/256/raven.webp",
+          "width": 256,
+          "height": 256,
+          "bytes": 14500
+        },
+        {
+          "format": "webp",
+          "path": "webp/128/raven.webp",
+          "width": 128,
+          "height": 128,
+          "bytes": 6350
+        }
+      ]
+    },
+    {
+      "id": "bull",
+      "displayName": "Bull",
+      "files": [
+        {
+          "format": "png",
+          "path": "png/1024/bull.png",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 885216
+        },
+        {
+          "format": "webp",
+          "path": "webp/512/bull.webp",
+          "width": 512,
+          "height": 512,
+          "bytes": 34424
+        },
+        {
+          "format": "webp",
+          "path": "webp/256/bull.webp",
+          "width": 256,
+          "height": 256,
+          "bytes": 15042
+        },
+        {
+          "format": "webp",
+          "path": "webp/128/bull.webp",
+          "width": 128,
+          "height": 128,
+          "bytes": 6540
+        }
+      ]
+    },
+    {
+      "id": "wolf",
+      "displayName": "Wolf",
+      "files": [
+        {
+          "format": "png",
+          "path": "png/1024/wolf.png",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 949496
+        },
+        {
+          "format": "webp",
+          "path": "webp/512/wolf.webp",
+          "width": 512,
+          "height": 512,
+          "bytes": 39138
+        },
+        {
+          "format": "webp",
+          "path": "webp/256/wolf.webp",
+          "width": 256,
+          "height": 256,
+          "bytes": 16832
+        },
+        {
+          "format": "webp",
+          "path": "webp/128/wolf.webp",
+          "width": 128,
+          "height": 128,
+          "bytes": 7290
+        }
+      ]
+    },
+    {
+      "id": "domino-knight",
+      "displayName": "Domino Knight",
+      "files": [
+        {
+          "format": "png",
+          "path": "png/1024/domino-knight.png",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 935352
+        },
+        {
+          "format": "webp",
+          "path": "webp/512/domino-knight.webp",
+          "width": 512,
+          "height": 512,
+          "bytes": 39492
+        },
+        {
+          "format": "webp",
+          "path": "webp/256/domino-knight.webp",
+          "width": 256,
+          "height": 256,
+          "bytes": 16930
+        },
+        {
+          "format": "webp",
+          "path": "webp/128/domino-knight.webp",
+          "width": 128,
+          "height": 128,
+          "bytes": 7320
+        }
+      ]
+    },
+    {
+      "id": "domino-king",
+      "displayName": "Domino King",
+      "files": [
+        {
+          "format": "png",
+          "path": "png/1024/domino-king.png",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 824013
+        },
+        {
+          "format": "webp",
+          "path": "webp/512/domino-king.webp",
+          "width": 512,
+          "height": 512,
+          "bytes": 34592
+        },
+        {
+          "format": "webp",
+          "path": "webp/256/domino-king.webp",
+          "width": 256,
+          "height": 256,
+          "bytes": 14818
+        },
+        {
+          "format": "webp",
+          "path": "webp/128/domino-king.webp",
+          "width": 128,
+          "height": 128,
+          "bytes": 6536
+        }
+      ]
+    },
+    {
+      "id": "horse-emblem",
+      "displayName": "Horse Emblem",
+      "files": [
+        {
+          "format": "png",
+          "path": "png/1024/horse-emblem.png",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 866443
+        },
+        {
+          "format": "webp",
+          "path": "webp/512/horse-emblem.webp",
+          "width": 512,
+          "height": 512,
+          "bytes": 36340
+        },
+        {
+          "format": "webp",
+          "path": "webp/256/horse-emblem.webp",
+          "width": 256,
+          "height": 256,
+          "bytes": 15576
+        },
+        {
+          "format": "webp",
+          "path": "webp/128/horse-emblem.webp",
+          "width": 128,
+          "height": 128,
+          "bytes": 7018
+        }
+      ]
+    },
+    {
+      "id": "fox-emblem",
+      "displayName": "Fox Emblem",
+      "files": [
+        {
+          "format": "png",
+          "path": "png/1024/fox-emblem.png",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 798081
+        },
+        {
+          "format": "webp",
+          "path": "webp/512/fox-emblem.webp",
+          "width": 512,
+          "height": 512,
+          "bytes": 34796
+        },
+        {
+          "format": "webp",
+          "path": "webp/256/fox-emblem.webp",
+          "width": 256,
+          "height": 256,
+          "bytes": 14776
+        },
+        {
+          "format": "webp",
+          "path": "webp/128/fox-emblem.webp",
+          "width": 128,
+          "height": 128,
+          "bytes": 6758
+        }
+      ]
+    },
+    {
+      "id": "horse-face-emblem",
+      "displayName": "Horse Face Emblem",
+      "files": [
+        {
+          "format": "png",
+          "path": "png/1024/horse-face-emblem.png",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 767712
+        },
+        {
+          "format": "webp",
+          "path": "webp/512/horse-face-emblem.webp",
+          "width": 512,
+          "height": 512,
+          "bytes": 30808
+        },
+        {
+          "format": "webp",
+          "path": "webp/256/horse-face-emblem.webp",
+          "width": 256,
+          "height": 256,
+          "bytes": 13560
+        },
+        {
+          "format": "webp",
+          "path": "webp/128/horse-face-emblem.webp",
+          "width": 128,
+          "height": 128,
+          "bytes": 6008
+        }
+      ]
+    }
+  ]
+}
