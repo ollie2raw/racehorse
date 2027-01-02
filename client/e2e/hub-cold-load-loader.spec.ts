@@ -81,3 +81,29 @@ test('with Reduce Motion the loading panel stays fully visible', async ({ page }
     return total;
   })).toBe(1);
 });
+
+for (const hub of HUBS.slice(1)) {
+  test(`${hub.name} shows its own loader while the app routes load`, async ({ page }) => {
+    const release = await holdChunk(page, /\/src\/AppRoutes\.tsx/);
+    await page.goto(hub.path, { waitUntil: 'commit' });
+    try {
+      await expect(page.getByRole('heading', { name: hub.text })).toBeVisible();
+      await expect(page.locator('.rh-screen-loader')).toHaveCount(0);
+    } finally {
+      release();
+    }
+  });
+}
+
+test('the Home Daily Fritz button shows the daily loader on slow navigation', async ({ page }) => {
+  const hub = HUBS[1];
+  const release = await holdChunk(page, hub.chunk);
+  await page.goto('/');
+  try {
+    await page.locator('.daily-fritz-card-container .home-card-action').click();
+    await expect(page.getByRole('heading', { name: hub.text })).toBeVisible();
+    await expect(page.locator('.rh-screen-loader')).toHaveCount(0);
+  } finally {
+    release();
+  }
+});

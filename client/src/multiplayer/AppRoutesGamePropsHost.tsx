@@ -1,5 +1,6 @@
 import { Suspense, useSyncExternalStore } from 'react';
 import { ScreenLoader } from '../ui/ScreenLoader';
+import { DailyLoadingScreen } from '../ui/DailyLoadingScreen';
 import { FriendInvitePopupOverlay } from '../AppOverlays';
 import { useAppRoutesInput } from '../useAppRoutesInput';
 import { useAppRoutesProps } from '../useAppRoutesProps';
@@ -51,9 +52,16 @@ export function AppRoutesGamePropsHost({ source }: AppRoutesGamePropsHostProps) 
   });
 
   const appRoutesProps = useAppRoutesProps(appRoutesInput);
+  const { appMode, setAppMode } = appRoutesProps.navigation;
+  const daily = appMode === 'dailyFritz' ? 'fritz' : appMode === 'puzzleRush' ? 'rush' : null;
+  const fallback = daily ? (
+    <div className={appRoutesProps.shell.appRootClassName}>
+      <DailyLoadingScreen daily={daily} onBack={() => setAppMode('home')} />
+    </div>
+  ) : <ScreenLoader label="Loading…" />;
 
   return (
-    <Suspense fallback={<ScreenLoader label="Loading…" />}>
+    <Suspense fallback={fallback}>
       <AppRoutes {...appRoutesProps} />
     </Suspense>
   );
