@@ -10,13 +10,6 @@
       "pickerEligible": false,
       "files": [
         {
-          "format": "png",
-          "path": "png/1024/fritz.png",
-          "width": 1024,
-          "height": 1024,
-          "bytes": 1593223
-        },
-        {
           "format": "webp",
           "path": "webp/256/fritz.webp",
           "width": 256,
@@ -32,6 +25,5 @@
         }
       ]
     }
-  ],
-  "contactSheetPath": "contact-sheet.png"
+  ]
 }
