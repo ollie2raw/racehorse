@@ -87,7 +87,9 @@ export default function PublicProfileScreen({ username, user, onClose, showToast
   const c = model.competitive;
   const noRatedGames = c.rankedGames === 0 && c.recentMatches.length === 0
     && (!model.subject.isCurrentUser || model.sourceStatus.personal_insights === 'ready');
-  const remainingMilestones = selectNonDuplicateMilestones(model.identitySignals.featured, model.milestones);
+  const remainingMilestones = selectNonDuplicateMilestones(model.identitySignals.featured, model.milestones)
+    // Shown in the headline numbers above.
+    .filter(({ type }) => noRatedGames || !['rating_peak', 'ranked_games', 'best_streak'].includes(type));
 
   return (
     <div className="rh-pp-screen">

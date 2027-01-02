@@ -46,7 +46,7 @@ function renderSignal(signal: PlayerIdentitySignal, isCurrentUser: boolean): Hig
     case 'rivalry_viewer_head_to_head':
       return signal.details.kind === 'record' ? { heading: signal.label.toUpperCase(), value: `${signal.details.wins}W–${signal.details.losses}L`, evidence: `${signal.details.games} games` } : null;
     case 'rivalry_most_played':
-      return signal.details.kind === 'rival' ? { heading: 'MOST-PLAYED RIVAL', value: signal.details.username, evidence: `${signal.details.games} games together` } : null;
+      return signal.details.kind === 'rival' ? { heading: 'MOST-PLAYED RIVAL', value: `${signal.details.username} · ${signal.details.games} games`, evidence: 'Most games together' } : null;
     default: {
       const exhaustive: never = signal.type satisfies PlayerIdentitySignalType;
       return exhaustive;
@@ -57,5 +57,5 @@ function renderSignal(signal: PlayerIdentitySignal, isCurrentUser: boolean): Hig
 export function PlayerIdentityHighlights({ signals, isCurrentUser }: PlayerIdentityHighlightsProps) {
   const visibleSignals = signals.filter((signal) => signal.visibility === 'public' || isCurrentUser).slice(0, 5);
   if (visibleSignals.length === 0) return null;
-  return <section className="identity-highlights" aria-labelledby="identity-highlights-title"><div className="identity-highlights__heading"><p className="identity-eyebrow">At a glance</p><h2 id="identity-highlights-title">Player highlights</h2></div><div className="identity-highlights__grid">{visibleSignals.map((signal) => { const copy = renderSignal(signal, isCurrentUser); if (!copy) return null; return <article className={`identity-highlight identity-highlight--${signal.domain} identity-highlight--${signal.strength}`} key={signal.id} aria-label={`${copy.heading}: ${copy.value}. ${copy.evidence}`}><span className="identity-highlight__heading">{copy.heading}</span><strong>{copy.value}</strong><span className="identity-highlight__evidence">{copy.evidence}</span></article>; })}</div></section>;
+  return <section className="identity-highlights" aria-labelledby="identity-highlights-title"><div className="identity-highlights__heading"><h2 id="identity-highlights-title">Highlights</h2></div><div className="identity-highlights__grid">{visibleSignals.map((signal) => { const copy = renderSignal(signal, isCurrentUser); if (!copy) return null; return <article className={`identity-highlight identity-highlight--${signal.domain} identity-highlight--${signal.strength}`} key={signal.id} aria-label={`${copy.heading}: ${copy.value}. ${copy.evidence}`}><span className="identity-highlight__heading">{copy.heading}</span><strong>{copy.value}</strong><span className="identity-highlight__evidence">{copy.evidence}</span></article>; })}</div></section>;
 }

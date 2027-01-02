@@ -139,8 +139,8 @@ test('ordinary production player: authoritative Fritz deal, complete review, his
   await expect(page.getByText('Play a human-v-human match to start a record here.')).toBeVisible();
   const username = await page.locator('.rh-stats-hero-name').innerText();
   await page.goto(`/players/${encodeURIComponent(username.replace('@', ''))}`);
-  await expect(page.getByText('HUMAN-V-HUMAN WIN RATE', { exact: true })).toBeVisible();
-  await expect(page.getByText('rated games (Fritz + multiplayer)', { exact: false })).toBeVisible();
+  await expect(page.getByText('Win rate vs players', { exact: true })).toBeVisible();
+  await expect(page.getByText('rated games, Fritz included', { exact: false })).toBeVisible();
   expect(errors).toEqual([]);
   expect(failures).toEqual([]);
 });

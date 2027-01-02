@@ -1,49 +1,54 @@
-# Guest play: phone test script
+# Guest play: the iPhone test, for later
 
-Guest play is **off** everywhere. This is the script for the day the owner chooses to test it. Part B is not needed for 1.0 (3) or for launch.
+**Not ready. Nothing to switch on yet.**
 
-## Part A: prove it is off (on 1.0 (3))
+**You cannot do this test on TestFlight 1.0 (4).** It was built with guest play off, and that cannot be changed after building. The test needs a new,
+internal-only build with a higher build number and `VITE_ENABLE_GUEST_PLAY=true`. That build is **never** the one you submit.
 
-Signed out, on the phone: Home, Daily Fritz and Puzzle Rush must never show "Play as guest". The Daily Fritz and Puzzle Rush screens say "Sign in to play".
-If "Play as guest" appears anywhere, stop and report it.
+On 1.0 (4) you can only check that guest play is off: signed out, Home, Daily Fritz and Puzzle Rush never say "Play as guest". If they do, stop and say so.
 
-## Before part B can start
+## Not ready yet
 
-All of these, in this order. The database and dashboard steps are the owner's.
+| What | Who |
+|---|---|
+| Count and SQL: every step in `docs/ops/guest-origin.md` | You |
+| Bot check (captcha) for new guests. Not built. **Do not turn captcha on in Supabase:** the app cannot answer it, so sign-in could stop working | Claude builds it, or you say to test without |
+| Safety review before guest sign-ins are switched on | Claude |
+| Guest sign-up with email, tried against the real service. The email link opens the website, not the app | Claude |
+| Guest result cards say you keep your streak. You do not | Claude |
+| A guest who deletes the account must type a long machine-made name | Claude |
+| The test build | Claude prepares, you upload |
 
-1. #950 is merged and live.
-2. `docs/ops/guest-origin-count.sql` was run and the numbers were sent to Claude. If `from_accounts` is not 0, talk before the next step.
-3. `supabase/migrations/2027-01-01_daily_guest_origin.sql` is applied. The earlier guest migration, `2026-11-02_guest_play_g2b.sql`, must already be there.
-4. Anonymous sign-ins are on in Supabase, with a captcha and the sign-in limit reviewed (`docs/guest-play-design.md`, step G0). The captcha must work inside
-   the iPhone app.
-5. A separate internal test build with guest play on. **Never the build that is submitted.**
-6. `GUEST_DAILY_PLAY_ENABLED=true` on Render, only for the length of the test.
+## On the test day
 
-**Owner decision on that day:** steps 4 and 6 act on the live server, because the iPhone app only talks to the live server. No public screen shows a guest
-button, but it is still a real switch on production, so it needs a clear yes for that test window. Turn step 6 off again when the test ends.
+These act on the **live** service, so they need your clear yes for that window.
 
-## Part B: the test
+1. Supabase → Authentication: allow anonymous sign-ins, and check the sign-in rate limit.
+2. Render → the server → Environment: `GUEST_DAILY_PLAY_ENABLED` = `true`.
+3. Install the test build. Have a second phone or the website signed in to another account, and an email you have never used here.
+4. Afterwards, whatever the result: switch both of the above back off.
 
-Use a new email you own and have never used in Racehorse. Write PASS or FAIL for each line. Screen-record lines 4 to 9.
+## The test
 
-| # | Do this | Must happen |
-|---|---|---|
-| 1 | Delete the app, install the test build, stay signed out | Home opens, no sign-in wall |
-| 2 | Daily Fritz, tap **Play as guest** | The set starts with one tap |
-| 3 | Finish the set | You see your own result. It is not on the leaderboard |
-| 4 | Puzzle Rush, start a run, finish it | You see your score, and the note "Guest runs are never ranked" |
-| 5 | On a second phone or the website, signed in to another account, open both leaderboards | The guest is on neither. The player count did not go up |
-| 6 | Force-quit the app and reopen | You are still the same guest |
-| 7 | Tap **Create free account**, use the new email, confirm it from your mail app | You come back signed in, with a name you chose |
-| 8 | Open both leaderboards again, and Home | **The guest results are still on no leaderboard, and the streak does not count them.** This line matters most |
-| 9 | Play one new Puzzle Rush run with the account | This one appears on the leaderboard |
-| 10 | Next day: play Daily Fritz with the account | It ranks. The streak does not include the guest day |
-| 11 | Sign out, turn off Wi-Fi and mobile data, tap **Play as guest** | A clear error and a way to try again, no endless spinner |
-| 12 | Set `GUEST_DAILY_PLAY_ENABLED` back to off, then try to start as a new guest | Refused, with a request to create an account. Old guest results stay off the boards |
-| 13 | Delete the test account in Settings | It is gone, with its plays |
+| # | Do this | Expect | Stop if |
+|---|---|---|---|
+| 1 | Delete the app, install the test build, open it signed out | Home opens; "Play as guest" | You are made to sign in |
+| 2 | Daily Fritz → **Play as guest** | The set starts in one tap | Sign-in screen or error |
+| 3 | Finish the set | Your result, and **Create account** | You are on the leaderboard |
+| 4 | Puzzle Rush: play one run to the end | Your score; "Guest runs are never ranked" | It ranks |
+| 5 | Start a game in Play vs Fritz | It starts without asking you to sign in | It asks |
+| 6 | Second device: open both leaderboards | Guest on neither; player count unchanged by you | Guest appears |
+| 7 | Force-quit, reopen | Still "Guest"; your results are there | Results gone |
+| 8 | Account menu → **Create account**, new email. Open the email link, return to the app, force-quit, reopen (sign in if asked) | Your new name; your games are still there | Games gone, or still "Guest" |
+| 9 | Open both leaderboards and Home | **Guest results on no board, not in the streak** | Any of them counts |
+| 10 | Play a new Puzzle Rush run | This one is on the leaderboard | It is missing |
+| 11 | Next day: play Daily Fritz | It ranks; streak does not include the guest day | Guest day counted |
+| 12 | Settings → **Delete account**, type your name, **Delete my account** | Signed out; account and results gone | Error, or still there |
+| 13 | **Play as guest** again, then Settings → **Delete account** | The guest can delete too | No button, or it fails |
+| 14 | Airplane mode, **Play as guest** | A clear error, can retry | Endless spinner |
+| 15 | Back online. Render: set `GUEST_DAILY_PLAY_ENABLED` to `false`, wait for the restart, then **Play as guest** on Daily Fritz | "Create a free account to play today's challenge." | The set starts |
 
-**Any FAIL on lines 3, 5, 8 or 12 means guest play stays off.** Turn step 6 off and report it.
+For lines 13 to 15, if the menu already says "Guest" before you start the line: **Leave guest session** (tap twice) first.
 
-## After a full pass
-
-The owner says yes or no to turning guest play on for everyone. Until then all three switches stay off.
+Send PASS or FAIL per line, with a screenshot of each FAIL. **Any FAIL on 3, 6, 9 or 15 means guest play stays off.** Even after a full pass, turning it
+on for everyone is a separate yes from you.
