@@ -1291,6 +1291,8 @@ export async function persistLiveRoomSessionNow(
         // target explicitly so an event appended after a scheduling hook can
         // never leave this loop retrying an obsolete fence forever.
         markRoomDurabilityPending(room);
+        const current = rosterResolver?.(room.code);
+        if (current?.length) roster = current;
         continue;
       }
       const marked = markRoomDurabilityPersistFailure(

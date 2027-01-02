@@ -16,12 +16,16 @@ vi.mock('../platform/auth/authResolution', async (importOriginal) => ({
 }));
 // room_live_sessions, as JSON text: what a restarted server can read back.
 const liveRows = vi.hoisted(() => new Map<string, string>());
+const slowWrite = vi.hoisted(() => ({ wait: null as Promise<void> | null }));
 vi.mock('../supabaseUtils', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../supabaseUtils')>()),
   supabaseFetch: vi.fn(async (path: string, init?: { method?: string; body?: string }) => {
     if (path.includes('/rpc/next_room_writer_epoch')) return 1;
     if (path.startsWith('/rest/v1/room_live_sessions')) {
       if (init?.method === 'POST') {
+        const held = slowWrite.wait;
+        slowWrite.wait = null;
+        if (held) await held;
         for (const row of JSON.parse(init.body!)) liveRows.set(row.room_code, JSON.stringify(row));
         return [];
       }
@@ -54,7 +58,13 @@ import { getRoom, resetRoomRuntimeForTests, startGame } from '../rooms';
 import { createGameOverPersistScheduler } from '../realtime/gameOverPersistence';
 import { registerPresenceHandlers } from '../social/registerPresenceHandlers';
 import { resetPresenceRegistry, socketsByUserId } from '../social/presenceRegistry';
-import { flushAllPendingLiveSessions, resetLiveRoomPersistenceForTests } from './roomLivePersistence';
+import { hasActiveDisconnectGraceForSeat } from './disconnectGrace';
+import {
+  flushAllPendingLiveSessions,
+  persistLiveRoomSessionNow,
+  resetLiveRoomPersistenceForTests,
+  schedulePersistLiveRoomSessionForRoom,
+} from './roomLivePersistence';
 import { handleRoomPlayerDisconnect } from './registerRoomSessionHandlers';
 import { registerRematchPregameHandlers } from './registerRematchPregameHandlers';
 import { registerRoomJoinHandlers } from './registerRoomJoinHandlers';
@@ -527,6 +537,38 @@ describe('guest sessions are unranked everywhere (seats)', () => {
       } finally {
         vi.unstubAllEnvs();
       }
+    });
+
+    it('a seat stored with the return on still times out when restored with it off', async () => {
+      const { code, seat } = await room(cfg('guest'), true);
+      await restart();
+      vi.stubEnv('PRIVATE_SEAT_RETURN_ENABLED', 'false');
+      try {
+        await call(makeSocket('ann-2'), 'room:join', code, cfg('guest'));
+        expect(hasActiveDisconnectGraceForSeat(code, seat)).toBe(true);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
+
+    it('a guest session never matches a seat taken by an account, so two accounts stay rated', async () => {
+      const { code, seat } = await room(cfg('account'), true);
+      expect((await call(makeSocket('ann-2'), 'room:join', code, cfg('guest'))).ok).toBe(false);
+      expect(seatOf(code, seat)).toMatchObject({ socketId: 'ann-1', userId: U });
+      await finishGame(code, seat);
+      expect(ratedPlayers()).toEqual([U, V]);
+    });
+
+    it('a slow write that repeats stores the current roster', async () => {
+      const { code } = await room(cfg('account'), true);
+      await flushAllPendingLiveSessions();
+      let release!: () => void;
+      slowWrite.wait = new Promise<void>((resolve) => { release = resolve; });
+      const write = persistLiveRoomSessionNow(getRoom(code), []);
+      schedulePersistLiveRoomSessionForRoom(getRoom(code));
+      release();
+      expect(await write).toBe(true);
+      expect(JSON.parse(liveRows.get(code)!).roster).toHaveLength(2);
     });
   });
 });

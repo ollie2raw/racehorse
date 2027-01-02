@@ -317,7 +317,9 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
       // nothing is persisted. Seats that already have an armed entry (repeat attach) are skipped so windows never overlap, and the seat
       // identified by this attach's userId is skipped (it is rejoining right now).
       for (const entry of hydrated.restoredRoster) {
-        if ((userId ?? guestAccountId) && (entry.returnUserId ?? entry.userId) === (userId ?? guestAccountId)) continue;
+        const returning = userId ?? guestAccountId;
+        if (returning && (!guestAccountId || isGuestSeat(roomCode, entry.seatId)) &&
+            seatReconnectUserId(roomCode, { id: entry.seatId, userId: entry.userId }) === returning) continue;
         if (hasActiveDisconnectGraceForSeat(roomCode, entry.seatId)) continue;
         onActivePlayerSocketDisconnect(roomCode, entry.seatId, io, (code) => broadcastStateUpdate(code));
       }
@@ -512,8 +514,10 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
     roster = readFreshRoster();
     const returningId = userId ?? guestAccountId;
     if (existingRoom && returningId) {
-      const existingPlayer = roster.find((player) => player.userId === returningId)
-        ?? roster.find((player) => seatReconnectUserId(roomCode, player) === returningId);
+      // A guest session only ever matches an unranked seat, never one an account took.
+      const own = guestAccountId ? roster.filter((player) => isGuestSeat(roomCode, player.id)) : roster;
+      const existingPlayer = own.find((player) => player.userId === returningId)
+        ?? own.find((player) => seatReconnectUserId(roomCode, player) === returningId);
       if (existingPlayer) {
         if (roomKind(existingRoom) === 'private' && !guestAccountId && isGuestSeatIdentity(userId) &&
             existingPlayer.socketId !== socket.id &&
@@ -542,7 +546,7 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
         // seat and be accepted as authoritative — a duplicate-tab race. Doing the
         // migration first closes that window: the moment we hand off, the old
         // socket can no longer resolve to this seat by any path.
-        log.info(`[${via}] RECONNECT: migrating seat ${existingPlayer.id} socket -> ${socket.id} for userId=${returningId}`);
+        log.info(`[${via}] RECONNECT: migrating seat ${existingPlayer.id} socket -> ${socket.id} for userId=${userId ?? 'guest'}`);
         migrateRoomSeat(roomCode, existingPlayer.id, socket.id);
         roster = upsertOwnSeat({ id: existingPlayer.id, socketId: socket.id, username, userId }).roster;
         socket.data.roomId = roomCode;
