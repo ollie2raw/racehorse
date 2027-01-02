@@ -68,6 +68,7 @@ export const ENV_SPECS: readonly EnvSpec[] = [
   runtime('ADMIN_SECRET', 'Gates the admin endpoints. Without it they deny everyone.', { kind: 'secret' }),
   runtime('ADMIN_STEPUP_SECRET', 'Server-only secret (32+ characters, different from ADMIN_SECRET) that signs the short-lived confirmation token destructive admin actions ask for. Required before ADMIN_STEPUP_MODE=enforce; without it enforce refuses every destructive action.', { kind: 'secret' }),
   runtime('ADMIN_STEPUP_MODE', 'Step-up for destructive admin actions: off, observe (default: log would-refuse, proceed) or enforce (403 confirmation_required without a valid x-admin-confirm token). Rollback: set observe or off.', { kind: 'enum', values: ['off', 'observe', 'enforce'] }),
+  runtime('PRIVATE_SEAT_RETURN_ENABLED', 'A guest (or a player who signed in partway) can return to their unranked private-room seat, including after a restart. On unless exactly false. The unranked mark is kept either way.', { kind: 'flagUnlessFalse' }),
   runtime('ADMIN_AUDIT_ENABLED', 'Admin routes write one structured audit log line per attempt. On unless exactly false.', { kind: 'flagUnlessFalse' }),
   runtime('DAILY_PUZZLE_CRON_SECRET', 'Gates the cron endpoints.', { kind: 'secret' }),
   runtime('POST_GAME_REVIEW_COHORT_USER_IDS', 'Comma-separated user ids in the staged post-game review cohort.', { kind: 'string' }),

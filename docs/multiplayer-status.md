@@ -172,3 +172,21 @@ Account deletion checks for a recent sign-in, throttles (when enforcing) and wri
 | Whether anyone can reach the events | With the client dark there is no in-app way to register; the server flag alone makes the schedule and API live. Intended state is dark until post-launch (owner ruling 2026-12-26), which is why the server flag is to be turned off. | `docs/ops/tournament-launch/README.md` stage table |
 
 Documents that describe tournaments as "off in production", "paused", or recommend a paid always-on plan carry a pointer to this section.
+
+## Guest sessions are unranked (2027-01-01, Tier C)
+
+Guest sessions are unranked everywhere. No flag; the rollback is a revert, with guest sign-in off first. Whether a seat in a private room is
+rated is fixed when its game starts: a seat taken by a guest or by a signed-out player stays unrated for the life of that room, rematches
+included, also if that player signs in partway (new for signed-out players, who were rated after signing in and rejoining). Someone who signs in
+partway keeps their seat and, once they have rejoined with the account, can reconnect to it. An upgraded player counts as an account in any new room. Upgrading in the lobby without
+rejoining leaves the first game unrated.
+
+Returning to a seat (2027-01-02): a guest can return to their own seat after a drop and after a server restart, also after upgrading to an
+account. The server keeps the guest session's verified id only to match the seat; it is never the seat's account. The unranked mark and that
+id are stored with the live room's roster (no migration). A stored seat of a running private game with no account id is restored unranked,
+marked or not. A player who stays signed out can still return with
+their reconnect token. Someone who started signed out and then signed in returns after a restart once they had rejoined with the account. Kill switch
+`PRIVATE_SEAT_RETURN_ENABLED=false` turns the return off (unranked mark unaffected); rollback is a revert, with guest sign-in off first.
+
+Limits: a private room still in its lobby cannot be resumed after a restart, for anyone. Follow-ups before guest play is switched on: tell
+both players before the game that it is unranked; rejoin by itself after a lobby upgrade.

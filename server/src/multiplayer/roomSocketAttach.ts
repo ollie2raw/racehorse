@@ -2,6 +2,7 @@ import { endSpectating } from '../spectator/spectatorDelay';
 import { assertReservationNotExpiring } from '../matchmaking/reservationExpiryState';
 import { resetIdleForfeitClock } from './idleForfeitClock';
 import { shouldRefuseNewPrivateSeat } from '../moderation/privateRoomSeatBlocks';
+import { schedulePersistLiveRoomSessionForRoom } from './roomLivePersistence';
 import { isGuestSeatIdentity, issueGuestReconnectCapability, verifyGuestReconnectCapability } from './guestReconnectCapability';
 import { roomKind } from './roomKind';
 import { childLogger } from '../logger';
@@ -55,6 +56,7 @@ import {
   getHandCounts,
   getRoomPlayersWithFallback,
   getRoomRoster,
+  isGuestSeat,
   getSeatIdForSocket,
   identityMatchesReconnectSeat,
   maskStateForRecipient,
@@ -62,7 +64,12 @@ import {
   pruneReconnectSeats,
   releaseReconnectSeat,
   resolveActorSeatId,
+  markGuestSeat,
+  restoreUnrankedSeats,
+  seatReconnectUserId,
+  setGuestSeatAccount,
   setRoomRoster,
+  unmarkGuestSeat,
   type RoomPlayer,
   type RoomSessionHandlerDeps,
 } from './roomSession';
@@ -77,6 +84,9 @@ export type AttachSocketToTrackedRoomFn = (params: {
   roomCode: string;
   username: string;
   userId: string | null;
+  guestSession?: boolean;
+  /** Verified id of a guest session. Only finds the seat it took; it is never the seat's or the socket's userId. */
+  guestAccountId?: string;
   guestReconnectToken?: string | null;
   via: 'room:join' | 'tournament:attach_assigned_match';
   hydrateMatchmakingRoom: boolean;
@@ -210,6 +220,7 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
         });
       }
       room.players = room.players.filter((pid) => pid !== playerSeatId);
+      unmarkGuestSeat(code, playerSeatId);
       const nextRoster = getRoomRoster(code).filter((player) => player.id !== playerSeatId);
       if (nextRoster.length > 0) {
         setRoomRoster(code, nextRoster);
@@ -261,7 +272,7 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
   };
 
   const attachSocketToTrackedRoomInner: AttachSocketToTrackedRoomFn = async (params) => {
-    const { roomCode, username, userId, guestReconnectToken, via, hydrateMatchmakingRoom, tournamentMatchId } = params;
+    const { roomCode, username, userId, guestSession, guestAccountId, guestReconnectToken, via, hydrateMatchmakingRoom, tournamentMatchId } = params;
     // Tournament attaches pass their match so another match's session, room
     // or archive under this code is never used; other calls are unchanged.
     const resolveTerminalJoin = () =>
@@ -284,6 +295,7 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
       throw new Error(hydrated.error);
     }
     if (hydrated.kind === 'hydrated' && hydrated.restoredRoster.length > 0) {
+      restoreUnrankedSeats(roomCode, hydrated.restoredRoster, Boolean(hydrated.room.state) && roomKind(hydrated.room) === 'private');
       setRoomRoster(
         roomCode,
         hydrated.restoredRoster.map((entry) => ({
@@ -293,6 +305,8 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
           userId: entry.userId,
         })),
       );
+      // Hydration itself queues a write before any roster exists. Replace it, or a second restart finds a room with no seats.
+      schedulePersistLiveRoomSessionForRoom(hydrated.room);
       log.info({ roomCode, seats: hydrated.restoredRoster.length, via }, 'live-session roster restored');
       // A crash fires no disconnect event for anyone: every seat's socket died with the old process and the roster above has none. Start the
       // grace period for each restored seat, as an ordinary disconnect would. The seat that is rejoining right now clears its own below
@@ -303,7 +317,9 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
       // nothing is persisted. Seats that already have an armed entry (repeat attach) are skipped so windows never overlap, and the seat
       // identified by this attach's userId is skipped (it is rejoining right now).
       for (const entry of hydrated.restoredRoster) {
-        if (userId && entry.userId === userId) continue;
+        const returning = userId ?? guestAccountId;
+        if (returning && (!guestAccountId || isGuestSeat(roomCode, entry.seatId)) &&
+            seatReconnectUserId(roomCode, { id: entry.seatId, userId: entry.userId }) === returning) continue;
         if (hasActiveDisconnectGraceForSeat(roomCode, entry.seatId)) continue;
         onActivePlayerSocketDisconnect(roomCode, entry.seatId, io, (code) => broadcastStateUpdate(code));
       }
@@ -463,7 +479,7 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
     }
     let room: Room | null = null;
     let roster: RoomPlayer[] = [];
-    let migratedByUserId = false;
+    let migratedSeatId: string | null = null;
     // The roster's socketId is the seat authority, and this attach awaits
     // (tournament authz, block lookup, the supersede sleep) between reading and
     // writing it. So `roster` is only a decision snapshot: every write goes
@@ -478,19 +494,40 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
     const upsertOwnSeat = (entry: RoomPlayer): { roster: RoomPlayer[]; existed: boolean } => {
       const fresh = readFreshRoster();
       const idx = fresh.findIndex((player) => player.id === entry.id);
-      if (idx >= 0) fresh[idx] = entry;
-      else fresh.push(entry);
+      if (idx >= 0) {
+        if (existingRoom.state && roomKind(existingRoom) === 'private' && isGuestSeatIdentity(fresh[idx].userId)) {
+          markGuestSeat(roomCode, entry.id);
+        }
+        // Before setRoomRoster below takes the id off the seat.
+        const learned = Boolean(existingRoom.state) && !isGuestSeatIdentity(entry.userId) &&
+          setGuestSeatAccount(roomCode, entry.id, entry.userId!);
+        fresh[idx] = entry;
+        setRoomRoster(roomCode, fresh);
+        // Stored now, not at the next move, so a restart in between keeps it.
+        if (learned) schedulePersistLiveRoomSessionForRoom(existingRoom);
+      } else {
+        fresh.push(entry);
+      }
       setRoomRoster(roomCode, fresh);
       return { roster: fresh, existed: idx >= 0 };
     };
     roster = readFreshRoster();
-    if (existingRoom && userId) {
-      const existingPlayer = roster.find((player) => player.userId === userId);
+    const returningId = userId ?? guestAccountId;
+    if (existingRoom && returningId) {
+      // A guest session only ever matches an unranked seat, never one an account took.
+      const own = guestAccountId ? roster.filter((player) => isGuestSeat(roomCode, player.id)) : roster;
+      const existingPlayer = own.find((player) => player.userId === returningId)
+        ?? own.find((player) => seatReconnectUserId(roomCode, player) === returningId);
       if (existingPlayer) {
-        if (roomKind(existingRoom) === 'private' && isGuestSeatIdentity(userId) &&
+        if (roomKind(existingRoom) === 'private' && !guestAccountId && isGuestSeatIdentity(userId) &&
             existingPlayer.socketId !== socket.id &&
-            !verifyGuestReconnectCapability(guestReconnectToken, roomCode, existingPlayer.id, userId)) {
+            !verifyGuestReconnectCapability(guestReconnectToken, roomCode, existingPlayer.id, userId ?? '')) {
           throw new Error('guest_reconnect_denied');
+        }
+        // An account claiming a guest's seat before the first game is a new player here: same block check as a new seat.
+        if (!guestSession && !existingRoom.state && isGuestSeat(roomCode, existingPlayer.id) &&
+            await shouldRefuseNewPrivateSeat(existingRoom, roster.filter((p) => p.id !== existingPlayer.id), userId)) {
+          throw new Error('Room not found.');
         }
         assertRoomDurabilityOperationAllowed(existingRoom, 'reconnect_existing_player', {
           attachSource: hydrated.kind === 'hydrated' ? 'hydrated' : 'already_in_memory',
@@ -509,13 +546,13 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
         // seat and be accepted as authoritative — a duplicate-tab race. Doing the
         // migration first closes that window: the moment we hand off, the old
         // socket can no longer resolve to this seat by any path.
-        log.info(`[${via}] RECONNECT: migrating seat ${existingPlayer.id} socket -> ${socket.id} for userId=${userId}`);
+        log.info(`[${via}] RECONNECT: migrating seat ${existingPlayer.id} socket -> ${socket.id} for userId=${userId ?? 'guest'}`);
         migrateRoomSeat(roomCode, existingPlayer.id, socket.id);
         roster = upsertOwnSeat({ id: existingPlayer.id, socketId: socket.id, username, userId }).roster;
         socket.data.roomId = roomCode;
         ensureSocketDataSeat(socket, existingPlayer.id);
         room = existingRoom;
-        migratedByUserId = true;
+        migratedSeatId = existingPlayer.id;
         appendRoomEvent(room, {
           type: 'player_reconnected',
           actorSocketId: socket.id,
@@ -562,10 +599,8 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
         }
       }
     }
-    let joinedPlayerSeatId: string | null = migratedByUserId
-      ? roster.find((player) => player.userId === userId)?.id ?? null
-      : null;
-    if (!migratedByUserId) {
+    let joinedPlayerSeatId: string | null = migratedSeatId;
+    if (!migratedSeatId) {
       // Reclaim a reconnect hold for this identity first — whether or not the
       // room is currently full. Allocating a fresh seat when a hold exists
       // (common solo-host reconnect while waiting for a friend) forks a zombie
@@ -580,6 +615,11 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
         if (roomKind(existingRoom) === 'private' && isGuestSeatIdentity(userId) &&
             !verifyGuestReconnectCapability(guestReconnectToken, roomCode, reconnectCandidate.seatId, userId ?? '')) {
           throw new Error('guest_reconnect_denied');
+        }
+        // An account claiming a guest's seat before the first game is a new player here: same block check as a new seat.
+        if (userId && !existingRoom?.state && isGuestSeat(roomCode, reconnectCandidate.seatId) &&
+            await shouldRefuseNewPrivateSeat(existingRoom, roster.filter((p) => p.id !== reconnectCandidate.seatId), userId)) {
+          throw new Error('Room not found.');
         }
         assertRoomDurabilityOperationAllowed(existingRoom, 'reconnect_existing_player', {
           attachSource: hydrated.kind === 'hydrated' ? 'hydrated' : 'already_in_memory',
@@ -621,11 +661,13 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
     socket.data.username = username;
     socket.data.userId = userId;
     ensureSocketDataSeat(socket, joinedPlayerSeatId);
+    if (guestSession) markGuestSeat(room.code, joinedPlayerSeatId, guestAccountId);
+    else if (userId && !room.state) unmarkGuestSeat(room.code, joinedPlayerSeatId);
     const written = upsertOwnSeat({ id: joinedPlayerSeatId, socketId: socket.id, username, userId });
     roster = written.roster;
     // A reconnect migration that finds its seat gone (removed during the supersede
     // sleep) re-adds it silently, as before: that is not a new join.
-    if (!written.existed && !migratedByUserId) {
+    if (!written.existed && !migratedSeatId) {
       appendRoomEvent(room, {
         type: 'player_joined',
         actorSocketId: socket.id,

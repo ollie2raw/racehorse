@@ -714,7 +714,7 @@ function normalizeAuthToken(value: unknown): string | null {
 /** Throws AuthUnavailableError when a present token could not be verified right now (see multiplayer/socketIdentity.ts). */
 const lookupProfileUsername = createProfileUsernameLookup();
 
-async function resolveSocketIdentity(config: RoomJoinConfig): Promise<{ username: string; userId: string | null }> {
+async function resolveSocketIdentity(config: RoomJoinConfig): Promise<{ username: string; userId: string | null; guestSession?: boolean; guestAccountId?: string }> {
   return resolveSocketIdentityFromConfig(config, {
     normalizeUsername,
     normalizeUserId,

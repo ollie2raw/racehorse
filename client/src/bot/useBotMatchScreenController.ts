@@ -6,6 +6,7 @@ import { useBotMatchWindowEvents } from './useBotMatchWindowEvents';
 import { createBotMatchViewModel } from './createBotMatchViewModel';
 import { useAuthoringCapture, useGuidedLessonBoot } from '../modules/guided/index.ts';
 import { useBotMatchBootstrap } from '../modules/match/hooks/useBotMatchBootstrap.ts';
+import { useGameAnalytics } from '../modules/match/hooks/useGameAnalytics.ts';
 import { useBotMatchRefs } from '../modules/match/hooks/useBotMatchRefs.ts';
 import { useMatchPresentation } from '../modules/match/hooks/useMatchPresentation.ts';
 import { useMatchNavigation } from '../modules/match/hooks/useMatchNavigation.ts';
@@ -37,6 +38,7 @@ export function useBotMatchScreenController(props: BotMatchScreenProps): BotMatc
   });
 
   const bootstrap = useBotMatchBootstrap({ props, guidedBoot });
+  useGameAnalytics({ ...guidedBoot, mode: bootstrap.mode, isJourneyTrial: bootstrap.isJourneyTrial }, bootstrap.match.gameOver);
   const refs = useBotMatchRefs({
     initialMoveLog: bootstrap.resumablePersistedDailyFritzMatch?.moveLog,
   });
