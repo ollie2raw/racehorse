@@ -1,10 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// While a hub's code is still downloading, the player sees the branded loading screen, never a placeholder shell.
+// While a hub's code is still downloading, the player sees its designed loading screen, never a placeholder shell:
+// Home has the branded panel, the two dailies have their own "Preparing today's …" screen.
+// The dailies centre their words in the space under the top bar.
+const DAILY = { root: '.df-fritz-loading-root', block: '.df-fritz-loading-lockup', bg: '.df-fritz-loading-root', offCentre: 40 };
 const HUBS = [
-  { name: 'Home', path: '/', chunk: /\/screens\/HomeScreen\.tsx/, label: 'Loading Home…' },
-  { name: 'Daily Fritz', path: '/daily-fritz', chunk: /\/dailyFritz\/DailyFritzScreen\.tsx/, label: 'Loading Daily Fritz…' },
-  { name: 'Puzzle Rush', path: '/puzzle-rush', chunk: /\/puzzleRush\/PuzzleRushScreen\.tsx/, label: 'Loading Puzzle Rush…' },
+  { name: 'Home', path: '/', chunk: /\/screens\/HomeScreen\.tsx/, text: 'Loading Home…', root: '.rh-screen-loader', block: '.rh-screen-loader__panel', bg: '.rh-screen-loader__bg', offCentre: 2 },
+  { name: 'Daily Fritz', path: '/daily-fritz', chunk: /\/dailyFritz\/DailyFritzScreen\.tsx/, text: 'Preparing today’s set', ...DAILY },
+  { name: 'Puzzle Rush', path: '/puzzle-rush', chunk: /\/puzzleRush\/PuzzleRushScreen\.tsx/, text: 'Preparing today’s puzzles', ...DAILY },
 ];
 
 const SIZES = [
@@ -36,23 +39,26 @@ for (const size of SIZES) {
         const release = await holdChunk(page, hub.chunk);
         await page.goto(hub.path, { waitUntil: 'commit' });
 
-        const loader = page.locator('.rh-screen-loader');
+        const loader = page.locator(hub.root);
         await expect(loader).toBeVisible({ timeout: 30_000 });
-        await expect(loader).toContainText(hub.label);
-        await expect(loader).toHaveAttribute('aria-busy', 'true');
+        await expect(loader).toContainText(hub.text);
         await expect(page.locator('[class*="skeleton"]')).toHaveCount(0);
+        // One flat background, no glow.
+        for (const pseudo of [undefined, '::before', '::after']) {
+          expect(await page.locator(hub.bg).evaluate((el, which) => {
+            const style = getComputedStyle(el, which);
+            return which && (style.display === 'none' || style.content === 'none') ? 'none' : style.backgroundImage;
+          }, pseudo)).toBe('none');
+        }
 
-        // The brand panel is whole on screen and centred. The loader starts under the shared app header, and some hub wrappers
-        // add their own padding, so it may sit a little low (78 px at most today).
-        const panel = loader.locator('.rh-screen-loader__panel');
-        await expect(panel.locator('.rh-screen-loader__brand')).toBeVisible();
+        const panel = loader.locator(hub.block);
         await expect.poll(async () => {
           const box = await panel.boundingBox();
           if (!box) return 'no box';
           const offCentreX = Math.abs(box.x + box.width / 2 - size.width / 2);
           const offCentreY = Math.abs(box.y + box.height / 2 - size.height / 2);
           const inside = box.x >= 0 && box.y >= 0 && box.x + box.width <= size.width && box.y + box.height <= size.height;
-          return inside && offCentreX <= 2 && offCentreY <= 96 ? 'centred' : JSON.stringify(box);
+          return inside && offCentreX <= 2 && offCentreY <= hub.offCentre ? 'centred' : JSON.stringify(box);
         }).toBe('centred');
 
         release();
@@ -61,3 +67,17 @@ for (const size of SIZES) {
     }
   });
 }
+
+test('with Reduce Motion the loading panel stays fully visible', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await holdChunk(page, HUBS[0].chunk);
+  await page.goto('/', { waitUntil: 'commit' });
+  const label = page.locator('.rh-screen-loader__label').last();
+  await expect(label).toBeVisible({ timeout: 30_000 });
+  // Opacity multiplies down the tree, so read every level from the words up to the loader.
+  await expect.poll(() => label.evaluate((el) => {
+    let total = 1;
+    for (let node: Element | null = el; node; node = node.parentElement) total *= Number(getComputedStyle(node).opacity);
+    return total;
+  })).toBe(1);
+});

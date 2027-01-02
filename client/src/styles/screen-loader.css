@@ -48,12 +48,10 @@
 /* ─── Suspense fallback: full-screen loader (lazy route chunks) ─── */
 
 .rh-screen-loader {
-  position: relative;
+  /* Always the whole screen, so the panel is in the same place for every mode, whatever header or padding its page has. */
+  position: fixed;
+  inset: 0;
   isolation: isolate;
-  min-height: 100dvh;
-  height: 100dvh;
-  width: 100%;
-  max-width: 100%;
   overflow: hidden;
   display: grid;
   place-items: center;
@@ -68,18 +66,7 @@
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background:
-    radial-gradient(
-      ellipse 48% 36% at 50% 0%,
-      color-mix(in srgb, var(--tier-standard) 14%, transparent) 0%,
-      transparent 58%
-    ),
-    radial-gradient(
-      ellipse 40% 28% at 72% 30%,
-      color-mix(in srgb, var(--tier-standard) 6%, transparent) 0%,
-      transparent 52%
-    ),
-    var(--bg-obsidian);
+  background: var(--bg-obsidian);
 }
 
 .rh-screen-loader__panel {
@@ -162,7 +149,6 @@
   .rh-screen-loader,
   [class*="screen-loader"] {
     animation: none;
-    opacity: 0.6;
   }
 
   .rh-screen-loader::after,

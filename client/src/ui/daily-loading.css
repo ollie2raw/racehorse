@@ -1,0 +1,242 @@
+/* "Preparing today's …": the loading screen of the two dailies. Same layout, Daily Fritz in gold and Puzzle Rush in blue. */
+
+.df-fritz-loading-root {
+  --daily-loading-accent: var(--tier-elite);
+
+  position: relative;
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  /* One flat background, no glow. */
+  background: var(--bg-obsidian);
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-body);
+}
+
+.df-fritz-loading-root--rush {
+  --daily-loading-accent: var(--tier-standard);
+}
+
+.df-fritz-loading-shell {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 40px;
+  box-sizing: border-box;
+}
+
+.df-fritz-loading-back {
+  position: absolute;
+  top: 16px;
+  right: 40px;
+  appearance: none;
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  transition:
+    transform var(--duration-fast) var(--ease-premium),
+    background-color var(--duration-fast) var(--ease-premium),
+    border-color var(--duration-fast) var(--ease-premium),
+    color var(--duration-fast) var(--ease-premium);
+  font-size: 13px;
+}
+
+.df-fritz-loading-back:hover {
+  background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+  color: var(--text-primary);
+  border-color: var(--border-light);
+  transform: translateY(-1px);
+}
+
+.df-fritz-loading-back:active {
+  transform: scale(0.97);
+}
+
+.df-fritz-loading-back-icon {
+  font-size: 16px;
+  line-height: 1;
+  margin-top: -1px;
+}
+
+.df-fritz-loading-main {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 8vh;
+}
+
+.df-fritz-loading-lockup {
+  text-align: center;
+  max-width: 760px;
+  animation: df-fritz-loading-fade-in 800ms ease-out forwards;
+}
+
+@keyframes df-fritz-loading-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.df-fritz-loading-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--daily-loading-accent);
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  font-size: 13px;
+  margin-bottom: 20px;
+}
+
+.df-fritz-loading-dot {
+  width: 7px;
+  height: 7px;
+  background: var(--daily-loading-accent);
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--daily-loading-accent) 90%, transparent);
+  animation: df-fritz-loading-dot-pulse 2s ease-in-out infinite;
+}
+
+.df-fritz-loading-title {
+  font-family: var(--font-body);
+  font-size: clamp(32px, 5vw, 56px);
+  font-weight: 900;
+  line-height: 1.05;
+  margin: 0 0 16px;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.df-fritz-loading-subtitle {
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: clamp(15px, 1.8vw, 19px);
+  margin: 0 0 56px;
+  opacity: 0.85;
+  line-height: 1.45;
+}
+
+.df-fritz-loading-steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.df-fritz-loading-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.df-fritz-loading-chip {
+  width: 52px;
+  height: 68px;
+  background: color-mix(in srgb, var(--text-primary) 2%, transparent);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 300ms var(--ease-premium),
+    border-color 300ms var(--ease-premium),
+    box-shadow 300ms var(--ease-premium),
+    background-color 300ms var(--ease-premium);
+}
+
+.df-fritz-loading-chip::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--daily-loading-accent) 9%, transparent);
+  animation: df-fritz-loading-shimmer 2.5s ease-in-out infinite;
+}
+
+@keyframes df-fritz-loading-shimmer {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.df-fritz-loading-chip.is-active {
+  background: color-mix(in srgb, var(--daily-loading-accent) 8%, transparent);
+  border-color: color-mix(in srgb, var(--daily-loading-accent) 45%, rgba(255, 255, 255, 0.2));
+  box-shadow: 0 0 25px color-mix(in srgb, var(--daily-loading-accent) 18%, transparent);
+  transform: scale(1.05);
+}
+
+.df-fritz-loading-step-label.is-active {
+  color: color-mix(in srgb, var(--daily-loading-accent) 88%, white);
+}
+
+.df-fritz-loading-step-label {
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+
+.df-fritz-loading-step-connector {
+  width: 28px;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.09);
+  margin-top: -24px;
+}
+
+@keyframes df-fritz-loading-dot-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.82;
+    transform: scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .df-fritz-loading-lockup,
+  .df-fritz-loading-chip::after,
+  .df-fritz-loading-dot {
+    animation: none;
+  }
+
+  .df-fritz-loading-chip.is-active {
+    transform: none;
+  }
+}
