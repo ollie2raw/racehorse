@@ -41,6 +41,14 @@ async function restingTableBoxes(page: Page) {
   return last;
 }
 
+/** Owner rule: the report dialog sits in the middle of the screen and the match controls are away while it is open. */
+async function expectCenteredWithoutControls(page: Page, dialog: Locator, size: { width: number; height: number }) {
+  const box = (await dialog.boundingBox())!;
+  expect(Math.abs(box.x + box.width / 2 - size.width / 2), 'report dialog centred across').toBeLessThanOrEqual(1);
+  expect(Math.abs(box.y + box.height / 2 - size.height / 2), 'report dialog centred down').toBeLessThanOrEqual(1);
+  await expect(page.locator('.rh-board-controls')).toBeHidden();
+}
+
 for (const size of SIZES) for (const RIVAL_NAME of NAMES) {
   test(`Report is reachable in a live match against a person at ${size.width}x${size.height}, name ${RIVAL_NAME}`, async ({ page }) => {
     test.setTimeout(120_000);
@@ -70,6 +78,8 @@ for (const size of SIZES) for (const RIVAL_NAME of NAMES) {
     const before = await restingTableBoxes(page);
     await use(pill);
     const popover = page.getByRole('dialog', { name: 'Match reactions' });
+    const dialog = page.getByRole('dialog', { name: `Report ${RIVAL_NAME}` });
+    const controls = page.locator('.rh-board-controls');
     const report = popover.getByRole('button', { name: `Report ${RIVAL_NAME}` });
     await expectUsable(report, size, 'Report opponent');
     await expectPanelOnTop(popover, size);
@@ -77,17 +87,19 @@ for (const size of SIZES) for (const RIVAL_NAME of NAMES) {
 
     for (const [category, label] of CATEGORIES) {
       await use(report);
-      await expectUsable(popover.getByText(`Why are you reporting ${RIVAL_NAME}?`), size, 'report question');
-      for (const [, other] of CATEGORIES) await expectUsable(popover.getByRole('button', { name: other, exact: true }), size, other);
-      await expectUsable(popover.getByRole('button', { name: 'Cancel' }), size, 'report Cancel');
-      await expectPanelOnTop(popover, size);
+      await expectUsable(dialog.getByText(`Why are you reporting ${RIVAL_NAME}?`), size, 'report question');
+      for (const [, other] of CATEGORIES) await expectUsable(dialog.getByRole('button', { name: other, exact: true }), size, other);
+      await expectUsable(dialog.getByRole('button', { name: 'Cancel' }), size, 'report Cancel');
+      await expectPanelOnTop(dialog, size);
+      await expectCenteredWithoutControls(page, dialog, size);
       expect.soft(await tableBoxes(page), 'board and hand with the report choices open').toEqual(before);
       if (category === 'other') await shot(page, 'match-report');
-      await use(popover.getByRole('button', { name: label, exact: true }));
+      await use(dialog.getByRole('button', { name: label, exact: true }));
       await expect.poll(() => reports.at(-1)).toEqual({ reportedUserId: RIVAL_ID, category, source: 'live_match' });
-      const done = popover.getByRole('button', { name: 'Done' });
+      const done = dialog.getByRole('button', { name: 'Done' });
       await expectUsable(done, size, 'Done');
       await use(done);
+      await expect(controls).toBeVisible();
     }
 
     // A full list of reactions, then a hand on two rows (the shortest board): the Report link and the choices still fit.
@@ -104,11 +116,22 @@ for (const size of SIZES) for (const RIVAL_NAME of NAMES) {
       await expectUsable(report, size, `Report opponent, full list, ${hand}`);
       await expectPanelOnTop(popover, size);
       await use(report);
-      await expectUsable(popover.getByText(`Why are you reporting ${RIVAL_NAME}?`), size, `report question, ${hand}`);
-      for (const [, label] of CATEGORIES) await expectUsable(popover.getByRole('button', { name: label, exact: true }), size, `${label}, ${hand}`);
-      await expectUsable(popover.getByRole('button', { name: 'Cancel' }), size, `report Cancel, ${hand}`);
-      await expectPanelOnTop(popover, size);
-      await use(popover.getByRole('button', { name: 'Cancel' }));
+      await expectUsable(dialog.getByText(`Why are you reporting ${RIVAL_NAME}?`), size, `report question, ${hand}`);
+      for (const [, label] of CATEGORIES) await expectUsable(dialog.getByRole('button', { name: label, exact: true }), size, `${label}, ${hand}`);
+      await expectUsable(dialog.getByRole('button', { name: 'Cancel' }), size, `report Cancel, ${hand}`);
+      await expectPanelOnTop(dialog, size);
+      await use(dialog.getByRole('button', { name: 'Cancel' }));
+    }
+
+    // Closing it any other way brings the controls back too, Leave included.
+    for (const how of ['Escape', 'a tap outside']) {
+      await use(report);
+      await expect(controls).toBeHidden();
+      if (how === 'Escape') await page.keyboard.press('Escape');
+      else await page.mouse.click(8, size.height / 2);
+      await expect(dialog, how).toHaveCount(0);
+      await expect(controls, how).toBeVisible();
+      await use(pill);
     }
   });
 }

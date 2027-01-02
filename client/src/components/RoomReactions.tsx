@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { RoomEmoteEvent } from '../multiplayer/protocol';
 import { ROOM_REACTION_EMOTES, type RoomReactionEmote } from '../multiplayer/roomReactionEmotes';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import { REPORT_CATEGORIES, type ReportCategory } from '../moderation/moderationTypes';
 import './roomReactions.css';
 
@@ -15,6 +16,13 @@ type Props = {
   onReport?: (target: ReportTarget, category: ReportCategory) => Promise<{ error: string | null }>;
 };
 
+/** Sideways phones: the report choices leave the panel and become a centred modal. */
+function isSidewaysPhone(): boolean {
+  const { classList } = document.documentElement;
+  return (classList.contains('rh-native') || classList.contains('rh-web-phone'))
+    && window.matchMedia('(orientation: landscape) and (max-height: 500px)').matches;
+}
+
 type ReportStep = 'closed' | 'choosing' | 'sending' | 'sent' | 'failed';
 
 /**
@@ -25,14 +33,39 @@ type ReportStep = 'closed' | 'choosing' | 'sending' | 'sent' | 'failed';
 export function RoomReactions({ feed, onSendEmote, reportTarget, onReport }: Props) {
   const [open, setOpen] = useState(false);
   const [reportStep, setReportStep] = useState<ReportStep>('closed');
+  /** Who the open report is about; kept if that player leaves meanwhile. */
+  const [reported, setReported] = useState<ReportTarget | null>(null);
+  const [centered, setCentered] = useState(false);
+  /** Bumped whenever a report closes, so a late answer cannot reopen it. */
+  const reportRun = useRef(0);
+  const pillRef = useRef<HTMLButtonElement>(null);
+  const reporting = open && reportStep !== 'closed';
+  const modal = reporting && centered;
+  const dialogFocusRef = useDialogFocus(modal);
 
   // RR_CLOSE_HANDLERS_REFS
   const rootRef = useRef<HTMLDivElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
+  const startReport = () => {
+    setReported(reportTarget ?? null);
+    setCentered(isSidewaysPhone());
+    setReportStep('choosing');
+  };
+  const endReport = () => {
+    reportRun.current += 1;
+    setReportStep('closed');
+  };
+
   const last = feed.slice(-10);
   const canReport = Boolean(reportTarget && onReport);
   const popup = open ? (
-    <div className="rr-pop" ref={popRef} role="dialog" aria-label="Match reactions">
+    <div
+      className={`rr-pop${modal ? ' rr-pop--centered' : ''}`}
+      ref={(node) => { popRef.current = node; dialogFocusRef(node); }}
+      role="dialog"
+      aria-modal={modal || undefined}
+      aria-label={modal ? `Report ${reported?.username}` : 'Match reactions'}
+    >
       {reportStep === 'closed' ? (
         <>
           <div className="rr-feed">
@@ -58,7 +91,7 @@ export function RoomReactions({ feed, onSendEmote, reportTarget, onReport }: Pro
 
           {canReport && (
             <div className="rr-report-row">
-              <button type="button" className="rr-report-link" onClick={() => setReportStep('choosing')}>
+              <button type="button" className="rr-report-link" onClick={startReport}>
                 Report {reportTarget!.username}
               </button>
             </div>
@@ -72,7 +105,7 @@ export function RoomReactions({ feed, onSendEmote, reportTarget, onReport }: Pro
             <p className="rr-report-note">Couldn’t send the report. Try again later.</p>
           ) : (
             <>
-              <p className="rr-report-note">Why are you reporting {reportTarget?.username}?</p>
+              <p className="rr-report-note">Why are you reporting {reported?.username}?</p>
               {REPORT_CATEGORIES.map((c) => (
                 <button
                   key={c.value}
@@ -86,7 +119,7 @@ export function RoomReactions({ feed, onSendEmote, reportTarget, onReport }: Pro
               ))}
             </>
           )}
-          <button type="button" className="rr-report-link" onClick={() => setReportStep('closed')}>
+          <button type="button" className="rr-report-link" onClick={endReport}>
             {reportStep === 'sent' || reportStep === 'failed' ? 'Done' : 'Cancel'}
           </button>
         </div>
@@ -94,12 +127,26 @@ export function RoomReactions({ feed, onSendEmote, reportTarget, onReport }: Pro
     </div>
   ) : null;
 
+  const wasModal = useRef(false);
+  useEffect(() => {
+    // The button that opened the report is gone by now, so focus goes back to the reactions button (unless the player moved it).
+    if (wasModal.current && !modal && (document.activeElement ?? document.body) === document.body) pillRef.current?.focus({ preventScroll: true });
+    wasModal.current = modal;
+  }, [modal]);
+
   // RR_CLOSE_HANDLERS_EFFECT
   useEffect(() => {
     if (!open) return;
 
+    // Both together: the match controls stay hidden for as long as a report is under way.
+    const close = () => {
+      setOpen(false);
+      reportRun.current += 1;
+      setReportStep('closed');
+    };
+
     const onKeyDown = (ev: KeyboardEvent) => {
-      if (ev.key === 'Escape') setOpen(false);
+      if (ev.key === 'Escape') close();
     };
 
     const onPointerDown = (ev: PointerEvent) => {
@@ -108,7 +155,7 @@ export function RoomReactions({ feed, onSendEmote, reportTarget, onReport }: Pro
       const pop = popRef.current;
       if (!t || !root || !pop) return;
       // If click is outside both the button area (root) and the popover, close.
-      if (!root.contains(t) && !pop.contains(t)) setOpen(false);
+      if (!root.contains(t) && !pop.contains(t)) close();
     };
 
     window.addEventListener('keydown', onKeyDown);
@@ -121,19 +168,21 @@ export function RoomReactions({ feed, onSendEmote, reportTarget, onReport }: Pro
 
   const toggleOpen = () => {
     setOpen((v) => !v);
-    setReportStep('closed');
+    endReport();
   };
 
   const submitReport = async (category: ReportCategory) => {
-    if (!reportTarget || !onReport) return;
+    if (!reported || !onReport) return;
+    const run = reportRun.current;
     setReportStep('sending');
-    const result = await onReport(reportTarget, category);
-    setReportStep(result.error ? 'failed' : 'sent');
+    const result = await onReport(reported, category);
+    if (run === reportRun.current) setReportStep(result.error ? 'failed' : 'sent');
   };
 
   return (
-    <div className={`rr-root${reportStep !== 'closed' ? ' rr-report-active' : ''}`} ref={rootRef}>
+    <div className={`rr-root${modal ? ' rr-report-active' : ''}`} ref={rootRef}>
       <button
+        ref={pillRef}
         type="button"
         className="rr-pill"
         aria-label="Open reactions"
@@ -143,7 +192,7 @@ export function RoomReactions({ feed, onSendEmote, reportTarget, onReport }: Pro
         💬
       </button>
 
-      {popup && (reportStep === 'closed' ? popup : createPortal(popup, document.body))}
+      {popup && (modal ? createPortal(popup, document.body) : popup)}
     </div>
   );
 }

@@ -36,6 +36,19 @@
   overflow: hidden;
 }
 
+/* A report on a sideways phone: a modal in the middle of the screen (still centred if the phone is turned while it is open). */
+.rr-pop.rr-pop--centered {
+  position: fixed;
+  top: 50dvh;
+  right: auto;
+  bottom: auto;
+  left: 50vw;
+  z-index: 1000;
+  width: min(420px, calc(100vw - 28px));
+  max-height: calc(100dvh - 24px);
+  transform: translate(-50%, -50%);
+}
+
 .rr-head {
   display: flex;
   align-items: center;
@@ -241,18 +254,6 @@
   :is(.rh-native, .rh-web-phone) .rr-report > .rr-report-link {
     grid-area: 1 / 2;
     justify-self: end;
-  }
-
-  :is(.rh-native, .rh-web-phone) .rr-pop:has(.rr-report) {
-    position: fixed;
-    top: 50dvh;
-    right: auto;
-    bottom: auto;
-    left: 50vw;
-    z-index: 1000;
-    width: min(420px, calc(100vw - 28px));
-    max-height: calc(100dvh - 24px);
-    transform: translate(-50%, -50%);
   }
 }
 
