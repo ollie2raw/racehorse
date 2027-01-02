@@ -143,3 +143,24 @@ for (const size of SIZES) {
     });
   });
 }
+
+// Hosting a private room, the panel holds the code, the invite button, the match summary and Start. Nothing may print over anything else.
+for (const size of [{ w: 667, h: 375 }, { w: 844, h: 390 }, { w: 852, h: 393 }, { w: 874, h: 402 }, { w: 932, h: 430 }, { w: 956, h: 440 }]) {
+  for (const players of ['', '&players=1']) {
+    test(`hosting a private room, the invite button is clear of the summary and Start at ${size.w}x${size.h}${players ? ', waiting' : ''}`, async ({ page }) => {
+      await open(page, { ...size, safe: 0 } as (typeof SIZES)[number], `/e2e/harness/private-lobby.html?seat=host${players}`, '.pml-invite-action');
+      // Phones with a home indicator lose this much height at the bottom; the one with a home button loses none.
+      if (size.h > 375) await page.evaluate(() => document.documentElement.style.setProperty('--rh-safe-bottom', '21px'));
+      const clashes = await page.evaluate(() => {
+        const invite = document.querySelector('.pml-invite-action')!.getBoundingClientRect();
+        return Array.from(document.querySelectorAll('.pml-panel-body .fritz-section-label, .pml-panel-body .fritz-summary-strip, .pml-start-btn, .pml-roomcode-cell'))
+          .filter((el) => {
+            const b = el.getBoundingClientRect();
+            return b.height > 0 && b.width > 0 && b.top < invite.bottom + 4 && b.bottom > invite.top - 4;
+          })
+          .map((el) => (el.textContent ?? '').trim().slice(0, 30));
+      });
+      expect(clashes).toEqual([]);
+    });
+  }
+}
