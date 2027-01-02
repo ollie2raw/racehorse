@@ -574,12 +574,12 @@
 }
 
 .rh-native .rh-sb-page .social-right-rail .rh-sf-highlights-grid {
-  gap: 6px;
+  gap: 4px;
 }
 
 .rh-native .rh-sb-page .social-right-rail .rh-sf-highlights-grid article {
   gap: 1px;
-  padding: 4px 2px;
+  padding: 4px 0;
 }
 
 .rh-native .rh-sb-page .social-right-rail .rh-sf-highlights-grid article span[aria-hidden] {
@@ -604,7 +604,7 @@
   overflow: hidden;
   font-size: 11px;
   line-height: 1.15;
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
 }
 
 .rh-native .rh-sb-page .social-right-rail .rh-sf-highlights-grid article small {
