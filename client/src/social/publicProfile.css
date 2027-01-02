@@ -239,3 +239,29 @@
   .rh-pp-back, .identity-btn { transition: none; }
   .identity-loading-skeleton > * { animation: none; }
 }
+
+/*
+ * Report and Block on a phone held sideways (App Review 1.2). The identity column did not scroll, so the report choices and Cancel sat below
+ * the screen: it scrolls now, and an open Report or Block panel moves to its top. Every control is at least 44px to tap.
+ */
+@media (orientation: landscape) and (max-height: 500px) {
+  .rh-native .rh-pp-screen .rh-pp-col--identity {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+
+  .rh-native .rh-pp-screen .rh-pp-col--identity > * {
+    flex-shrink: 0;
+  }
+
+  .rh-native .rh-pp-screen .rh-pp-safety:has(.rh-pp-safety__panel) {
+    order: -2;
+  }
+
+  :is(.rh-native, .rh-web-phone) .rh-pp-screen .rh-pp-safety__link,
+  :is(.rh-native, .rh-web-phone) .rh-pp-screen .rh-pp-safety__choice {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

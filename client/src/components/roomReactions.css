@@ -36,6 +36,19 @@
   overflow: hidden;
 }
 
+/* A report on a sideways phone: a modal in the middle of the screen (still centred if the phone is turned while it is open). */
+.rr-pop.rr-pop--centered[role='dialog'] {
+  position: fixed;
+  top: 50dvh;
+  right: auto;
+  bottom: auto;
+  left: 50vw;
+  z-index: 1000;
+  width: min(420px, calc(100vw - 28px));
+  max-height: calc(100dvh - 24px);
+  transform: translate(-50%, -50%);
+}
+
 .rr-head {
   display: flex;
   align-items: center;
@@ -178,5 +191,85 @@
   .rr-report-link,
   .rr-emo {
     min-height: 44px;
+  }
+}
+
+/*
+ * A phone held sideways (App Review 1.2: Report has to be usable mid-match). Keep report choices in a centered, viewport-sized dialog so
+ * the short board never clips the flow. The 44px heights are `height`, which a shell-wide `min-height: 32px` on tray buttons cannot undo.
+ */
+@media (orientation: landscape) and (max-height: 500px) {
+  :is(.rh-native, .rh-web-phone) .rr-pop {
+    right: calc(100% + 106px);
+    bottom: -5px;
+    display: flex;
+    flex-direction: column;
+    width: 360px;
+    max-height: 170px;
+  }
+
+  :is(.rh-native, .rh-web-phone) .rr-feed {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 8px 12px;
+  }
+
+  :is(.rh-native, .rh-web-phone) .rr-emotes,
+  :is(.rh-native, .rh-web-phone) .rr-report-row {
+    flex: none;
+  }
+
+  :is(.rh-native, .rh-web-phone) .rr-report-row {
+    padding-bottom: 0;
+  }
+
+  :is(.rh-native, .rh-web-phone) .rr-report {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 6px;
+    padding: 7px 10px;
+  }
+
+  :is(.rh-native, .rh-web-phone) .rr-report-note {
+    grid-area: 1 / 1;
+    margin: 0;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+
+  :is(.rh-native, .rh-web-phone) .rr-report-choice {
+    height: 44px;
+    padding: 2px 10px;
+    line-height: 1.15;
+  }
+
+  :is(.rh-native, .rh-web-phone) .rr-report-link {
+    min-width: 44px;
+    height: 44px;
+    margin: 0;
+  }
+
+  /* Cancel / Done shares the question's line, so two rows of choices fit under it. */
+  :is(.rh-native, .rh-web-phone) .rr-report > .rr-report-link {
+    grid-area: 1 / 2;
+    justify-self: end;
+  }
+}
+
+/* The reactions button keeps its size; only its hit area grows. Only where the controls are a row with 16px between buttons (landscape). */
+@media (orientation: landscape) and (max-height: 440px) {
+  :is(.rh-native, .rh-web-phone) .screen.game-screen .rr-pill {
+    position: relative;
+  }
+
+  :is(.rh-native, .rh-web-phone) .screen.game-screen .rr-pill::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
   }
 }
