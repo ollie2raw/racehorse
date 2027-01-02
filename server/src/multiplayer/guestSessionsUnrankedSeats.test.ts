@@ -21,6 +21,11 @@ vi.mock('../supabaseUtils', async (importOriginal) => ({
     return id ? [{ id, username: 'p', glicko_rating: 1500, glicko_rd: 100, glicko_vol: 0.06 }] : [];
   }),
 }));
+// The legacy match log is a tracked file; keep the test from writing to it.
+vi.mock('../stats/matchLog', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../stats/matchLog')>()),
+  appendMatch: vi.fn().mockResolvedValue(undefined),
+}));
 const insertRanked = vi.hoisted(() => vi.fn());
 vi.mock('../ranking/insertRankedGameIdempotent', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../ranking/insertRankedGameIdempotent')>()),
