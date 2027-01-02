@@ -51,6 +51,8 @@
    are transparent, and the records shelf / relationship card keep their
    place after the recent-form list. */
 .rh-pp-col, .rh-pp-detail, .rh-pp-detail__stack { display: contents; }
+/* Who, then the headline numbers, then the detail. */
+.rh-pp-content :is(.identity-header, .rh-pp-safety, .identity-competitive, .rh-pp-empty) { order: -1; }
 .rh-pp-content [aria-labelledby="identity-records-title"] { order: 1; }
 .rh-pp-content > .identity-relationship { order: 2; }
 
@@ -165,8 +167,9 @@
 .identity-competitive__lead { display: flex; align-items: stretch; flex-wrap: wrap; gap: 12px; }
 .identity-rating-block { min-width: 150px; flex: 1 1 170px; padding: 16px 18px; border-left: 2px solid var(--tier-elite); background: rgba(231, 182, 74, 0.07); }
 .identity-rating-block--secondary { border-left-color: rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.035); }
-.identity-stat-label { display: block; color: var(--text-dim); font-size: 10px; font-weight: 800; letter-spacing: 0.12em; }
-.identity-rating-block strong { display: block; margin-top: 8px; color: var(--text-primary); font-family: var(--font-display); font-size: clamp(25px, 4vw, 34px); line-height: 1; }
+.identity-stat-label { display: block; color: var(--text-secondary); font-size: 13px; font-weight: 600; }
+.identity-rating-block strong { display: block; margin-top: 6px; color: var(--text-primary); font-family: var(--font-display); font-size: clamp(28px, 4vw, 44px); line-height: 1; }
+.identity-rating-block:first-child strong { color: var(--tier-elite); }
 .identity-provisional { display: block; margin-top: 6px; color: var(--text-dim); font-size: 11px; }
 .identity-provisional-note { display: block; margin-top: 4px; color: var(--text-dim); font-size: 11px; max-width: 28ch; }
 .identity-fact-row { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 16px; color: var(--text-secondary); font-size: 13px; }

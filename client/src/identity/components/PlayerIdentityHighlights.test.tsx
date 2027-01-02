@@ -39,7 +39,7 @@ describe('PlayerIdentityHighlights', () => {
 
   it('renders no more than five supplied signals with factual evidence', () => {
     render(<PlayerIdentityHighlights signals={allSignals} isCurrentUser />);
-    expect(screen.getByRole('heading', { name: 'Player highlights', level: 2 })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Highlights', level: 2 })).toBeTruthy();
     expect(document.querySelectorAll('.identity-highlight')).toHaveLength(5);
     expect(screen.getByText('2,247 rating')).toBeTruthy();
     expect(screen.queryByText(/signature|notable|supporting/i)).toBeNull();
@@ -68,7 +68,7 @@ describe('PlayerIdentityHighlights', () => {
     render(<PlayerIdentityHighlights signals={[h2h, longRival]} isCurrentUser />);
     expect(screen.getByText('YOUR RECORD VS MAYA')).toBeTruthy();
     expect(screen.getByText('4W–6L')).toBeTruthy();
-    expect(screen.getByText('a-very-long-player-name-that-must-wrap-safely')).toBeTruthy();
+    expect(screen.getByText(/^a-very-long-player-name-that-must-wrap-safely · /)).toBeTruthy();
   });
 
   it('filters milestone duplicates by typed concepts only', () => {

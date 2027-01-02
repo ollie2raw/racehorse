@@ -31,7 +31,7 @@ describe('Public profile cold start', () => {
     const onPlay = vi.fn();
     render(<PublicProfileScreen {...base} onPlay={onPlay} />);
     expect(screen.getByText('No rated games yet.')).toBeInTheDocument();
-    expect(screen.queryByText(/human wins/)).toBeNull();
+    expect(screen.queryByText(/wins vs players/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Play vs Fritz' }));
     expect(onPlay).toHaveBeenCalledTimes(1);
   });

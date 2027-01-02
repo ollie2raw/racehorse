@@ -245,39 +245,36 @@
 }
 
 /* Five columns, like the leaderboard. The score column stops "what
-   happened" from absorbing every spare pixel and stranding the mode
-   tag against the right edge. */
+   happened" from absorbing every spare pixel and stranding the score
+   against the right edge. */
 .rh-sb-row-grid {
   display: grid;
-  grid-template-columns: 210px minmax(0, 1fr) 104px 128px 76px;
+  grid-template-columns: 210px minmax(0, 1fr) 120px 116px 44px;
   align-items: center;
   gap: 12px;
   padding: 0 20px;
 }
 
-.rh-sb-thead {
+/* Results are grouped by day; the heading stays in view while its day scrolls. */
+.rh-sb-day {
   position: sticky;
   top: 0;
   z-index: 1;
-  min-height: 34px;
-  border-bottom: 1px solid var(--rh-sb-line);
+  margin: 0;
+  padding: 12px 20px 7px;
   background: rgba(10, 16, 28, 0.96);
-  font-family: var(--font-display);
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  color: var(--rh-sb-label);
+  color: var(--rh-sb-ink);
 }
-
-.rh-sb-thead__when { text-align: right; }
 
 .rh-sb-row {
   position: relative;
   width: 100%;
-  min-height: 60px;
-  padding-top: 9px;
-  padding-bottom: 9px;
+  min-height: 50px;
+  padding-top: 6px;
+  padding-bottom: 6px;
   border: 0;
   border-bottom: 1px solid var(--rh-sb-line-soft);
   background: transparent;
@@ -348,10 +345,8 @@
 
 .rh-sb-what { min-width: 0; font-size: 13px; line-height: 1.35; color: var(--rh-sb-subtle); }
 .rh-sb-what strong { color: var(--rh-sb-ink); font-weight: 600; }
-.rh-sb-what__sub { display: block; margin-top: 3px; font-size: 11.5px; color: var(--rh-sb-muted); }
-.rh-sb-what__sub.is-win { color: var(--rh-sb-win); }
-.rh-sb-what__sub.is-loss { color: var(--rh-sb-loss); }
-.rh-sb-what__sub.is-accent { color: var(--rh-sb-accent); }
+.rh-sb-what__sub::before { margin: 0 6px; content: '·'; }
+.rh-sb-what__sub { font-size: 12px; color: var(--rh-sb-muted); }
 
 /* Outcome badge. Gold is reserved: only a skunk earns it. */
 .rh-sb-badge {
@@ -376,9 +371,10 @@
 .rh-sb-badge--loss { border-color: rgba(255, 77, 109, 0.36); color: var(--rh-sb-loss); }
 
 .rh-sb-score {
+  white-space: nowrap;
   display: flex;
-  flex-direction: column;
-  gap: 1px;
+  align-items: baseline;
+  gap: 8px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -396,19 +392,8 @@
 .rh-sb-score__margin.is-loss { color: var(--rh-sb-loss); }
 .rh-sb-score__margin.is-accent { color: var(--rh-sb-accent); }
 
-/* Mode is a neutral hairline tag, never gold. */
 .rh-sb-mode {
-  display: inline-flex;
-  align-items: center;
-  height: 20px;
-  padding: 0 7px;
-  border: 1px solid var(--rh-sb-line);
-  border-radius: var(--radius-record);
-  font-family: var(--font-display);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 12px;
   color: var(--rh-sb-muted);
   white-space: nowrap;
 }
@@ -508,8 +493,6 @@
     overflow-y: auto;
   }
 
-  .rh-sb-thead { display: none; }
-
   .rh-sb-row.rh-sb-row-grid {
     min-width: 0;
     min-height: 0;
@@ -591,12 +574,12 @@
 }
 
 .rh-native .rh-sb-page .social-right-rail .rh-sf-highlights-grid {
-  gap: 6px;
+  gap: 4px;
 }
 
 .rh-native .rh-sb-page .social-right-rail .rh-sf-highlights-grid article {
   gap: 1px;
-  padding: 4px 2px;
+  padding: 4px 0;
 }
 
 .rh-native .rh-sb-page .social-right-rail .rh-sf-highlights-grid article span[aria-hidden] {
@@ -621,7 +604,7 @@
   overflow: hidden;
   font-size: 11px;
   line-height: 1.15;
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
 }
 
 .rh-native .rh-sb-page .social-right-rail .rh-sf-highlights-grid article small {
