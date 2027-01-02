@@ -2,8 +2,8 @@ import type { Locator, Page } from '@playwright/test';
 import { waitForAnimationsSettled } from '../support/settle';
 import { scaledBudget } from './rectGap';
 
-/** What the app renders while it loads: the hub Suspense skeleton (`HubSkeleton`) and anything that says it is busy. */
-export const LOADING_SELECTOR = '.rh-hub-skeleton, .rh-skeleton, [aria-busy="true"]';
+/** What the app renders while it loads: the full-screen loader (`ScreenLoader`) and anything that says it is busy. */
+export const LOADING_SELECTOR = '.rh-screen-loader, [aria-busy="true"]';
 
 export type ScreenReadyOptions = {
   /** The element whose box must stop moving (a Locator or a selector). Default: `body`. */
