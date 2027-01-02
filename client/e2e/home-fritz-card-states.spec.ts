@@ -90,7 +90,7 @@ for (const viewport of VIEWPORTS) {
           body: today({ attempt_status: 'completed', next_action: 'view_results', verification_status, set_result: completedSet, streak: 3, rank: null }),
         }));
         const card = fritzCard(page);
-        await expect(card.getByText('Not on leaderboard')).toBeVisible({ timeout: 20_000 });
+        await expect(card.getByText('Not on leaderboard', { exact: true })).toBeVisible({ timeout: 20_000 });
         await expect(card.getByText('Saved locally — not ranked')).toHaveCount(0);
         await expect(card.getByText('Placement')).toHaveCount(0);
         await expect(card.getByText('Fritz streak')).toBeVisible();

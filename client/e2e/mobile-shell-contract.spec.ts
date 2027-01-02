@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { installMobileFixture } from './fixtures/mobile/loader';
 
 // Tourny is always in the bar, plain (owner ruling 2026-12-27): while live tournaments are off its hub shows a neutral state.
-const tabOrder = ['Multi', 'Solo', 'Tourny', 'Social', 'Learn'];
+const tabOrder = ['Multi', 'Solo', 'Tourny', 'Learn', 'Social'];
 const visibleTabs = (page: import('@playwright/test').Page) => page.locator('.rh-bottom-tab-bar:visible .rh-bottom-tab');
 
 for (const [route, area] of [

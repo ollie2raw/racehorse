@@ -69,7 +69,8 @@ for (const native of [true, false]) {
               const line = await description.evaluate(el => {
                 const range = document.createRange();
                 range.selectNodeContents(el);
-                return { count: range.getClientRects().length, right: range.getBoundingClientRect().right,
+                // One rect per text node, so lines are counted by their distinct tops.
+                return { count: new Set(Array.from(range.getClientRects(), (r) => Math.round(r.top))).size, right: range.getBoundingClientRect().right,
                   cardRight: el.closest('section')!.getBoundingClientRect().right };
               });
               expect(line.count).toBe(1);
