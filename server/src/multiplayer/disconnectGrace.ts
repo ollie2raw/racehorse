@@ -10,7 +10,7 @@ import {
 } from '../rooms';
 import { canDraw, getLegalMoves } from '../game/engine';
 import { childLogger } from '../logger';
-import { getRoomRoster, type RoomPlayer } from './roomSession';
+import { getRoomRoster, seatReconnectUserId, type RoomPlayer } from './roomSession';
 import { isGuestSeatIdentity, verifyGuestReconnectCapability } from './guestReconnectCapability';
 import { isRatingCutoverQuiescedError } from '../ranking/ratingCutoverGate';
 import { evaluateRoomDurabilityOperation } from './roomDurabilityPolicy';
@@ -237,8 +237,11 @@ function seatAttachInFlight(roomCode: string, playerSeatId: string): boolean {
   const marks = attachInFlight.get(code);
   if (!marks || marks.size === 0) return false;
   let seatUserId: string | null = null;
+  let returningUserId: string | null = null;
   try {
-    seatUserId = getRoomRoster(roomCode).find((p) => p.id === playerSeatId)?.userId ?? null;
+    const seat = getRoomRoster(roomCode).find((p) => p.id === playerSeatId);
+    seatUserId = seat?.userId ?? null;
+    returningUserId = seat ? seatReconnectUserId(roomCode, seat) : null;
   } catch {
     return false;
   }
@@ -253,7 +256,7 @@ function seatAttachInFlight(roomCode: string, playerSeatId: string): boolean {
     }
     if (mark.userId === undefined) {
       if (!mark.guestReconnectToken) return true;
-    } else if (!isGuestSeatIdentity(mark.userId) && mark.userId === seatUserId) {
+    } else if (!isGuestSeatIdentity(mark.userId) && mark.userId === returningUserId) {
       return true;
     }
   }
