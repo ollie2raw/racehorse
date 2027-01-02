@@ -180,3 +180,84 @@
     min-height: 44px;
   }
 }
+
+/*
+ * A phone held sideways (App Review 1.2: Report has to be usable mid-match). The board is 180-240px tall there and clips this panel, so it
+ * opens beside the control row instead of above it, stays inside the shortest board (two-row hand), and lays the report choices out in two
+ * columns. Nothing outside the panel moves. The 44px heights are `height`, which a shell-wide `min-height: 32px` on tray buttons cannot undo.
+ */
+@media (orientation: landscape) and (max-height: 500px) {
+  :is(.rh-native, .rh-web-phone) .screen.game-screen .rr-pop {
+    right: calc(100% + 106px);
+    bottom: -5px;
+    display: flex;
+    flex-direction: column;
+    width: 360px;
+    max-height: 170px;
+  }
+
+  :is(.rh-native, .rh-web-phone) .screen.game-screen .rr-feed {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 8px 12px;
+  }
+
+  :is(.rh-native, .rh-web-phone) .screen.game-screen .rr-emotes,
+  :is(.rh-native, .rh-web-phone) .screen.game-screen .rr-report-row {
+    flex: none;
+  }
+
+  :is(.rh-native, .rh-web-phone) .screen.game-screen .rr-report-row {
+    padding-bottom: 0;
+  }
+
+  :is(.rh-native, .rh-web-phone) .screen.game-screen .rr-report {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 6px;
+    padding: 7px 10px;
+  }
+
+  :is(.rh-native, .rh-web-phone) .screen.game-screen .rr-report-note {
+    grid-area: 1 / 1;
+    margin: 0;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+
+  :is(.rh-native, .rh-web-phone) .screen.game-screen .rr-report-choice {
+    height: 44px;
+    padding: 2px 10px;
+    line-height: 1.15;
+  }
+
+  :is(.rh-native, .rh-web-phone) .screen.game-screen .rr-report-link {
+    min-width: 44px;
+    height: 44px;
+    margin: 0;
+  }
+
+  /* Cancel / Done shares the question's line, so two rows of choices fit under it. */
+  :is(.rh-native, .rh-web-phone) .screen.game-screen .rr-report > .rr-report-link {
+    grid-area: 1 / 2;
+    justify-self: end;
+  }
+}
+
+/* The reactions button keeps its size; only its hit area grows. Only where the controls are a row with 16px between buttons (landscape). */
+@media (orientation: landscape) and (max-height: 440px) {
+  :is(.rh-native, .rh-web-phone) .screen.game-screen .rr-pill {
+    position: relative;
+  }
+
+  :is(.rh-native, .rh-web-phone) .screen.game-screen .rr-pill::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
+}
