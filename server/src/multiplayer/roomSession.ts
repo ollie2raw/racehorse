@@ -35,6 +35,7 @@ import {
   markLiveRoomSessionRestoreIntent,
   flushScheduledLiveRoomPersistence,
   type RoomArchiveGuard,
+  type LiveRosterEntry,
 } from './roomLivePersistence';
 import type { MatchStartDeps } from './matchStartReady';
 import { drawAudit } from './drawAudit';
@@ -80,8 +81,8 @@ const reconnectSeatsByCode = new Map<string, ReconnectSeat[]>();
 /**
  * Unranked seats: taken by a guest session, or by a signed-out player once a game has started. They carry no account id for
  * the life of the room, rematches included (setRoomRoster enforces it). The value is the account that later signed in and returned to the
- * seat: it lets that account reconnect and must never be used to rate a game. Memory only: the stored roster has no id for such a seat, so
- * after a restart no account can claim it. A change that lets one reclaim a seat after a restart must store this too.
+ * seat: it lets that account reconnect and must never be used to rate a game. Both the mark and that account are stored with the live
+ * room's roster (persistedRoster) and read back after a restart (restoreUnrankedSeats).
  */
 const guestSeatsByCode = new Map<string, Map<string, string | null>>();
 const roomCleanupTimersByCode = new Map<string, ReturnType<typeof setTimeout>>();
@@ -121,7 +122,7 @@ export type GameOverPersistInput = {
 export type RoomSessionHandlerDeps = {
   resolveSocketIdentity: (
     config: RoomJoinConfig,
-  ) => Promise<{ username: string; userId: string | null; guestSession?: boolean }>;
+  ) => Promise<{ username: string; userId: string | null; guestSession?: boolean; guestAccountId?: string }>;
   normalizeUsername: (value: unknown) => string;
   normalizeUserId: (value: unknown) => string | null;
   tryHydrateMatchmakingRoomShell: (
@@ -169,12 +170,7 @@ export function initRoomSession(io: Server, deps: RoomSessionDeps): void {
   ioRef = io;
   sessionDeps = deps;
   configureLiveRoomPersistence({
-    resolveRoster: (roomCode) =>
-      getRoomRoster(roomCode).map((player) => ({
-        seatId: player.id,
-        userId: player.userId,
-        username: player.username,
-      })),
+    resolveRoster: (roomCode) => persistedRoster(roomCode),
   });
   registerLiveRoomPersistHook((room) => {
     schedulePersistLiveRoomSessionForRoom(room);
@@ -231,15 +227,49 @@ export function setRoomRoster(roomCode: string, players: RoomPlayer[]): void {
   roomPlayersByCode.set(roomCode, players);
 }
 
-export function markGuestSeat(roomCode: string, seatId: string): void {
+/** Kill switch for returning to an unranked seat as a guest or after a restart. The unranked mark does not depend on it. */
+const seatReturnEnabled = (): boolean => process.env.PRIVATE_SEAT_RETURN_ENABLED !== 'false';
+
+/** `accountId` is the verified id of the guest session taking the seat, so that the same session can come back to it. */
+export function markGuestSeat(roomCode: string, seatId: string, accountId?: string | null): void {
   const seats = guestSeatsByCode.get(roomCode) ?? new Map<string, string | null>();
-  guestSeatsByCode.set(roomCode, seats.set(seatId, seats.get(seatId) ?? null));
+  const returning = seatReturnEnabled() && isAccountUserId(accountId) ? accountId : null;
+  guestSeatsByCode.set(roomCode, seats.set(seatId, seats.get(seatId) ?? returning));
+}
+
+/** The roster as stored with the live room. Seats of two accounts are stored exactly as before. */
+export function persistedRoster(roomCode: string, players: RoomPlayer[] = getRoomRoster(roomCode)): LiveRosterEntry[] {
+  const guestSeats = guestSeatsByCode.get(roomCode);
+  return players.map((player) => {
+    const returnUserId = seatReturnEnabled() ? guestSeats?.get(player.id) : null;
+    return {
+      seatId: player.id,
+      userId: player.userId,
+      username: player.username,
+      ...(guestSeats?.has(player.id) ? { unranked: true as const } : {}),
+      ...(returnUserId ? { returnUserId } : {}),
+    };
+  });
+}
+
+/**
+ * Call before the restored roster is stored. A seat with no account id in a running private game is unranked even without a stored
+ * mark: when in doubt it is not rated.
+ */
+export function restoreUnrankedSeats(roomCode: string, entries: LiveRosterEntry[], runningPrivateGame: boolean): void {
+  for (const entry of entries) {
+    if (entry.unranked || (runningPrivateGame && !isAccountUserId(entry.userId))) {
+      markGuestSeat(roomCode, entry.seatId, entry.returnUserId);
+    }
+  }
 }
 
 /** Remembers the verified account that returned to an unranked seat. For reconnecting only, never for rating. */
-export function setGuestSeatAccount(roomCode: string, seatId: string, userId: string): void {
+export function setGuestSeatAccount(roomCode: string, seatId: string, userId: string): boolean {
   const seats = guestSeatsByCode.get(roomCode);
-  if (seats?.has(seatId)) seats.set(seatId, userId);
+  if (!seats?.has(seatId) || seats.get(seatId) === userId) return false;
+  seats.set(seatId, userId);
+  return true;
 }
 
 /** Who may reconnect to this seat: its roster id or, for an unranked seat, the account that returned to it. */

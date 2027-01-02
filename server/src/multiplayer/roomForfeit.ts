@@ -9,6 +9,7 @@ import {
   getRoomPlayersWithFallback,
   getRoomRoster,
   requireRoomSessionHandlerDeps,
+  persistedRoster,
 } from './roomSession';
 import type { RealtimeRatingResult } from '../ranking/periodService';
 import { completeRatedForfeit } from './ratedForfeitCompletion';
@@ -427,9 +428,7 @@ async function applyActiveMatchForfeitOnce(
     // Make the durability target current (the abandon latch is a durable change) so a fenced
     // refusal is recorded on room.durability and intentWriteWasFenced can see it.
     markRoomDurabilityPending(room);
-    const intentDurable = await persistLiveRoomSessionNow(room, [
-      ...roster.map((p) => ({ seatId: p.id, userId: p.userId, username: p.username })),
-    ]).catch(() => false);
+    const intentDurable = await persistLiveRoomSessionNow(room, persistedRoster(room.code, roster)).catch(() => false);
     if (!intentDurable) {
       if (intentWriteWasFenced(room)) {
         // This process was fenced out of the room's durable row (a newer writer epoch, or the row

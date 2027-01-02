@@ -62,6 +62,10 @@ export type LiveRosterEntry = {
   seatId: string;
   userId: string | null;
   username: string;
+  /** This seat is never rated. */
+  unranked?: true;
+  /** The account that may return to an unranked seat. Never used for rating. */
+  returnUserId?: string;
 };
 
 export type CompletionRecoveryState = {
@@ -485,12 +489,14 @@ function cloneGameState(state: GameState): GameState {
 
 function normalizeRosterEntry(raw: unknown): LiveRosterEntry | null {
   if (!raw || typeof raw !== 'object') return null;
-  const entry = raw as { seatId?: unknown; userId?: unknown; username?: unknown };
+  const entry = raw as { seatId?: unknown; userId?: unknown; username?: unknown; unranked?: unknown; returnUserId?: unknown };
   if (typeof entry.seatId !== 'string' || !entry.seatId.trim()) return null;
   return {
     seatId: entry.seatId,
     userId: typeof entry.userId === 'string' ? entry.userId : null,
     username: typeof entry.username === 'string' ? entry.username : 'Player',
+    ...(entry.unranked === true ? { unranked: true as const } : {}),
+    ...(typeof entry.returnUserId === 'string' ? { returnUserId: entry.returnUserId } : {}),
   };
 }
 
@@ -1285,6 +1291,8 @@ export async function persistLiveRoomSessionNow(
         // target explicitly so an event appended after a scheduling hook can
         // never leave this loop retrying an obsolete fence forever.
         markRoomDurabilityPending(room);
+        const current = rosterResolver?.(room.code);
+        if (current?.length) roster = current;
         continue;
       }
       const marked = markRoomDurabilityPersistFailure(
