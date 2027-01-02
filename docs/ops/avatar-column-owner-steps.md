@@ -17,12 +17,16 @@ to remember the pick. It changes nothing by itself: no player sees anything unti
 
 ## Steps (Supabase dashboard, production project, SQL editor)
 
-**1. Before (read-only).** Expect `column_exists` = `false`. If `true`, stop: it is already applied.
+**1. Before (read-only).** Expect `column_exists` = `false` (if `true`, stop: it is already applied), `row_security_on` =
+`true` and `update_rules` naming only an own-row rule, `(id = auth.uid())` or the same with a `select`. Anything else: stop and send it back.
 ```sql
 select exists (
   select 1 from information_schema.columns
   where table_schema = 'public' and table_name = 'profiles' and column_name = 'avatar_id'
 ) as column_exists,
+(select relrowsecurity from pg_class where oid = 'public.profiles'::regclass) as row_security_on,
+(select string_agg(policyname || ': ' || coalesce(qual, '(none)'), '; ') from pg_policies
+  where schemaname = 'public' and tablename = 'profiles' and cmd in ('UPDATE', 'ALL')) as update_rules,
 (select count(*) from public.profiles) as profiles_rows;
 ```
 
