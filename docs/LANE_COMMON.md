@@ -129,3 +129,34 @@ The lane's last action is a report with these headers, in this order:
 - CHECKS: what was run and the results; CI Gate state. BUNDLE: delta or "n/a (docs)".
 - NOT VERIFIED: everything not proven. WORKTREE: clean and pushed, or what is left.
 - OWNER: at most 3 decisions.
+
+## 8. Cycle rules (owner, 2027-01-01)
+
+1. At most 2 stacked PRs. Independent surfaces are independent PRs, and each merges as it passes.
+2. While any PR waits on CI, authors build the next non-overlapping lane. Keep a ready backlog. Every report states the number of
+   lanes actually being built (authors working now, not open drafts); 0 without a named hard blocker is a failure.
+3. One full dispatch per PR, on the final head only. Before it, run locally: the targeted unit tests, every browser spec that
+   touches the changed pages, `check:css-ratchet` on EACH branch of a stack (not only the top), and the wide-text check below at
+   667x375, 844x390, 852x393 and 932x430, plus tablet widths and desktop if shared CSS changed. Any fix after a dispatch adds one
+   postmortem line to the PR: why the local checks missed it.
+4. Review starts at the same time as the dispatch, not after it.
+5. The coordinator sequences and merges; authors write, reviewers review.
+6. Cycle metrics go in `docs/LEAD_STATE.md` (the coordinator writes them): building time against waiting time, with the target of
+   waiting below building.
+7. An owner-visible fix is the priority lane. While it waits: no docs merges and no new dispatches.
+8. Docs PRs merge in one batch a day.
+9. A small CSS-only fix needs the targeted tests x10, review and `CI Gate`. It gets a full dispatch only where the gate rules
+   require one, and that dispatch goes ahead of the queue.
+10. No lane holds the heavy lock while idle, and no single hold is longer than about 5 minutes: split longer suites and release
+    between the parts. A lane waiting more than 15 minutes on a background shell tells the coordinator.
+
+**Wide-text check.** The Linux CI runner draws the same fonts wider than a Mac, so a few pixels of room on the Mac can be none on
+CI. `RH_WIDE_TEXT=1 npx playwright test <specs>` (run in `client`, under the heavy lock) adds 0.04em of tracking (about 8%
+wider) to all page text, including in browser contexts a spec creates. It is off by default and ignored in CI. It uses its own client port (5255);
+a server you start yourself also needs the variable, and the run aborts if it is missing. It does not widen letter-spacing set
+in inline styles or text drawn on a canvas, and it is an estimate: a pass does not replace the CI run, and specs that assert an
+exact letter-spacing will differ. It can also be stricter than CI: on main (2027-01-01) one spec fails only with it,
+`native-guided-signin-landscape` at 667x375. So rerun a failure without the variable, and fix the layout rather than the spec
+when the room really is a few pixels. Mechanism: `client/scripts/wideText.mjs`.
+
+**Warning:** a broad local Playwright run rewrites tracked reference screenshots. Restore them (`git restore`) before committing.
