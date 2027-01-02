@@ -1,6 +1,7 @@
 -- Reserved character ids (Tier C). 'fritz', 'fritz-...' and 'bot-...' belong to the bot and are never a player's character.
 -- Replaces the guard function from 2027-01-02_profiles_avatar_id.sql with the same rules plus this one, for every role, on a change of
 -- avatar_id only: nothing is rewritten, and a row that already held one can still be edited (the app draws initials for it).
+-- Re-running 2027-01-02_profiles_avatar_id.sql puts the old function back: run this file again after it.
 -- Safe to re-run. Rollback: supabase/rollbacks/2027-01-02_profiles_avatar_reserved.sql.
 
 begin;
