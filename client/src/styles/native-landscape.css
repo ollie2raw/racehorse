@@ -3072,7 +3072,7 @@
   }
 
   .rh-native .rh-hub-grid.social-layout-grid {
-    grid-template-columns: minmax(0, 1fr) clamp(200px, 24.5vw, 230px) !important;
+    grid-template-columns: minmax(0, 1fr) clamp(222px, 26vw, 230px) !important;
     gap: 10px !important;
   }
 
@@ -3152,9 +3152,13 @@
   }
 
   .rh-native .rh-sb-row-grid {
-    grid-template-columns: 118px minmax(0, 1fr) 102px 74px 24px !important;
+    grid-template-columns: 120px minmax(0, 1fr) 98px 70px 24px !important;
     gap: 6px !important;
     padding: 0 10px !important;
+  }
+
+  .rh-native .rh-sb-who {
+    gap: 8px;
   }
 
   /* The narrowest phones have no room for five columns: two lines instead. */
