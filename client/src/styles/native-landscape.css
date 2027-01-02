@@ -6728,3 +6728,9 @@
 .rh-native .df-pvf-opponent-card[aria-label='Daily Fritz overview'] .df-pvf-card-header .df-pvf-card-description {
   max-width: 42%;
 }
+/* While a player is reporting, clear the control tray so the report dialog owns the screen. */
+@media (orientation: landscape) and (max-height: 500px) {
+  :is(.rh-native, .rh-web-phone) .screen.game-screen.walnut-live.rh-match-live:not(.learn-lesson-screen) .rh-board-controls:has(.rr-root.rr-report-active) {
+    visibility: hidden;
+  }
+}

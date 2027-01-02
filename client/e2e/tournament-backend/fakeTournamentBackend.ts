@@ -508,7 +508,8 @@ app.post('/__e2e/live/:id/start', (req, res) => {
   t.status = 'in_progress';
   const reg = regs.get(t.id);
   if (reg) reg.status = 'active';
-  seedBracket(t.id, req.body?.opponent === 'human' ? 'u-rival' : `bot:fritz:${t.id}:2`);
+  // `rivalId` gives the human rival an account id (a uuid), which Report in a live match needs.
+  seedBracket(t.id, req.body?.opponent === 'human' ? String(req.body.rivalId ?? 'u-rival') : `bot:fritz:${t.id}:2`);
   const m = matchesOf(t.id).find((x) => myMatch(x))!;
   if (req.body?.emit !== false) {
     io.emit('tournament:match_ready', {
@@ -528,6 +529,14 @@ app.post('/__e2e/tournament/:id/cancel', (req, res) => {
   const t = tournaments.get(req.params.id)!;
   t.status = 'cancelled';
   emitAll('tournament:cancelled', { tournamentId: t.id, kind: t.kind, status: 'cancelled' });
+  res.json({ ok: true });
+});
+/** Deals the player seven more tiles from the boneyard, so the hand takes a second row. */
+app.post('/__e2e/match/:id/big-hand', (req, res) => {
+  const room = [...rooms.values()].find((r) => r.matchId === req.params.id)!;
+  const me = room.game.players[room.humanSeat];
+  room.game = { ...room.game, boneyard: room.game.boneyard.slice(7), players: { ...room.game.players, [room.humanSeat]: { ...me, hand: [...me.hand, ...room.game.boneyard.slice(0, 7)] } } };
+  broadcast(room);
   res.json({ ok: true });
 });
 /** The player's consecutive missed turns (what the server's turn clock counts), re-broadcast at once. */
@@ -596,6 +605,11 @@ io.on('connection', (socket: Socket) => {
     attachedMatchIds.add(m.id);
     ack?.(seatSocket(socket, room));
     startPendingFritzOpen(room);
+  });
+
+  // A reaction comes back to the room, as on the real server (the reactions list is what can crowd the Report link).
+  socket.on('room:emote:send', (payload: { emote: string }) => {
+    socket.emit('room:emote', { id: `emote-${++seq}`, t: now(), from: { userId, username: 'e2e_daily_fritz' }, emote: payload.emote });
   });
 
   // A reconnecting client rejoins its room (as on the real server).
