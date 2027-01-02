@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { lazy, Suspense, useId, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { Button } from '../components/primitives';
 import { GlobalNav } from '../components/GlobalNav';
@@ -12,9 +12,14 @@ import type { AppMode } from '../types';
 import { LegalLink } from '../legal/LegalLinks';
 import type { LegalMode } from '../legal/legalModes';
 import './settingsScreen.css';
+import { isAvatarsEnabled } from '../config/avatarsFeature';
+import { useSettingsAction, type SettingsMutationResult } from './settingsAction';
+import { SettingsSection, StatusLine } from './SettingsSection';
 
-/** What every account mutation on this page returns. */
-export type SettingsMutationResult = { error: string | null; message?: string | null };
+export type { SettingsMutationResult } from './settingsAction';
+
+// If the picker cannot load, leave it out: the rest of Settings has to stay usable.
+const CharacterSection = lazy(() => import('../avatars/CharacterSection').catch(() => ({ default: () => null })));
 
 export interface SettingsScreenProps {
   authUser: User | null;
@@ -27,70 +32,6 @@ export interface SettingsScreenProps {
   onUpdateEmail?: (email: string) => Promise<SettingsMutationResult>;
   /** Resolves only on failure — a success unmounts this screen. */
   onDeleteAccount?: (confirmation: string) => Promise<SettingsMutationResult>;
-}
-
-type Status = { error: string | null; message: string | null };
-
-const IDLE: Status = { error: null, message: null };
-
-/** One section's pending flag and its error/confirmation line. */
-function useSettingsAction() {
-  const [pending, setPending] = useState(false);
-  const [status, setStatus] = useState<Status>(IDLE);
-
-  async function run(
-    action: (() => Promise<SettingsMutationResult>) | undefined,
-    onSuccess?: () => void,
-  ) {
-    if (!action || pending) return;
-    setPending(true);
-    setStatus(IDLE);
-    try {
-      const result = await action();
-      if (result.error) setStatus({ error: result.error, message: null });
-      else {
-        setStatus({ error: null, message: result.message ?? 'Saved.' });
-        onSuccess?.();
-      }
-    } catch (err) {
-      setStatus({
-        error: err instanceof Error ? err.message : 'Something went wrong. Try again.',
-        message: null,
-      });
-    } finally {
-      setPending(false);
-    }
-  }
-
-  return { pending, status, setStatus, run };
-}
-
-/** One settings panel. Every panel is the same neutral card; blue is the one accent, and red is kept for the delete button. */
-function SettingsSection({
-  eyebrow,
-  title,
-  area,
-  children,
-}: {
-  eyebrow: string;
-  title: string;
-  /** Where the card sits once the page is a grid. */
-  area: 'signin' | 'handle' | 'email' | 'password' | 'preferences' | 'danger' | 'legal';
-  children: React.ReactNode;
-}) {
-  return (
-    <section className={`rh-settings-section rh-settings-section--${area}`}>
-      <p className="rh-settings-section-eyebrow">{eyebrow}</p>
-      <h2 className="rh-settings-section-title">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
-function StatusLine({ status }: { status: Status }) {
-  if (status.error) return <p className="rh-settings-error" role="alert">{status.error}</p>;
-  if (status.message) return <p className="rh-settings-success" role="status">{status.message}</p>;
-  return null;
 }
 
 function UsernameSection({
@@ -462,6 +403,11 @@ export function SettingsScreen({
               currentUsername={authProfile?.username ?? ''}
               onSaveUsername={onSaveUsername}
             />
+            {isAvatarsEnabled() && (
+              <Suspense>
+                <CharacterSection key={authUser.id} user={authUser} username={authProfile?.username} />
+              </Suspense>
+            )}
             <EmailSection currentEmail={authUser.email ?? null} onUpdateEmail={onUpdateEmail} />
             <PasswordSection onUpdatePassword={onUpdatePassword} />
 

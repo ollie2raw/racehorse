@@ -29,6 +29,7 @@ import './hub/hubShared.css';
 import './activityFeedScreen.css';
 import './socialBoard.css';
 import { isTournamentsEnabled } from '../config/tournamentsFeature';
+import { AvatarArt } from '../avatars/AvatarArt';
 
 interface ActivityFeedScreenProps {
   user: User | null;
@@ -102,8 +103,8 @@ function ratingsEqual(a: Record<string, string>, b: Record<string, string>): boo
 }
 
 function trendingPlayersEqual(
-  a: { rank: number; username: string; rating: number }[],
-  b: { rank: number; username: string; rating: number }[],
+  a: { rank: number; userId: string; username: string; rating: number }[],
+  b: { rank: number; userId: string; username: string; rating: number }[],
 ): boolean {
   if (a === b) return true;
   if (a.length !== b.length) return false;
@@ -141,7 +142,7 @@ export default function ActivityFeedScreen({
   const [fetchedFriendRatings, setFetchedFriendRatings] = useState<Record<string, string>>({});
   const [feedFilter, setFeedFilter] = useState<ActivityFeedFilterTab>('all');
   const [trendingPlayers, setTrendingPlayers] = useState<
-    { rank: number; username: string; rating: number }[]
+    { rank: number; userId: string; username: string; rating: number }[]
   >([]);
   // Pending, failed and empty are three different states; the result is keyed to the account that asked for it.
   const [trendingResult, setTrendingResult] = useState<{ uid: string; failed: boolean } | null>(null);
@@ -243,6 +244,7 @@ export default function ActivityFeedScreen({
       const nextTrendingPlayers =
         result.leaderboard.slice(0, 3).map((entry, index) => ({
           rank: index + 1,
+          userId: entry.userId,
           username: entry.username,
           rating: entry.glicko_rating,
         }));
@@ -454,7 +456,7 @@ export default function ActivityFeedScreen({
                       >
                         <span className="rh-sf-avatar-wrap">
                           <span className="rh-sf-avatar rh-social-avatar rh-sf-avatar--online-strip">
-                            {initials(friend.username)}
+                            <AvatarArt userId={friend.userId}>{initials(friend.username)}</AvatarArt>
                           </span>
                           <span
                             className={`rh-sf-avatar-dot${inGame ? ' is-ingame' : ''}`}
@@ -507,7 +509,7 @@ export default function ActivityFeedScreen({
                     >
                       <span className={`rh-sf-ranked-num rank-${player.rank}`}>#{player.rank}</span>
                       <span className={`rh-sf-ranked-crown rank-${player.rank}`} aria-hidden>♛</span>
-                      <PlayerInitialsAvatar username={player.username} size="sm" />
+                      <PlayerInitialsAvatar username={player.username} userId={player.userId} size="sm" />
                       <span className="rh-sf-ranked-copy">
                         <strong>{player.username}</strong>
                         <span>{Math.round(player.rating).toLocaleString()} rating</span>
@@ -581,7 +583,7 @@ export default function ActivityFeedScreen({
                   {suggestedRivals.length > 0 ? suggestedRivals.map((rival) => (
                     <div key={rival.id} className="rh-sf-rival-card">
                       <button type="button" className="rh-sf-rival-profile" onClick={() => onViewProfile(rival.username)}>
-                        <PlayerInitialsAvatar username={rival.username} size="sm" />
+                        <PlayerInitialsAvatar username={rival.username} userId={rival.userId} size="sm" />
                         <span>
                           <strong>{rival.username}</strong>
                           <span>Rating {friendRatings[rival.username] ?? '—'}</span>

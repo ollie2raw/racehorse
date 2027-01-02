@@ -10,6 +10,7 @@ import {
 } from './activityFeedRowModel';
 import './activityFeed.css';
 import './socialBoard.css';
+import { AvatarArt } from '../avatars/AvatarArt';
 
 export type ActivityFeedFilterTab = 'all' | 'friends' | 'wins' | 'streaks' | 'tournaments' | 'mentions';
 
@@ -361,7 +362,7 @@ export default function ActivityFeedPanel({
                 aria-hidden="true"
                 style={{ '--rh-sb-avatar-hue': String(avatarHue(item.username)) } as React.CSSProperties}
               >
-                {initials(item.username)}
+                <AvatarArt userId={item.user_id}>{initials(item.username)}</AvatarArt>
               </span>
               <span className="rh-sb-who__copy">
                 <span className="rh-sb-who__name">

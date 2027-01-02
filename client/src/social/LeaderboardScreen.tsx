@@ -12,6 +12,7 @@ import {
 } from './socialApi';
 import { Button } from '../components/primitives/Button';
 import './leaderboard.css';
+import { AvatarArt } from '../avatars/AvatarArt';
 
 type Tab = 'global' | 'friends' | 'weekly' | 'mode';
 type GameMode = 'online' | 'bot' | 'ghost';
@@ -53,6 +54,7 @@ function TrendArrow({ winsThisWeek }: { winsThisWeek: number }) {
 
 interface GenericRow {
   rank: number;
+  userId: string;
   username: string;
   is_self: boolean;
   glicko_rating: number;
@@ -85,7 +87,7 @@ function RankedRow({
         #{row.rank}
       </span>
       <span className="rh-lb-avatar" aria-hidden>
-        {initials(row.username)}
+        <AvatarArt userId={row.userId}>{initials(row.username)}</AvatarArt>
       </span>
       <span className="rh-lb-username">
         {row.username}
@@ -165,6 +167,7 @@ export default function LeaderboardScreen({ user, onViewProfile, onClose, onPlay
     if (tab === 'global') {
       return (globalData?.leaderboard ?? []).map((e) => ({
         rank: e.global_rank,
+        userId: e.userId,
         username: e.username,
         is_self: e.is_self,
         glicko_rating: e.glicko_rating,
@@ -175,6 +178,7 @@ export default function LeaderboardScreen({ user, onViewProfile, onClose, onPlay
     if (tab === 'friends') {
       return (friendsData ?? []).map((e) => ({
         rank: e.rank_in_friends,
+        userId: e.userId,
         username: e.username,
         is_self: e.is_self,
         glicko_rating: e.glicko_rating,
@@ -186,6 +190,7 @@ export default function LeaderboardScreen({ user, onViewProfile, onClose, onPlay
     if (tab === 'weekly') {
       return (weeklyData?.leaderboard ?? []).map((e) => ({
         rank: e.rank,
+        userId: e.userId,
         username: e.username,
         is_self: e.is_self,
         glicko_rating: e.glicko_rating,
@@ -196,6 +201,7 @@ export default function LeaderboardScreen({ user, onViewProfile, onClose, onPlay
     }
     return (modeData[gameMode]?.leaderboard ?? []).map((e) => ({
       rank: e.rank,
+      userId: e.userId,
       username: e.username,
       is_self: e.is_self,
       glicko_rating: e.glicko_rating,
@@ -284,7 +290,7 @@ export default function LeaderboardScreen({ user, onViewProfile, onClose, onPlay
         <div className="rh-lb-self-pin">
           <div className="rh-lb-self-pin-inner">
             <span className="rh-lb-rank" style={{ color: 'var(--tier-standard)' }}>#{selfRow.rank}</span>
-            <span className="rh-lb-avatar" aria-hidden>{initials(selfRow.username)}</span>
+            <span className="rh-lb-avatar" aria-hidden><AvatarArt userId={selfRow.userId}>{initials(selfRow.username)}</AvatarArt></span>
             <span className="rh-lb-username">{selfRow.username} <span className="rh-lb-you">YOU</span></span>
             <span className="rh-lb-tier" style={{ color: ratingTier(selfRow.glicko_rating, selfRow.provisional).color }}>
               {ratingTier(selfRow.glicko_rating, selfRow.provisional).label}

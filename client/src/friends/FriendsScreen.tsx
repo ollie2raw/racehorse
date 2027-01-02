@@ -24,6 +24,7 @@ import './friendsScreen.css';
 import { InviteFriendActions } from './InviteFriendActions';
 import { publicPlayerName } from '../identity/publicPlayerName';
 import { usePageTitle } from '../utils/usePageTitle';
+import { AvatarArt } from '../avatars/AvatarArt';
 
 interface FriendsScreenProps {
   open: boolean;
@@ -597,7 +598,7 @@ export default function FriendsScreen({
               {/* Avatar + name */}
               <div className="friends-page-preview-hero">
                 <div className="friends-page-preview-avatar">
-                  {selectedProfile.username.slice(0, 2).toUpperCase()}
+                  <AvatarArt large userId={selectedFriend.userId}>{selectedProfile.username.slice(0, 2).toUpperCase()}</AvatarArt>
                 </div>
                 <div className="friends-page-preview-identity">
                   <span className="friends-page-preview-username">{selectedProfile.username}</span>

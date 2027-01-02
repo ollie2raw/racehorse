@@ -1,7 +1,7 @@
 {
   "total": 3587752,
   "initialJs": {
-    "raw": 1250565,
+    "raw": 1252054,
     "gzip": 382160,
     "forbidden": [
       "analyzer",
@@ -22,7 +22,7 @@
   "chunks": {
     "ActivityFeedLobbyBridge": 33739,
     "analyzer": 106437,
-    "app-core": 578541,
+    "app-core": 580030,
     "AppRoutes": 63359,
     "bot-engine": 10390,
     "bot-guided": 112309,
