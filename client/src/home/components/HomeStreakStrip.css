@@ -279,6 +279,46 @@
   100% { opacity: 0.6; }
 }
 
+/* Tablets and narrow windows: the days need the width more than the sentence does, and below 940px they take a row of their own. */
+@media (min-width: 769px) and (max-width: 1180px) and (min-height: 600px) {
+  .streak-strip:not(.streak-strip--note) {
+    gap: 14px 22px;
+  }
+
+  .streak-strip:not(.streak-strip--note) .streak-sub {
+    display: none;
+  }
+
+  .streak-identity {
+    min-width: 0;
+  }
+
+  .streak-goal {
+    width: 180px;
+    padding-left: 22px;
+  }
+
+  .streak-day {
+    --dot: 38px;
+  }
+
+  .day-label {
+    font-size: 16px;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 940px) and (min-height: 600px) {
+  .streak-strip:not(.streak-strip--note) {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .streak-days {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
+
 /* Home owns this compact strip; AppPresentation owns the available height. */
 @media (--compact-shell) {
   .streak-strip {
