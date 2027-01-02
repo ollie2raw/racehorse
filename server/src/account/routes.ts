@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { supabaseFetch } from '../supabaseUtils';
 import { requireAuth } from '../social/socialAuth';
+import { isGuestBearerToken } from '../platform/auth/supabaseAuth';
 import { childLogger } from '../logger';
 import { sendServerError } from '../http/errors';
 import {
@@ -149,7 +150,11 @@ export function registerAccountRoutes(router: Router): void {
 
       // Typed confirmation, checked here as well as in the UI: this is
       // irreversible and a client is not the place to enforce intent.
-      if (confirm !== username.trim().toLowerCase()) {
+      // A guest's handle is a placeholder the app never shows them, so a guest types DELETE instead. Who is a guest comes from the verified
+      // token, never from the request.
+      const confirmed = confirm === username.trim().toLowerCase()
+        || (confirm === 'delete' && await isGuestBearerToken(bearerTokenFromHeader(req.headers?.authorization)));
+      if (!confirmed) {
         audit('confirmation_mismatch');
         res.status(400).json({ error: 'Type your username exactly to confirm deletion.' });
         return;

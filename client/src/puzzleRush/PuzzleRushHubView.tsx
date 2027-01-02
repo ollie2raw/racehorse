@@ -237,7 +237,11 @@ export function PuzzleRushHubView({
                       <LadderIconSameBoard />
                       <span className="df-pvf-card-badge-title">Play again free</span>
                     </div>
-                    <div className="df-pvf-card-badge-desc">Any completed run keeps your streak; only your first run of the day can rank on the daily board.</div>
+                    <div className="df-pvf-card-badge-desc">
+                      {isGuest || (signedOut && guestPlayAvailable)
+                        ? 'Guest runs never count toward a streak or the daily board, even after you sign up.'
+                        : 'Any completed run keeps your streak; only your first run of the day can rank on the daily board.'}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -488,7 +492,7 @@ export function PuzzleRushHubView({
                   ) : null}
                   <p className="df-guest-funnel__note">
                     {latestGuestScore == null ? '' : `Your last guest run: ${latestGuestScore}. `}
-                    Guest runs are never ranked. Runs you start with an account are.
+                    Guest runs are never ranked, even after you sign up. Runs you start with an account are.
                   </p>
                 </div>
               ) : null}

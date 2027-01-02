@@ -34,7 +34,7 @@ export default function GamesPage({ signedIn, isGuest = false, onOpenAuth, onBac
             <p role="status" className="rh-recent-reviews__status">
               You are playing as a guest. These games are kept on this guest session only.
             </p>
-            <p className="rh-recent-reviews__status">Create an account to keep them, with your streak and your history, on any device.</p>
+            <p className="rh-recent-reviews__status">Create an account to keep them and your history on any device.</p>
             {onOpenAuth ? (
               <Button variant="primary" onClick={onOpenAuth}>Create account</Button>
             ) : null}

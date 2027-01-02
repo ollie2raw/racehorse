@@ -265,6 +265,8 @@ export interface DailyFritzTodayResponse {
   fritz_tier: FritzTier;
   /** True when this attempt is a newcomer warm-up set (game 1 skunk does not end the set, not on the board). */
   newcomer_ramp?: boolean;
+  /** True when this attempt was started on a guest session: never counts for a streak or a board. */
+  guest_origin?: boolean;
   deal_size: BotDealSize;
   winning_score: number;
   attempt_status: 'none' | 'started' | 'completed' | 'abandoned';

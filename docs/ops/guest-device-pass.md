@@ -15,8 +15,6 @@ On 1.0 (4) you can only check that guest play is off: signed out, Home, Daily Fr
 | Bot check (captcha) for new guests. Not built. **Do not turn captcha on in Supabase:** the app cannot answer it, so sign-in could stop working | Claude builds it, or you say to test without |
 | Safety review before guest sign-ins are switched on | Claude |
 | Guest sign-up with email, tried against the real service. The email link opens the website, not the app | Claude |
-| Guest result cards say you keep your streak. You do not | Claude |
-| A guest who deletes the account must type a long machine-made name | Claude |
 | The test build | Claude prepares, you upload |
 
 ## On the test day
@@ -43,8 +41,8 @@ These act on the **live** service, so they need your clear yes for that window.
 | 9 | Open both leaderboards and Home | **Guest results on no board, not in the streak** | Any of them counts |
 | 10 | Play a new Puzzle Rush run | This one is on the leaderboard | It is missing |
 | 11 | Next day: play Daily Fritz | It ranks; streak does not include the guest day | Guest day counted |
-| 12 | Settings → **Delete account**, type your name, **Delete my account** | Signed out; account and results gone | Error, or still there |
-| 13 | **Play as guest** again, then Settings → **Delete account** | The guest can delete too | No button, or it fails |
+| 12 | Settings → **Delete account**, type your username, **Delete my account** | Signed out; account and results gone | Error, or still there |
+| 13 | **Play as guest** again, then Settings → **Delete account**, type DELETE | The guest can delete too | No button, or it fails |
 | 14 | Airplane mode, **Play as guest** | A clear error, can retry | Endless spinner |
 | 15 | Back online. Render: set `GUEST_DAILY_PLAY_ENABLED` to `false`, wait for the restart, then **Play as guest** on Daily Fritz | "Create a free account to play today's challenge." | The set starts |
 

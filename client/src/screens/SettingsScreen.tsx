@@ -12,6 +12,7 @@ import type { AppMode } from '../types';
 import { LegalLink } from '../legal/LegalLinks';
 import type { LegalMode } from '../legal/legalModes';
 import './settingsScreen.css';
+import { isGuestUser } from '../auth/guestSession';
 
 /** What every account mutation on this page returns. */
 export type SettingsMutationResult = { error: string | null; message?: string | null };
@@ -238,9 +239,12 @@ function EmailSection({
 
 function DangerZoneSection({
   username,
+  guest,
   onDeleteAccount,
 }: {
   username: string;
+  /** A guest has no handle they have ever seen, so they confirm with a short word (the server checks it too). */
+  guest: boolean;
   onDeleteAccount?: (confirmation: string) => Promise<SettingsMutationResult>;
 }) {
   const id = useId();
@@ -248,15 +252,15 @@ function DangerZoneSection({
   const [confirmation, setConfirmation] = useState('');
   const { pending, status, run } = useSettingsAction();
 
-  const matches =
-    username.trim().length > 0 &&
-    confirmation.trim().toLowerCase() === username.trim().toLowerCase();
+  const expected = guest ? 'delete' : username.trim().toLowerCase();
+  const matches = expected.length > 0 && confirmation.trim().toLowerCase() === expected;
 
   return (
     <SettingsSection eyebrow="Irreversible" title="Delete account" area="danger">
       <p className="rh-settings-section-note">
-        This erases your profile, your handle, your friends, and your rating history. It cannot be
-        undone, and the handle becomes available for someone else to take.
+        {guest
+          ? 'This erases your guest session and the games you played on it. It cannot be undone.'
+          : 'This erases your profile, your handle, your friends, and your rating history. It cannot be undone, and the handle becomes available for someone else to take.'}
       </p>
       <p className="rh-settings-section-note">
         What stays: game results against other players (without your name) and records our analytics and error tools hold. See the Privacy Policy.
@@ -266,7 +270,7 @@ function DangerZoneSection({
         <>
           <label className="rh-settings-field" htmlFor={id}>
             <span className="rh-settings-field-label">
-              Type your username ({username}) to confirm
+              {guest ? 'Type DELETE to confirm' : `Type your username (${username}) to confirm`}
             </span>
             <input
               id={id}
@@ -469,6 +473,7 @@ export function SettingsScreen({
 
             <DangerZoneSection
               username={authProfile?.username ?? ''}
+              guest={isGuestUser(authUser)}
               onDeleteAccount={onDeleteAccount}
             />
           </>

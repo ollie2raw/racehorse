@@ -3,6 +3,7 @@ import type {
   DailyFritzSetResult,
   DailyFritzVerificationStatus,
 } from './api';
+import { DAILY_FRITZ_GUEST_CARD_NOTE } from './dailyFritzCopy';
 import { formatOrdinal, formatOrdinalPlace } from './format';
 import {
   getDailyFritzPublishedSetScore,
@@ -43,6 +44,8 @@ export type BuildFinalOverlayInput = {
   verificationStatus?: DailyFritzVerificationStatus;
   /** The server's answer: this was a newcomer warm-up set (counts for the streak, not for the board). */
   newcomerRamp?: boolean;
+  /** Played on a guest session: never counts for a streak or a board. */
+  guestResult?: boolean;
   onPrimary: () => void;
   onSecondary: () => void;
 };
@@ -57,6 +60,7 @@ export function buildDailyFritzFinalOverlayViewModel({
   canViewLeaderboard,
   verificationStatus,
   newcomerRamp,
+  guestResult,
   onPrimary,
   onSecondary,
 }: BuildFinalOverlayInput): DailyFritzSetOverlayViewModel {
@@ -89,9 +93,11 @@ export function buildDailyFritzFinalOverlayViewModel({
   const ranked = verificationStatus === undefined || verificationStatus === 'verified';
   // The daily streak counts consecutive days *completed*, not days won, so a
   // lost set leaves it standing. Worth saying, because a loss reads like a break.
-  const streakHeld = !setWonPlayer && (shareStreak ?? 0) > 0;
+  const streakHeld = !guestResult && !setWonPlayer && (shareStreak ?? 0) > 0;
 
-  const note = newcomerRamp
+  const note = guestResult
+    ? DAILY_FRITZ_GUEST_CARD_NOTE
+    : newcomerRamp
     ? 'Warm-up set: it counts toward your streak, not the board'
     : !ranked
     ? "The set counted and your streak is intact — it just can't be ranked against players whose runs were verified."

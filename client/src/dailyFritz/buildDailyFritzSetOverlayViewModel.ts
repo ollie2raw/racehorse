@@ -1,3 +1,4 @@
+import { DAILY_FRITZ_GUEST_SAVE_PROMPT } from './dailyFritzCopy';
 import { formatOrdinalPlace } from './format';
 import { DAILY_FRITZ_CLASSIC_PRACTICE_HINT, playerLostDailyFritzGame } from './practiceHint';
 import {
@@ -275,7 +276,7 @@ export function buildDailyFritzSetOverlayViewModel(
       practiceHint: !setWonPlayer ? DAILY_FRITZ_CLASSIC_PRACTICE_HINT : null,
       savePrompt: context.guestSavePrompt
         ? {
-            text: 'Keep this result, your streak and your games: create an account. Nothing you have played is lost.',
+            text: DAILY_FRITZ_GUEST_SAVE_PROMPT,
             actionLabel: 'Create account',
             // Back to the hub first (the result stays there), so the sign-up sheet opens over a normal screen, not over this card.
             onAction: () => {
