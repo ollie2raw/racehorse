@@ -2,14 +2,17 @@
 
 Owner actions: see `docs/OWNER_ACTIONS.md` (one page, exact clicks).
 
-Last updated 2027-01-01 (evening, after the polish merges) against GitHub main `cc6a79cb` (#962). Pages added today: `docs/FREEZE_TRIAGE_2027-01-01.md` (every dark feature) and `docs/LAUNCH_PLAN.md` (first 1,000 players).
+Last updated 2027-01-01 (evening, after the polish merges) against GitHub main `f3570b61` (#966). Pages added today: `docs/FREEZE_TRIAGE_2027-01-01.md` (every dark feature) and `docs/LAUNCH_PLAN.md` (first 1,000 players).
 
 ## Now (2027-01-01)
 
 - **Owner decisions 2027-01-01 (do not re-ask):** dominoes players are the first audience. Submit 2027-01-22, release by hand after approval, one joint website and App Store launch day no earlier than 2027-02-09, featuring nomination ready by 2027-01-19 (draft in `docs/LAUNCH_PLAN.md`). Keep the iPhone 18 Pro Max and RH iPhone 16e simulators for store screenshots. The owner approves each disk clean-up batch.
 - **1.0 (2) was uploaded to TestFlight on 2027-01-01 at 07:55 Pacific (owner report), validation clean.** Source is exactly `4be8907d`. Do not archive or upload it again. The Xcode Privacy Report matches `app-privacy-answers.md` on all 8 data types, no tracking. Next: the owner installs it and tests Home signed out and in.
 - **1.0 (3) is on the owner's iPhone** (phone verdict 2027-01-01: "much better"). Source `af376f70`, tagged `ios-1.0-3`. The upload itself was inferred from that verdict.
-- **1.0 (4) is archived on the owner's Mac from `cc6a79cb` (17:25 Pacific), internal only, not uploaded.** Signature, build number, App, Capacitor and Cordova symbols and the offline upload check passed; the only preflight failures are the two expected Git rows. Tournaments, guest play and review are off.** Steps: `docs/ops/oliver-1.0-4.md`. Worktree `ios-1-0-4` holds the build. Tag it only after the owner says it is uploaded.
+- **1.0 (5) is archived on the owner's Mac from `f3570b61` (18:10 Pacific, 2027-01-01), internal only, not uploaded.** It replaces 1.0 (4), which has the dim bars and must not be uploaded. Signature, build number, symbols and the offline upload check passed; the only preflight failures are the two expected Git rows. Steps: `docs/ops/oliver-1.0-5.md`. Worktree `ios-1-0-5`. Tag it only after the owner says it is uploaded.
+- **Light bars, owner 2027-01-01:** #966 `f3570b61` put every mode bar back at full brightness at rest (this replaces the quiet Home tabs of #958) and made Tournament orange (`--accent-orange`); Daily Fritz keeps its gold. Dispatch 17:43, merged 18:08.
+- **P0 found 2027-01-01, being fixed:** on phones in landscape some choices of the Report panel are covered or off screen, and Report and Block are under 44pt (App Review 1.2). Lane `moderation-phone-proof`; the owner approves from photos.
+- **#967 (Tier C, draft):** guest sessions are unranked everywhere. Waits for the owner's read. Guest play and anonymous sign-in stay off.
 - **Polish merged 2027-01-01 after the owner's final approval, each with zero live rooms and a green full dispatch on its exact head:** #958 `b1ae62b1`, #959 `062620c3`, #960 `d3a5b0fa`, #961 `b5938a53`, #962 `cc6a79cb`. Main is byte-identical to the last tested head.
 - **Polish rulings (do not re-ask):** no top menu on inside screens; white titles; Play vs Fritz accent follows difficulty (green, blue, gold, purple); Daily Fritz stays gold; Ghost stays cyan, never purple; Recent rooms removed; signed-in streak row has the day inside the dot with two-letter labels, in the same space as the Guided row.
 - 1.0 (1) was uploaded, installed from TestFlight on the owner's iPhone, and stayed signed in after a force-quit (owner report), so the App Store Connect record exists.
@@ -22,7 +25,7 @@ Last updated 2027-01-01 (evening, after the polish merges) against GitHub main `
 - **Guest play stays off. The #950 code is merged; its SQL is not applied (owner only). Owner decision 2027-01-01:** an older result with no proof that it came from an account is unranked. Before applying the SQL the owner runs the count in `docs/ops/guest-origin-count.sql`. Phone script for a later test: `docs/ops/guest-device-pass.md`. No agent runs SQL.
 - #939 (end-of-hand screen): the owner rejected the last version. Parked as a draft; do not merge.
 - **Disk:** 8.6 GiB free at the start, 13.6 GiB after nine old home-folder worktrees were removed (every tip is in a merged PR; private settings saved in `~/Documents/racehorse-backups/2027-01-01-old-folder-settings`). `~/racehorse-dominoes-native-shell` is kept: it now holds the owner's Privacy Report. Floor 20 not met. Four finished worktrees were removed (three had unsaved work, backed up as verified bundles in `~/Documents/racehorse-backups/2027-01-01-*.bundle`). The allow-listed cleanup has nothing large left. The rest needs the owner's choice.
-- Main green x3: **0 of 3.** The count restarts at the last code merge, `cc6a79cb` (run 53229004935, still queued). Earlier merges passed first time but do not count. After it is green, two more commits without a code merge are needed; docs commits count.
+- Main green x3: **0 of 3.** The count restarts at the last code merge, `f3570b61`. (`cc6a79cb`, run 53229004935, passed first time; two docs-only runs after it were cancelled on the owner's order to let #966 through.)
 - Checks 2027-01-01 after #962: `/healthz`, `/ready`, `/health` 200, daily 401 signed out, liveRooms 0, smoke passed. Server release is still `af376f70`, as expected for client-only merges. The website serves `cc6a79cb`.
 
 ## Cycle metrics (owner, 2027-01-01: waiting must stay below building)
