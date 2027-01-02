@@ -143,6 +143,12 @@ The lane's last action is a report with these headers, in this order:
 5. The coordinator sequences and merges; authors write, reviewers review.
 6. Cycle metrics go in `docs/LEAD_STATE.md` (the coordinator writes them): building time against waiting time, with the target of
    waiting below building.
+7. An owner-visible fix is the priority lane. While it waits: no docs merges and no new dispatches.
+8. Docs PRs merge in one batch a day.
+9. A small CSS-only fix needs the targeted tests x10, review and `CI Gate`. It gets a full dispatch only where the gate rules
+   require one, and that dispatch goes ahead of the queue.
+10. No lane holds the heavy lock while idle, and no single hold is longer than about 5 minutes: split longer suites and release
+    between the parts. A lane waiting more than 15 minutes on a background shell tells the coordinator.
 
 **Wide-text check.** The Linux CI runner draws the same fonts wider than a Mac, so a few pixels of room on the Mac can be none on
 CI. `RH_WIDE_TEXT=1 npx playwright test <specs>` (run in `client`, under the heavy lock) adds 0.04em of tracking (about 8%
