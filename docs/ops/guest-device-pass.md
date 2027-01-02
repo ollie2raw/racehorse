@@ -11,7 +11,7 @@ On 1.0 (4) you can only check that guest play is off: signed out, Home, Daily Fr
 
 | What | Who |
 |---|---|
-| Count and SQL: every step in `docs/ops/guest-origin.md` | You |
+| Count and SQL (`docs/ops/guest-origin.md`): **done 2027-01-01**, 0 results affected | Done |
 | Bot check (captcha): built for the website only (`docs/ops/guest-bot-check.md`). **Do not turn captcha on in Supabase for this test:** the app cannot answer it, so sign-in would stop working | You decide: test without it |
 | Safety review before guest sign-ins are switched on | Claude |
 | Guest sign-up with email, tried against the real service. The email link opens the website, not the app | Claude |
