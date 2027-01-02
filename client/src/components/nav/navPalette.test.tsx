@@ -40,6 +40,11 @@ describe('nav palette: one accent mapping', () => {
     }
   });
 
+  it('Tournament is orange, never the Daily Fritz gold', () => {
+    expect(tabs.AREA_ACCENT.tournament).toBe('var(--accent-orange)');
+    expect(tabs.AREA_ACCENT.tournament).not.toBe(tabs.MODE_NAV_ACCENT.dailyFritz);
+  });
+
   it('one accent per area, all tokens, all distinct', () => {
     const v = Object.values(tabs.AREA_ACCENT);
     expect(new Set(v).size).toBe(v.length);
@@ -53,7 +58,7 @@ describe('nav palette: one accent mapping', () => {
     expect(new Set(vars).size).toBe(btns.length);
     for (const v of vars) expect(Object.values(MODE_BAR_ACCENT)).toContain(v);
     const labels = btns.map((b) => b.style.getPropertyValue('--rh-tab-label'));
-    // Each label has its tab's accent (Social: white). The stylesheet dims it at rest; only the active or pressed tab shows it in full.
+    // Each label has its tab's accent (Social: white), at full brightness at rest.
     expect(labels).toEqual(vars.map((v) => (v === MODE_BAR_ACCENT.social ? 'var(--text-primary)' : v)));
     expect(container.querySelectorAll('.rh-bottom-tab.is-active')).toHaveLength(1);
     expect(container.querySelectorAll('[aria-current="page"]')).toHaveLength(1);

@@ -17,7 +17,7 @@ const CASES: Case[] = [
   { name: 'Daily Fritz hub', route: '/daily-fritz', token: '--tier-elite' },
   { name: 'Puzzle Rush hub', route: '/puzzle-rush', token: '--tier-standard' },
   { name: 'Social', route: '/social', token: '--accent-teal' },
-  { name: 'Tournament hub', route: '/tournament', token: '--tier-elite', needsTournaments: true },
+  { name: 'Tournament hub', route: '/tournament', token: '--accent-orange', needsTournaments: true },
   { name: 'Learn', route: '/learn', token: '--tier-rookie' },
 ];
 

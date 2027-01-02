@@ -29,6 +29,7 @@
   --accent-teal:   #2dd4bf;
   --accent-green:  #34d399;
   --accent-amber:  #f59e0b;
+  --accent-orange: #F97316;   /* Tournament in every nav bar; clearly apart from the Daily Fritz gold */
   --accent-red:    #F24747;   /* lifted from #ef4444 — achieves 4.51:1 AA on bg-primary */
   --accent-steel:  #b8c7da;   /* muted blue-grey — social/neutral accents */
   --accent-ghost:  #4FC3F7;   /* Ghost mode setup accent (GhostSetupScreen) */
