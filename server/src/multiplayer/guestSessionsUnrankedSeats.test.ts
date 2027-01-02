@@ -14,9 +14,24 @@ vi.mock('../platform/auth/authResolution', async (importOriginal) => ({
     return { kind: 'authenticated', userId, isAnonymous: token === 'guest' };
   },
 }));
+// room_live_sessions, as JSON text: what a restarted server can read back.
+const liveRows = vi.hoisted(() => new Map<string, string>());
+const slowWrite = vi.hoisted(() => ({ wait: null as Promise<void> | null }));
 vi.mock('../supabaseUtils', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../supabaseUtils')>()),
-  supabaseFetch: vi.fn(async (path: string) => {
+  supabaseFetch: vi.fn(async (path: string, init?: { method?: string; body?: string }) => {
+    if (path.includes('/rpc/next_room_writer_epoch')) return 1;
+    if (path.startsWith('/rest/v1/room_live_sessions')) {
+      if (init?.method === 'POST') {
+        const held = slowWrite.wait;
+        slowWrite.wait = null;
+        if (held) await held;
+        for (const row of JSON.parse(init.body!)) liveRows.set(row.room_code, JSON.stringify(row));
+        return [];
+      }
+      const row = liveRows.get(/room_code=eq\.([^&]+)/.exec(path)?.[1] ?? '');
+      return !init?.method || init.method === 'GET' ? (row ? [JSON.parse(row)] : []) : [];
+    }
     const id = /profiles\?id=eq\.([0-9a-f-]+)/.exec(path)?.[1];
     return id ? [{ id, username: 'p', glicko_rating: 1500, glicko_rd: 100, glicko_vol: 0.06 }] : [];
   }),
@@ -43,6 +58,13 @@ import { getRoom, resetRoomRuntimeForTests, startGame } from '../rooms';
 import { createGameOverPersistScheduler } from '../realtime/gameOverPersistence';
 import { registerPresenceHandlers } from '../social/registerPresenceHandlers';
 import { resetPresenceRegistry, socketsByUserId } from '../social/presenceRegistry';
+import { hasActiveDisconnectGraceForSeat } from './disconnectGrace';
+import {
+  flushAllPendingLiveSessions,
+  persistLiveRoomSessionNow,
+  resetLiveRoomPersistenceForTests,
+  schedulePersistLiveRoomSessionForRoom,
+} from './roomLivePersistence';
 import { handleRoomPlayerDisconnect } from './registerRoomSessionHandlers';
 import { registerRematchPregameHandlers } from './registerRematchPregameHandlers';
 import { registerRoomJoinHandlers } from './registerRoomJoinHandlers';
@@ -314,15 +336,6 @@ describe('guest sessions are unranked everywhere (seats)', () => {
     expect(ratedPlayers()).toEqual([U, V]);
   });
 
-  it('with no reconnect hold left (as after a restart) the upgraded account cannot take the seat', async () => {
-    const { ann, code, annSeat } = await startMatch('guest');
-    handleRoomPlayerDisconnect(io, ann);
-    io.sockets.sockets.delete(ann.id);
-    clearReconnectSeatsForRoom(code);
-    expect((await call(makeSocket('ann-2'), 'room:join', code, cfg('upgraded'))).ok).toBe(false);
-    expect(getRoomRoster(code).find((p) => p.id === annSeat)?.userId).toBeNull();
-  });
-
   describe('a player who signs in during a private game can always get back to their seat', () => {
     async function signedInPartway(first: Record<string, unknown>) {
       const ann = makeSocket('ann-1');
@@ -361,6 +374,201 @@ describe('guest sessions are unranked everywhere (seats)', () => {
       expect((await call(makeSocket('cy-1'), 'room:join', code, stranger)).ok).toBe(false);
       expect((await call(makeSocket('bo-2'), 'room:join', code, cfg('other'))).you).not.toBe(seat);
       expect(getRoomRoster(code).find((p) => p.id === seat)?.socketId).toBe('ann-2');
+    });
+  });
+
+  describe('a guest can get back to their own seat, and only they can', () => {
+    const seatOf = (code: string, seat: string) => getRoomRoster(code).find((p) => p.id === seat);
+    const stranger = { username: 'Ann', userId: '33333333-3333-4333-8333-333333333333', authToken: 'stranger' };
+
+    async function room(first: Record<string, unknown>, started: boolean) {
+      const ann = makeSocket('ann-1');
+      const bo = makeSocket('bo-1');
+      const created = await call(ann, 'room:create', { ...first, skipPregameDraw: true });
+      const code = created.roomCode as string;
+      expect((await call(bo, 'room:join', code, cfg('other'))).ok).toBe(true);
+      if (started) await startGame(code, io);
+      return { ann, bo, code, seat: created.you as string, token: created.guestReconnectToken as string | undefined };
+    }
+
+    function drop(socket: any) {
+      handleRoomPlayerDisconnect(io, socket);
+      socket.connected = false;
+      io.sockets.sockets.delete(socket.id);
+    }
+
+    /** Deploy restart: flush, then lose every in-memory room, roster, hold and socket. */
+    async function restart() {
+      await flushAllPendingLiveSessions();
+      resetRoomSessionStoresForTests();
+      resetRoomRuntimeForTests();
+      resetLiveRoomPersistenceForTests();
+      resetPresenceRegistry();
+      io.sockets.sockets.clear();
+      initRoomSession(io, { ...handlerDeps, onGameOver: createGameOverPersistScheduler(io) });
+    }
+
+    async function returns(code: string, seat: string, id: string, token: string) {
+      const ack = await call(makeSocket(id), 'room:join', code, cfg(token));
+      expect(ack.error ?? ack.you).toBe(seat);
+      expect(seatOf(code, seat)?.socketId).toBe(id);
+    }
+
+    async function finishUnrankedWithRematch(code: string, seat: string) {
+      await finishGame(code, seat);
+      const socketOf = (id: string) => io.sockets.sockets.get(id);
+      const [a, b] = getRoomRoster(code).map((p) => socketOf(p.socketId));
+      await call(a, 'game:rematch', code);
+      expect(await call(b, 'game:rematch', code)).toMatchObject({ ok: true, started: true });
+      await finishGame(code, seat);
+      expect(insertRanked).not.toHaveBeenCalled();
+    }
+
+    beforeEach(() => { liveRows.clear(); });
+
+    it.each([
+      { when: 'in the lobby', started: false },
+      { when: 'in a game', started: true },
+    ])('$when: a new connection takes over before the old one is seen to drop', async ({ started }) => {
+      const { code, seat } = await room(cfg('guest'), started);
+      await returns(code, seat, 'ann-2', 'guest');
+      expect(getRoom(code).players).toHaveLength(2);
+    });
+
+    it.each([
+      { when: 'in the lobby', started: false },
+      { when: 'in a game', started: true },
+    ])('$when: returns after the drop is seen', async ({ started }) => {
+      const { ann, code, seat } = await room(cfg('guest'), started);
+      drop(ann);
+      await returns(code, seat, 'ann-2', 'guest');
+    });
+
+    it.each([
+      { name: 'still a guest', token: 'guest' },
+      { name: 'upgraded to an account', token: 'upgraded' },
+    ])('returns after a restart, $name, and the game stays unrated through a rematch', async ({ token }) => {
+      const { code, seat } = await room(cfg('guest'), true);
+      await restart();
+      await returns(code, seat, 'ann-2', token);
+      expect((await call(makeSocket('bo-2'), 'room:join', code, cfg('other'))).ok).toBe(true);
+      expect(seatOf(code, seat)?.userId).toBeNull();
+      await finishUnrankedWithRematch(code, seat);
+    });
+
+    it('returns after a second restart too', async () => {
+      const { code, seat } = await room(cfg('guest'), true);
+      await restart();
+      await returns(code, seat, 'ann-2', 'guest');
+      await restart();
+      await returns(code, seat, 'ann-3', 'upgraded');
+      await finishGame(code, seat);
+      expect(insertRanked).not.toHaveBeenCalled();
+    });
+
+    it('signed out, then signed in and rejoined: returns after a restart', async () => {
+      const { ann, code, seat } = await room(signedOut, true);
+      await upgradeAndRejoin(ann, code);
+      await restart();
+      await returns(code, seat, 'ann-3', 'upgraded');
+      await finishGame(code, seat);
+      expect(insertRanked).not.toHaveBeenCalled();
+    });
+
+    it('nobody else can take the seat after a restart', async () => {
+      const { code, seat } = await room(cfg('guest'), true);
+      await restart();
+      expect((await call(makeSocket('cy-1'), 'room:join', code, stranger)).ok).toBe(false);
+      expect((await call(makeSocket('cy-2'), 'room:join', code, signedOut)).ok).toBe(false);
+      expect((await call(makeSocket('bo-2'), 'room:join', code, cfg('other'))).you).not.toBe(seat);
+      expect(seatOf(code, seat)?.socketId).toBe('');
+    });
+
+    it('a stored seat with no mark (older row) is restored unrated', async () => {
+      const { code, seat, token } = await room(signedOut, true);
+      await flushAllPendingLiveSessions();
+      const row = JSON.parse(liveRows.get(code)!);
+      row.roster = row.roster.map((e: any) => ({ seatId: e.seatId, userId: e.userId, username: e.username }));
+      liveRows.set(code, JSON.stringify(row));
+      await restart();
+      liveRows.set(code, JSON.stringify(row));
+      expect((await call(makeSocket('ann-2'), 'room:join', code, { ...signedOut, guestReconnectToken: token })).you).toBe(seat);
+      await upgradeAndRejoin(io.sockets.sockets.get('ann-2'), code);
+      await finishGame(code, seat);
+      expect(insertRanked).not.toHaveBeenCalled();
+    });
+
+    it('leaving mid-game and returning with an account is never rated', async () => {
+      const { ann, code, seat } = await room(cfg('guest'), true);
+      await call(ann, 'room:leave', code);
+      await waitForActiveGameOverPersist(code);
+      await call(makeSocket('ann-2'), 'room:join', code, cfg('upgraded'));
+      expect(getRoomRoster(code).map((p) => p.userId)).not.toContain(U);
+      expect(insertRanked).not.toHaveBeenCalled();
+      expect(seat).toBeTruthy();
+    });
+
+    it('an ordinary account reconnect is never block-checked, and two accounts stay rated after a restart', async () => {
+      const { ann, code, seat } = await room(cfg('account'), true);
+      blocked.mockClear().mockResolvedValue(true);
+      await returns(code, seat, 'ann-2', 'account');
+      drop(io.sockets.sockets.get(ann.id) ?? io.sockets.sockets.get('ann-2'));
+      await returns(code, seat, 'ann-3', 'account');
+      await restart();
+      await returns(code, seat, 'ann-4', 'account');
+      expect((await call(makeSocket('bo-2'), 'room:join', code, cfg('other'))).ok).toBe(true);
+      expect(blocked).not.toHaveBeenCalled();
+      await flushAllPendingLiveSessions();
+      for (const entry of JSON.parse(liveRows.get(code)!).roster) {
+        expect(Object.keys(entry).sort()).toEqual(['seatId', 'userId', 'username']);
+      }
+      await finishGame(code, seat);
+      expect(ratedPlayers()).toEqual([U, V]);
+    });
+
+    it('PRIVATE_SEAT_RETURN_ENABLED=false turns the return off and leaves the game unrated', async () => {
+      vi.stubEnv('PRIVATE_SEAT_RETURN_ENABLED', 'false');
+      try {
+        const { code, seat } = await room(cfg('guest'), true);
+        await restart();
+        expect((await call(makeSocket('ann-2'), 'room:join', code, cfg('upgraded'))).ok).toBe(false);
+        expect(seatOf(code, seat)?.userId).toBeNull();
+        expect(liveRows.get(code)).not.toContain(`"returnUserId"`);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
+
+    it('a seat stored with the return on still times out when restored with it off', async () => {
+      const { code, seat } = await room(cfg('guest'), true);
+      await restart();
+      vi.stubEnv('PRIVATE_SEAT_RETURN_ENABLED', 'false');
+      try {
+        await call(makeSocket('ann-2'), 'room:join', code, cfg('guest'));
+        expect(hasActiveDisconnectGraceForSeat(code, seat)).toBe(true);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
+
+    it('a guest session never matches a seat taken by an account, so two accounts stay rated', async () => {
+      const { code, seat } = await room(cfg('account'), true);
+      expect((await call(makeSocket('ann-2'), 'room:join', code, cfg('guest'))).ok).toBe(false);
+      expect(seatOf(code, seat)).toMatchObject({ socketId: 'ann-1', userId: U });
+      await finishGame(code, seat);
+      expect(ratedPlayers()).toEqual([U, V]);
+    });
+
+    it('a slow write that repeats stores the current roster', async () => {
+      const { code } = await room(cfg('account'), true);
+      await flushAllPendingLiveSessions();
+      let release!: () => void;
+      slowWrite.wait = new Promise<void>((resolve) => { release = resolve; });
+      const write = persistLiveRoomSessionNow(getRoom(code), []);
+      schedulePersistLiveRoomSessionForRoom(getRoom(code));
+      release();
+      expect(await write).toBe(true);
+      expect(JSON.parse(liveRows.get(code)!).roster).toHaveLength(2);
     });
   });
 });
