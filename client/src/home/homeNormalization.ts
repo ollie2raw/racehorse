@@ -97,6 +97,7 @@ export function normalizeDailySummary(raw: HomeDailySummaryResponse): DailySumma
     weeklyCompletedCount: Number.isFinite(raw.weeklyCompletedCount) ? raw.weeklyCompletedCount : null,
     currentStreakCount: Number.isFinite(raw.currentStreakCount) ? raw.currentStreakCount : null,
     todayComplete: typeof raw.todayComplete === 'boolean' ? raw.todayComplete : null,
+    ...(Number.isInteger(raw.puzzleScoreToday) && (raw.puzzleScoreToday as number) >= 0 ? { puzzleScoreToday: raw.puzzleScoreToday as number } : {}),
     // Only present when the server fell back to an empty history, so a normal summary keeps its exact shape.
     ...((raw as { warning?: unknown }).warning === 'completion_history_unavailable' ? { historyUnavailable: true } : {}),
   };
@@ -115,7 +116,7 @@ export function deriveDailyPuzzleFromSummary(summary: SummaryBase): DailyPuzzleM
   if (!today) return null;
   return {
     state: today.puzzleCompleted ? 'completed' : 'unstarted',
-    score: null,
+    score: today.puzzleCompleted ? summary.puzzleScoreToday ?? null : null,
     runDate: today.dateKey,
     nextAvailableSlotIndex: null,
     completedAt: null,

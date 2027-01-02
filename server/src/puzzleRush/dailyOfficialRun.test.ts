@@ -154,8 +154,8 @@ describe('streak source', () => {
     const path = mocks.supabaseFetch.mock.calls[0][0] as string;
     expect(path).toContain('status=eq.completed');
     // The whole point: an abandoned official run must not cost the day, so the
-    // streak query is deliberately blind to is_official.
-    expect(path).not.toContain('is_official');
+    // streak query deliberately never filters on is_official (it only reads it, for today's score).
+    expect(path).not.toContain('is_official=');
   });
 
   it('an abandoned official run plus a completed later run still makes the day count', () => {

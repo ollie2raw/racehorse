@@ -11,6 +11,7 @@ import type { AppMode } from '../types';
 import type { PrimaryArea } from '../presentation/surfacePresentation';
 import { RouteChromeOwnedContext } from '../presentation/routeChromeContext';
 import './globalNavAccountMenu.css';
+import { AvatarArt } from '../avatars/AvatarArt';
 
 /**
  * The app presentation owner mounts one live GlobalNav across route transitions.
@@ -447,11 +448,13 @@ function GlobalNavChrome({
                 aria-expanded={authUser ? accountMenuOpen : undefined}
               >
                 <span className="rh-nav-account-avatar" aria-hidden="true">
-                  <span
-                    style={{ fontSize: '15px', fontWeight: 700, color: 'var(--tier-elite)', letterSpacing: '-0.02em' }}
-                  >
-                    {initials}
-                  </span>
+                  <AvatarArt userId={isGuest ? null : authUser?.id}>
+                    <span
+                      style={{ fontSize: '15px', fontWeight: 700, color: 'var(--tier-elite)', letterSpacing: '-0.02em' }}
+                    >
+                      {initials}
+                    </span>
+                  </AvatarArt>
                 </span>
                 <span className="rh-nav-account-label">
                 <span className="rh-nav-account-name" style={{ fontSize: '15px', fontWeight: 600, color: 'white' }}>

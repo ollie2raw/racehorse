@@ -633,7 +633,7 @@ export function LiveMatchScreen({
                     aria-label="Open score track"
                   >
                     <div className="wl-pill-top">
-                      <OpponentChip name={opponentName || 'Opponent'} />
+                      <OpponentChip name={opponentName || 'Opponent'} userId={players.find((pl) => pl.id === opponentId)?.userId} />
                       <span className="rh-opp-name-wrap">
                         <span className="wl-player-label rh-hud-label">{opponentName}</span>
                       </span>

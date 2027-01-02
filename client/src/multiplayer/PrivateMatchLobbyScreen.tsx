@@ -16,6 +16,7 @@ import {
 import { usePrivateMatchLobbyGuestProfile } from './usePrivateMatchLobbyGuestProfile';
 import { PrivateMatchLobbyMatchupView } from './PrivateMatchLobbyMatchupView';
 import { PrivateMatchLobbyControlPanel } from './PrivateMatchLobbyControlPanel';
+import { useAvatarViewerId } from '../avatars/avatarViewer';
 
 export type { PrivateMatchLobbyScreenProps } from './privateMatchLobbyScreenTypes';
 
@@ -70,6 +71,7 @@ export default function PrivateMatchLobbyScreen({
     [phase, players, you, myUsername, myRating],
   );
 
+  const avatarViewerId = useAvatarViewerId();
   const roomGuest = players[1];
   const guestProfile = usePrivateMatchLobbyGuestProfile({
     guestPresent: duelViewModel.guestPresent,
@@ -136,6 +138,8 @@ export default function PrivateMatchLobbyScreen({
                 pendingInviteActive={pendingInviteActive}
                 pendingInviteName={pendingInviteName}
                 pendingChallenge={pendingChallenge}
+                hostUserId={phase === 'room' ? players[0]?.userId : avatarViewerId}
+                guestUserId={roomGuest?.userId}
               />
 
               <MultiplayerHubFeatureStrip variant="private" />

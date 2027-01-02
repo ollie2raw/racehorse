@@ -1,5 +1,6 @@
 import type { PlayerIdentityModel } from '../playerIdentityTypes';
 import { getPlayerRatingTier } from '../playerIdentityDerivation';
+import { AvatarArt } from '../../avatars/AvatarArt';
 
 type Props = {
   subject: PlayerIdentityModel['subject'];
@@ -20,7 +21,9 @@ export function PlayerIdentityHeader({ subject, competitive, canInteract, adding
   return (
     <section className="identity-header" aria-labelledby="player-identity-name">
       <div className="identity-avatar" aria-hidden="true">
-        {subject.avatarUrl ? <img src={subject.avatarUrl} alt="" /> : username.slice(0, 2).toUpperCase()}
+        <AvatarArt large userId={subject.userId}>
+          {subject.avatarUrl ? <img src={subject.avatarUrl} alt="" /> : username.slice(0, 2).toUpperCase()}
+        </AvatarArt>
       </div>
       <div className="identity-header__body">
         <div className="identity-header__name-row">

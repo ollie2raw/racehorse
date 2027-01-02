@@ -5,6 +5,7 @@ import type { MatchFoundPayload } from './types';
 import { fetchRankingProfile, fetchUserStatsByUserId } from '../stats/statsApi';
 import { SEARCH_BAND_SCHEDULE, searchBandIndex } from './ratingWindowSchedule';
 import './matchFoundOverlay.css';
+import { AvatarArt } from '../avatars/AvatarArt';
 
 type Props = {
   payload: MatchFoundPayload;
@@ -176,7 +177,9 @@ export function MatchFoundOverlay({
             <p className="mm-found-seat__kicker">Your seat</p>
             <div className="mm-found-seat__row">
               <div className="mm-found-avatar mm-found-avatar--gold" aria-hidden>
-                <span>{displayInitials(youName)}</span>
+                <AvatarArt large userId={yourUserId}>
+                  <span>{displayInitials(youName)}</span>
+                </AvatarArt>
               </div>
               <div className="mm-found-seat__body">
                 <h3 className="mm-found-seat__name">{youName}</h3>
@@ -245,7 +248,9 @@ export function MatchFoundOverlay({
             <p className="mm-found-seat__kicker mm-found-seat__kicker--blue">Opponent</p>
             <div className="mm-found-seat__row">
               <div className="mm-found-avatar mm-found-avatar--blue" aria-hidden>
-                <span>{displayInitials(oppName)}</span>
+                <AvatarArt large userId={payload.opponent.isSim ? null : payload.opponent.userId}>
+                  <span>{displayInitials(oppName)}</span>
+                </AvatarArt>
               </div>
               <div className="mm-found-seat__body">
                 <h3 className="mm-found-seat__name">{oppName}</h3>

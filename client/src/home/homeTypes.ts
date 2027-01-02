@@ -84,6 +84,8 @@ export type DailySummaryModel = {
   weeklyCompletedCount: number | null;
   currentStreakCount: number | null;
   todayComplete: boolean | null;
+  /** Today's official Puzzle Rush score; only set when the server sent a usable number. */
+  puzzleScoreToday?: number;
   /** True when the server answered with an empty fallback history (timeout), so no completion flag can be trusted. */
   historyUnavailable?: boolean;
   /** Set on the client when this streak is below the Fritz streak for the same day, which the server's one rule makes impossible. */

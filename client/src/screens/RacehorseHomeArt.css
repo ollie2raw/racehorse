@@ -724,6 +724,30 @@
   .home-card-description {
     width: fit-content;
     padding-block: 2px;
+    white-space: nowrap;
+  }
+
+  /* Both cards reserve the same copy block, filled from the bottom, so titles and buttons line up in every state. */
+  .today-home .home-card-copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: flex-start;
+    height: 100px;
+  }
+
+  .today-home .home-card-status-wrap {
+    order: -1;
+    margin-top: 0;
+  }
+
+  .today-home .home-card-status {
+    margin-top: 0;
+  }
+
+  .today-home .home-card-text .home-card-action {
+    width: 244px;
+    margin-top: 8px;
   }
 
   .today-home .home-daily-grid > section {
@@ -735,7 +759,9 @@
   }
 
   .today-home .home-card-description {
-    font-size: 17px;
+    font-size: clamp(15px, calc(2.5vw - 17px), 17px);
+    /* Two lines' room, so the one-line card starts level with the two-line one and stays under the tile row. */
+    min-height: calc(3.25em + 4px);
   }
 
   /* "Not played yet" is what the Play button already says, so it stays for screen readers only; real states (checking, in progress,
@@ -758,7 +784,7 @@
     display: flex;
     align-items: center;
     gap: 9px;
-    margin: 14px 0 0;
+    margin: 0 0 30px;
     color: var(--text-primary);
     font-size: 21px;
     font-weight: 700;
@@ -773,6 +799,10 @@
 
   .home-daily-result-line--neutral svg {
     fill: var(--text-muted);
+  }
+
+  .today-home .home-daily-result-line--note {
+    margin-bottom: 8px;
   }
 
   /* Two lines from one text: the result, then the small note under it. */
@@ -836,10 +866,6 @@
       border-color: var(--home-cta);
       box-shadow: 0 0 22px color-mix(in srgb, var(--home-cta) 50%, transparent);
     }
-  }
-
-  .today-home .daily-card--lead .home-card-action:has(.home-card-action__more) {
-    width: 226px;
   }
 
   .home-card-action__more {
@@ -1000,6 +1026,11 @@
     min-width: 0;
   }
 
+  .today-home .home-card-copy {
+    flex: 1 1 auto;
+    padding-bottom: 4px;
+  }
+
   .today-home .home-card-content h2 {
     margin: 0;
     font-size: clamp(21px, 3.1vw, 27px);
@@ -1140,6 +1171,18 @@
 }
 
 @media (--short-landscape) and (max-width: 760px) {
+  /* The narrowest column still has to hold the longest label ("Open Daily Fritz") at one size on both cards. */
+  .today-home .home-card-action {
+    padding-inline: 9px;
+    font-size: 14px;
+    letter-spacing: 0.02em;
+  }
+
+  /* The narrow button says "Open" or "View": the card title already names Daily Fritz. */
+  .today-home .home-card-action__name {
+    display: none;
+  }
+
   .today-home .home-subtitle,
   .today-home .home-card-description {
     display: none;
@@ -1191,8 +1234,17 @@
     background-size: cover;
   }
 
-  .today-home .home-daily-grid section:not(.daily-card--completed) .home-card-action {
-    max-width: 80%;
+  /* Both buttons stop where the Puzzle art starts (47% of the card), finished or not. */
+  .today-home .home-daily-grid section .home-card-action {
+    max-width: 84%;
+  }
+
+  /* One line, never two: the condensed face fits the text column beside the art. */
+  .today-home .home-card-description {
+    overflow: visible;
+    width: max-content;
+    font: 600 clamp(12px, 1.55vw, 14px)/1.2 var(--font-display);
+    white-space: nowrap;
   }
 
   .today-home .streak-identity {
@@ -1342,9 +1394,8 @@
     display: none;
   }
 
-  .today-home .home-card-text .home-card-action,
-  .today-home .daily-card--lead .home-card-action:has(.home-card-action__more) {
-    width: 150px;
+  .today-home .home-card-text .home-card-action {
+    width: 210px;
   }
 
   .today-home .home-daily-result-line {
@@ -1352,6 +1403,6 @@
   }
 
   .today-home .home-card-description {
-    font-size: 15px;
+    font-size: 12px;
   }
 }
