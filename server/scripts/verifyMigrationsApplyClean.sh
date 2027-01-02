@@ -54,5 +54,15 @@ for f in "tests/profiles_avatar_id.sql" "rollbacks/$avatar" "migrations/$avatar"
 done
 echo "avatar column: own-row writes, shape check and guest refusal hold; rollback and re-apply work"
 
+# Client write access: with broad grants the check must fail, and the migrations must put it right.
+access="$HERE/../../supabase/tests/profiles_write_access.sql"
+psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -f "$access" >/dev/null || { echo "FAILED: client write access" >&2; exit 1; }
+psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -c "grant all on all tables in schema public to anon, authenticated" >/dev/null || exit 1
+if psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -f "$access" >/dev/null 2>&1; then echo "FAILED: the client write access check missed broad grants" >&2; exit 1; fi
+for f in "migrations/2027-01-02_profiles_write_access.sql" "migrations/2027-01-02_retired_tables_read_only.sql" "tests/profiles_write_access.sql"; do
+  psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/../../supabase/$f" >/dev/null || { echo "FAILED: supabase/$f" >&2; exit 1; }
+done
+echo "client write access: limited to username and character; retired tables are read-only"
+
 count="$(ls "$HERE/../../supabase/migrations"/*.sql | wc -l | tr -d ' ')"
 echo "OK: schema.sql, the top-level SQL and $count migrations applied cleanly and the posture has no hard failures."
