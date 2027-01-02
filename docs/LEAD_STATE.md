@@ -2,33 +2,42 @@
 
 Owner actions: see `docs/OWNER_ACTIONS.md` (one page, exact clicks).
 
-Last updated 2027-01-01 (after the screen merges) against GitHub main `af376f70` (#950). Pages added today: `docs/FREEZE_TRIAGE_2027-01-01.md` (every dark feature) and `docs/LAUNCH_PLAN.md` (first 1,000 players).
+Last updated 2027-01-01 (evening, after the polish merges) against GitHub main `cc6a79cb` (#962). Pages added today: `docs/FREEZE_TRIAGE_2027-01-01.md` (every dark feature) and `docs/LAUNCH_PLAN.md` (first 1,000 players).
 
 ## Now (2027-01-01)
 
 - **Owner decisions 2027-01-01 (do not re-ask):** dominoes players are the first audience. Submit 2027-01-22, release by hand after approval, one joint website and App Store launch day no earlier than 2027-02-09, featuring nomination ready by 2027-01-19 (draft in `docs/LAUNCH_PLAN.md`). Keep the iPhone 18 Pro Max and RH iPhone 16e simulators for store screenshots. The owner approves each disk clean-up batch.
 - **1.0 (2) was uploaded to TestFlight on 2027-01-01 at 07:55 Pacific (owner report), validation clean.** Source is exactly `4be8907d`. Do not archive or upload it again. The Xcode Privacy Report matches `app-privacy-answers.md` on all 8 data types, no tracking. Next: the owner installs it and tests Home signed out and in.
-- **1.0 (3) is archived on the owner's Mac from `af376f70`, internal only, not uploaded.** Signature, build number, symbols and the offline upload check passed; main CI is green on that commit. Steps: `docs/ops/oliver-1.0-3.md`. The owner validates and uploads, then tests every hub on the phone signed out and signed in. Worktree `ios-1-0-3` holds the build; 1.0 (2) is tagged `ios-1.0-2` at `4be8907d`. Tag build 3 only after the owner says it is uploaded.
+- **1.0 (3) is on the owner's iPhone** (phone verdict 2027-01-01: "much better"). Source `af376f70`, tagged `ios-1.0-3`. The upload itself was inferred from that verdict.
+- **1.0 (4) is archived on the owner's Mac from `cc6a79cb` (17:25 Pacific), internal only, not uploaded.** Signature, build number, App, Capacitor and Cordova symbols and the offline upload check passed; the only preflight failures are the two expected Git rows. Tournaments, guest play and review are off.** Steps: `docs/ops/oliver-1.0-4.md`. Worktree `ios-1-0-4` holds the build. Tag it only after the owner says it is uploaded.
+- **Polish merged 2027-01-01 after the owner's final approval, each with zero live rooms and a green full dispatch on its exact head:** #958 `b1ae62b1`, #959 `062620c3`, #960 `d3a5b0fa`, #961 `b5938a53`, #962 `cc6a79cb`. Main is byte-identical to the last tested head.
+- **Polish rulings (do not re-ask):** no top menu on inside screens; white titles; Play vs Fritz accent follows difficulty (green, blue, gold, purple); Daily Fritz stays gold; Ghost stays cyan, never purple; Recent rooms removed; signed-in streak row has the day inside the dot with two-letter labels, in the same space as the Guided row.
 - 1.0 (1) was uploaded, installed from TestFlight on the owner's iPhone, and stayed signed in after a force-quit (owner report), so the App Store Connect record exists.
 - **Claude owns every lane again; there is no parallel agent.** No approved screen PR is left open.
 - **Merged 2027-01-01 after the owner approved the gallery ("all good for now"), each with zero live rooms:** #951 `13fc06a9`, #952 `f526e2e5`, #947 `2cc2aaed` (contains #945, which is closed), #946 `85a70acf`, #950 `af376f70` (server restart). #955 `4777c7bd` fixed two activity-feed unit tests that read the screen too early.
-- **Total JS is nearly at its limit:** CI measured 3504.5 kB on #950, well under 1 kB of room. The next client PR that adds code will probably need a `BASELINE` commit.
+- **Total JS has room again:** 3,551,131 B measured locally on #962, 37,480 B below main before the polish (3,588,611 B). The baseline was not lowered; locking it in is a small Tier A commit.
 - **Watch:** `tournamentMissAccounting.test.ts` ("three distinct missed turns still forfeit") timed out once at 5 s on main `f526e2e5` and passed on re-run. Quarantine rules apply if it happens again.
-- **Owner visual rulings 2027-01-01 (do not re-ask):** signed-in Home uses the exact frame of signed-out Home, content only changes. A finished Daily set has one button, "Today's Leaderboard →". Signed out, Game 1 says "Sign in to start". Labels above values and the small Home button stay. The Single Player title is purple on desktop and phone.
+- **Owner visual rulings 2027-01-01 (do not re-ask):** signed-in Home uses the exact frame of signed-out Home, content only changes. A finished Daily set has one button, "Today's Leaderboard →". Signed out, Game 1 says "Sign in to start". Labels above values and the small Home button stay. (The earlier purple Single Player title was replaced by white titles.)
 - **Approval gallery, one file on the owner's Mac:** `~/Documents/Racehorse-Store-Shots/2027-01-01-approval/Phone screens to approve.html`.
 - **Guest play stays off. The #950 code is merged; its SQL is not applied (owner only). Owner decision 2027-01-01:** an older result with no proof that it came from an account is unranked. Before applying the SQL the owner runs the count in `docs/ops/guest-origin-count.sql`. Phone script for a later test: `docs/ops/guest-device-pass.md`. No agent runs SQL.
 - #939 (end-of-hand screen): the owner rejected the last version. Parked as a draft; do not merge.
 - **Disk:** 8.6 GiB free at the start, 13.6 GiB after nine old home-folder worktrees were removed (every tip is in a merged PR; private settings saved in `~/Documents/racehorse-backups/2027-01-01-old-folder-settings`). `~/racehorse-dominoes-native-shell` is kept: it now holds the owner's Privacy Report. Floor 20 not met. Four finished worktrees were removed (three had unsaved work, backed up as verified bundles in `~/Documents/racehorse-backups/2027-01-01-*.bundle`). The allow-listed cleanup has nothing large left. The rest needs the owner's choice.
-- Main green x3: **1 of 3** since the last code merge (`af376f70`, run 53191398328, first attempt).
-- Checks 2027-01-01 after #950: server release `af376f70`, `/healthz`, `/ready` and `/health` 200, daily 401 signed out, tournaments off, liveRooms 0, production smoke passed.
+- Main green x3: not recounted here; full runs passed first time on `b1ae62b1`, `062620c3` and `d3a5b0fa`; `b5938a53` and `cc6a79cb` were still running or queued when this was written. The launch audit recounts it.
+- Checks 2027-01-01 after #962: `/healthz`, `/ready`, `/health` 200, daily 401 signed out, liveRooms 0, smoke passed. Server release is still `af376f70`, as expected for client-only merges. The website served `b5938a53`; the Vercel deploy of `cc6a79cb` was still pending at 17:26 Pacific.
+
+## Cycle metrics (owner, 2027-01-01: waiting must stay below building)
+
+"Building" is author lanes really working, never open drafts. Every report states it.
+
+| Cycle | Wall clock | Lead working | Idle on CI | Idle on review | Idle on owner | Author lanes | Full dispatches |
+|---|---|---|---|---|---|---|---|
+| Polish, 2027-01-01 13:31 to 17:19 | 228 min | 188 min | 22 min | 11 min | 4 min | 1, the lead (0 while waiting) | 22 for 5 PRs; 5 needed |
+
+Why 17 dispatches were wasted: 7 started before the design was settled; 3 first versions failed checks that run locally; 6 text fits or overlaps of 2 to 5px and the restarts they forced down the stack; 1 review fix made after the dispatch. The Linux runner draws text wider than the Mac, so a 2px fit passes here and fails there. The rules that follow from this are in `docs/LANE_COMMON.md`.
 
 ## Post-merge polish backlog
 
-The owner wants small touch-ups on many screens (2027-01-01) and will list them. Add only items the owner names. They do not block merges, 1.0 (3) or each other.
-
-| Screen | Touch-up | State |
-|---|---|---|
-| (waiting for the owner's list) | | |
+The owner lists touch-ups after testing 1.0 (4). Add only items the owner names.
 
 ## Phone Home handoff
 
