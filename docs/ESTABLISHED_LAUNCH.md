@@ -4,7 +4,8 @@ Written 2027-01-02. Racehorse should feel like an established product on the day
 
 **How this fits the other documents.** `LAUNCH_V1.md` decides whether we may **submit** to Apple (Friday 2027-01-22). This page decides
 whether we may **press Release and announce**. Passing the first never implies the second: the approved build waits on "Manually release".
-`LAUNCH_PLAN.md` says where players come from. If this page and the plan disagree on a date or a gate, this page wins.
+`LAUNCH_PLAN.md` says where players come from. If this page and the plan disagree on a date, a gate or the beta, this page wins.
+One owner ruling here also changes `LAUNCH_V1.md`: guest daily play (below) is no longer simply out.
 
 ## The dates
 
@@ -31,13 +32,13 @@ A row passes only on the evidence named. "It looks fine" and "tests pass" are no
 |---|---|---|---|---|---|
 | 1 | **Identity.** It looks like one product | The owner approves the eight main phone screens and eight desktop screens from photos, in one sitting, with no "fix this first" | The approved photo set, dated | After 01-15 no visual change goes in unless the owner calls it broken. Nitpicks are batched weekly | Home and loading screens live (#970, #971). Full set not yet approved |
 | 2 | **Belonging.** You are someone here | A player can pick a character, it survives sign-out and a second device, and opponents see it on the match screens and leaderboards | Two real accounts on two devices, photos of each place | If it is not merged by 01-15, launch with initials. It must not hold the build | In progress. Art and database step not ready |
-| 3 | **Feel.** Playing is a pleasure | Ten beta players asked "how did placing tiles feel?" and at most two call it slow, fiddly or confusing | Beta answers | Any lost or misplaced tile on a phone is a P0 | Not measured |
+| 3 | **Feel.** Playing is a pleasure | At least ten beta answers to "how did placing tiles feel?", and no more than one in five says slow, fiddly or confusing | Beta answers | Any lost or misplaced tile on a phone is a P0 | Not measured |
 | 4 | **Trust.** Results are never wrong | Zero lost results, wrong scores or wrong ratings during the whole beta; report and block proven on the live service | Beta log; the 14-item moderation check | One wrong rated result stops the beta until it is explained and fixed | Moderation live check not run. Report and block on a sideways phone is open in #969 |
 | 5 | **No dead end without an account.** | A signed-out visitor can finish a game within three taps, and every locked feature says plainly why and what to do | A recorded walk-through on a phone and desktop | **Guest daily play is the main way in, so it is a priority.** It is cut only if the list below is not finished by 01-15. Then accounts stay the way in | Fritz, guided match and private rooms work signed out. Guest daily play is off |
 | 6 | **Real phone.** | All 12 flows pass on two iPhones, on the exact build submitted | Recordings in the owner's private folder, result sheet filled in | Any P0 stops submission. A new build repeats the flows it touched | Build 1.0 (5) archived, not uploaded |
-| 7 | **We can see what happens.** | The first-run funnel can be read from start to next-day return, for web and phone separately, and our own devices are excluded | A screenshot of the dashboard with real beta players in it | **Do not invite the beta before this passes.** Blind beta days cannot be got back | **Fails.** Games against Fritz and the guided match send nothing. See `BETA_AND_FUNNEL.md` |
+| 7 | **We can see what happens.** | The first-run funnel can be read from start to next-day return, for web and phone separately, and our own devices are excluded | A screenshot showing test visits by two or three people, on the website and an iPhone, from opening to a finished game to a second day. Then our own devices are filtered out | **Do not invite the beta before this passes.** Blind beta days cannot be got back | **Fails.** Games against Fritz and the guided match send nothing. See `BETA_AND_FUNNEL.md` |
 | 8 | **Beta.** Dominoes players come back | See the numbers below | Dashboard plus written answers | See below | Not started. No testers recruited |
-| 9 | **Steady service.** | Seven days in a row on the launch setup with no outage, one backup restored, and account emails arriving from outside addresses | Dated log | Two outages in a week: no launch until the cause is fixed | Backup restore and outside email not proven |
+| 9 | **Steady service.** | Seven days in a row on the current setup with no outage, then any paid plans on for at least two days before launch with no outage, one backup restored, and account emails arriving from outside addresses | Dated log | Two outages in a week: no launch until the cause is fixed | Backup restore and outside email not proven |
 | 10 | **Launch kit.** | Store page, six store pictures, a 20-second clip, the launch post and a press kit folder, every claim checked against the final build | Files in one folder, owner's OK | No clip or no approved store pictures: no launch. Press kit can be cut | Drafts only |
 | 11 | **Name.** | A trademark check on "Racehorse Dominoes" has been read by the owner | The written result | A conflict stops all announcements | Not done |
 
@@ -50,6 +51,7 @@ Owner ruling 2027-01-02: hit this date. Cut guest daily play only if the safety 
 | 01-05 | Run the count, then the SQL, step by step in `ops/guest-origin.md` | Owner | Not run |
 | 01-05 | Guest games never rated (#967): full run green, owner reads it, merged | Codex, owner | Draft, full run queued |
 | 01-08 | Bot check on making a guest, in every sign-in path of the app, off until its key is set | Claude | Starting |
+| 01-08 | A guest returning to a private room, also after making an account, and the two extra tests named in #967 | Codex or Claude, to agree | Not started |
 | 01-08 | Result cards stop promising a streak; deleting a guest does not need a long machine-made name | Claude | Starting |
 | 01-09 | Safety review of guest sign-in as a whole, findings fixed | Claude | Not started |
 | 01-10 | Test build with guest play on, internal only | Claude prepares, owner uploads | Not started |
@@ -60,12 +62,15 @@ Owner ruling 2027-01-02: hit this date. Cut guest daily play only if the safety 
 **The bot check has a trap.** Once it is on in Supabase, every sign-in must answer it, so any older app build loses sign-in. It may be switched on
 only when the website and every app build still in use can answer it. Builds 1.0 (5) and earlier cannot.
 
-A fail on lines 3, 6, 9 or 15 of the phone test cuts it, whatever the date. If it passes, the build submitted to Apple has guest play on.
+A fail on lines 3, 6, 9 or 15 of the phone test cuts it, whatever the date.
+
+**This replaces decision D4 and the guest-play line in `LAUNCH_V1.md`.** On a yes, the same day: update that page (the OUT list, D4, R6 and R9), the
+store text and the review notes, and make a new build with guest play on. The test build itself is never submitted.
 
 ## The beta numbers
 
 Fifty to 100 people is enough to find what is broken. It is **not** enough to trust small percentages, so the rules use counts and wide margins.
-The targets are judgement, not benchmarks. All are per person who opened the game, our own devices removed.
+The targets are judgement, not benchmarks. All are per person with a `session_start`, our own devices removed.
 
 | Measure | Go | Look harder before deciding | No-go |
 |---|---|---|---|
@@ -73,8 +78,11 @@ The targets are judgement, not benchmarks. All are per person who opened the gam
 | Finished a second game within 7 days | 40% or more | 25% to 39% | Under 25% |
 | Played again the next day | 25% or more | 12% to 24% | Under 12% |
 | Played on 3 or more days of the first 7 | 15% or more | 8% to 14% | Under 8% |
-| Said they would be disappointed to lose it (20+ answers) | 40% or more | 25% to 39% | Under 25% |
+| Answered "very disappointed" to losing it (20+ answers; fewer means no verdict) | 40% or more | 25% to 39% | Under 25% |
 | Crashes, or results lost | 0 open | | Any open |
+
+**Who counts.** The two 7-day rows and the survey count only people who first opened the game by 01-31, and need at least 30 of them. The next-day
+row counts people who first opened it by 02-06. Too few means no verdict on that row. If the beta is extended, these dates move a week too.
 
 **Fewer than 50 people who opened it by 02-05 means no verdict**, not a pass. Extend by one week, once: that moves go or no-go to 02-15 and the
 announcement to 02-23 at the earliest.

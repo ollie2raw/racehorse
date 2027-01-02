@@ -39,9 +39,12 @@ second game; failures never touch the game. A page refresh in the middle of a ga
 judge by people, not by number of starts.
 
 **Privacy.** The live policy text already covers games opened and completed, learning steps, the guided match and account creation, so the
-game rows and the last row need no new wording. `sign_in_wall_seen` is **not** covered by that list: add it only with a policy edit, or leave it out.
-Recommended: leave it out of the beta. Three documents still say the onboarding wording is missing (`analytics/onboarding-funnel.md`,
-`ops/app-privacy-crosscheck-2026-12-24.md`, `ops/submission-day-runbook.md`). They are out of date. The App Store privacy answers must still be
+game rows and the three lesson events need no new wording. The two sign-up events also send whether the person was a guest, which the policy names only
+when guest play is on: before they are switched on, stop sending that detail while guest play is off, or add it to the policy. `sign_in_wall_seen` is **not** covered by that list: add it only with a policy edit, or leave it out.
+Recommended: leave it out of the beta. Four documents still say the onboarding events must wait for wording (`FREEZE_TRIAGE_2027-01-01.md`, `analytics/onboarding-funnel.md`,
+`ops/app-privacy-crosscheck-2026-12-24.md`, `ops/submission-day-runbook.md`). They are out of date, except for that one detail. The freeze triage also says the
+events already shipped are enough to count first games; this audit shows they are not. Turning the onboarding events on before launch reverses its ruling,
+so it needs the owner's yes. The App Store privacy answers must still be
 re-read before the switch goes on in an app build.
 
 ## The dashboard: one page, six tiles
@@ -78,19 +81,22 @@ They should be **people who already play dominoes for points**. Friends who have
 
 These are guesses. Nobody is paid and no advert is bought.
 
+**This replaces stage 1 of `LAUNCH_PLAN.md`** (01-11 to 01-22, people the owner knows only). Keep the two largest groups unposted for launch day. A group used in
+the beta gets no second launch post unless its moderator agrees.
+
 **Check the count, not the hope.**
 
-| Date | Opened the game | If short |
+| Date | Target | If short |
 |---|---|---|
-| 01-22 | 20 people have said yes | Post in the first two groups on 01-25, not a week later |
-| 01-27 | 20 | Post in the next two groups; ask two clubs |
-| 01-30 | 35 | Every tester is asked again for one opponent |
-| 02-05 | 50 | No verdict. Extend one week, once |
+| 01-22 | 20 people have said yes | Post in the first two groups on 01-27, the first open day |
+| 01-29 | 20 opened it | Post in the next two groups; ask two clubs |
+| 01-31 | 35 opened it | Every tester is asked again for one opponent |
+| 02-05 | 50 opened it | No verdict. Extend one week, once |
 
 **To do before 01-22:** list the groups and read each one's posting rules; ask each moderator; make the 20-second clip, since posts with a picture of
 play do better than a bare link [guess]. Group members should land on a game they can play at once. Without guest daily play that is Fritz, not a daily.
 
-Start with ten people for two days, fix what breaks, then open it to the rest.
+Ten people on 01-25 and 01-26. Fix what breaks. Everyone else from 01-27.
 
 **Website or app?** The website for everyone: no install, and it works today. Invite up to 20 iPhone owners to TestFlight as well. Outside testers
 need Apple's beta review and a public link, so the "internal only" build cannot be used for them. Start that step by 01-18.
@@ -134,11 +140,12 @@ people saying the same thing, or one wrong result. Pass and fail numbers are in 
 
 ## In order
 
-1. Add the four game events (small client change, one pull request).
-2. Owner: turn on the onboarding events for the website, mark our own devices, build the six tiles.
-3. Owner: confirm account emails reach an outside address. The built-in sender allows only a few an hour, so a sign-up burst would fail.
-4. Ten people, two days.
-5. Everyone else, from 01-25.
+1. Add the six game events: started and finished, for guided, Fritz and ghost (#974).
+2. Settle the guest detail in the two sign-up events. Then the owner decides on the onboarding events, marks our own devices and builds the six tiles.
+3. Owner: confirm account emails reach an outside address. The built-in sender reaches only our own team, so no
+   outside tester would get an email until a custom sender is set up.
+4. Ten people, 01-25 and 01-26.
+5. Everyone else, from 01-27.
 
 ## Not verified
 
