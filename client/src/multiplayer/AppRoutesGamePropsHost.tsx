@@ -1,6 +1,5 @@
 import { Suspense, useSyncExternalStore } from 'react';
 import { ScreenLoader } from '../ui/ScreenLoader';
-import { DailyLoadingScreen } from '../ui/DailyLoadingScreen';
 import { FriendInvitePopupOverlay } from '../AppOverlays';
 import { useAppRoutesInput } from '../useAppRoutesInput';
 import { useAppRoutesProps } from '../useAppRoutesProps';
@@ -14,6 +13,20 @@ import {
 import { retryableLazy } from '../routes/retryableLazy';
 
 const AppRoutes = retryableLazy(() => import('../AppRoutes'));
+const DailyRouteLoader = retryableLazy(() => import('../ui/DailyLoadingScreen'));
+
+function renderAppRoutesFallback({ navigation, shell }: ReturnType<typeof useAppRoutesProps>) {
+  const { appMode, setAppMode } = navigation;
+  const daily = appMode === 'dailyFritz' ? 'fritz' : appMode === 'puzzleRush' ? 'rush' : null;
+  if (!daily) return <ScreenLoader />;
+  return (
+    <Suspense fallback={null}>
+      <div className={shell.appRootClassName}>
+        <DailyRouteLoader daily={daily} onBack={() => setAppMode('home')} />
+      </div>
+    </Suspense>
+  );
+}
 
 export type AppRoutesGamePropsHostSource = Omit<
   UseAppRoutesPropsSource,
@@ -28,6 +41,8 @@ type AppRoutesGamePropsHostProps = {
 };
 
 export function AppRoutesGamePropsHost({ source }: AppRoutesGamePropsHostProps) {
+  'use no memo'; // Keep the route shell within the initial bundle budget.
+
   const gameSnapshot = useSyncExternalStore(subscribeGameSnapshot, getGameSnapshot, getGameSnapshot);
   const routeProps =
     source.routeBundles.social.joinedRoom
@@ -52,16 +67,9 @@ export function AppRoutesGamePropsHost({ source }: AppRoutesGamePropsHostProps) 
   });
 
   const appRoutesProps = useAppRoutesProps(appRoutesInput);
-  const { appMode, setAppMode } = appRoutesProps.navigation;
-  const daily = appMode === 'dailyFritz' ? 'fritz' : appMode === 'puzzleRush' ? 'rush' : null;
-  const fallback = daily ? (
-    <div className={appRoutesProps.shell.appRootClassName}>
-      <DailyLoadingScreen daily={daily} onBack={() => setAppMode('home')} />
-    </div>
-  ) : <ScreenLoader label="Loading…" />;
 
   return (
-    <Suspense fallback={fallback}>
+    <Suspense fallback={renderAppRoutesFallback(appRoutesProps)}>
       <AppRoutes {...appRoutesProps} />
     </Suspense>
   );

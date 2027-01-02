@@ -74,3 +74,5 @@ export function DailyLoadingScreen({ daily, onBack, title, subtitle, busy = true
     </div>
   );
 }
+
+export default DailyLoadingScreen;
