@@ -11,7 +11,7 @@ import { saveAvatar } from './saveAvatar';
 import './avatarPicker.css';
 
 /** Pick, then save: arrowing through the radio group must not write once per key press. */
-export default function CharacterSection({ user, username }: { user: User; username: string }) {
+export default function CharacterSection({ user, username = '' }: { user: User; username?: string }) {
   const guest = isAnonymousUser(user);
   const { avatarId, unavailable } = useAvatarChoice(guest ? null : user.id);
   const [picked, setPicked] = useState<string | null | undefined>(undefined);

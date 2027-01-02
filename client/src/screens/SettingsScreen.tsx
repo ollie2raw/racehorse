@@ -404,8 +404,8 @@ export function SettingsScreen({
               onSaveUsername={onSaveUsername}
             />
             {isAvatarsEnabled() && (
-              <Suspense fallback={null}>
-                <CharacterSection key={authUser.id} user={authUser} username={authProfile?.username ?? ''} />
+              <Suspense>
+                <CharacterSection key={authUser.id} user={authUser} username={authProfile?.username} />
               </Suspense>
             )}
             <EmailSection currentEmail={authUser.email ?? null} onUpdateEmail={onUpdateEmail} />
