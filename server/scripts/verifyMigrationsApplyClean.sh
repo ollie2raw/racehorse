@@ -49,10 +49,10 @@ echo "guest results stay unranked through account conversion; older results are 
 
 # Avatar column: own row only, id shape enforced, no guests. Then the rollback and a second apply on the same database.
 avatar="2027-01-02_profiles_avatar_id.sql"
-for f in "tests/profiles_avatar_id.sql" "rollbacks/$avatar" "migrations/$avatar" "tests/profiles_avatar_id.sql"; do
+for f in "tests/profiles_avatar_id.sql" "tests/profiles_avatar_reserved.sql" "rollbacks/2027-01-02_profiles_avatar_reserved.sql" "tests/profiles_avatar_id.sql" "rollbacks/$avatar" "migrations/$avatar" "migrations/2027-01-02_profiles_avatar_reserved.sql" "tests/profiles_avatar_id.sql" "tests/profiles_avatar_reserved.sql"; do
   psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/../../supabase/$f" >/dev/null || { echo "FAILED: supabase/$f" >&2; exit 1; }
 done
-echo "avatar column: own-row writes, shape check and guest refusal hold; rollback and re-apply work"
+echo "avatar column: own-row writes, shape check, guest refusal and reserved ids hold; rollback and re-apply work"
 
 # Client write access: with broad grants the check must fail, and the migrations must put it right.
 # The retired tables predate the migrations here, so stand-ins are created. Keep this block last: other tables stay broadly granted after it.
