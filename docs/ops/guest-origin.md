@@ -1,50 +1,70 @@
-# Guest results stay unranked (Daily Fritz and Puzzle Rush)
+# Guest results stay unranked: your steps before and after the SQL
 
-A guest can play the dailies only when all of this is true: the SQL below is applied, `GUEST_DAILY_PLAY_ENABLED=true` on the server, and the app was built with
-`VITE_ENABLE_GUEST_PLAY=true`. All three are off or missing today, so nothing changes for players when this merges.
+A result played as a guest never counts for a leaderboard or a streak, even after the guest makes an account. You decided (2027-01-01) that an older
+result with no proof that it came from an account is unranked too. **The SQL applies that to old results the moment you run it, even though guest play
+stays off.** Players still see those results; they just stop counting.
 
-What is guaranteed once the SQL is applied:
+Do the steps in order. All SQL goes in: Supabase → the project the live game uses → **SQL Editor** → **New query** → paste → **Run**.
+For a file: open it on GitHub, press **Copy raw file**, paste.
 
-- The database marks each set or run as guest play at the moment it starts. Nobody can change the mark later, including the server.
-- Marked results never count for a leaderboard, a rank, a player count, a personal best, a streak, the friends feed or an unlock, before or after the guest
-  makes an account. The player can still see their own result.
-- A set started as a guest and finished after signing up is still guest play. The next set or run, started with the account, counts.
-- Turning guest play off stops new guest starts. It never brings old guest results back onto a board.
+## 1. Count (changes nothing)
 
-- Good to know: a Puzzle Rush run left open by a guest cannot be resumed while guest play is off (a Daily Fritz set can be finished). A guest who signs up
-  during a run finishes that run unranked; while the guest play flag is on in the app, the hub shows it as their last guest run.
-- Once guests have played, do not roll the server back to a build older than this one: it does not know the mark and would rank those results.
+Run `docs/ops/guest-origin-count.sql`. You get one line per game. No names, ids or emails.
 
-## Owner decision: results from before this change
+| Column | Meaning |
+|---|---|
+| `all_results` | finished results so far |
+| `would_be_unranked` | how many of them stop counting (`from_guests` + `from_accounts`) |
+| `from_guests` | played by someone who is a guest now. Expected 0 |
+| `from_accounts` | played by an account with no proof it existed when the game started. **Real players** |
+| `accounts_affected` | how many players those belong to, for that game |
 
-Older rows have no mark, so the SQL has to choose. It is written the careful way: a row counts as an account result only if the account was confirmed before
-the play started. No proof means private: still visible to the player, but off the boards and streaks.
+**Send back:** a screenshot of the result. Then:
 
-Run this first in the Supabase SQL editor. It only counts and changes nothing:
+- `from_guests` and `from_accounts` are 0 on every line: go on.
+- Either one is above 0: **stop**. Claude says what is affected. Go on only after you say "go".
+- A game has no line: it has no finished results. No lines at all, or a red error: **stop** and send it (check you are in the right project).
+
+## 2. Before you apply
+
+1. Keep the screenshot from step 1. It is your "before" picture.
+2. The SQL deletes no rows. It marks results, and the undo is at the bottom of this page.
+3. Check the earlier guest SQL is in:
 
 ```sql
-with plays as (
-  select 'daily_fritz' as game, user_id, started_at from public.daily_fritz_attempts where status = 'completed'
-  union all
-  select 'puzzle_rush', user_id, started_at from public.rush_runs where status = 'completed'
-)
-select game,
-       count(*) as completed,
-       count(*) filter (where u.is_anonymous) as guest_now,
-       count(*) filter (where not u.is_anonymous and u.confirmed_at is null) as account_without_confirmation_date,
-       count(*) filter (where not u.is_anonymous and u.confirmed_at >= started_at) as played_before_confirming
-from plays join auth.users u on u.id = plays.user_id
-group by game;
+select count(*) as ready from information_schema.columns where table_schema = 'public' and table_name = 'profiles' and column_name = 'is_guest';
 ```
 
-If the last two columns are 0, the careful way takes nothing from anyone. If not, real players would lose those results from the boards, and the SQL should be
-changed before it is applied so that only `guest_now` rows are marked. Guest play has never been switched on for players, so that choice is safe too.
+`ready` = 1: go on. `ready` = 0: **stop** and say so. Never run `2026-11-02_guest_play_g2b.sql` after step 3: it would replace a newer leaderboard rule.
 
-## Steps, in order
+## 3. Apply
 
-1. Run the count above and decide.
-2. On a disposable copy, apply the migrations and run `supabase/tests/daily_guest_origin.sql` (it rolls itself back).
-3. Apply `supabase/migrations/2027-01-01_daily_guest_origin.sql`. The server notices within a minute; no restart.
-4. Only after a device pass and the owner's go: `GUEST_DAILY_PLAY_ENABLED=true` on Render, then an app build with `VITE_ENABLE_GUEST_PLAY=true`.
+Run the whole file `supabase/migrations/2027-01-01_daily_guest_origin.sql`. If Supabase asks you to confirm because of the word `drop`, that is expected.
+"Success" means done. On any error **stop** and send it: the file is all or nothing. The server notices within a minute; no restart.
 
-Undo: switch `GUEST_DAILY_PLAY_ENABLED` off. `supabase/rollbacks/2027-01-01_daily_guest_origin.sql` is only for the case where guests never played.
+## 4. Check it
+
+```sql
+select 'daily_fritz' as game, count(*) filter (where guest_origin) as marked from public.daily_fritz_attempts where status = 'completed'
+union all
+select 'puzzle_rush', count(*) filter (where guest_origin) from public.rush_runs where status = 'completed'
+order by game;
+```
+
+Each `marked` should equal that game's `would_be_unranked` (0 if the game had no line). Then open both leaderboards in the app: they should load. If a
+number differs or a board does not load, **stop** and send a screenshot.
+
+## 5. Leave the switches off
+
+Change nothing on Render or Supabase settings. Guest play stays off until the phone test (`docs/ops/guest-device-pass.md`) and your yes.
+
+## Undo
+
+Only if guest play was **never** switched on: run `supabase/rollbacks/2027-01-01_daily_guest_origin.sql`. Every result counts again.
+Once guests have played, do not run it: switch `GUEST_DAILY_PLAY_ENABLED` off instead, and do not roll the server back to an older build.
+
+## Good to know
+
+- A game started as a guest and finished after signing up is still a guest result. The next one counts.
+- While guest play is off, a guest's unfinished Puzzle Rush run cannot be resumed (a Daily Fritz set can be finished).
+- Automated tests already apply this SQL, undo it and apply it again on a throwaway database. You do not need to.
