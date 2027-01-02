@@ -1,29 +1,19 @@
-# App Review notes and demo-account plan (iOS 1.0)
+# App Review demo accounts (the notes text has moved)
 
-Paste-ready for App Store Connect, version page, **App Review Information**. Written 2026-12-20. No password, phone number or personal
-email is recorded here: the owner types those into App Store Connect only. Nothing was submitted.
-
-## 1. Fields
-
-| Field | Value |
-|---|---|
-| Sign-in required | Yes |
-| Demo account (user name) | `<review account A: email>` (plan in §2) |
-| Demo account (password) | `<typed in App Store Connect only>` |
-| Contact first / last name, phone, email | `<owner>`; use a phone that is answered during US business hours |
-| Notes | the block in §3 (length is checked in §6; the field allows 4000) |
-| Attachment | none needed |
+**Do not paste review notes from this page.** The one source is [app-store-connect-final-drafts.md](../app-store-connect-final-drafts.md):
+section 5 (notes), section 8 (fields), section 9 (what to do first). Reviewer multiplayer is the **private lobby only** (owner ruling 2026-12-24).
+This page keeps the demo-account handles and the "what must be running" table that other docs point to.
 
 ## 2. Demo-account plan
 
-The reviewer has one device, and multiplayer needs two people. There is no bot back-fill in Quick Match (searched
-`server/src/multiplayer` and `server/src/rooms` on 2026-12-20: none), so a reviewer alone can search forever. Everything else in the app
+The reviewer has one device, and multiplayer needs two people. The reviewer uses a private lobby, not Quick Match: there is no bot back-fill (searched
+`server/src/multiplayer` and `server/src/rooms` on 2026-12-20: none), so a reviewer alone finds nobody. Everything else in the app
 works with one account. Plan:
 
 | Account | Handle (suggested; check free at sign-up) | Used for |
 |---|---|---|
 | A (given to App Review) | `review_demo_a` | Every single-player screen, Daily Fritz, Puzzle Rush, Learn, Social, Settings, report/block |
-| B (never given out) | `review_demo_b` | The owner keeps it signed in on a second device (or the website in a private window) during review, so the reviewer can reach it by room code or Quick Match |
+| B (never given out) | `review_demo_b` | The owner keeps it signed in on a second device (or the website in a private window) during review, so the reviewer can invite it or share a room code. **A and B must be friends** |
 | C (throw-away, **not** given out) | created by the owner | To test Delete account without destroying A (reviewers do press it) |
 
 Rules for the accounts:
@@ -51,57 +41,8 @@ Rules for the accounts:
 
 ## 4. Notes block to paste
 
-```
-Racehorse Dominoes is a strategy dominoes game. iPhone, landscape only, internet required. Sign-in is email and password only (no third-party sign-in), so Sign in with Apple does not apply.
+Moved: [final drafts section 5](../app-store-connect-final-drafts.md). The older block offered Quick Match to the reviewer and was removed.
 
-SIGN IN
-Use the demo account in the fields above. If the first screen after launch takes a few seconds, the game server is waking up; please wait up to one minute once.
+## 5. Claims in the notes
 
-WHAT TO TRY (one device is enough)
-1. Home: Daily Fritz and Daily Puzzles cards.
-2. Single Player > Play vs Fritz: pick a difficulty, play a game against the engine. Single Player > Ghost Mode.
-3. Daily Fritz: best-of-three set against Fritz; leaderboard.
-4. Daily Puzzles opens Puzzle Rush: solve dominoes puzzles against the clock.
-5. Learn: Guided Match (a coached game), How to Play, The Lab (practice drills).
-6. Social: activity feed, friends, leaderboards, a player profile.
-
-MULTIPLAYER (needs two people)
-Quick Match and private rooms need a second player. We will keep a second account (review_demo_b) signed in during review. Multiplayer > Private > create a room and send the code, or use Quick Match while it is online. If you would rather not, everything above works alone.
-
-USER SAFETY (Guideline 1.2)
-There is no free-text chat; players communicate only with preset emotes. Report and Block are on every other player's profile (Social > a player); during a live match a player can be reported. Reports use four fixed reasons and contain no typed text.
-
-ACCOUNT DELETION (Guideline 5.1.1(v))
-Settings > Delete account, then type the username to confirm. Please use a new account for this; the demo account is needed for the review.
-
-NOT IN THIS VERSION
-Tournaments, guest play and spectating are switched off and have no entry point. The app has no in-app purchases and no ads and asks for no device permissions.
-
-PRIVACY
-Policy: https://playracehorse.com/privacy. App Privacy answers match the privacy manifest in the build.
-```
-
-## 5. Claims in the notes, checked
-
-| Claim | Evidence |
-|---|---|
-| Landscape only, iPhone only | `Info.plist` orientations; `TARGETED_DEVICE_FAMILY = 1` |
-| Email and password only | audit: "no third-party or social login exists in the code"; `apple-handoff.md` §4 |
-| No permissions requested | `Info.plist` has no `NS*UsageDescription` keys (apple-handoff §2) |
-| Block and report from a profile; report (no block) in a match; four fixed reasons, no text | `PlayerSafetyActions.tsx` (profile only), `RoomReactions` `onReport`; `moderationTypes.ts`; production-test-accounts checks 2, 3, 14 |
-| Delete account path and typed confirmation | `SettingsScreen.tsx` (Delete account); apple-handoff §4 "immediate, typed-username confirmation" |
-| Tournaments, guest play, spectating off | `.env.ios.example`: `VITE_ENABLE_TOURNAMENTS=false`, `VITE_ENABLE_GUEST_PLAY=false`; spectator refused by `iosReleaseGuard` |
-| No IAP, no ads | no StoreKit or ad library in `client/package.json` / `Package.swift` |
-| Daily Puzzles opens Puzzle Rush | native-surface-audit row `puzzleRush` ("Home 'Daily Puzzles' card") |
-
-**Not proven:** none of these paths has been walked signed in on a physical iPhone or in the iOS build
-(`docs/LAUNCH_STATUS.md`: the simulator cannot send taps). The 14-item live moderation check has no recorded run. Do both before
-submitting, or the notes make promises nobody has seen kept.
-
-## 6. Length check
-
-The notes block above is 1,907 characters (limit 4000), measured 2026-12-20 from the repo root with:
-
-```sh
-awk '/^```/{n++; next} n==1' docs/ops/app-store-candidate/app-review-notes.md | wc -c
-```
+Moved: [final drafts section 5](../app-store-connect-final-drafts.md), "Claims to confirm before pasting". Earlier versions of this page are in git history.

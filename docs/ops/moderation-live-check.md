@@ -72,7 +72,7 @@ Expected during the check: the report from pack item 3a appears within a minute,
 (Authentication, Users). There is no in-app suspend or username-removal action. For the check, record which action you would take and
 the elapsed time from the report to your reading it; the aim is under 24 hours.
 
-**Review process.** The owner reads `user_reports` daily (owner-reported, 2026-12-24).
+**Review process.** The owner reads `user_reports` daily (owner-reported, 2026-12-24). Steps: [moderation-response-runbook.md](moderation-response-runbook.md).
 
 **Mark handled (OWNER-RUN WRITE).** The handled-status migration is applied (owner-reported and owner-verified 2026-12-23,
 `columns_present` = 2; not independently verified by engineering), so the "mark handled" and "measure the 24-hour aim" statements in

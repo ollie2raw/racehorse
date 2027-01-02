@@ -2,7 +2,7 @@
 
 Owner-run. Migration 1 (username policy) is applied in production, owner-verified by
 read-only SELECT 2026-12-26 (policy function, profiles trigger, signup function uses
-the policy). Migration 2 is not recorded here as applied (see `docs/LAUNCH_STATUS.md` O7).
+the policy). Migration 2: its tables exist in production (owner query 2026-12-21); its policies, grants and friends trigger are not confirmed (run `verify.sql`).
 Both migrations are applied and tested on the dev project.
 
 | Order | Migration | What it adds |
@@ -92,6 +92,8 @@ functions and the two tables, and restoring `handle_new_user()` from
 live, keep the tables: the server refuses new social interactions without them.
 
 ## Daily: read new reports
+
+What to do with a report: [moderation-response-runbook.md](../moderation-response-runbook.md).
 
 New reports also arrive as one Sentry message each ("[moderation] new player report", carrying only the report id and the
 category; first report per category, then at most one per category every 10 minutes, so a burst is summarised by its first).

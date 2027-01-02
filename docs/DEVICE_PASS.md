@@ -5,9 +5,9 @@ O10; `docs/LAUNCH_STATUS.md:118`). Every claim cites `file:line`; "not found in 
 personal detail is written here.
 
 **Read this first.**
-- Nothing in this repository records a run on a physical iPhone (`docs/LAUNCH_STATUS.md:95`; `docs/ops/app-store-candidate/testflight-qa-checklist.md:4`).
-- **There is no TestFlight build yet.** No Apple Developer enrolment, signed archive, App Store Connect record or TestFlight build is recorded
-  (`docs/LAUNCH_STATUS.md:17-18`). Section 5 lists what must exist before section 1 can start.
+- Updated 2027-01-01: builds 1.0 (1) to (3) have been on the owner's iPhone from TestFlight (owner-reported); **no flow below has a recorded PASS**.
+- **TestFlight builds exist** (1.0 (4) is archived from `cc6a79cb`, not uploaded yet: `docs/ops/oliver-1.0-4.md`). Section 5 is the 2026-12-20
+  prerequisite list; many of its "missing" rows are done since. Current state: `docs/OWNER_ACTIONS.md`.
 - A flow marked "code-read" below has never been seen working on a device.
 
 Companions, to be used as the recording sheets: `docs/ops/app-store-candidate/device-matrix.md` (29 PASS/FAIL rows),
@@ -290,8 +290,8 @@ the repo. Who: **Owner** = only the account holder can act; **Eng** = a repo cha
 |---|---|---|---|---|
 | 15 | Always-on server (a sleeping free instance looks like a hang) | missing or undecided; a `/ping` keep-awake is the documented alternative, unproven | Owner | `LAUNCH_V1.md:88`; `LAUNCH_STATUS.md:64` |
 | 16 | Support mailbox receiving mail; Supabase custom SMTP; Site URL and redirect URLs (flow 10) | missing / unverified; the 2026-12-20 DNS check found **two DMARC records**, which invalidates DMARC (fix at Namecheap) | Owner | `LAUNCH_V1.md:90`; `zoho-mailbox-guide.md:15-26`; `support-and-smtp-runbook.md:30-33,96` |
-| 17 | Production moderation migrations applied, then the 14-item live check (flow 11) | missing. Any SQL is an Owner-approved step (`CLAUDE.md` "Ask first") | Owner | `LAUNCH_V1.md:91`; `production-test-accounts.md:3-6`; `docs/ops/owner-checklist-db-and-moderation.md` |
-| 18 | E2 migration `review_completion_jobs.user_id` cascade | merged, **not applied** | Owner | `LAUNCH_V1.md:118`; `LAUNCH_STATUS.md:42` |
+| 17 | Production moderation migrations, then the 14-item live check (flow 11) | partly done: username policy applied (owner-verified 2026-12-26); report and block tables exist (owner query 2026-12-21); handled status applied (owner-reported 2026-12-23). `moderation-rollout/verify.sql` and the live check: **no recorded run** | Owner | `LAUNCH_V1.md` O7, R3; `docs/ops/moderation-verification-pack.md` |
+| 18 | E2 migration `review_completion_jobs.user_id` cascade | **applied by the owner** (before and after checked 2026-12-21, owner-reported) | none | `LAUNCH_V1.md` E2; `LAUNCH_STATUS.md` section 2a |
 | 19 | Test accounts A, B, C exist, each with a reachable inbox | unknown | Owner | `production-test-accounts.md:12-13`; `app-review-notes.md:31` |
 | 20 | Supabase backups verified | missing (never verified); not needed for the pass, needed before real players | Owner | `LAUNCH_V1.md:89` |
 | 21 | #604 (hidden surfaces compiled out of the iOS build) | **merged 2026-12-20**, so the next `npm run build:ios` includes it | none | `LAUNCH_STATUS.md:48` |
