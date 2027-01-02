@@ -78,11 +78,12 @@ type ReconnectSeat = {
 
 const reconnectSeatsByCode = new Map<string, ReconnectSeat[]>();
 /**
- * Guest sessions are unranked everywhere: seats a guest session took. Once a game has started they carry no account id for
- * the life of the room, rematches included (setRoomRoster enforces it). Memory is enough: the stored roster has no id for such a seat, and without a reconnect hold
- * (a restart) no account can claim it. A change that lets a guest reclaim a seat after a restart must store this too.
+ * Unranked seats: taken by a guest session, or by a signed-out player once a game has started. They carry no account id for
+ * the life of the room, rematches included (setRoomRoster enforces it). The value is the account that later signed in and returned to the
+ * seat: it lets that account reconnect and must never be used to rate a game. Memory only: the stored roster has no id for such a seat, so
+ * after a restart no account can claim it. A change that lets one reclaim a seat after a restart must store this too.
  */
-const guestSeatsByCode = new Map<string, Set<string>>();
+const guestSeatsByCode = new Map<string, Map<string, string | null>>();
 const roomCleanupTimersByCode = new Map<string, ReturnType<typeof setTimeout>>();
 
 /**
@@ -231,8 +232,19 @@ export function setRoomRoster(roomCode: string, players: RoomPlayer[]): void {
 }
 
 export function markGuestSeat(roomCode: string, seatId: string): void {
-  const seats = guestSeatsByCode.get(roomCode) ?? new Set<string>();
-  guestSeatsByCode.set(roomCode, seats.add(seatId));
+  const seats = guestSeatsByCode.get(roomCode) ?? new Map<string, string | null>();
+  guestSeatsByCode.set(roomCode, seats.set(seatId, seats.get(seatId) ?? null));
+}
+
+/** Remembers the verified account that returned to an unranked seat. For reconnecting only, never for rating. */
+export function setGuestSeatAccount(roomCode: string, seatId: string, userId: string): void {
+  const seats = guestSeatsByCode.get(roomCode);
+  if (seats?.has(seatId)) seats.set(seatId, userId);
+}
+
+/** Who may reconnect to this seat: its roster id or, for an unranked seat, the account that returned to it. */
+export function seatReconnectUserId(roomCode: string, seat: Pick<RoomPlayer, 'id' | 'userId'>): string | null {
+  return guestSeatsByCode.get(roomCode)?.get(seat.id) ?? seat.userId;
 }
 
 export function isGuestSeat(roomCode: string, seatId: string): boolean {

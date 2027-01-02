@@ -322,4 +322,43 @@ describe('guest sessions are unranked everywhere (seats)', () => {
     expect((await call(makeSocket('ann-2'), 'room:join', code, cfg('upgraded'))).ok).toBe(false);
     expect(getRoomRoster(code).find((p) => p.id === annSeat)?.userId).toBeNull();
   });
+
+  describe('a player who signs in during a private game can always get back to their seat', () => {
+    async function signedInPartway(first: Record<string, unknown>) {
+      const ann = makeSocket('ann-1');
+      const bo = makeSocket('bo-1');
+      const created = await call(ann, 'room:create', { ...first, skipPregameDraw: true });
+      const code = created.roomCode as string;
+      expect((await call(bo, 'room:join', code, cfg('other'))).ok).toBe(true);
+      await startGame(code, io);
+      return { again: await upgradeAndRejoin(ann, code), code, seat: created.you as string };
+    }
+
+    it.each([
+      { name: 'signed out', first: signedOut },
+      { name: 'as a guest', first: cfg('guest') },
+    ])('started $name: a new connection takes over before the old one is seen to drop', async ({ first }) => {
+      const { code, seat } = await signedInPartway(first);
+      const third = makeSocket('ann-3');
+      expect(await call(third, 'room:join', code, cfg('upgraded'))).toMatchObject({ ok: true, you: seat });
+      expect(getRoomRoster(code).find((p) => p.id === seat)).toMatchObject({ socketId: 'ann-3', userId: null });
+      expect(getRoom(code).players).toHaveLength(2);
+      await finishGame(code, seat);
+      expect(insertRanked).not.toHaveBeenCalled();
+    });
+
+    it('a seen drop, then another drop, still finds the seat', async () => {
+      const { again, code, seat } = await signedInPartway(signedOut);
+      handleRoomPlayerDisconnect(io, again);
+      io.sockets.sockets.delete(again.id);
+      clearReconnectSeatsForRoom(code);
+      expect((await call(makeSocket('ann-3'), 'room:join', code, cfg('upgraded'))).you).toBe(seat);
+    });
+
+    it('no other account can take it', async () => {
+      const { code, seat } = await signedInPartway(signedOut);
+      expect((await call(makeSocket('bo-2'), 'room:join', code, cfg('other'))).you).not.toBe(seat);
+      expect(getRoomRoster(code).find((p) => p.id === seat)?.socketId).toBe('ann-2');
+    });
+  });
 });

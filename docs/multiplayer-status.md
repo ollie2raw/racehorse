@@ -175,7 +175,11 @@ Documents that describe tournaments as "off in production", "paused", or recomme
 
 ## Guest sessions are unranked (2027-01-01, Tier C)
 
-Guest sessions are unranked everywhere. No flag; the rollback is a revert. Once a game has started in a room, a seat a guest took stays
-unrated for the life of that room, rematches included; an upgraded player counts as an account in any new room. Upgrading in the lobby
-without rejoining leaves the first game unrated. Follow-up before guest play is switched on: guest reconnect to a private room, including
-after an upgrade.
+Guest sessions are unranked everywhere. No flag; the rollback is a revert, with guest sign-in off first. Whether a seat in a private room is
+rated is fixed when its game starts: a seat taken by a guest or by a signed-out player stays unrated for the life of that room, rematches
+included, also if that player signs in partway (new for signed-out players, who were rated after signing in and rejoining). Someone who signs in
+partway keeps their seat and can reconnect to it. An upgraded player counts as an account in any new room. Upgrading in the lobby without
+rejoining leaves the first game unrated.
+
+Limits: after a server restart nobody can return to a seat that started without an account. Follow-ups before guest play is switched on: guest
+reconnect to a private room, including after a restart; tell both players before the game that it is unranked; rejoin by itself after a lobby upgrade.

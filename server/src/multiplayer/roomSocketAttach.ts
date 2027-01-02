@@ -64,6 +64,8 @@ import {
   releaseReconnectSeat,
   resolveActorSeatId,
   markGuestSeat,
+  seatReconnectUserId,
+  setGuestSeatAccount,
   setRoomRoster,
   unmarkGuestSeat,
   type RoomPlayer,
@@ -468,7 +470,7 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
     }
     let room: Room | null = null;
     let roster: RoomPlayer[] = [];
-    let migratedByUserId = false;
+    let migratedSeatId: string | null = null;
     // The roster's socketId is the seat authority, and this attach awaits
     // (tournament authz, block lookup, the supersede sleep) between reading and
     // writing it. So `roster` is only a decision snapshot: every write goes
@@ -487,6 +489,8 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
         if (existingRoom.state && roomKind(existingRoom) === 'private' && isGuestSeatIdentity(fresh[idx].userId)) {
           markGuestSeat(roomCode, entry.id);
         }
+        // Before setRoomRoster below takes the id off the seat.
+        if (existingRoom.state && !isGuestSeatIdentity(entry.userId)) setGuestSeatAccount(roomCode, entry.id, entry.userId!);
         fresh[idx] = entry;
       } else {
         fresh.push(entry);
@@ -496,7 +500,8 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
     };
     roster = readFreshRoster();
     if (existingRoom && userId) {
-      const existingPlayer = roster.find((player) => player.userId === userId);
+      const existingPlayer = roster.find((player) => player.userId === userId)
+        ?? roster.find((player) => seatReconnectUserId(roomCode, player) === userId);
       if (existingPlayer) {
         if (roomKind(existingRoom) === 'private' && isGuestSeatIdentity(userId) &&
             existingPlayer.socketId !== socket.id &&
@@ -526,7 +531,7 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
         socket.data.roomId = roomCode;
         ensureSocketDataSeat(socket, existingPlayer.id);
         room = existingRoom;
-        migratedByUserId = true;
+        migratedSeatId = existingPlayer.id;
         appendRoomEvent(room, {
           type: 'player_reconnected',
           actorSocketId: socket.id,
@@ -573,10 +578,8 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
         }
       }
     }
-    let joinedPlayerSeatId: string | null = migratedByUserId
-      ? roster.find((player) => player.userId === userId)?.id ?? null
-      : null;
-    if (!migratedByUserId) {
+    let joinedPlayerSeatId: string | null = migratedSeatId;
+    if (!migratedSeatId) {
       // Reclaim a reconnect hold for this identity first — whether or not the
       // room is currently full. Allocating a fresh seat when a hold exists
       // (common solo-host reconnect while waiting for a friend) forks a zombie
@@ -643,7 +646,7 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
     roster = written.roster;
     // A reconnect migration that finds its seat gone (removed during the supersede
     // sleep) re-adds it silently, as before: that is not a new join.
-    if (!written.existed && !migratedByUserId) {
+    if (!written.existed && !migratedSeatId) {
       appendRoomEvent(room, {
         type: 'player_joined',
         actorSocketId: socket.id,
