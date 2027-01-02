@@ -62,7 +62,9 @@ import {
   pruneReconnectSeats,
   releaseReconnectSeat,
   resolveActorSeatId,
+  markGuestSeat,
   setRoomRoster,
+  unmarkGuestSeat,
   type RoomPlayer,
   type RoomSessionHandlerDeps,
 } from './roomSession';
@@ -77,6 +79,7 @@ export type AttachSocketToTrackedRoomFn = (params: {
   roomCode: string;
   username: string;
   userId: string | null;
+  guestSession?: boolean;
   guestReconnectToken?: string | null;
   via: 'room:join' | 'tournament:attach_assigned_match';
   hydrateMatchmakingRoom: boolean;
@@ -261,7 +264,7 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
   };
 
   const attachSocketToTrackedRoomInner: AttachSocketToTrackedRoomFn = async (params) => {
-    const { roomCode, username, userId, guestReconnectToken, via, hydrateMatchmakingRoom, tournamentMatchId } = params;
+    const { roomCode, username, userId, guestSession, guestReconnectToken, via, hydrateMatchmakingRoom, tournamentMatchId } = params;
     // Tournament attaches pass their match so another match's session, room
     // or archive under this code is never used; other calls are unchanged.
     const resolveTerminalJoin = () =>
@@ -621,6 +624,8 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
     socket.data.username = username;
     socket.data.userId = userId;
     ensureSocketDataSeat(socket, joinedPlayerSeatId);
+    if (guestSession) markGuestSeat(room.code, joinedPlayerSeatId);
+    else if (userId && !room.state) unmarkGuestSeat(room.code, joinedPlayerSeatId);
     const written = upsertOwnSeat({ id: joinedPlayerSeatId, socketId: socket.id, username, userId });
     roster = written.roster;
     // A reconnect migration that finds its seat gone (removed during the supersede

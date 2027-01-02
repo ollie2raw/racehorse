@@ -193,8 +193,8 @@ export function registerBotMatchesRoutes(app: Application, deps: BotMatchesRoute
       return;
     }
     try {
-      const authenticatedUserId =
-        (await getAuthenticatedUserId(req)) || (await getAuthenticatedUserIdFromToken(bodyToken || null));
+      const headerUserId = await getAuthenticatedUserId(req);
+      const authenticatedUserId = headerUserId || (await getAuthenticatedUserIdFromToken(bodyToken || null));
       if (!authenticatedUserId) {
         res.status(401).json({ error: 'Unauthorized' });
         return;
@@ -204,7 +204,7 @@ export function registerBotMatchesRoutes(app: Application, deps: BotMatchesRoute
         return;
       }
       // Guest sessions are unranked everywhere (the unload beacon carries its token in the body).
-      if ((await isGuestRequest(req)) || (await isGuestBearerToken(bodyToken || null))) {
+      if (headerUserId ? await isGuestRequest(req) : await isGuestBearerToken(bodyToken || null)) {
         res.json({ ok: true, processed: false });
         return;
       }

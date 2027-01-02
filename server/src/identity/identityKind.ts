@@ -3,8 +3,9 @@
  *
  * A seat id and an account id are both UUID-shaped, and a guest has no account at all, so code that only sees a string cannot tell them
  * apart. `account` here means "the id is a canonical account id". A guest seat (no user id, or a legacy or local id) is `guest` and must
- * never reach a rating, stats or leaderboard write as if it were an account. A Supabase anonymous session carries a real account id and
- * is `account` by shape; it is kept off boards by `guests/guestEligibility`, which reads `profiles.is_guest`.
+ * never reach a rating, stats or leaderboard write as if it were an account. Guest sessions are unranked everywhere: socket identity gives
+ * a Supabase anonymous session no user id, so its seat is `guest`. Where a stored row does carry such an id (it is `account` by shape),
+ * `guests/guestEligibility` keeps it off boards by reading `profiles.is_guest`.
  */
 export type IdentityKind = 'guest' | 'account';
 // Readers: test `=== 'account'` or call identityKindOf(userId); never `!== 'guest'`. The roster field is non-enumerable and is dropped by spread

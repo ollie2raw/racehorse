@@ -63,7 +63,7 @@ describe('guest sessions are unranked everywhere (sockets)', () => {
 
   it('holds for the socket identity', async () => {
     resolver.next.mockResolvedValue(session(true));
-    expect(await resolveSocketIdentity(payload)).toEqual({ username: 'Ann', userId: null });
+    expect(await resolveSocketIdentity(payload)).toEqual({ username: 'Ann', userId: null, guestSession: true });
   });
 
   it('holds after a guest identifies', async () => {

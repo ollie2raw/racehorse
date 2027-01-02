@@ -116,6 +116,12 @@ describe('guest sessions are unranked everywhere (HTTP)', () => {
     expectNoWrites();
   });
 
+  it('accounts are unaffected when leaving a match with a stale body token', async () => {
+    const res = await post('/api/bot-matches/local/abandon', 'account', { userId: U, localMatchId: 'local-1', accessToken: 'down' });
+    expect(res.status).toBe(200);
+    expect(writes.abandonMatch).toHaveBeenCalledTimes(1);
+  });
+
   it('accounts are unaffected', async () => {
     const fritz = await post('/api/bot-matches/local/start', 'account', start);
     expect(fritz).toMatchObject({ status: 200, body: { matchId: 'm1' } });

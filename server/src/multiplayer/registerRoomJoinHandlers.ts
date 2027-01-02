@@ -56,7 +56,7 @@ export function registerRoomJoinHandlers(
     // in flight BEFORE that await; the grace timer then re-checks later instead of forfeiting a player who is mid-reconnect.
     const attachMark = beginSeatAttachInFlight(roomCode, socket.id, { guestReconnectToken: config.guestReconnectToken });
     try {
-      const { username, userId } = await handlerDeps.resolveSocketIdentity(config);
+      const { username, userId, guestSession } = await handlerDeps.resolveSocketIdentity(config);
       // Identify only after verification succeeded: an unavailable verification throws above and never marks null.
       attachMark.identify(userId ?? null);
       log.info(`[room:join] identity user=${username} (${userId})`);
@@ -64,6 +64,7 @@ export function registerRoomJoinHandlers(
         roomCode,
         username,
         userId,
+        guestSession,
         guestReconnectToken: config.guestReconnectToken,
         via: 'room:join',
         hydrateMatchmakingRoom: true,

@@ -1,4 +1,4 @@
-import { identityKindOf, type IdentityKind } from '../identity/identityKind';
+import { identityKindOf, isAccountUserId, type IdentityKind } from '../identity/identityKind';
 import { emitToSpectatorSocket, endSpectating, recordSpectatorFrame } from '../spectator/spectatorDelay';
 import { processTimeout, cancelProcessTimeout } from '../platform/processLifecycle';
 import { childLogger } from '../logger';
@@ -77,6 +77,12 @@ type ReconnectSeat = {
 };
 
 const reconnectSeatsByCode = new Map<string, ReconnectSeat[]>();
+/**
+ * Guest sessions are unranked everywhere: seats a guest session took, which carry no account id for the life of the game
+ * (setRoomRoster enforces it). Memory is enough: the stored roster has no id for such a seat, and without a reconnect hold
+ * (a restart) no account can claim it. A change that lets a guest reclaim a seat after a restart must store this too.
+ */
+const guestSeatsByCode = new Map<string, Set<string>>();
 const roomCleanupTimersByCode = new Map<string, ReturnType<typeof setTimeout>>();
 
 /**
@@ -114,7 +120,7 @@ export type GameOverPersistInput = {
 export type RoomSessionHandlerDeps = {
   resolveSocketIdentity: (
     config: RoomJoinConfig,
-  ) => Promise<{ username: string; userId: string | null }>;
+  ) => Promise<{ username: string; userId: string | null; guestSession?: boolean }>;
   normalizeUsername: (value: unknown) => string;
   normalizeUserId: (value: unknown) => string | null;
   tryHydrateMatchmakingRoomShell: (
@@ -186,6 +192,7 @@ export function initRoomSession(io: Server, deps: RoomSessionDeps): void {
 export function resetRoomSessionStoresForTests(): void {
   roomPlayersByCode.clear();
   reconnectSeatsByCode.clear();
+  guestSeatsByCode.clear();
   for (const timer of botTurnTimersByRoom.values()) {
     cancelProcessTimeout(timer);
   }
@@ -215,10 +222,39 @@ export function getRoomRoster(roomCode: string): RoomPlayer[] {
 export function setRoomRoster(roomCode: string, players: RoomPlayer[]): void {
   // Stamped in place so callers that keep the array (and mutate it) still see the one stored. Non-enumerable: the roster is sent to
   // clients and copied by spread, and the kind is server-side knowledge that must neither leak onto the wire nor be copied stale.
+  const guestSeats = guestSeatsByCode.get(roomCode);
   for (const player of players) {
+    if (guestSeats?.has(player.id) && isAccountUserId(player.userId)) player.userId = null;
     Object.defineProperty(player, 'identityKind', { value: identityKindOf(player.userId), enumerable: false, writable: true, configurable: true });
   }
   roomPlayersByCode.set(roomCode, players);
+}
+
+export function markGuestSeat(roomCode: string, seatId: string): void {
+  const seats = guestSeatsByCode.get(roomCode) ?? new Set<string>();
+  guestSeatsByCode.set(roomCode, seats.add(seatId));
+}
+
+/** Only for a seat whose game has not started. */
+export function unmarkGuestSeat(roomCode: string, seatId: string): void {
+  guestSeatsByCode.get(roomCode)?.delete(seatId);
+}
+
+/** At a new game, a guest's seat whose connection now holds a verified account counts as that account. */
+export function admitUpgradedGuestSeats(io: Server, roomCode: string): boolean {
+  const guestSeats = guestSeatsByCode.get(roomCode);
+  const roster = getRoomRoster(roomCode);
+  let admitted = false;
+  for (const player of roster) {
+    if (!guestSeats?.has(player.id)) continue;
+    const userId: unknown = io.sockets.sockets.get(player.socketId)?.data?.userId;
+    if (!isAccountUserId(userId)) continue;
+    guestSeats.delete(player.id);
+    player.userId = userId;
+    admitted = true;
+  }
+  if (admitted) setRoomRoster(roomCode, roster);
+  return admitted;
 }
 
 export function deleteRoomRoster(roomCode: string): void {
@@ -309,6 +345,7 @@ export function clearReconnectSeatsForRoom(roomCode: string): void {
 export function clearRoomMetadata(roomCode: string): void {
   deleteRoomRoster(roomCode);
   reconnectSeatsByCode.delete(roomCode);
+  guestSeatsByCode.delete(roomCode);
   clearGameActionIdempotencyForRoom(roomCode);
   clearDisconnectGrace(roomCode);
   disarmTournamentTurnClock(roomCode);
