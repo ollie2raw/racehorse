@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "icons": [
+    {
+      "id": "fritz",
+      "displayName": "Fritz",
+      "reserved": true,
+      "botOnly": true,
+      "reservedFor": "bot",
+      "pickerEligible": false,
+      "files": [
+        {
+          "format": "webp",
+          "path": "webp/256/fritz.webp",
+          "width": 256,
+          "height": 256,
+          "bytes": 20190
+        },
+        {
+          "format": "webp",
+          "path": "webp/128/fritz.webp",
+          "width": 128,
+          "height": 128,
+          "bytes": 7648
+        }
+      ]
+    }
+  ]
+}
