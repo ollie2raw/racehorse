@@ -2008,7 +2008,7 @@
   .rh-native .rh-presentation .pml-roomcode-cell {
     min-height: 0 !important;
     margin: 0 !important;
-    padding: 8px 14px !important;
+    padding: var(--rh-room-code-pad, 8px) 14px !important;
   }
 
   .rh-native .rh-presentation .pml-roomcode-bar-code {
@@ -2448,7 +2448,14 @@
     }
 
     .rh-native .rh-presentation .pml-roomcode-cell {
+      --rh-room-code-pad: 4px;
+
       flex: 1 0 auto;
+    }
+
+    /* There is no room for the summary's heading under the invite button: it printed over it. The three values name themselves. */
+    .rh-native .rh-presentation .pml-panel-body:has(.pml-roomcode-cell) > .pml-section:has(> .fritz-summary-strip) > .fritz-section-label {
+      display: none;
     }
 
     /* Choosing a friend, or a dropped connection, needs the room more than the summary does. */
