@@ -10,7 +10,7 @@ const V = '22222222-2222-4222-8222-222222222222';
 vi.mock('../platform/auth/authResolution', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../platform/auth/authResolution')>()),
   resolveAccessToken: async (token: string) => {
-    const userId = token.startsWith('other') ? '22222222-2222-4222-8222-222222222222' : '11111111-1111-4111-8111-111111111111';
+    const userId = token === 'stranger' ? '33333333-3333-4333-8333-333333333333' : token.startsWith('other') ? '22222222-2222-4222-8222-222222222222' : '11111111-1111-4111-8111-111111111111';
     return { kind: 'authenticated', userId, isAnonymous: token === 'guest' };
   },
 }));
@@ -357,6 +357,8 @@ describe('guest sessions are unranked everywhere (seats)', () => {
 
     it('no other account can take it', async () => {
       const { code, seat } = await signedInPartway(signedOut);
+      const stranger = { username: 'Ann', userId: '33333333-3333-4333-8333-333333333333', authToken: 'stranger' };
+      expect((await call(makeSocket('cy-1'), 'room:join', code, stranger)).ok).toBe(false);
       expect((await call(makeSocket('bo-2'), 'room:join', code, cfg('other'))).you).not.toBe(seat);
       expect(getRoomRoster(code).find((p) => p.id === seat)?.socketId).toBe('ann-2');
     });

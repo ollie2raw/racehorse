@@ -178,8 +178,8 @@ Documents that describe tournaments as "off in production", "paused", or recomme
 Guest sessions are unranked everywhere. No flag; the rollback is a revert, with guest sign-in off first. Whether a seat in a private room is
 rated is fixed when its game starts: a seat taken by a guest or by a signed-out player stays unrated for the life of that room, rematches
 included, also if that player signs in partway (new for signed-out players, who were rated after signing in and rejoining). Someone who signs in
-partway keeps their seat and can reconnect to it. An upgraded player counts as an account in any new room. Upgrading in the lobby without
+partway keeps their seat and, once they have rejoined with the account, can reconnect to it. An upgraded player counts as an account in any new room. Upgrading in the lobby without
 rejoining leaves the first game unrated.
 
-Limits: after a server restart nobody can return to a seat that started without an account. Follow-ups before guest play is switched on: guest
+Limits: after a server restart a guest, or someone who signed in partway, cannot return to that seat; a player who stayed signed out still can. Follow-ups before guest play is switched on: guest
 reconnect to a private room, including after a restart; tell both players before the game that it is unranked; rejoin by itself after a lobby upgrade.
