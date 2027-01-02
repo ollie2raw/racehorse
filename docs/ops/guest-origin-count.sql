@@ -1,6 +1,6 @@
 -- Guest results from before the guest-origin change: how many would become unranked, and do any belong to a real player?
 -- For the owner, in the Supabase SQL editor, BEFORE applying 2027-01-01_daily_guest_origin.sql. One SELECT: it only counts, changes nothing and shows no
--- names, ids or emails. The rule is the same as in that migration: no proof of an account before the play started means unranked (owner decision 2027-01-01).
+-- names, ids or emails. What the numbers mean and what to do next: docs/ops/guest-origin.md. The rule is the same as in that migration: no proof of an account before the play started means unranked (owner decision 2027-01-01).
 with plays as (
   select 'daily_fritz' as game, user_id, started_at from public.daily_fritz_attempts where status = 'completed'
   union all
