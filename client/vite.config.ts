@@ -8,6 +8,8 @@ import react from '@vitejs/plugin-react';
 import { resolveAppVersion } from './scripts/appVersion.mjs';
 // @ts-expect-error — build script module, not part of the app's TS program.
 import { localServerMeta } from './scripts/serverFreshness.mjs';
+// @ts-expect-error — build script module, not part of the app's TS program.
+import { wideTextPlugin } from './scripts/wideText.mjs';
 import { WIDE_SHELL_QUERY } from './config/responsivePolicy.js';
 
 // Unit tests see the same time zone and locale on every machine. The CI runner is UTC with the default (en-US) locale; a developer's laptop is
@@ -175,6 +177,8 @@ export default defineConfig(({ mode }) => {
     preloadHeroImagePlugin(),
     configFingerprintPlugin(),
     refuseProductionSupabasePlugin(),
+    // null unless RH_WIDE_TEXT=1 (the local pre-dispatch fit check).
+    wideTextPlugin(),
   ],
   // Baked in rather than read from the environment at runtime: Vite only
   // exposes VITE_-prefixed variables, so Vercel's VERCEL_GIT_COMMIT_SHA could

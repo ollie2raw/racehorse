@@ -1,6 +1,8 @@
 import type { FullConfig } from '@playwright/test';
 // @ts-expect-error — build script module, not part of the app's TS program.
 import { checkServerFreshness, describeFreshness } from '../scripts/serverFreshness.mjs';
+// @ts-expect-error — build script module, not part of the app's TS program.
+import { WIDE_TEXT_MARKER, wideTextEnabled } from '../scripts/wideText.mjs';
 
 /**
  * Freshness gate — issue #119. Before any test runs, confirm the client dev
@@ -25,6 +27,13 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
       `\n\n${describeFreshness(result)}\n\n` +
         `Aborting the whole run — testing against a stale server produces false results.\n`,
     );
+  }
+  // A wide-text run against a server started without the variable would pass without checking anything.
+  if (wideTextEnabled()) {
+    const html = await (await fetch(baseURL)).text();
+    if (!html.includes(WIDE_TEXT_MARKER)) {
+      throw new Error(`RH_WIDE_TEXT=1, but ${baseURL} was not started with it. Restart that server with RH_WIDE_TEXT=1.`);
+    }
   }
   // fresh / unreachable → proceed (Playwright's own webServer wait already
   // covers a genuinely-down server).
