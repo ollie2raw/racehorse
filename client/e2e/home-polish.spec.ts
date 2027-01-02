@@ -115,11 +115,11 @@ async function underline(tab: import('@playwright/test').Locator) {
   });
 }
 
-/** A mode that is not the current one is quiet at rest (owner, 2027-01-01) and lights up on hover and focus. Keyboard focus also keeps its outline. */
+/** Every mode is fully lit at rest (owner, 2027-01-01, replacing the quiet tabs); hover and focus brighten the label. Keyboard focus also keeps its outline. */
 async function assertRestingTabHoverFocus(page: Page, tabs: import('@playwright/test').Locator, restIdx: number, focusIdx: number) {
   const rest = await underline(tabs.nth(restIdx));
   expect(rest.h).toBe('4px');
-  expect(rest.lit, 'no underline at rest').toBe('0');
+  expect(rest.lit, 'the underline is lit at rest').toBe('1');
   await tabs.nth(restIdx).hover();
   const hover = await underline(tabs.nth(restIdx));
   expect(hover.h).toBe('4px');
@@ -128,7 +128,8 @@ async function assertRestingTabHoverFocus(page: Page, tabs: import('@playwright/
   expect(hover.tabShadow, 'hover: no inset line or glow on the tab').toBe('none');
   expect(hover.bg, 'the underline keeps the tab colour').toBe(rest.bg);
   expect(hover.lit, 'hover: the underline shows').toBe('1');
-  expect(hover.label, 'hover: label takes its full colour').not.toBe(rest.label);
+  expect(hover.label, 'the label has its full colour at rest and on hover').toBe(rest.label);
+  expect(hover.filter, 'hover: the label brightens').toContain('brightness');
   await page.mouse.move(2, 2);
   await tabs.nth(focusIdx).focus();
   await page.keyboard.press('Shift+Tab');
@@ -143,17 +144,17 @@ async function assertRestingTabHoverFocus(page: Page, tabs: import('@playwright/
   expect(ring.w).toBe('2px');
 }
 
-test('Home mode row (web 1280x800, no current tab): quiet at rest, lit on hover and focus', async ({ page }) => {
+test('Home mode row (web 1280x800, no current tab): lit at rest, label responds to hover and focus', async ({ page }) => {
   await openHome(page, 1280, 800);
   await assertRestingTabHoverFocus(page, page.locator('.home-mode-tabs button'), 1, 2);
 });
 
-test('Home mode row (native 844x390, no current tab): quiet at rest, lit on hover and focus', async ({ page }) => {
+test('Home mode row (native 844x390, no current tab): lit at rest, label responds to hover and focus', async ({ page }) => {
   await openHome(page, 844, 390, { native: true });
   await assertRestingTabHoverFocus(page, page.locator('.home-mode-tabs button'), 1, 2);
 });
 
-test('phone tab bar (390x844): other modes light on hover/focus; the current tab keeps its thick underline hovered or not', async ({ page }) => {
+test('phone tab bar (390x844): every mode is lit; the current tab keeps its thick underline hovered or not', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/multiplayer');
   const tabs = page.locator('.rh-bottom-tab');
