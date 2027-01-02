@@ -4,6 +4,9 @@ import { describe, expect, it } from 'vitest';
 
 // The one client write added since: a player's own cosmetic avatar id (RLS keeps it to their own row).
 const avatarGrant = 'grant update (avatar_id) on table public.profiles to authenticated';
+// 2027-01-02_profiles_write_access.sql: revokes every client write, then gives back exactly these two columns.
+const identityGrant = 'grant update (username, avatar_id) on table public.profiles to authenticated';
+const allowedProfileGrants = [avatarGrant, identityGrant];
 const hardeningMigration = '2026-08-11_authoritative_ranking_and_bot_pending.sql';
 const migrationsDirectory = path.resolve(__dirname, '../../supabase/migrations');
 
@@ -59,11 +62,11 @@ describe('authoritative database access boundaries', () => {
     expect(sql).not.toContain('grant update (glicko_rating');
   });
 
-  it('lets browsers write no profile column after that but the avatar id', () => {
+  it('lets browsers write no profile column after that but the username and avatar id', () => {
     const grants = laterMigrationStatements().filter(
       (statement) => statement.startsWith('grant ') && statement.includes('public.profiles') && statement.includes('authenticated'),
     );
-    expect(grants).toEqual([avatarGrant]);
+    expect([...grants].sort()).toEqual([...allowedProfileGrants].sort());
   });
 
   it('makes the security-definer Glicko commit RPC service-role only', () => {
@@ -87,7 +90,7 @@ describe('authoritative database access boundaries', () => {
         }
       }
 
-      if (statement.startsWith('grant ') && statement.includes('public.profiles') && statement !== avatarGrant) {
+      if (statement.startsWith('grant ') && statement.includes('public.profiles') && !allowedProfileGrants.includes(statement)) {
         expect(statement).not.toMatch(
           /grant (?:all privileges|insert|update).*\bto\s+(?:public|anon|authenticated)\b/,
         );
