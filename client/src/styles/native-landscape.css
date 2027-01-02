@@ -5640,25 +5640,25 @@
     font-size: 13px;
   }
 
-  /* Guest or signed out: the message sits above the games, text on the left and its button on the right. */
-  .rh-native .rating-history-body:has(> .rh-recent-reviews__guest) {
+  /* A guest: the message sits above the games, text on the left and its button on the right. Signed out (no games list) is unchanged. */
+  .rh-native .rating-history-body:has(> .rh-recent-reviews__guest):has(.rh-saved-games--page) {
     flex: none;
     grid-template-rows: none;
   }
 
-  .rh-native .rating-history-body:has(> .rh-recent-reviews__guest) > * {
+  .rh-native .rating-history-body:has(> .rh-recent-reviews__guest):has(.rh-saved-games--page) > * {
     grid-column: 1;
     grid-row: auto;
   }
 
-  .rh-native .rating-history-body > .rh-recent-reviews__guest {
+  .rh-native .rating-history-body:has(.rh-saved-games--page) > .rh-recent-reviews__guest {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 2px 16px;
     max-width: none;
   }
 
-  .rh-native .rating-history-body > .rh-recent-reviews__guest > .rh-btn {
+  .rh-native .rating-history-body:has(.rh-saved-games--page) > .rh-recent-reviews__guest > .rh-btn {
     grid-area: 1 / 2 / span 2;
   }
 
