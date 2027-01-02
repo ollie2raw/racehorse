@@ -202,6 +202,11 @@ export async function listCompletedPuzzleRushDatesForUser(
      */
     extraDays?: () => Promise<Iterable<string>>;
     today?: string;
+    /**
+     * Called with the score of today's completed official run, if there is one: the day's result on the hub and the daily board.
+     * Read from the same rows as the days, so it costs no extra query. Needs `today`.
+     */
+    onTodayOfficialScore?: (score: number) => void;
   } = {},
 ): Promise<string[]> {
   try {
@@ -213,11 +218,14 @@ export async function listCompletedPuzzleRushDatesForUser(
           return homeUnionScanIsSufficient(daysDesc, other, opts.today ?? getPacificDateKey());
         }
       : homeRushScanIsSufficient;
-    const rows = await scanCompletedRushRunsByDay<{ run_date: string | null }>(
+    const rows = await scanCompletedRushRunsByDay<{ run_date: string | null; total_score?: number | null; is_official?: boolean | null }>(
       userId,
-      'run_date',
+      'run_date,total_score,is_official',
       isDone,
     );
+    // The scan already leaves out guest-origin runs and anything not completed.
+    const official = rows.find((row) => row.run_date === opts.today && row.is_official === true);
+    if (typeof official?.total_score === 'number') opts.onTodayOfficialScore?.(official.total_score);
     return Array.from(
       new Set(
         rows
