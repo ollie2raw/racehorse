@@ -230,7 +230,6 @@ export default function GhostSetupScreen({
       style={
         {
           '--pvf-dynamic-color': GHOST_ACCENT,
-          '--pvf-active-color': GHOST_ACCENT,
         } as React.CSSProperties
       }
     >
@@ -339,6 +338,12 @@ export default function GhostSetupScreen({
                   Create an account so the game can build your ghost from completed Fritz runs.
                 </p>
               </div>
+              {/* Phone only: the same three facts the desktop shows on the ghost's card. */}
+              <div className="rh-app-only"><ul className="ghost-pvf-steps">
+                <li><strong>Play Fritz matches</strong>Every match teaches your ghost your habits.</li>
+                <li><strong>Unlock at 5 {noun}</strong>Then you can play your own ghost.</li>
+                <li><strong>Gets sharper over time</strong>Around 30 games, it starts to feel much more like you.</li>
+              </ul></div>
               <div className="pvf-section-gap ghost-pvf-signout-cta">
                 {/* Signed out the only way forward is signing in, so the button says so (a greyed "Play Ghost" offered none). */}
                 <button type="button" className="pvf-start-btn" disabled={!onOpenAuth} onClick={onOpenAuth}>
@@ -513,14 +518,6 @@ export default function GhostSetupScreen({
                   className="pvf-start-btn ghost-pvf-start-btn"
                   onClick={() => summary && onStart(summary, selectedUsername, selectedUserId)}
                   disabled={!canPlay}
-                  style={{
-                    background: canPlay
-                      ? `linear-gradient(180deg, ${GHOST_ACCENT} 0%, color-mix(in srgb, ${GHOST_ACCENT} 80%, transparent) 100%)`
-                      : undefined,
-                    boxShadow: canPlay ? `0 0 32px color-mix(in srgb, ${GHOST_ACCENT} 20%, transparent), inset 0 1px 0 rgba(255,255,255,0.4)` : undefined,
-                    opacity: canPlay ? 1 : 0.45,
-                    cursor: canPlay ? 'pointer' : 'not-allowed',
-                  }}
                 >
                   <span>Play Ghost</span>
                   <span className="pvf-start-arrow">›</span>

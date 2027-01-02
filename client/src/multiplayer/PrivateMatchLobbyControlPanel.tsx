@@ -440,14 +440,14 @@ export function PrivateMatchLobbyControlPanel({
                   <IconBolt />
                 </div>
                 <div className="pml-join-info-title">Instant Start</div>
-                <div className="pml-join-info-sub">Game begins as soon as host starts</div>
+                <div className="pml-join-info-sub">Begins when the host starts</div>
               </div>
               <div className="pml-join-info-tile" role="listitem">
                 <div className="pml-join-info-icon" aria-hidden>
                   <IconController />
                 </div>
-                <div className="pml-join-info-title">No Rating Impact</div>
-                <div className="pml-join-info-sub">Private matches don&apos;t affect your rating</div>
+                <div className="pml-join-info-title">Rated Match</div>
+                <div className="pml-join-info-sub">Rated if you both have accounts</div>
               </div>
             </div>
           </div>
@@ -504,25 +504,14 @@ export function PrivateMatchLobbyControlPanel({
                   <IconBolt />
                 </div>
                 <div className="pml-join-info-title">Instant Start</div>
-                <div className="pml-join-info-sub">Game begins as soon as host starts</div>
+                <div className="pml-join-info-sub">Begins when the host starts</div>
               </div>
               <div className="pml-join-info-tile" role="listitem">
                 <div className="pml-join-info-icon" aria-hidden>
                   <IconController />
                 </div>
-                <div className="pml-join-info-title">No Rating Impact</div>
-                <div className="pml-join-info-sub">Private matches don&apos;t affect your rating</div>
-              </div>
-            </div>
-
-            <div className="pml-join-recent">
-              <div className="pml-section-label">Recent rooms</div>
-              <div className="pml-join-recent-empty">
-                <div className="pml-join-recent-icon" aria-hidden>
-                  <LockIcon />
-                </div>
-                <div className="pml-join-recent-title">No recent rooms</div>
-                <div className="pml-join-recent-sub">Codes you&apos;ve joined will appear here.</div>
+                <div className="pml-join-info-title">Rated Match</div>
+                <div className="pml-join-info-sub">Rated if you both have accounts</div>
               </div>
             </div>
           </div>
@@ -563,7 +552,7 @@ export function PrivateMatchLobbyControlPanel({
       <div className="pml-panel-footer">
         {phase === 'lobby' && lobbyTab === 'join' ? (
           <p className="pml-footer-hint" style={{ marginTop: 0 }}>
-            Enter your friend&apos;s six-character code, then tap Join.
+            Enter your friend&apos;s code, then tap Join.
           </p>
         ) : null}
 

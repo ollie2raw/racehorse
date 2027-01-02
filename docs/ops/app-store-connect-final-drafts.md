@@ -41,7 +41,7 @@ Counts were measured by script (section 11) on the exact text in the fenced bloc
 - Truthful to the iOS build (`client/.env.ios.example`: tournaments, guest play, game review, the Quick Match Fritz offer and the onboarding funnel are all `false`). Nothing about those, nothing post-launch.
 - Free to play, no purchases, no ads. No accessibility claim (no "VoiceOver playable"). No competitor or brand names (Guideline 2.3.7 from memory). No emoji.
 - "Fritz" is the dominoes engine; the four tiers as shipped are Rookie, Standard, Elite, Master (`client/src/bot/PlayVsFritz.tsx`).
-- Ranked play is Quick Match only; private rooms are unrated.
+- Ranked play is Quick Match only; a private room is also rated when both players have accounts (`server/src/realtime/gameOverPersistence.ts`; corrected 2027-01-01).
 
 ## 2. Listing fields (paste exactly)
 
@@ -186,7 +186,7 @@ A 4+ rating with a 13+ account policy is allowed (Apple rule from memory, confir
 
 ## 5. Review notes (limit 4000, Apple limit from memory, confirm in App Store Connect)
 
-Paste after replacing each `<TOKEN>`. The reviewer is steered to the **unrated private lobby only**; the owner tends device B during the review window (`app-review-multiplayer-plan.md`, owner rulings 2026-12-24). Compared with the plan's block this text removes "First to 60 points; the game is untimed" because the lobby's score target and timing were not checked here, and keeps "does not change any rating" (per the join panel "No Rating Impact"; to be confirmed in the device pass).
+Paste after replacing each `<TOKEN>`. The reviewer is steered to the **private lobby only**; the owner tends device B during the review window (`app-review-multiplayer-plan.md`, owner rulings 2026-12-24). Compared with the plan's block this text removes "First to 60 points; the game is untimed" because the lobby's score target and timing were not checked here, and says the game counts toward both demo ratings, as the server does and the join panel now states.
 
 ```
 Racehorse Dominoes is a strategy dominoes game. iPhone, landscape only, internet required. Sign-in is email and password only (no third-party sign-in), so Sign in with Apple does not apply. Free to play: no in-app purchases, no ads, no device permissions requested.
@@ -203,9 +203,9 @@ WHAT TO TRY (one device is enough)
 6. Social: activity feed, friends, leaderboards, a player profile.
 
 HOW TO TEST MULTIPLAYER (needs a second player)
-Online play is 1v1 between two people. We keep a second demo account (display name <DEMO_ACCOUNT_B_DISPLAY_NAME>, already your friend) signed in on a second device that we are tending during the review period. Please use an unrated private room:
+Online play is 1v1 between two people. We keep a second demo account (display name <DEMO_ACCOUNT_B_DISPLAY_NAME>, already your friend) signed in on a second device that we are tending during the review period. Please use a private room:
 1. Home > Multiplayer > Create lobby.
-2. Tap Invite a friend, then Invite next to <DEMO_ACCOUNT_B_DISPLAY_NAME>. The invite stays open for 60 seconds; our second device accepts it and the game starts. This game does not change any rating.
+2. Tap Invite a friend, then Invite next to <DEMO_ACCOUNT_B_DISPLAY_NAME>. The invite stays open for 60 seconds; our second device accepts it and the game starts. The result counts toward the ratings of the two demo accounts only.
 3. If the invite is not accepted in time, tap Invite again, or read us the room code shown in the lobby (Contact: <SUPPORT_CONTACT_EMAIL> or Resolution Center) and we will join it with the second account (Join lobby, enter the code).
 Please do not use Quick Match for this: ranked matches need two people searching at the same moment, and if you try it you may see "No opponent found" after 90 seconds. Everything in WHAT TO TRY above works with one device. If you still cannot reach a second player, please contact <SUPPORT_CONTACT_EMAIL> or reply in Resolution Center and we will join a private room with you right away.
 
@@ -229,7 +229,7 @@ Claims to confirm before pasting (none was walked on a device):
 - "our second device accepts it": true only while the owner tends device B (plan section 2.4).
 - "we will join a private room with you right away": the owner is reachable during the window.
 - Report, Block, preset-emote and four-reason statements: verified in code (`moderationTypes.ts`, `PlayerSafetyActions.tsx`), not on a device; the 14-item live moderation check (`docs/ops/production-test-accounts.md` list) has no recorded run.
-- "does not change any rating" for the private lobby: per the join panel text, confirm in the two-device pass.
+- The private lobby game is rated between two accounts: read in the server code 2027-01-01, confirm in the two-device pass.
 
 Fallback if device B is unavailable: do not change the notes to promise more; the one-device path works alone, and multiplayer is on request through the contact line (plan section 3.3). Do not tell the reviewer to create a second account on the same device.
 
@@ -292,7 +292,7 @@ Tick these in the owner checklist, not here.
 ## 10. Not verified here
 
 - Anything in App Store Connect: field limits, category names, questionnaire wording, whether the notes can be edited mid-review, attachment rules.
-- Any signed-in iOS screen, any physical device, the two-device lobby flow, the invite card on device B, the lobby's score target and "No Rating Impact" text in a live game.
+- Any signed-in iOS screen, any physical device, the two-device lobby flow, the invite card on device B, the lobby's score target and the "Rated Match" text in a live game.
 - PostHog and Sentry settings, Supabase and Render dashboards, the deployed pages (the text compared is the repo source, and #844 is open).
 - Licences for audio, icon and fonts; that the app name is free; the live moderation check.
 

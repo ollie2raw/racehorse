@@ -640,8 +640,7 @@
 }
 
 .pvf-deal-grid:has(.pvf-deal-card--selected) .pvf-deal-card:not(.pvf-deal-card--selected) {
-  opacity: 0.45;
-  filter: saturate(0.4);
+  opacity: 0.72;
 }
 .pvf-deal-icon {
   flex-shrink: 0;
@@ -669,6 +668,7 @@
   appearance:none;
   width:100%; height:48px; /* Reduced from 54px */
   border: none;
+  background: var(--pvf-active-color);
   border-radius:var(--pvf-radius-sm);
   color:var(--text-on-elite);
   font-family:'Outfit',sans-serif; font-size:18px; font-weight:800;
@@ -686,6 +686,18 @@
   transform:translateY(-1px);
 }
 .pvf-start-btn:active { transform:scale(0.98); }
+.pvf-start-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* Play vs Fritz takes the colour of the chosen difficulty everywhere (owner, 2027-01-01) and eases into it. Ghost Mode is always cyan. */
+.pvf-root.ghost-pvf-root {
+  --pvf-active-color: var(--accent-ghost);
+}
+
+.pvf-root--setup :is(.pvf-label, .pvf-card-name, .pvf-tier-card, .pvf-tier-check, .pvf-deal-card, .pvf-deal-check, .pvf-deal-label, .fritz-summary-icon, .pvf-start-btn),
+.pvf-root--setup .pvf-label::before {
+  transition: color 0.28s ease, background-color 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease, opacity 0.2s ease, filter 0.2s ease, transform 0.2s ease;
+}
+
 .pvf-start-arrow { 
   position: absolute;
   right: 24px;
@@ -724,6 +736,13 @@
 }
 
 /* Match summary section: pin Start Match to panel floor without clipping */
+/* On a tall window the spare height is air between the groups, not one hole above the button. */
+@media (min-width: 1000px) and (min-height: 760px) {
+  .pvf-root--setup .pvf-control-panel > .pvf-section-gap {
+    margin-top: clamp(20px, 6vh, 64px);
+  }
+}
+
 .pvf-root--setup .pvf-control-panel > .pvf-section-gap:last-child {
   flex: 1 1 0;
   min-height: 0;

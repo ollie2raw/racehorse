@@ -152,8 +152,8 @@ const DIFFICULTIES: Array<{
 ];
 
 const DEAL_SIZES: Array<{ id: BotDealSize; label: string; sublabel: string; Icon: React.FC<TierIconProps> }> = [
-  { id: 7, label: "7 Tiles", sublabel: "Classic 7-tile format", Icon: IconDomino7 },
-  { id: 14, label: "14 Tiles", sublabel: "Extended 14-tile format", Icon: IconDomino14 },
+  { id: 7, label: "7 Tiles", sublabel: "Classic format", Icon: IconDomino7 },
+  { id: 14, label: "14 Tiles", sublabel: "Extended format", Icon: IconDomino14 },
 ];
 
 interface PlayVsFritzProps {
@@ -303,7 +303,7 @@ export default function PlayVsFritz({
                   </div>
                   <div className="pvf-tier-name">{label}</div>
                   <div className="pvf-tier-elo" style={{ color: TIER_COLORS[id] }}>{roleLabel}</div>
-                  <div className="pvf-tier-approx">Approx. strength {approxStrength}</div>
+                  <div className="pvf-tier-approx">Strength {approxStrength}</div>
                   <div className="pvf-tier-desc">{desc}</div>
                 </div>
               ))}
@@ -408,10 +408,6 @@ export default function PlayVsFritz({
               onClick={() => {
                 writeStoredPvfFritzTier(difficulty);
                 onStart({ difficulty, dealSize });
-              }}
-              style={{ 
-                background: `linear-gradient(180deg, ${dynamicColor} 0%, color-mix(in srgb, ${dynamicColor} 80%, transparent) 100%)`,
-                boxShadow: `0 0 32px color-mix(in srgb, ${dynamicColor} 20%, transparent), inset 0 1px 0 rgba(255,255,255,0.4)`
               }}
             >
               <span>Start Match</span>

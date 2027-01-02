@@ -515,7 +515,7 @@ export default function MatchmakingScreen(props: MatchmakingScreenProps) {
                   <div className="fritz-section-label">3. MATCH SUMMARY</div>
                   <div className="fritz-summary-strip">
                     <div className="fritz-summary-item">
-                      <div className="fritz-summary-icon" style={{ color: 'var(--tier-elite)' }}>
+                      <div className="fritz-summary-icon" style={{ color: 'var(--tier-standard)' }}>
                         <IconCrown size={18} />
                       </div>
                       <div>
@@ -527,7 +527,7 @@ export default function MatchmakingScreen(props: MatchmakingScreenProps) {
                     </div>
                     <div className="fritz-summary-divider" aria-hidden />
                     <div className="fritz-summary-item">
-                      <div className="fritz-summary-icon" style={{ color: 'var(--tier-elite)' }}>
+                      <div className="fritz-summary-icon" style={{ color: 'var(--tier-standard)' }}>
                         <IconUsers size={18} />
                       </div>
                       <div>
@@ -537,7 +537,7 @@ export default function MatchmakingScreen(props: MatchmakingScreenProps) {
                     </div>
                     <div className="fritz-summary-divider" aria-hidden />
                     <div className="fritz-summary-item">
-                      <div className="fritz-summary-icon" style={{ color: 'var(--tier-elite)' }}>
+                      <div className="fritz-summary-icon" style={{ color: 'var(--tier-standard)' }}>
                         <IconBolt size={18} />
                       </div>
                       <div>
