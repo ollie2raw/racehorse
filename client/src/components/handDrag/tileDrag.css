@@ -5,6 +5,11 @@
   touch-action: pan-x;
 }
 
+/* Phone website held upright (upright/frame.ts): the app is turned 90 degrees and pan-x would mean the drag's own direction. */
+.rh-turned .hand-container .domino-tile {
+  touch-action: none;
+}
+
 /* While a tile is held: no text selection, and the grab cursor everywhere. */
 body.rh-tile-dragging {
   user-select: none;

@@ -140,6 +140,17 @@ const devApiProxy = {
   proxyTimeout: 300_000,
 } as const;
 
+// Off by default: with the flag unset the entry, the chunks and the output are what they were (src/upright/frame.ts).
+function uprightRotateEntryPlugin() {
+  return {
+    name: 'rh-upright-rotate-entry',
+    transformIndexHtml: {
+      order: 'pre' as const,
+      handler: (html: string) => html.replace('/src/main.tsx', '/src/upright/boot.ts'),
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   // The same VITE_ variables Vite exposes as import.meta.env (files for this mode, then the process environment).
   const viteEnv = loadEnv(mode, path.dirname(fileURLToPath(import.meta.url)), 'VITE_');
@@ -175,6 +186,7 @@ export default defineConfig(({ mode }) => {
       },
     }),
     preloadHeroImagePlugin(),
+    viteEnv.VITE_WEB_UPRIGHT_ROTATE === 'true' && mode !== 'ios' ? uprightRotateEntryPlugin() : null,
     configFingerprintPlugin(),
     refuseProductionSupabasePlugin(),
     // null unless RH_WIDE_TEXT=1 (the local pre-dispatch fit check).
