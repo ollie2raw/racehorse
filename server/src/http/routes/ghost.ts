@@ -36,6 +36,7 @@ import { isProfileUserId } from './ranking';
 import { countVerifiedDailyFritzSetDaysForUser } from '../stores/dailyFritzStore';
 import { computeGhostUnlockProgress, ghostUnlockDailyFritzEnabled } from '../../ghost/unlockProgress';
 import { createGhostUnlockMarkerStore } from '../../ghost/unlockMarkerStore';
+import { isGuestRequest } from '../../platform/auth/supabaseAuth';
 
 export type GhostRouteDeps = {
   getAuthenticatedUserId: (req: Request) => Promise<string | null>;
@@ -315,6 +316,10 @@ export function registerGhostRoutes(app: Application, deps: GhostRouteDeps): voi
         res.status(403).json({ error: 'Forbidden' });
         return;
       }
+      if (await isGuestRequest(req)) {
+        res.status(403).json({ error: 'account_required' });
+        return;
+      }
       const verifiedMatch = await getVerifiedSinglePlayerMatch(matchId);
       if (!verifiedMatch) {
         res.status(404).json({ error: 'Verified match not found.' });
@@ -523,6 +528,10 @@ export function registerGhostRoutes(app: Application, deps: GhostRouteDeps): voi
       }
       if (authenticatedUserId !== userId) {
         res.status(403).json({ error: 'Forbidden' });
+        return;
+      }
+      if (await isGuestRequest(req)) {
+        res.status(403).json({ error: 'account_required' });
         return;
       }
       const { snapshot } = createRankedDealSnapshot({

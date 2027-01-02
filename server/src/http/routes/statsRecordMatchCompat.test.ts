@@ -13,6 +13,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 
 const supabaseFetchMock = vi.hoisted(() => vi.fn());
 vi.mock('../../supabaseUtils', () => ({ supabaseFetch: supabaseFetchMock }));
+// Authentication is injected below, so the token is not one to verify: the caller here is an account.
+vi.mock('../../platform/auth/supabaseAuth', () => ({ isGuestRequest: async () => false }));
 
 import { recordUserMatch } from '../../stats/recordUserMatch';
 import { registerStatsRoutes, type StatsRouteDeps } from './stats';
