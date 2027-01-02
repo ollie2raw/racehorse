@@ -139,6 +139,12 @@ describe('deleting a guest account', () => {
     await waitFor(() => expect(onDeleteAccount).toHaveBeenCalledWith('Oliver'));
   });
 
+  it('never prints an empty email address for a guest', () => {
+    render(<SettingsScreen authUser={{ id: 'g1', is_anonymous: true, email: '' } as never} authProfile={{ id: 'u', username: 'user_1a2b3c4d' } as never} />);
+    expect(document.body.textContent).not.toMatch(/Signed in as\s*\./);
+    expect(document.body.textContent).toContain('No email on this account yet.');
+  });
+
   it('still asks a registered account for its username', () => {
     vi.stubEnv('VITE_ENABLE_GUEST_PLAY', 'true');
     show({ id: 'u1', email: 'a@b.test' }, 'oliver');

@@ -210,7 +210,9 @@ function EmailSection({
   return (
     <SettingsSection eyebrow="Sign-in" title="Email" area="email">
       <p className="rh-settings-section-note">
-        Signed in as <span className="rh-settings-current-email">{currentEmail ?? 'no address on record'}</span>.
+        {currentEmail
+          ? <>Signed in as <span className="rh-settings-current-email">{currentEmail}</span>.</>
+          : 'No email on this account yet.'}
       </p>
       <label className="rh-settings-field" htmlFor={id}>
         <span className="rh-settings-field-label">New email</span>

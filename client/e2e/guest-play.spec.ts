@@ -114,3 +114,46 @@ for (const vp of [
     });
   });
 }
+
+// The guest lines are extra content on pages that fit a sideways phone exactly, so they must not sit on top of anything or run off the panel.
+for (const vp of [{ width: 852, height: 393 }, { width: 667, height: 375 }]) {
+  test.describe(`guest pages in the app at ${vp.width}x${vp.height}`, () => {
+    test.use({ viewport: vp, hasTouch: true });
+
+    test.beforeEach(async ({ page }) => {
+      await page.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => document.documentElement.classList.add('rh-native')); });
+      await seedSession(page, { guest: true });
+    });
+
+    const box = async (page: Page, selector: string) => {
+      const b = await page.locator(selector).first().boundingBox();
+      expect(b, selector).not.toBeNull();
+      return { left: b!.x, top: b!.y, right: b!.x + b!.width, bottom: b!.y + b!.height };
+    };
+
+    test('Puzzle Rush: the stages, Start, Create free account and the note are all clear of each other', async ({ page }) => {
+      await page.goto('/puzzle-rush');
+      await expect(page.getByRole('button', { name: 'Create free account' })).toBeVisible({ timeout: 20_000 });
+      const stages = await box(page, '.df-pvf-progress-grid');
+      const start = await box(page, '[data-ui="rush-start-button"]');
+      const create = await box(page, '.df-guest-funnel .rh-btn');
+      const note = await box(page, '.df-guest-funnel__note');
+      const panel = await box(page, '.df-pvf-control-panel');
+      const cards = await page.locator('.df-pvf-progress-card').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().bottom));
+      expect(start.top).toBeGreaterThanOrEqual(Math.max(stages.bottom, ...cards) - 0.5);
+      expect(create.left >= start.right - 0.5 || create.top >= start.bottom - 0.5).toBe(true);
+      expect(note.top).toBeGreaterThanOrEqual(start.bottom - 0.5);
+      expect(Math.max(create.bottom, note.bottom)).toBeLessThanOrEqual(panel.bottom + 0.5);
+    });
+
+    test('Games: the guest lines and the game list do not overlap, and both use the full width', async ({ page }) => {
+      await page.goto('/games');
+      await expect(page.getByText(/These games are kept on this guest session only/)).toBeVisible({ timeout: 20_000 });
+      await expect(page.locator('.rh-saved-games--page')).toBeVisible();
+      const guest = await box(page, '.rh-recent-reviews__guest');
+      const list = await box(page, '.rh-saved-games--page');
+      expect(list.top).toBeGreaterThanOrEqual(guest.bottom - 0.5);
+      expect(list.right - list.left).toBeGreaterThan(vp.width * 0.8);
+    });
+  });
+}

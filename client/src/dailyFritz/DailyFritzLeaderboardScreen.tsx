@@ -10,7 +10,7 @@ import { avatarHue, getInitials } from '../components/hub/playerInitialsAvatarUt
 import { useAsyncData } from '../hooks/useAsyncData';
 import { useAuth } from '../auth/useAuth';
 import { isGuestUser } from '../auth/guestSession';
-import { DAILY_FRITZ_GUEST_CARD_NOTE } from './dailyFritzCopy';
+import { DAILY_FRITZ_GUEST_CARD_NOTE, DAILY_FRITZ_GUEST_HUB_COPY } from './dailyFritzCopy';
 import { Button } from '../components/primitives';
 import {
   fetchDailyFritzLeaderboardBoard,
@@ -620,7 +620,9 @@ export default function DailyFritzLeaderboardScreen({
                             : today?.verification_status === 'verified'
                             ? 'Your result is still syncing to the board.'
                             : 'Finished today — not on the ranked board.'
-                          : "Play today's set to take your place."}
+                          : today?.guest_origin === true || isGuestUser(user)
+                            ? `${DAILY_FRITZ_GUEST_HUB_COPY}.`
+                            : "Play today's set to take your place."}
                       </p>
                     )}
                   </section>
