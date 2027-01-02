@@ -321,6 +321,7 @@ export default function RacehorseHomeScreen({
               <div className="home-card-content relative flex items-center desk:h-full desk:min-h-0">
                 <div className="home-card-text flex flex-1 flex-col justify-center">
                   <h2 className="home-card-title text-[27px] font-bold tracking-[-0.05em] text-[color:var(--home-heading-gold)] desk:tracking-[-0.055em]">Daily Fritz</h2>
+                  <div className="home-card-copy">
                   <p className="home-card-description mt-1.5 text-[14px] text-[color:var(--home-heading-muted)] leading-snug desk:mt-3 desk:text-[18px] desk:leading-relaxed">{fritzCompleted ? "Today's result" : <>Best of 3 series. <br className="home-card-break" />Same deal for everyone.</>}</p>
                   {fritzCompleted && <ResultLine parts={getHomeFritzResultParts(fritzCard)} good={'outcome' in fritzCard && fritzCard.outcome === 'win'} note={fritzCard.kind === 'completedUnranked'} />}
                   {fritzCompleted && (
@@ -341,6 +342,7 @@ export default function RacehorseHomeScreen({
                       onRetry={fritzCard.kind === 'unavailable' && homeModel.refreshDailyFritz ? () => { void homeModel.refreshDailyFritz?.(); } : undefined}
                     />
                   </div>}
+                  </div>
                   <Button
                     variant="tier-elite"
                     onClick={() => {
@@ -350,7 +352,10 @@ export default function RacehorseHomeScreen({
                     className="home-card-action mt-7"
                     style={{ justifyContent: 'space-between' }}
                   >
-                    <span>{fritzCtaLabel}</span>
+                    <span>
+                      {fritzCtaLabel.replace(' Daily Fritz', '')}
+                      {fritzCtaLabel.endsWith(' Daily Fritz') && <>{' '}<span className="home-card-action__name">Daily Fritz</span></>}
+                    </span>
                     <span style={{ fontSize: 22, lineHeight: 1, color: 'var(--home-cta-arrow, var(--tier-elite))', opacity: 0.9 }}>›</span>
                   </Button>
                   {signedOut && <span className="home-account-hint hidden">Free account saves your streak &amp; rating</span>}
@@ -364,8 +369,9 @@ export default function RacehorseHomeScreen({
               <div className="home-card-content relative flex items-center desk:h-full desk:min-h-0">
                 <div className="home-card-text flex flex-1 flex-col justify-center">
                   <h2 className="home-card-title text-[27px] font-bold tracking-[-0.05em] text-[var(--tier-standard)] desk:tracking-[-0.055em]">Puzzle Rush</h2>
-                  <p className="home-card-description mt-1.5 text-[14px] text-[color:var(--home-heading-muted)] leading-snug desk:mt-3 desk:text-[18px] desk:leading-relaxed">{puzzleCompleted ? "Today's result" : <>Beat the clock. <br className="home-card-break" />Solve as many as you can.</>}</p>
-                  {puzzleCompleted && <ResultLine parts={[puzzleScore != null ? `${puzzleScore.toLocaleString('en-US')} points` : puzzleResultCopy.badge]} />}
+                  <div className="home-card-copy">
+                  <p className="home-card-description mt-1.5 text-[14px] text-[color:var(--home-heading-muted)] leading-snug desk:mt-3 desk:text-[18px] desk:leading-relaxed">{puzzleCompleted ? "Today's result" : 'Beat the clock. Solve as many as you can.'}</p>
+                  {puzzleCompleted && <ResultLine parts={puzzleScore != null ? [puzzleResultCopy.badge, String(puzzleScore)] : [puzzleResultCopy.badge]} />}
                   {puzzleCompleted && (
                     <div className="home-daily-result-summary" aria-label="Puzzle Rush result summary">
                       <span className="home-daily-result-badge" role="status">{puzzleResultCopy.badge}</span>
@@ -381,6 +387,7 @@ export default function RacehorseHomeScreen({
                       onRetry={homeModel.refreshDaily ? () => { void homeModel.refreshDaily?.(); } : undefined}
                     />
                   </div>}
+                  </div>
                   <Button
                     variant="tier-standard"
                     onClick={() => {

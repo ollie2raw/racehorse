@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import {
+  deriveDailyPuzzleFromSummary,
   normalizeDailyFritz,
   normalizeDailyPuzzle,
   normalizeDailySummary,
@@ -124,5 +125,37 @@ describe('Home source freshness states', () => {
     expect(createHomeSourceState('error', null, 'network').error).toBe('network');
     expect(createHomeSourceState('unavailable').status).toBe('unavailable');
     expect(createHomeSourceState('error').data).toBeNull();
+  });
+});
+
+describe("today's Puzzle Rush score on the daily summary", () => {
+  const summary = (extra: Record<string, unknown>, done = true) => normalizeDailySummary({
+    ok: true,
+    today: '2099-03-02',
+    week: [{ dateKey: '2099-03-02', label: 'MON', fritzCompleted: false, puzzleCompleted: done, complete: done, isToday: true, isFuture: false }],
+    weeklyCompletedCount: 1,
+    currentStreakCount: 1,
+    todayComplete: done,
+    ...extra,
+  });
+
+  it.each([[1840], [0]])('reads a finished run score of %s into the puzzle score', (score) => {
+    expect(deriveDailyPuzzleFromSummary(summary({ puzzleScoreToday: score }))).toMatchObject({ state: 'completed', score });
+  });
+
+  it.each([
+    ['missing (older server)', {}],
+    ['null', { puzzleScoreToday: null }],
+    ['a string', { puzzleScoreToday: '1840' }],
+    ['negative', { puzzleScoreToday: -1 }],
+    ['fractional', { puzzleScoreToday: 1.5 }],
+    ['not a number', { puzzleScoreToday: Number.NaN }],
+    ['an object', { puzzleScoreToday: { total: 1 } }],
+  ])('leaves the score empty when it is %s', (_label, extra) => {
+    expect(deriveDailyPuzzleFromSummary(summary(extra))).toMatchObject({ state: 'completed', score: null });
+  });
+
+  it('never shows a score on a day that is not finished', () => {
+    expect(deriveDailyPuzzleFromSummary(summary({ puzzleScoreToday: 1840 }, false))).toMatchObject({ state: 'unstarted', score: null });
   });
 });
