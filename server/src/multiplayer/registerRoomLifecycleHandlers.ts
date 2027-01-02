@@ -10,6 +10,7 @@ import {
   allocatePlayerSeatId,
   clearSocketRematchReady,
   ensureSocketDataSeat,
+  markGuestSeat,
   setRoomRoster,
   type AckFn,
   type RoomJoinConfig,
@@ -66,7 +67,7 @@ export function registerRoomLifecycleHandlers(
     } = config as Record<string, unknown>;
     log.info(`[room:create] socket=${socket.id}`);
     try {
-      const { username, userId } = await handlerDeps.resolveSocketIdentity(config);
+      const { username, userId, guestSession } = await handlerDeps.resolveSocketIdentity(config);
       clearSocketRematchReady((socket.data?.roomId as string | undefined) ?? undefined, socket.id);
       await leaveExistingSocketRooms();
       const playerSeatId = allocatePlayerSeatId();
@@ -77,6 +78,7 @@ export function registerRoomLifecycleHandlers(
       socket.data.userId = userId;
       ensureSocketDataSeat(socket, playerSeatId);
       const roomPlayers: RoomPlayer[] = [{ id: playerSeatId, socketId: socket.id, username, userId }];
+      if (guestSession) markGuestSeat(room.code, playerSeatId);
       setRoomRoster(room.code, roomPlayers);
       schedulePersistLiveRoomSessionForRoom(room);
       appendRoomEvent(room, {

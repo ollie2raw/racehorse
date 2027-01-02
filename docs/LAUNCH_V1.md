@@ -110,7 +110,7 @@ the other open owner calls, so the four below are my reading of "the 4 open deci
 | D1 | 2.4 Turn clock or idle forfeit | **Done (#587, live).** A connected but idle player can stall a rated match forever (disconnects are handled). Minimum for v1: an idle-forfeit for rated Quick Match only; the full clock (3.5) waits |
 | D2 | 2.5 Node-budgeted Fritz | Leave off. Turn on only if the oldest iPhone in the device matrix shows slow Fritz moves |
 | D3 | Review service: `REVIEW_SWEEP_ENABLED`, bounded path, `MP_RECORDS_ENABLED` (Games and review are in the build) | **Flag done (#588): review is hidden on iOS by default.** Turning it on later means `VITE_ENABLE_REVIEW=true` in `.env.ios` after review has been checked on a phone against production. The three server flags are still your call |
-| D4 | 2.7 Guest play | Keep OUT for 1.0 (section 1) |
+| D4 | 2.7 Guest play | Was: keep OUT for 1.0 (section 1). **Owner ruling 2027-01-02:** guest daily play goes in if its list in `ESTABLISHED_LAUNCH.md` is finished by 2027-01-15; otherwise it stays OUT. Until then section 1 describes the build |
 
 **Defects and gaps.**
 

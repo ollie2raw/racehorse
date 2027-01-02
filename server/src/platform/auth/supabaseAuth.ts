@@ -82,6 +82,17 @@ export async function isGuestBearerToken(token: string | null | undefined): Prom
   return resolution.kind === 'authenticated' && resolution.isAnonymous;
 }
 
+/**
+ * Whether this request is made with a guest session (guest sessions are unranked everywhere). Call it after the request has
+ * authenticated. The e2e identity shim is not a Supabase token and is never a guest.
+ */
+export async function isGuestRequest(req: express.Request): Promise<boolean> {
+  const authHeader = typeof req.headers.authorization === 'string' ? req.headers.authorization.trim() : '';
+  const token = authHeader.match(/^Bearer\s+(.+)$/i)?.[1]?.trim() ?? null;
+  if (token === 'e2e-daily-fritz' && isE2eAuthBypassAllowed()) return false;
+  return isGuestBearerToken(token);
+}
+
 export async function getAuthenticatedUserIdFromToken(token: string | null): Promise<string | null> {
   if (!token) return null;
   const resolution = await resolveOrThrow(token);
