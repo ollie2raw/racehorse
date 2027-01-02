@@ -1,0 +1,175 @@
+{
+  "version": 1,
+  "artDirection": "Racehorse matte navy and brass circular character avatars",
+  "transparentOutsideCircle": true,
+  "icons": [
+    {
+      "id": "domino-queen",
+      "displayName": "Domino Queen",
+      "pickerEligible": true,
+      "files": [
+        {
+          "format": "png",
+          "path": "png/1024/domino-queen.png",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 1402547
+        },
+        {
+          "format": "webp",
+          "path": "webp/256/domino-queen.webp",
+          "width": 256,
+          "height": 256,
+          "bytes": 17916
+        },
+        {
+          "format": "webp",
+          "path": "webp/128/domino-queen.webp",
+          "width": 128,
+          "height": 128,
+          "bytes": 7490
+        }
+      ]
+    },
+    {
+      "id": "knight-captain",
+      "displayName": "Knight Captain",
+      "pickerEligible": true,
+      "files": [
+        {
+          "format": "png",
+          "path": "png/1024/knight-captain.png",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 1394396
+        },
+        {
+          "format": "webp",
+          "path": "webp/256/knight-captain.webp",
+          "width": 256,
+          "height": 256,
+          "bytes": 17720
+        },
+        {
+          "format": "webp",
+          "path": "webp/128/knight-captain.webp",
+          "width": 128,
+          "height": 128,
+          "bytes": 7422
+        }
+      ]
+    },
+    {
+      "id": "strategist",
+      "displayName": "The Strategist",
+      "pickerEligible": true,
+      "files": [
+        {
+          "format": "png",
+          "path": "png/1024/strategist.png",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 1477047
+        },
+        {
+          "format": "webp",
+          "path": "webp/256/strategist.webp",
+          "width": 256,
+          "height": 256,
+          "bytes": 16950
+        },
+        {
+          "format": "webp",
+          "path": "webp/128/strategist.webp",
+          "width": 128,
+          "height": 128,
+          "bytes": 6926
+        }
+      ]
+    },
+    {
+      "id": "champion",
+      "displayName": "The Champion",
+      "pickerEligible": true,
+      "files": [
+        {
+          "format": "png",
+          "path": "png/1024/champion.png",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 1475474
+        },
+        {
+          "format": "webp",
+          "path": "webp/256/champion.webp",
+          "width": 256,
+          "height": 256,
+          "bytes": 18522
+        },
+        {
+          "format": "webp",
+          "path": "webp/128/champion.webp",
+          "width": 128,
+          "height": 128,
+          "bytes": 7466
+        }
+      ]
+    },
+    {
+      "id": "jockey",
+      "displayName": "The Jockey",
+      "pickerEligible": true,
+      "files": [
+        {
+          "format": "png",
+          "path": "png/1024/jockey.png",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 1416545
+        },
+        {
+          "format": "webp",
+          "path": "webp/256/jockey.webp",
+          "width": 256,
+          "height": 256,
+          "bytes": 17302
+        },
+        {
+          "format": "webp",
+          "path": "webp/128/jockey.webp",
+          "width": 128,
+          "height": 128,
+          "bytes": 7454
+        }
+      ]
+    },
+    {
+      "id": "dealer",
+      "displayName": "The Dealer",
+      "pickerEligible": true,
+      "files": [
+        {
+          "format": "png",
+          "path": "png/1024/dealer.png",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 1480039
+        },
+        {
+          "format": "webp",
+          "path": "webp/256/dealer.webp",
+          "width": 256,
+          "height": 256,
+          "bytes": 18098
+        },
+        {
+          "format": "webp",
+          "path": "webp/128/dealer.webp",
+          "width": 128,
+          "height": 128,
+          "bytes": 7536
+        }
+      ]
+    }
+  ]
+}
