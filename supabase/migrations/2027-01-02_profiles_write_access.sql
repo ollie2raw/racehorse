@@ -1,4 +1,4 @@
--- Applied to production by the owner on 2027-01-02 (Tier C).
+-- Client write access on profiles (Tier C).
 -- Profiles: players may change only their own username and character. Everything else on the row is written by the server.
 -- Restores what 2026-08-11_authoritative_ranking_and_bot_pending.sql set. Safe to re-run. Reads are unchanged.
 begin;

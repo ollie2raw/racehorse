@@ -1,4 +1,4 @@
--- NOT APPLIED yet (Tier C, owner runs it). Retired puzzle and gauntlet tables: no client writes them any more, so clients only read.
+-- Retired puzzle and gauntlet tables (Tier C): no client writes them any more, so clients only read.
 -- The server's own role is unchanged, and so are reads, row policies and data. Safe to re-run; tables that do not exist are skipped.
 begin;
 set local lock_timeout = '3s';
