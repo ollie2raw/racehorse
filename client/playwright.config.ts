@@ -1,6 +1,8 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, devices } from '@playwright/test';
+// @ts-expect-error — build script module, not part of the app's TS program.
+import { wideTextEnabled } from './scripts/wideText.mjs';
 
 const clientDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(clientDir, '..');
@@ -16,7 +18,10 @@ const MOBILE_VISUAL = !!process.env.MOBILE_VISUAL;
 // server, no Supabase. `TOURNAMENT_E2E=1 npx playwright test`.
 const TOURNAMENT_E2E = !!process.env.TOURNAMENT_E2E;
 const TOURNAMENT_E2E_BACKEND_PORT = 3277;
-const CLIENT_PORT = TOURNAMENT_E2E ? 5277 : MOBILE_VISUAL ? 5244 : REACHABILITY ? 5233 : 5173;
+// RH_WIDE_TEXT=1 (local only) draws page text about 7% wider (scripts/wideText.mjs). It gets its own port and a fresh client server, so a
+// normal server is never reused by a wide run, or the other way round.
+const WIDE_TEXT = wideTextEnabled();
+const CLIENT_PORT = TOURNAMENT_E2E ? 5277 : MOBILE_VISUAL ? 5244 : REACHABILITY ? 5233 : WIDE_TEXT ? 5255 : 5173;
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? `http://localhost:${CLIENT_PORT}`;
 const PHONE = { width: 390, height: 844 } as const;
 
@@ -353,7 +358,7 @@ export default defineConfig({
           url: `http://localhost:${CLIENT_PORT}`,
           // Reachability always builds fresh — never inherit a stale server's
           // unresolved custom-media. Other projects keep the reuse convenience.
-          reuseExistingServer: REACHABILITY || MOBILE_VISUAL ? false : !process.env.CI,
+          reuseExistingServer: REACHABILITY || MOBILE_VISUAL || WIDE_TEXT ? false : !process.env.CI,
           timeout: 60_000,
           env: {
             ...process.env,

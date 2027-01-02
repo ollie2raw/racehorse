@@ -1,5 +1,7 @@
 # Racehorse Dominoes 1.0 (4): owner checklist
 
+**Replaced by 1.0 (5), 2027-01-01: see `docs/ops/oliver-1.0-5.md`. Do not upload 1.0 (4).**
+
 Internal TestFlight only. This build carries the polish you approved on 2027-01-01. Built from `cc6a79cb`. Claude did not upload it.
 
 ## You do
