@@ -172,3 +172,7 @@ Account deletion checks for a recent sign-in, throttles (when enforcing) and wri
 | Whether anyone can reach the events | With the client dark there is no in-app way to register; the server flag alone makes the schedule and API live. Intended state is dark until post-launch (owner ruling 2026-12-26), which is why the server flag is to be turned off. | `docs/ops/tournament-launch/README.md` stage table |
 
 Documents that describe tournaments as "off in production", "paused", or recommend a paid always-on plan carry a pointer to this section.
+
+## Guest sessions are unranked (2027-01-01, Tier C)
+
+Guest sessions are unranked everywhere. No flag; the rollback is a revert. Follow-up work is needed before guest play is switched on.

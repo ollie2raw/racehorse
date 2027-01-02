@@ -51,6 +51,8 @@ export async function resolveSocketIdentityFromConfig(
   const resolution = await resolveAccessToken(authToken);
   switch (resolution.kind) {
     case 'authenticated':
+      // Guest sessions are unranked everywhere.
+      if (resolution.isAnonymous) return { username: fromProfile ? guestName() : username, userId: null };
       return { username: fromProfile ? await profileOrNeutralName(resolution.userId, h) : username, userId: resolution.userId };
     case 'auth_unavailable':
       throw new AuthUnavailableError(resolution.retryAfterMs, resolution.reason);

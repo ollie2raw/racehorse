@@ -5,6 +5,7 @@ import type { RankedDealSnapshot } from '../../ghost/rankedDealAuthority';
 import { createRankedDealSnapshot, rankedDealStartPayload } from '../../ghost/rankedDealAuthority';
 import type { VerifiedSinglePlayerMatch } from '../../shared/verifiedSinglePlayerMatch';
 import { sendServerError } from '../errors';
+import { isGuestBearerToken, isGuestRequest } from '../../platform/auth/supabaseAuth';
 
 export type BotMatchesRouteDeps = {
   getAuthenticatedUserId: (req: Request) => Promise<string | null>;
@@ -112,6 +113,12 @@ export function registerBotMatchesRoutes(app: Application, deps: BotMatchesRoute
         matchStarter: typeof req.body?.matchStarter === 'string' ? req.body.matchStarter : null,
       });
 
+      // Guest sessions are unranked everywhere. The client needs a deal before it can start, so one is still sent.
+      if (await isGuestRequest(req)) {
+        res.json({ ...rankedDealStartPayload({ matchId: '', dealSnapshot: snapshot }), matchId: undefined, roomCode });
+        return;
+      }
+
       const verifiedMatch = await startVerifiedSinglePlayerMatch({
         userId,
         localMatchId,
@@ -194,6 +201,11 @@ export function registerBotMatchesRoutes(app: Application, deps: BotMatchesRoute
       }
       if (authenticatedUserId !== userId) {
         res.status(403).json({ error: 'Forbidden' });
+        return;
+      }
+      // Guest sessions are unranked everywhere (the unload beacon carries its token in the body).
+      if ((await isGuestRequest(req)) || (await isGuestBearerToken(bodyToken || null))) {
+        res.json({ ok: true, processed: false });
         return;
       }
       await abandonVerifiedSinglePlayerMatch(userId, localMatchId);
