@@ -18,8 +18,7 @@ type Props = {
 
 /** Sideways phones: the report choices leave the panel and become a centred modal. */
 function isSidewaysPhone(): boolean {
-  const { classList } = document.documentElement;
-  return (classList.contains('rh-native') || classList.contains('rh-web-phone'))
+  return document.documentElement.matches('.rh-native, .rh-web-phone')
     && window.matchMedia('(orientation: landscape) and (max-height: 500px)').matches;
 }
 
@@ -33,14 +32,12 @@ type ReportStep = 'closed' | 'choosing' | 'sending' | 'sent' | 'failed';
 export function RoomReactions({ feed, onSendEmote, reportTarget, onReport }: Props) {
   const [open, setOpen] = useState(false);
   const [reportStep, setReportStep] = useState<ReportStep>('closed');
-  /** Who the open report is about; kept if that player leaves meanwhile. */
-  const [reported, setReported] = useState<ReportTarget | null>(null);
-  const [centered, setCentered] = useState(false);
+  /** Who the open report is about (kept if that player leaves meanwhile) and whether it is a centred modal. */
+  const [report, setReport] = useState<{ target: ReportTarget; centered: boolean }>();
   /** Bumped whenever a report closes, so a late answer cannot reopen it. */
   const reportRun = useRef(0);
   const pillRef = useRef<HTMLButtonElement>(null);
-  const reporting = open && reportStep !== 'closed';
-  const modal = reporting && centered;
+  const modal = open && reportStep !== 'closed' && report?.centered === true;
   const dialogFocusRef = useDialogFocus(modal);
   // Stable, so a re-render during play never re-runs the dialog's focus move.
   const setPop = useCallback((node: HTMLDivElement | null) => {
@@ -52,8 +49,8 @@ export function RoomReactions({ feed, onSendEmote, reportTarget, onReport }: Pro
   const rootRef = useRef<HTMLDivElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
   const startReport = () => {
-    setReported(reportTarget ?? null);
-    setCentered(isSidewaysPhone());
+    if (!reportTarget) return;
+    setReport({ target: reportTarget, centered: isSidewaysPhone() });
     setReportStep('choosing');
   };
   const endReport = () => {
@@ -69,7 +66,7 @@ export function RoomReactions({ feed, onSendEmote, reportTarget, onReport }: Pro
       ref={setPop}
       role="dialog"
       aria-modal={modal || undefined}
-      aria-label={modal ? `Report ${reported?.username}` : 'Match reactions'}
+      aria-label={modal ? `Report ${report.target.username}` : 'Match reactions'}
     >
       {reportStep === 'closed' ? (
         <>
@@ -110,7 +107,7 @@ export function RoomReactions({ feed, onSendEmote, reportTarget, onReport }: Pro
             <p className="rr-report-note">Couldn’t send the report. Try again later.</p>
           ) : (
             <>
-              <p className="rr-report-note">Why are you reporting {reported?.username}?</p>
+              <p className="rr-report-note">Why are you reporting {report?.target.username}?</p>
               {REPORT_CATEGORIES.map((c) => (
                 <button
                   key={c.value}
@@ -177,10 +174,10 @@ export function RoomReactions({ feed, onSendEmote, reportTarget, onReport }: Pro
   };
 
   const submitReport = async (category: ReportCategory) => {
-    if (!reported || !onReport) return;
+    if (!report || !onReport) return;
     const run = reportRun.current;
     setReportStep('sending');
-    const result = await onReport(reported, category);
+    const result = await onReport(report.target, category);
     if (run === reportRun.current) setReportStep(result.error ? 'failed' : 'sent');
   };
 
