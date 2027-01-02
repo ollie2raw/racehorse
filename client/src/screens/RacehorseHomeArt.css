@@ -177,77 +177,20 @@
   background-image: url("../assets/home/newHOMEdailyfritz.webp");
   background-size: cover;
   background-position: 64% 42%;
-  opacity: 0.88;
-  filter: brightness(0.9) contrast(1.06) saturate(0.96);
-  mask-image: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(0, 0, 0, 0.08) 12%,
-    rgba(0, 0, 0, 0.22) 24%,
-    rgba(0, 0, 0, 0.52) 32%,
-    rgba(0, 0, 0, 0.88) 40%,
-    black 48%
-  );
-  -webkit-mask-image: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(0, 0, 0, 0.08) 12%,
-    rgba(0, 0, 0, 0.22) 24%,
-    rgba(0, 0, 0, 0.52) 32%,
-    rgba(0, 0, 0, 0.88) 40%,
-    black 48%
-  );
-}
-
-/* Moody atmospheric veil — teaser only, not detail hero */
-.home-card-art--fritz::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    linear-gradient(90deg, rgba(4, 7, 12, 0.62) 0%, rgba(4, 7, 12, 0.22) 28%, transparent 44%),
-    linear-gradient(180deg, rgba(4, 7, 12, 0.34) 0%, transparent 40%);
+  filter: brightness(1.02) contrast(1.04);
+  mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.3) 0%, rgba(0, 0, 0, 0.5) 25%, black 35%);
+  -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.3) 0%, rgba(0, 0, 0, 0.5) 25%, black 35%);
 }
 
 /* Daily Puzzle — cool cyan domino board (not a full scene render) */
 .home-card-art--puzzle {
   background-image: url("../assets/home/homefinalpuzzle.webp");
-  opacity: var(--rh-img-home-art-puzzle-opacity);
   filter: brightness(var(--rh-img-home-art-puzzle-brightness))
     contrast(var(--rh-img-home-art-puzzle-contrast))
     saturate(var(--rh-img-home-art-puzzle-saturate));
   background-position: 56% center;
-  mask-image: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(0, 0, 0, 0.04) 16%,
-    rgba(0, 0, 0, 0.14) 30%,
-    rgba(0, 0, 0, 0.42) 44%,
-    rgba(0, 0, 0, 0.76) 56%,
-    black 68%
-  );
-  -webkit-mask-image: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(0, 0, 0, 0.04) 16%,
-    rgba(0, 0, 0, 0.14) 30%,
-    rgba(0, 0, 0, 0.42) 44%,
-    rgba(0, 0, 0, 0.76) 56%,
-    black 68%
-  );
-}
-
-/* Tactical blue lift on the right — lighter than Fritz so tiles/arrow read clearly */
-.home-card-art--puzzle::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    linear-gradient(90deg, rgba(4, 7, 12, 0.62) 0%, rgba(4, 7, 12, 0.22) 36%, transparent 52%),
-    linear-gradient(180deg, rgba(4, 7, 12, 0.34) 0%, transparent 40%),
-    radial-gradient(ellipse 44% 58% at 90% 50%, rgba(56, 148, 255, 0.14) 0%, transparent 58%);
+  mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.1) 0%, rgba(0, 0, 0, 0.1) 31%, rgba(0, 0, 0, 0.75) 41%, black 50%);
+  -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.1) 0%, rgba(0, 0, 0, 0.1) 31%, rgba(0, 0, 0, 0.75) 41%, black 50%);
 }
 
 /* Legacy wide Home scrim stays with the wide composition until that page is
@@ -258,44 +201,14 @@
     inset: 0;
     z-index: 2;
     pointer-events: none;
-    background: linear-gradient(
-      90deg,
-      rgba(4, 7, 12, 0.97) 0%,
-      rgba(4, 7, 12, 0.94) 14%,
-      rgba(4, 7, 12, 0.86) 28%,
-      rgba(4, 7, 12, 0.58) 40%,
-      rgba(4, 7, 12, 0.22) 48%,
-      transparent 54%
-    );
-    box-shadow: inset 0 -28px 44px -32px rgba(4, 7, 12, 0.22);
   }
 
   .home-main:not(.sp-solo-main):not(.learn-hub-main) .daily-fritz-card-container .home-card-scrim {
-    background: linear-gradient(
-      90deg,
-      rgba(4, 7, 12, 0.97) 0%,
-      rgba(4, 7, 12, 0.95) 12%,
-      rgba(4, 7, 12, 0.88) 22%,
-      rgba(4, 7, 12, 0.72) 54%,
-      rgba(4, 7, 12, 0.14) 63%,
-      transparent 70%
-    );
-    box-shadow: inset 0 -28px 44px -32px rgba(4, 7, 12, 0.18);
+    background: linear-gradient(90deg, rgba(4, 7, 12, 0.66) 0%, rgba(4, 7, 12, 0.5) 20%, rgba(4, 7, 12, 0.16) 36%, transparent 48%);
   }
 
   .home-main:not(.sp-solo-main):not(.learn-hub-main) .daily-puzzle-card-container .home-card-scrim {
-    background: linear-gradient(
-      90deg,
-      rgba(4, 7, 12, 0.97) 0%,
-      rgba(4, 7, 12, 0.95) 14%,
-      rgba(4, 7, 12, 0.88) 38%,
-      rgba(4, 7, 12, 0.76) 55%,
-      rgba(4, 7, 12, 0.12) 63%,
-      transparent 70%
-    );
-    box-shadow:
-      inset 0 -28px 44px -32px rgba(4, 7, 12, 0.18),
-      inset 40px 0 56px -24px rgba(4, 7, 12, 0.14);
+    background: linear-gradient(90deg, rgba(4, 7, 12, 0.6) 0%, rgba(4, 7, 12, 0.46) 26%, rgba(4, 7, 12, 0.14) 44%, transparent 56%);
   }
 }
 
@@ -776,10 +689,17 @@
   overflow: hidden;
 }
 
+/* Desktop-only pieces of the daily cards; the compact layouts never show them. */
+.home-card-break,
+.home-daily-result-line,
+.home-card-action__more {
+  display: none;
+}
+
 /* ── Desktop layer ──────────────────────────────────────────────── */
 @media (min-width: 769px) and (min-height: 600px) {
-  /* The text column is a share of the card's content width (card padding 28px, desk:px-7 in HomeScreen.tsx). The art fills the whole card
-     and the scrim below keeps that column solid, so text never sits over bright art. */
+  /* The text column is a share of the card's content width (card padding 28px, desk:px-7 in HomeScreen.tsx). The art fills the whole card;
+     the scrim only shades its left part, so lines in this column must stay short. */
   .daily-fritz-card-container {
     --home-text-share: 0.6;
   }
@@ -806,8 +726,124 @@
     padding-block: 2px;
   }
 
-  .home-card-text .home-card-action {
-    background: color-mix(in srgb, var(--bg-obsidian) 78%, transparent);
+  .today-home .home-daily-grid > section {
+    border-radius: 20px;
+  }
+
+  .today-home .home-card-break {
+    display: inline;
+  }
+
+  .today-home .home-card-description {
+    font-size: 17px;
+  }
+
+  /* "Not played yet" is what the Play button already says, so it stays for screen readers only; real states (checking, in progress,
+     locked, unavailable) keep their line. */
+  .today-home .home-card-status-wrap:has(.home-card-status--quiet) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .today-home .daily-card--completed :is(.home-card-description, .home-daily-result-summary) {
+    display: none;
+  }
+
+  .today-home .home-daily-result-line {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 14px 0 0;
+    color: var(--text-primary);
+    font-size: 21px;
+    font-weight: 700;
+    line-height: 1.2;
+    word-spacing: 2px;
+  }
+
+  .home-daily-result-line svg {
+    flex: none;
+    fill: var(--tier-rookie);
+  }
+
+  .home-daily-result-line--neutral svg {
+    fill: var(--text-muted);
+  }
+
+  /* Two lines from one text: the result, then the small note under it. */
+  .home-daily-result-line--note span {
+    display: block;
+    color: var(--text-muted);
+    font-size: 15px;
+    white-space: pre-line;
+  }
+
+  .home-daily-result-line--note span::first-line {
+    color: var(--text-primary);
+    font-size: 21px;
+  }
+
+  .home-daily-result-line path {
+    fill: none;
+    stroke: var(--bg-obsidian);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* One solid button on the page: the next daily to play (getHomeLeadCard). A finished card goes quiet, any other stays an outline. */
+  .today-home .home-card-action {
+    border-color: color-mix(in srgb, var(--home-cta) 70%, transparent);
+    background: color-mix(in srgb, var(--bg-obsidian) 55%, transparent);
+    box-shadow: none;
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 18px;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .today-home .daily-fritz-card-container {
+    --home-cta: var(--tier-elite);
+  }
+
+  .today-home .daily-puzzle-card-container {
+    --home-cta: var(--tier-standard);
+  }
+
+  .today-home .daily-card--completed .home-card-action {
+    --home-cta-arrow: currentColor;
+
+    border-color: rgba(255, 255, 255, 0.22);
+  }
+
+  .today-home .daily-card--lead .home-card-action {
+    --home-cta-arrow: currentColor;
+
+    border-color: transparent;
+    background: var(--home-cta);
+    box-shadow: 0 0 22px color-mix(in srgb, var(--home-cta) 50%, transparent);
+    color: var(--bg-obsidian);
+  }
+
+  @media (hover: hover) {
+    .today-home .home-daily-grid .home-card-action:hover {
+      border-color: var(--home-cta);
+      box-shadow: 0 0 22px color-mix(in srgb, var(--home-cta) 50%, transparent);
+    }
+  }
+
+  .today-home .daily-card--lead .home-card-action:has(.home-card-action__more) {
+    width: 226px;
+  }
+
+  .home-card-action__more {
+    display: inline;
   }
 
   .home-shell .mx-14 {
@@ -1292,5 +1328,30 @@
 
   .home-journey-entry__map-node--current {
     animation: none;
+  }
+}
+
+/* Narrow desktop windows and tablets: the cards are nearly square, so Fritz slides right to keep his face clear of the text, and the
+   lead button keeps its short label so it stays off the tiles. */
+@media (min-width: 769px) and (max-width: 1180px) and (min-height: 600px) {
+  .today-home .home-card-art--fritz {
+    background-position: 0% 42%;
+  }
+
+  .today-home .home-card-action__more {
+    display: none;
+  }
+
+  .today-home .home-card-text .home-card-action,
+  .today-home .daily-card--lead .home-card-action:has(.home-card-action__more) {
+    width: 150px;
+  }
+
+  .today-home .home-daily-result-line {
+    font-size: 18px;
+  }
+
+  .today-home .home-card-description {
+    font-size: 15px;
   }
 }

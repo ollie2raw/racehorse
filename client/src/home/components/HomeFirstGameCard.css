@@ -290,3 +290,20 @@
     color: color-mix(in srgb, var(--tier-rookie) 35%, var(--text-secondary));
   }
 }
+
+/* Desktop: the same lettering and soft corners as the daily cards above. */
+@media (min-width: 769px) and (min-height: 600px) {
+  .rh-first-game,
+  .rh-guided-entry {
+    border-radius: 18px;
+  }
+
+  .today-home .rh-guided-entry > .rh-btn,
+  .today-home .rh-first-game__actions > .rh-btn {
+    border-radius: 14px;
+    font-family: var(--font-body);
+    font-size: 17px;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+}

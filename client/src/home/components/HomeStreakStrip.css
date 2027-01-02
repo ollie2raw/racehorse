@@ -6,14 +6,10 @@
   align-items: center;
   /* Same inset as the mode bar below it (Tailwind mx-14), which scales with the root font size; a fixed 56px sat inside the cards above by about 19px a side. */
   margin: 16px 3.5rem 0;
-  padding: 12px 24px;
+  padding: 8px 24px;
   border-radius: 18px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   background: rgba(8, 13, 24, 0.78);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.07),
-    inset 120px 0 90px -90px color-mix(in srgb, var(--streak) 16%, transparent),
-    0 12px 26px rgba(0, 0, 0, 0.34);
   gap: 32px;
 }
 
@@ -34,13 +30,13 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 44px;
-  height: 48px;
+  width: 32px;
+  height: 34px;
 }
 
 .streak-flame-icon {
-  width: 44px;
-  height: 44px;
+  width: 32px;
+  height: 34px;
   fill: rgba(255, 255, 255, 0.22);
 }
 
@@ -50,39 +46,41 @@
 
 .is-lit .streak-flame-icon {
   fill: var(--streak);
-  filter: drop-shadow(0 0 9px color-mix(in srgb, var(--streak) 65%, transparent));
 }
 
 .is-lit .streak-flame-core {
   fill: color-mix(in srgb, var(--streak) 35%, white);
 }
 
+/* One block: the number is exactly as tall as the two lines beside it, from the top of "Day streak" to the foot of the sentence. Change these
+   three sizes together. */
 .streak-count {
   color: var(--text-primary);
   font-family: 'Outfit', sans-serif;
-  font-size: 52px;
+  font-size: 41px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  line-height: 0.9;
+  line-height: 0.7;
   letter-spacing: -0.04em;
 }
 
 .streak-label {
-  font-size: 19px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--text-primary);
-  line-height: 1.1;
+  line-height: 1;
   letter-spacing: -0.01em;
 }
 
 .streak-sub {
   margin-top: 4px;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--text-secondary);
-  line-height: 1.2;
+  line-height: 1;
 }
 
-/* Seven days on one line: filled gold = counted, thin gold ring = played but not counted, glowing ring = today, dim = missed. */
+/* A slim row that supports the cards above it: only today's open day glows.
+   Seven days on one line: filled gold = counted, thin gold ring = played but not counted, glowing ring = today, dim = missed. */
 .streak-days {
   display: flex;
   flex: 1;
@@ -90,7 +88,7 @@
 }
 
 .streak-day {
-  --dot: 44px;
+  --dot: 32px;
 
   position: relative;
   display: grid;
@@ -120,7 +118,7 @@
 
 .day-label {
   z-index: 1;
-  font-size: 18px;
+  font-size: 13px;
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.02em;
@@ -146,7 +144,6 @@
 
 .day-dot-done {
   background: var(--streak);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--streak) 45%, transparent), inset 0 1px 1px rgba(255, 255, 255, 0.5);
 }
 
 /* Today already counted: a light edge keeps it findable. */
@@ -297,14 +294,6 @@
     width: 180px;
     padding-left: 22px;
   }
-
-  .streak-day {
-    --dot: 38px;
-  }
-
-  .day-label {
-    font-size: 16px;
-  }
 }
 
 @media (min-width: 769px) and (max-width: 940px) and (min-height: 600px) {
@@ -331,19 +320,19 @@
   }
 
   .streak-identity {
-    gap: 8px;
+    gap: 10px;
     min-width: 0;
     flex: 0 1 auto;
   }
 
   .streak-flame-wrap {
-    width: 32px;
-    height: 34px;
+    width: 26px;
+    height: 28px;
   }
 
   .streak-flame-icon {
-    width: 32px;
-    height: 32px;
+    width: 26px;
+    height: 26px;
   }
 
   .streak-count {
@@ -351,22 +340,22 @@
   }
 
   .streak-label {
-    font-size: 15px;
+    font-size: 14px;
     white-space: nowrap;
   }
 
   .streak-sub {
-    margin-top: 1px;
+    margin-top: 3px;
     font-size: 12px;
     white-space: nowrap;
   }
 
   .streak-day {
-    --dot: 34px;
+    --dot: 26px;
   }
 
   .day-label {
-    font-size: 14px;
+    font-size: 12px;
   }
 
   .streak-goal {
@@ -389,6 +378,14 @@
   .streak-strip:not(.streak-strip--note) .streak-sub {
     display: none;
   }
+
+  .streak-count {
+    font-size: 30px;
+  }
+
+  .streak-label {
+    font-size: 15px;
+  }
 }
 
 @media (--short-landscape) and (max-width: 760px) {
@@ -403,11 +400,11 @@
 
   .streak-flame-wrap,
   .streak-flame-icon {
-    width: 27px;
+    width: 24px;
   }
 
   .streak-count {
-    font-size: 30px;
+    font-size: 27px;
   }
 
   .streak-label {
@@ -439,6 +436,7 @@
   /* At 320px the sentence is wider than the strip; it wraps instead of pushing Home sideways. */
   .streak-sub {
     display: block;
+    line-height: 1.2;
     white-space: normal;
   }
 
