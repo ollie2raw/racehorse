@@ -1,0 +1,81 @@
+# Established launch: the hard gate
+
+Written 2027-01-02. Racehorse should feel like an established product on the day it is announced, not a first version.
+
+**How this fits the other documents.** `LAUNCH_V1.md` decides whether we may **submit** to Apple (Friday 2027-01-22). This page decides
+whether we may **press Release and announce**. Passing the first never implies the second: the approved build waits on "Manually release".
+`LAUNCH_PLAN.md` says where players come from. If this page and the plan disagree on a date or a gate, this page wins.
+
+## The dates
+
+| Date | What | If it slips |
+|---|---|---|
+| Fri 01-15 | Every new-look item in rows 1 to 3 merged, or cut | Cut it. It does not join the build |
+| Mon 01-18 | Freeze for the submitted build: P0 fixes only | |
+| Tue 01-19 | Featuring nomination sent | The launch date moves with it |
+| Fri 01-22 | Submit, "Manually release" | |
+| Mon 01-25 to Fri 02-05 | Beta: 50 to 100 dominoes players | |
+| Mon 02-08 | **Go or no-go.** Read this table with the owner | Each missed row moves launch by a week, or is cut |
+| Fri 02-12 | End of the six weeks. Last day for an updated build | |
+| Tue 02-16 to Thu 02-18 | Announce, if every row below passes | |
+
+The earlier ruling "no earlier than 02-09" still holds; six weeks from 01-02 ends on 02-12, so the first sensible launch days are 02-16 to 02-18.
+
+## The gate
+
+A row passes only on the evidence named. "It looks fine" and "tests pass" are not evidence. Nobody may mark a row passed for the owner.
+
+| # | Row | Passes when | Evidence | Kill or cut | State 2027-01-02 |
+|---|---|---|---|---|---|
+| 1 | **Identity.** It looks like one product | The owner approves the eight main phone screens and eight desktop screens from photos, in one sitting, with no "fix this first" | The approved photo set, dated | After 01-15 no visual change goes in unless the owner calls it broken. Nitpicks are batched weekly | Home and loading screens live (#970, #971). Full set not yet approved |
+| 2 | **Belonging.** You are someone here | A player can pick a character, it survives sign-out and a second device, and opponents see it on the match screens and leaderboards | Two real accounts on two devices, photos of each place | If it is not merged by 01-15, launch with initials. It must not hold the build | In progress. Art and database step not ready |
+| 3 | **Feel.** Playing is a pleasure | Ten beta players asked "how did placing tiles feel?" and at most two call it slow, fiddly or confusing | Beta answers | Any lost or misplaced tile on a phone is a P0 | Not measured |
+| 4 | **Trust.** Results are never wrong | Zero lost results, wrong scores or wrong ratings during the whole beta; report and block proven on the live service | Beta log; the 14-item moderation check | One wrong rated result stops the beta until it is explained and fixed | Moderation live check not run. Report and block on a sideways phone is open in #969 |
+| 5 | **No dead end without an account.** | A signed-out visitor can finish a game within three taps, and every locked feature says plainly why and what to do | A recorded walk-through on a phone and desktop | Guest daily play is **cut from launch** unless all its safeguards, the phone test and the owner's yes are done by 01-15. Accounts stay the way in | Fritz, guided match and private rooms work signed out. Guest daily play is off |
+| 6 | **Real phone.** | All 12 flows pass on two iPhones, on the exact build submitted | Recordings in the owner's private folder, result sheet filled in | Any P0 stops submission. A new build repeats the flows it touched | Build 1.0 (5) archived, not uploaded |
+| 7 | **We can see what happens.** | The first-run funnel can be read from start to next-day return, for web and phone separately, and our own devices are excluded | A screenshot of the dashboard with real beta players in it | **Do not invite the beta before this passes.** Blind beta days cannot be got back | **Fails.** Games against Fritz and the guided match send nothing. See `BETA_AND_FUNNEL.md` |
+| 8 | **Beta.** Dominoes players come back | See the numbers below | Dashboard plus written answers | See below | Not started. No testers recruited |
+| 9 | **Steady service.** | Seven days in a row on the launch setup with no outage, one backup restored, and account emails arriving from outside addresses | Dated log | Two outages in a week: no launch until the cause is fixed | Backup restore and outside email not proven |
+| 10 | **Launch kit.** | Store page, six store pictures, a 20-second clip, the launch post and a press kit folder, every claim checked against the final build | Files in one folder, owner's OK | No clip or no approved store pictures: no launch. Press kit can be cut | Drafts only |
+| 11 | **Name.** | A trademark check on "Racehorse Dominoes" has been read by the owner | The written result | A conflict stops all announcements | Not done |
+
+## The beta numbers
+
+Fifty to 100 people is enough to find what is broken. It is **not** enough to trust small percentages, so the rules use counts and wide margins.
+The targets are judgement, not benchmarks. All are per person who opened the game, our own devices removed.
+
+| Measure | Go | Look harder before deciding | No-go |
+|---|---|---|---|
+| Finished a first game on day one | 60% or more | 40% to 59% | Under 40% |
+| Finished a second game within 7 days | 40% or more | 25% to 39% | Under 25% |
+| Played again the next day | 25% or more | 12% to 24% | Under 12% |
+| Played on 3 or more days of the first 7 | 15% or more | 8% to 14% | Under 8% |
+| Said they would be disappointed to lose it (20+ answers) | 40% or more | 25% to 39% | Under 25% |
+| Crashes, or results lost | 0 open | | Any open |
+
+**Fewer than 50 people who opened it by 02-05 means no verdict**, not a pass. Extend by one week, once.
+
+**No-go means fix and repeat, not announce anyway.** If two rounds are both no-go on next-day play, stop launch work and rethink the daily
+reason to return. More traffic does not fix that.
+
+## Cut from launch
+
+Each is a real idea. None may hold the date. Reopening one needs the owner and something else removed.
+
+- Tournaments, spectating, chat, clubs, seasons, badges, paid items, ads
+- Journey beyond what ships today, and post-game review on the phone
+- Push notifications and reminder emails. Next-day return is measured without them first
+- Guest daily play, if row 5's date is missed
+- Android and iPad
+- Player photo uploads. Characters come from our set only, so there is nothing to moderate
+- Any paid plan before the owner's spending gate
+- Another palette, font or Home layout round
+
+## Weekly rhythm
+
+Monday: read this table, update the last column with dated evidence, name the one row most likely to miss. Friday: one batch of owner photo
+approvals. No row is added after 01-15 unless a P0 proves it.
+
+## Not verified
+
+The state column comes from the repository and its documents, not from a live check. Store rules and review times are Apple's and can change.
