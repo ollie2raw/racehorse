@@ -124,12 +124,12 @@ function TabIcon({ icon, color, size = 22 }: { icon: (typeof tabs)[number]['icon
     because on one line it would run over Fritz's face; only a win or a solved puzzle gets the green tick. */
 function ResultLine({ parts, good = true, note = false }: { parts: string[]; good?: boolean; note?: boolean }) {
   return (
-    <p role="status" className={`home-daily-result-line${good ? '' : ' home-daily-result-line--neutral'}`}>
+    <p role="status" className={`home-daily-result-line${good ? '' : ' home-daily-result-line--neutral'}${note ? ' home-daily-result-line--note' : ''}`}>
       <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
         <circle cx="10" cy="10" r="9" />
         <path d="M6 10.3l2.7 2.7L14 7.6" />
       </svg>
-      {note ? <span>{parts[0]}<small>{parts.slice(1).join(' · ')}</small></span> : parts.join(' · ')}
+      <span>{parts.join(note ? '\n' : ' · ')}</span>
     </p>
   );
 }

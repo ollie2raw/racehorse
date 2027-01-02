@@ -775,11 +775,17 @@
     fill: var(--text-muted);
   }
 
-  .home-daily-result-line small {
+  /* Two lines from one text: the result, then the small note under it. */
+  .home-daily-result-line--note span {
     display: block;
     color: var(--text-muted);
     font-size: 15px;
-    font-weight: 600;
+    white-space: pre-line;
+  }
+
+  .home-daily-result-line--note span::first-line {
+    color: var(--text-primary);
+    font-size: 21px;
   }
 
   .home-daily-result-line path {
