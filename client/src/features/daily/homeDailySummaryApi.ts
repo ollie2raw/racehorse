@@ -17,6 +17,8 @@ export interface HomeDailySummaryResponse {
   weeklyCompletedCount: number;
   currentStreakCount: number;
   todayComplete: boolean;
+  /** Today's official Puzzle Rush score for the signed-in player. Absent on older servers, null when there is none. */
+  puzzleScoreToday?: number | null;
   /** Set when the server could not read completion history (e.g. 'completion_history_unavailable'); the streak is then not trustworthy. */
   warning?: string;
 }

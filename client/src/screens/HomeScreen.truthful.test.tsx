@@ -95,3 +95,20 @@ describe('Home Puzzle Rush card', () => {
     expect(card.queryByRole('button', { name: /Sign in/i })).toBeNull();
   });
 });
+
+describe("Home finished Puzzle Rush result line", () => {
+  const done = (score: number | null) => src({ state: 'completed', score, runDate: '2026-07-10', nextAvailableSlotIndex: null });
+  const line = () => screen.getByRole('region', { name: 'Puzzle Rush completed results' }).querySelector('.home-daily-result-line')?.textContent;
+
+  it('shows the score beside Solved', () => {
+    model = homeModel(done(1840));
+    mount();
+    expect(line()).toBe('Solved · 1840');
+  });
+
+  it('says plain Solved when the score is missing', () => {
+    model = homeModel(done(null));
+    mount();
+    expect(line()).toBe('Solved');
+  });
+});

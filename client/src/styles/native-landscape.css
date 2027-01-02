@@ -5169,10 +5169,6 @@
     min-height: 0;
   }
 
-  .rh-native .today-home .home-card-text {
-    justify-content: center;
-  }
-
   .rh-native .today-home .home-main .home-daily-grid > section {
     padding: 8px 14px;
   }
@@ -5291,11 +5287,11 @@
   }
 
   .rh-native .today-home .home-daily-grid .home-card-action {
-    width: 160px;
+    width: min(144px, 23.5cqi - 21px);
     height: var(--touch-min);
     min-height: var(--touch-min);
-    margin-top: 10px;
-    padding: 0 14px;
+    margin-top: auto;
+    padding: 0 10px;
     border: 1px solid rgba(231, 182, 74, 0.55);
     background: transparent;
     box-shadow: none;
@@ -5303,7 +5299,7 @@
     font-family: 'Barlow Condensed', sans-serif;
     font-size: 13px;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.03em;
     text-transform: uppercase;
   }
 
@@ -5312,17 +5308,7 @@
   }
 
   .rh-native .today-home .home-daily-grid .daily-puzzle-card-container .home-card-action {
-    width: auto;
-    min-width: 120px;
     border-color: rgba(88, 166, 255, 0.55);
-  }
-
-  /* The art starts at 47% of a half-width card. Reserve room for
-     the card padding, gutter and border on both Play buttons. */
-  .rh-native .today-home .home-daily-grid section:not(.daily-card--completed) .home-card-action {
-    width: min(144px, 80%, 23.5cqi - 21px);
-    margin-top: clamp(12px, 4vh, 20px);
-    min-width: 0;
   }
 
   .rh-native .today-home .home-daily-grid .home-card-action > span:first-child {
@@ -5373,10 +5359,6 @@
   /* The finished card keeps the height of an unplayed one: the lines sit closer together instead. */
   .rh-native .today-home .home-daily-grid .daily-card--completed h2 {
     line-height: 1.1;
-  }
-
-  .rh-native .today-home .home-daily-grid .daily-card--completed .home-card-action {
-    margin-top: clamp(4px, 1.8vh, 8px);
   }
 
   .rh-native .today-home .home-daily-result-badge {
