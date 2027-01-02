@@ -11,7 +11,7 @@ import { saveAvatar } from './saveAvatar';
 import './avatarPicker.css';
 
 /** Pick, then save: arrowing through the radio group must not write once per key press. */
-export function CharacterSection({ user, username }: { user: User; username: string }) {
+export default function CharacterSection({ user, username }: { user: User; username: string }) {
   const guest = isAnonymousUser(user);
   const { avatarId, unavailable } = useAvatarChoice(guest ? null : user.id);
   const [picked, setPicked] = useState<string | null | undefined>(undefined);
@@ -22,7 +22,7 @@ export function CharacterSection({ user, username }: { user: User; username: str
 
   if (unavailable) return null;
 
-  const choices = [{ id: null, label: 'Initials', url: null }, ...AVATARS];
+  const choices = [{ id: null, label: 'Initials', src: null }, ...AVATARS];
 
   return (
     <SettingsSection eyebrow="Identity" title="Character" area="character">
@@ -46,7 +46,11 @@ export function CharacterSection({ user, username }: { user: User; username: str
                   }}
                 />
                 <span className="rh-avatar-choice-face" aria-hidden="true">
-                  {choice.url ? <img src={choice.url} alt="" loading="lazy" decoding="async" /> : getInitials(username || 'Player')}
+                  {choice.src ? (
+                    <img src={choice.src} alt="" width={128} height={128} loading="lazy" decoding="async" />
+                  ) : (
+                    getInitials(username || 'Player')
+                  )}
                 </span>
                 <span className="rh-avatar-choice-name">{choice.label}</span>
               </label>

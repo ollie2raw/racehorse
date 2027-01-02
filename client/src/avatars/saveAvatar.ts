@@ -3,8 +3,9 @@
  * database enforces the rest (own row only, shape of the id, no guests).
  */
 import { AVATARS } from './avatarRegistry';
-import { avatarDatabase, rememberAvatar } from './avatarStore';
-import { avatarsActive } from './avatarsActive';
+import { rememberAvatar } from './avatarStore';
+import { isAvatarsEnabled } from '../config/avatarsFeature';
+import { getAvatarViewer } from './avatarViewer';
 
 const SAVE_TIMEOUT_MS = 10_000;
 export const SAVE_FAILED = "Couldn't save your character. Check your connection and try again.";
@@ -14,7 +15,7 @@ type SaveResult = { error: string | null };
 const inFlight = new Map<string, Promise<SaveResult>>();
 
 async function write(userId: string, avatarId: string | null): Promise<SaveResult> {
-  const database = avatarDatabase();
+  const { database } = getAvatarViewer();
   if (!database) return { error: SAVE_FAILED };
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -35,7 +36,7 @@ async function write(userId: string, avatarId: string | null): Promise<SaveResul
 }
 
 export function saveAvatar(userId: string, avatarId: string | null): Promise<SaveResult> {
-  if (!avatarsActive() || (avatarId !== null && !AVATARS.some((avatar) => avatar.id === avatarId))) {
+  if (!isAvatarsEnabled() || (avatarId !== null && !AVATARS.some((avatar) => avatar.id === avatarId))) {
     return Promise.resolve({ error: SAVE_FAILED });
   }
   const key = `${userId}:${avatarId}`;

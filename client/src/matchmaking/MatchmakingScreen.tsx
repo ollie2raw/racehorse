@@ -353,7 +353,7 @@ export default function MatchmakingScreen(props: MatchmakingScreenProps) {
                   <div className="pml-duel-card pml-duel-card--host">
                     <div className="pml-duel-avatar-frame">
                       <div className="pml-duel-avatar" aria-hidden>
-                        <AvatarArt userId={props.identity?.userId}>
+                        <AvatarArt large userId={props.identity?.userId}>
                           <IconUserBust gradientId="mm-bust-you" />
                         </AvatarArt>
                       </div>
@@ -404,7 +404,7 @@ export default function MatchmakingScreen(props: MatchmakingScreenProps) {
                       <>
                         <div className="pml-duel-avatar-frame">
                           <div className="pml-duel-avatar" aria-hidden>
-                            <AvatarArt userId={matchedOpponent.isSim ? null : matchedOpponent.userId}>
+                            <AvatarArt large userId={matchedOpponent.isSim ? null : matchedOpponent.userId}>
                               <IconUserBust gradientId="mm-bust-opp" />
                             </AvatarArt>
                           </div>

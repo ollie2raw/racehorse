@@ -23,7 +23,7 @@ export default function PlayerInitialsAvatar({
 }: PlayerInitialsAvatarProps) {
   const hue = avatarHue(username);
   const style: CSSProperties = {
-    background: `linear-gradient(145deg, hsl(${hue} 42% 38%), hsl(${(hue + 48) % 360} 48% 24%))`,
+    backgroundImage: `linear-gradient(145deg, hsl(${hue} 42% 38%), hsl(${(hue + 48) % 360} 48% 24%))`,
   };
 
   return (

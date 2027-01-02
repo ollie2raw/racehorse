@@ -16,7 +16,7 @@ import { ANONYMOUS_PLAYER_NAME } from '../identity/publicPlayerName';
 import { isGuestPlayEnabled } from '../config/guestPlayFeature';
 import { isAnonymousUser, isGuestUser } from './guestSession';
 import { DISPLAY_DEFAULT_RATING, resolveDisplayRating } from '../ranking/displayRating';
-import { setAvatarViewer } from '../avatars/avatarStore';
+import { setAvatarViewer } from '../avatars/avatarViewer';
 
 export interface UserProfile {
   id: string;

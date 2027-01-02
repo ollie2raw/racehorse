@@ -11,7 +11,7 @@ vi.mock('./avatarRegistry', () => ({
   avatarArtUrl: (id: string | null | undefined) => (id === 'circle' ? '/fixture/circle.webp' : null),
 }));
 
-import { setAvatarViewer } from './avatarStore';
+import { setAvatarViewer } from './avatarViewer';
 import { saveAvatar } from './saveAvatar';
 
 const database = {

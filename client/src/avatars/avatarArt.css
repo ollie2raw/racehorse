@@ -1,0 +1,12 @@
+/* The art carries its own ring, so the circle holding it draws none: no border, fill, glow or overlay ring. The class is repeated to
+   outrank the surfaces' own circle rules without !important. */
+:has(> .rh-avatar-art.rh-avatar-art.rh-avatar-art.rh-avatar-art) {
+  border-color: transparent;
+  background-clip: content-box;
+  box-shadow: none;
+}
+
+:has(> .rh-avatar-art.rh-avatar-art.rh-avatar-art.rh-avatar-art)::after,
+.rh-hub-avatar:has(.rh-avatar-art)::before {
+  display: none;
+}

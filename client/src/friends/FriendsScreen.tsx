@@ -598,7 +598,7 @@ export default function FriendsScreen({
               {/* Avatar + name */}
               <div className="friends-page-preview-hero">
                 <div className="friends-page-preview-avatar">
-                  <AvatarArt userId={selectedFriend.userId}>{selectedProfile.username.slice(0, 2).toUpperCase()}</AvatarArt>
+                  <AvatarArt large userId={selectedFriend.userId}>{selectedProfile.username.slice(0, 2).toUpperCase()}</AvatarArt>
                 </div>
                 <div className="friends-page-preview-identity">
                   <span className="friends-page-preview-username">{selectedProfile.username}</span>

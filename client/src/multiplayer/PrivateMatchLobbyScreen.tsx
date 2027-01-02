@@ -16,7 +16,7 @@ import {
 import { usePrivateMatchLobbyGuestProfile } from './usePrivateMatchLobbyGuestProfile';
 import { PrivateMatchLobbyMatchupView } from './PrivateMatchLobbyMatchupView';
 import { PrivateMatchLobbyControlPanel } from './PrivateMatchLobbyControlPanel';
-import { useAvatarViewerId } from '../avatars/avatarStore';
+import { useAvatarViewerId } from '../avatars/avatarViewer';
 
 export type { PrivateMatchLobbyScreenProps } from './privateMatchLobbyScreenTypes';
 

@@ -21,7 +21,7 @@ export function PlayerIdentityHeader({ subject, competitive, canInteract, adding
   return (
     <section className="identity-header" aria-labelledby="player-identity-name">
       <div className="identity-avatar" aria-hidden="true">
-        <AvatarArt userId={subject.userId}>
+        <AvatarArt large userId={subject.userId}>
           {subject.avatarUrl ? <img src={subject.avatarUrl} alt="" /> : username.slice(0, 2).toUpperCase()}
         </AvatarArt>
       </div>

@@ -1,17 +1,21 @@
 // @vitest-environment jsdom
 import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 vi.mock('./avatarStore', () => ({
   useAvatarUrl: (userId: string | null | undefined) => (userId === 'picked' ? '/fixture/circle.webp' : null),
-  useAvatarViewerId: () => 'picked',
 }));
 
 import { OpponentChip } from '../components/OpponentChip';
 import { PlayerInitialsAvatar } from '../components/hub';
 import { PlayerIdentityHeader } from '../identity/components/PlayerIdentityHeader';
 import IncomingFriendChallengeCard from '../multiplayer/IncomingFriendChallengeCard';
+import { loadAvatarPicture } from './avatarPictureLoader';
 
+beforeAll(async () => {
+  vi.stubEnv('VITE_ENABLE_AVATARS', 'true');
+  await loadAvatarPicture();
+});
 afterEach(cleanup);
 
 const art = (node: Element) => node.querySelector('img')?.getAttribute('src') ?? null;

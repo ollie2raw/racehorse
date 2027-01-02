@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { Suspense, useId, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { Button } from '../components/primitives';
 import { GlobalNav } from '../components/GlobalNav';
@@ -12,12 +12,14 @@ import type { AppMode } from '../types';
 import { LegalLink } from '../legal/LegalLinks';
 import type { LegalMode } from '../legal/legalModes';
 import './settingsScreen.css';
-import { avatarsActive } from '../avatars/avatarsActive';
-import { CharacterSection } from '../avatars/CharacterSection';
+import { isAvatarsEnabled } from '../config/avatarsFeature';
+import { retryableLazy } from '../routes/retryableLazy';
 import { useSettingsAction, type SettingsMutationResult } from './settingsAction';
 import { SettingsSection, StatusLine } from './SettingsSection';
 
 export type { SettingsMutationResult } from './settingsAction';
+
+const CharacterSection = retryableLazy(() => import('../avatars/CharacterSection'));
 
 export interface SettingsScreenProps {
   authUser: User | null;
@@ -401,8 +403,10 @@ export function SettingsScreen({
               currentUsername={authProfile?.username ?? ''}
               onSaveUsername={onSaveUsername}
             />
-            {avatarsActive() && (
-              <CharacterSection key={authUser.id} user={authUser} username={authProfile?.username ?? ''} />
+            {isAvatarsEnabled() && (
+              <Suspense fallback={null}>
+                <CharacterSection key={authUser.id} user={authUser} username={authProfile?.username ?? ''} />
+              </Suspense>
             )}
             <EmailSection currentEmail={authUser.email ?? null} onUpdateEmail={onUpdateEmail} />
             <PasswordSection onUpdatePassword={onUpdatePassword} />

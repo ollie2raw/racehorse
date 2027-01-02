@@ -177,7 +177,7 @@ export function MatchFoundOverlay({
             <p className="mm-found-seat__kicker">Your seat</p>
             <div className="mm-found-seat__row">
               <div className="mm-found-avatar mm-found-avatar--gold" aria-hidden>
-                <AvatarArt userId={yourUserId}>
+                <AvatarArt large userId={yourUserId}>
                   <span>{displayInitials(youName)}</span>
                 </AvatarArt>
               </div>
@@ -248,7 +248,7 @@ export function MatchFoundOverlay({
             <p className="mm-found-seat__kicker mm-found-seat__kicker--blue">Opponent</p>
             <div className="mm-found-seat__row">
               <div className="mm-found-avatar mm-found-avatar--blue" aria-hidden>
-                <AvatarArt userId={payload.opponent.isSim ? null : payload.opponent.userId}>
+                <AvatarArt large userId={payload.opponent.isSim ? null : payload.opponent.userId}>
                   <span>{displayInitials(oppName)}</span>
                 </AvatarArt>
               </div>

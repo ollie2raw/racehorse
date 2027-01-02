@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const db = vi.hoisted(() => ({
   queries: [] as string[][],
@@ -34,7 +34,9 @@ vi.mock('./avatarRegistry', () => ({
 }));
 
 import { AvatarArt } from './AvatarArt';
-import { resetAvatarStore, setAvatarViewer } from './avatarStore';
+import { loadAvatarPicture } from './avatarPictureLoader';
+import { resetAvatarStore } from './avatarStore';
+import { setAvatarViewer } from './avatarViewer';
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const VIEWER = uuid(999);
@@ -48,12 +50,16 @@ const Row = ({ id }: { id: string | null }) => (
 const art = (id: string) => screen.getByTestId(`row-${id}`).querySelector('img')?.getAttribute('src') ?? null;
 const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
 
+beforeAll(async () => {
+  await loadAvatarPicture();
+});
 beforeEach(() => {
   vi.stubEnv('VITE_ENABLE_AVATARS', 'true');
   db.queries = [];
   db.rows = {};
   db.error = null;
   db.hold = null;
+  viewAs(null);
   resetAvatarStore();
   viewAs(VIEWER);
 });
@@ -144,6 +150,14 @@ describe('avatar resolver', () => {
     render(<><Row id="sim-opponent" /><Row id={null} /></>);
     await settle();
     expect(db.queries).toEqual([]);
+  });
+
+  it('falls back to initials when the picture fails to load', async () => {
+    db.rows = { [uuid(1)]: 'circle' };
+    render(<Row id={uuid(1)} />);
+    await waitFor(() => expect(art(uuid(1))).toBe('/fixture/circle.webp'));
+    fireEvent.error(screen.getByTestId(`row-${uuid(1)}`).querySelector('img')!);
+    expect(screen.getByTestId(`row-${uuid(1)}`).innerHTML).toBe('AB');
   });
 
   it('with the flag off makes no query and renders only the initials', async () => {

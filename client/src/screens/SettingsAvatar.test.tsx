@@ -14,8 +14,8 @@ vi.mock('../avatars/avatarStore', () => ({
 vi.mock('../avatars/saveAvatar', () => ({ saveAvatar: api.save }));
 vi.mock('../avatars/avatarRegistry', () => ({
   AVATARS: [
-    { id: 'circle', label: 'Circle', url: '/fixture/circle.webp' },
-    { id: 'square', label: 'Square', url: '/fixture/square.webp' },
+    { id: 'circle', label: 'Circle', src: '/fixture/circle.webp' },
+    { id: 'square', label: 'Square', src: '/fixture/square.webp' },
   ],
   avatarArtUrl: () => null,
 }));
@@ -39,7 +39,7 @@ afterEach(() => {
 describe('Settings: character', () => {
   it('offers initials first as a radio group and saves the pick', async () => {
     render(<SettingsScreen authUser={user()} authProfile={profile} />);
-    const group = screen.getByRole('group', { name: 'Character' });
+    const group = await screen.findByRole('group', { name: 'Character' });
     const radios = Array.from(group.querySelectorAll<HTMLInputElement>('input[type="radio"]'));
     expect(radios.map((radio) => radio.closest('label')?.textContent)).toEqual(['ABInitials', 'Circle', 'Square']);
     expect(radios[0].checked).toBe(true);
@@ -53,15 +53,15 @@ describe('Settings: character', () => {
   it('shows a failed save and keeps the pick', async () => {
     api.save.mockResolvedValueOnce({ error: "Couldn't save your character. Check your connection and try again." });
     render(<SettingsScreen authUser={user()} authProfile={profile} />);
-    fireEvent.click(screen.getByRole('radio', { name: 'Circle' }));
+    fireEvent.click(await screen.findByRole('radio', { name: 'Circle' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save character' }));
     await waitFor(() => expect(screen.getByRole('alert').textContent).toContain("Couldn't save"));
     expect((screen.getByRole('radio', { name: 'Circle' }) as HTMLInputElement).checked).toBe(true);
   });
 
-  it('gives a guest the account prompt and no choices', () => {
+  it('gives a guest the account prompt and no choices', async () => {
     render(<SettingsScreen authUser={user({ is_anonymous: true })} authProfile={profile} />);
-    expect(screen.getByText('Create a free account to pick a character.')).toBeTruthy();
+    expect(await screen.findByText('Create a free account to pick a character.')).toBeTruthy();
     expect(screen.queryByRole('radio')).toBeNull();
   });
 

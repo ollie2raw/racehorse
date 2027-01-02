@@ -77,7 +77,7 @@ function PlayerAvatar({ username, userId }: { username: string; userId: string }
       className="dfl-avatar"
       aria-hidden="true"
       style={{
-        background: `linear-gradient(145deg, hsl(${hue} 42% 38%), hsl(${(hue + 48) % 360} 48% 24%))`,
+        backgroundImage: `linear-gradient(145deg, hsl(${hue} 42% 38%), hsl(${(hue + 48) % 360} 48% 24%))`,
       }}
     >
       <AvatarArt userId={userId}>{getInitials(username)}</AvatarArt>

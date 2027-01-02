@@ -73,6 +73,11 @@
   color: var(--text-primary);
 }
 
+/* The art has its own ring. */
+.rh-avatar-choice-face:has(img) {
+  border-color: transparent;
+}
+
 .rh-avatar-choice-face img {
   width: 100%;
   height: 100%;
@@ -97,5 +102,23 @@
 
   .rh-settings:has(.rh-settings-section--character) .rh-settings-section:is(.rh-settings-section--password, .rh-settings-section--preferences) {
     grid-row: 3 / span 2;
+  }
+}
+
+/* The app's sideways layout is its own three-column grid: the picker takes a full row above it. */
+@media (--short-landscape) {
+  .rh-native .rh-settings .rh-settings-section.rh-settings-section--character {
+    grid-row: 1;
+    grid-column: 1 / -1;
+  }
+
+  .rh-native .rh-settings:has(.rh-settings-section--character) .rh-settings-section:is(.rh-settings-section--password, .rh-settings-section--preferences) {
+    grid-row: 2 / span 2;
+  }
+}
+
+@media (--short-landscape) and (max-width: 700px) {
+  .rh-native .rh-settings:has(.rh-settings-section--character) .rh-settings-section.rh-settings-section.rh-settings-section--preferences {
+    grid-row: auto;
   }
 }

@@ -1,33 +1,26 @@
-import { useState, type CSSProperties, type ReactNode } from 'react';
-import { useAvatarUrl } from './avatarStore';
-
-const ART_STYLE: CSSProperties = {
-  display: 'block',
-  width: '100%',
-  height: '100%',
-  flex: '0 0 auto',
-  objectFit: 'cover',
-  borderRadius: 'inherit',
-};
+import { useEffect, useState, type ReactNode } from 'react';
+import { isAvatarsEnabled } from '../config/avatarsFeature';
+import { loadAvatarPicture, loadedAvatarPicture } from './avatarPictureLoader';
 
 /**
  * Goes inside an initials circle, around the initials. Draws the player's picked character, and otherwise exactly the children.
- * Never pass an id for Fritz or a bot.
+ * `large` is for circles over about 48 CSS px. Never pass an id for Fritz or a bot.
+ *
+ * Not React.lazy on purpose: a failed download must leave initials, not reach an error boundary.
  */
-export function AvatarArt({ userId, children }: { userId?: string | null; children: ReactNode }) {
-  const url = useAvatarUrl(userId);
-  const [broken, setBroken] = useState<string | null>(null);
-  if (!url || broken === url) return <>{children}</>;
-  return (
-    <img
-      className="rh-avatar-art"
-      src={url}
-      alt=""
-      loading="lazy"
-      decoding="async"
-      draggable={false}
-      style={ART_STYLE}
-      onError={() => setBroken(url)}
-    />
-  );
+export function AvatarArt({ userId, large, children }: { userId?: string | null; large?: boolean; children: ReactNode }) {
+  const wanted = isAvatarsEnabled() && Boolean(userId);
+  const [Picture, setPicture] = useState(loadedAvatarPicture);
+  useEffect(() => {
+    if (!wanted || Picture) return;
+    let mounted = true;
+    void loadAvatarPicture().then((loaded) => {
+      if (mounted) setPicture(() => loaded);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [wanted, Picture]);
+  if (!wanted || !Picture) return <>{children}</>;
+  return <Picture userId={userId!} large={large}>{children}</Picture>;
 }

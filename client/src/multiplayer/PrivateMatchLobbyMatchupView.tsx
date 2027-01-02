@@ -41,7 +41,7 @@ export function PrivateMatchLobbyMatchupView({
           <div className="pml-duel-card pml-duel-card--host">
             <div className="pml-duel-avatar-frame">
               <div className="pml-duel-avatar" aria-hidden>
-                <AvatarArt userId={hostUserId}>
+                <AvatarArt large userId={hostUserId}>
                   <IconUserBust gradientId="pml-bust-host" />
                 </AvatarArt>
               </div>
@@ -91,7 +91,7 @@ export function PrivateMatchLobbyMatchupView({
               <>
                 <div className="pml-duel-avatar-frame">
                   <div className="pml-duel-avatar" aria-hidden>
-                    <AvatarArt userId={guestUserId}>
+                    <AvatarArt large userId={guestUserId}>
                       <IconUserBust gradientId="pml-bust-guest" />
                     </AvatarArt>
                   </div>

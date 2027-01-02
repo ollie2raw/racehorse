@@ -1,32 +1,33 @@
 import { describe, expect, it } from 'vitest';
-import { AVATARS, AVATAR_LIST, avatarArtUrl } from './avatarRegistry';
+import { AVATARS, avatarArtUrl } from './avatarRegistry';
 
-/** Every file in art/ except the README, as inline data so its size can be checked. */
-const ART = import.meta.glob<string>(['./art/*', '!./art/README.md'], { eager: true, query: '?inline', import: 'default' });
-const fileNames = Object.keys(ART).map((path) => path.replace('./art/', ''));
+/** The ids of the art pack manifest (client/public/assets/avatars-v1/manifest.json). */
+const ART_PACK_IDS = [
+  'white-horse', 'black-horse', 'grey-horse', 'chestnut-horse', 'fox', 'rabbit', 'owl', 'raven', 'bull', 'wolf',
+  'domino-knight', 'domino-king', 'horse-emblem', 'fox-emblem', 'horse-face-emblem',
+];
 
-describe('avatar art and list agree', () => {
-  it('has one listed entry per art file and one webp file per entry', () => {
-    const listed = AVATAR_LIST.map((entry) => `${entry.id}.webp`);
-    expect([...fileNames].sort()).toEqual([...listed].sort());
-    expect(new Set(listed).size).toBe(listed.length);
-    expect(AVATARS).toHaveLength(listed.length);
+describe('avatar registry', () => {
+  it('lists exactly the fifteen characters of the art pack', () => {
+    expect(AVATARS.map((avatar) => avatar.id)).toEqual(ART_PACK_IDS);
   });
 
-  it('uses ids the database accepts and files small enough to draw in a list', () => {
-    for (const { id, label } of AVATAR_LIST) {
+  it('maps each id to its own fixed webp paths and uses ids the database accepts', () => {
+    for (const { id, label, src, largeSrc } of AVATARS) {
       expect(id).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
       expect(id.length).toBeLessThanOrEqual(32);
       expect(label).not.toBe('');
+      expect(src).toBe(`/assets/avatars-v1/webp/128/${id}.webp`);
+      expect(largeSrc).toBe(`/assets/avatars-v1/webp/256/${id}.webp`);
+      expect(avatarArtUrl(id)).toBe(src);
+      expect(avatarArtUrl(id, true)).toBe(largeSrc);
     }
-    // Base64 is 4 characters per 3 bytes: 24 kB of art.
-    for (const data of Object.values(ART)) expect(data.length).toBeLessThanOrEqual(33_000);
   });
 
   it('answers nothing for an unknown id or a path', () => {
     expect(avatarArtUrl('not-a-character')).toBeNull();
     expect(avatarArtUrl('__proto__')).toBeNull();
-    expect(avatarArtUrl('../avatarRegistry')).toBeNull();
+    expect(avatarArtUrl('../avatarRegistry', true)).toBeNull();
     expect(avatarArtUrl(null)).toBeNull();
   });
 });

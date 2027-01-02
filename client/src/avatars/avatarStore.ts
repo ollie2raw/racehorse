@@ -4,16 +4,13 @@
  * users only). Everything is forgotten when the viewer changes.
  */
 import { useEffect, useSyncExternalStore } from 'react';
-import type { SupabaseClient } from '@supabase/supabase-js';
 import { avatarArtUrl } from './avatarRegistry';
-import { avatarsActive } from './avatarsActive';
+import { isAvatarsEnabled } from '../config/avatarsFeature';
+import { getAvatarViewer, subscribeAvatarViewer, useAvatarViewerId } from './avatarViewer';
 
 const BATCH_LIMIT = 200;
 const USER_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-/** Handed over by AuthProvider with the viewer, so drawing a face never imports the database client. */
-let client: SupabaseClient | null = null;
-let viewerId: string | null = null;
 /** Bumped on every viewer change, so an answer asked for by the previous account is dropped. */
 let generation = 0;
 /** The database has no avatar column yet: stop asking for this session. */
@@ -34,9 +31,8 @@ function subscribe(listener: () => void) {
   };
 }
 
+/** Forgets every answer, including ones still in flight. */
 export function resetAvatarStore(): void {
-  client = null;
-  viewerId = null;
   generation += 1;
   unavailable = false;
   known.clear();
@@ -45,17 +41,7 @@ export function resetAvatarStore(): void {
   notify();
 }
 
-export function setAvatarViewer(id: string | null, database: SupabaseClient | null): void {
-  if (id === viewerId && database === client) return;
-  resetAvatarStore();
-  client = database;
-  viewerId = id;
-  notify();
-}
-
-export function avatarDatabase(): SupabaseClient | null {
-  return client;
-}
+subscribeAvatarViewer(resetAvatarStore);
 
 /** Records the viewer's own pick after a successful save. */
 export function rememberAvatar(userId: string, avatarId: string | null): void {
@@ -70,7 +56,7 @@ export function isMissingColumnError(error: { code?: string; message?: string })
 async function fetchBatch(ids: string[], askedBy: number) {
   let rows: { id: string; avatar_id: string | null }[] | null = null;
   try {
-    const result = await client!.from('profiles').select('id, avatar_id').in('id', ids);
+    const result = await getAvatarViewer().database!.from('profiles').select('id, avatar_id').in('id', ids);
     if (askedBy !== generation) return;
     if (result.error) {
       if (isMissingColumnError(result.error)) unavailable = true;
@@ -101,20 +87,17 @@ function flush() {
 }
 
 function requestAvatar(userId: string) {
-  if (!viewerId || !client || unavailable || !USER_ID.test(userId) || known.has(userId) || asked.has(userId)) return;
+  const { id: viewerId, database } = getAvatarViewer();
+  if (!viewerId || !database || unavailable || !USER_ID.test(userId) || known.has(userId) || asked.has(userId)) return;
   asked.add(userId);
   queue.push(userId);
   if (queue.length === 1) setTimeout(flush, 0);
 }
 
-export function useAvatarViewerId(): string | null {
-  return useSyncExternalStore(subscribe, () => viewerId);
-}
-
 /** The stored id: undefined while unknown, null for initials. */
 export function useAvatarChoice(userId: string | null | undefined): { avatarId: string | null | undefined; unavailable: boolean } {
   const viewer = useAvatarViewerId();
-  const active = avatarsActive();
+  const active = isAvatarsEnabled();
   const avatarId = useSyncExternalStore(subscribe, () => (active && userId ? known.get(userId) : undefined));
   const missing = useSyncExternalStore(subscribe, () => unavailable);
   useEffect(() => {
@@ -124,6 +107,6 @@ export function useAvatarChoice(userId: string | null | undefined): { avatarId: 
 }
 
 /** The picture to draw for a player, or null for initials. */
-export function useAvatarUrl(userId: string | null | undefined): string | null {
-  return avatarArtUrl(useAvatarChoice(userId).avatarId);
+export function useAvatarUrl(userId: string | null | undefined, large = false): string | null {
+  return avatarArtUrl(useAvatarChoice(userId).avatarId, large);
 }
