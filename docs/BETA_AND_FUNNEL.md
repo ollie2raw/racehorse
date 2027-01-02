@@ -66,14 +66,31 @@ project's internal-users filter. That is an owner step and needs no code.
 
 They should be **people who already play dominoes for points**. Friends who have never played test the lesson, not the game: keep them to ten at most.
 
-| Group | Invite | Expect | How |
-|---|---|---|---|
-| Dominoes tables, clubs and family players the owner knows | 40 | 20 to 25 | Personal message |
-| People they bring | | 10 to 15 | Ask each tester for one opponent |
-| Online dominoes groups | one post each, 2 or 3 groups | 20 to 50 | Read the group's rules that day; ask a moderator first |
-| Never played before | 15 | 10 | Personal message |
+**The plan must work without a big personal list.** How many people the owner can invite is not confirmed, so no single group is relied on.
 
-The "expect" figures are guesses. Start with ten people for two days, fix what breaks, then open it to the rest.
+| Group | If the owner knows 40 | If the owner knows 10 | How |
+|---|---|---|---|
+| Dominoes players the owner knows | 20 to 25 | 5 to 8 | Personal message |
+| People they bring | 10 to 15 | 5 to 8 | Each tester is asked for one opponent, with a private-room code |
+| Online dominoes groups | 20 to 50 | 30 to 60 | One post each: 2 to 3 groups, or 4 to 6 with a short list |
+| Clubs, senior centres, domino leagues, cafes | 0 to 10 | 10 to 20 | The owner asks the organiser; a printed card with the address |
+| Never played before | up to 10 | up to 10 | Personal message. Counted apart |
+
+These are guesses. Nobody is paid and no advert is bought.
+
+**Check the count, not the hope.**
+
+| Date | Opened the game | If short |
+|---|---|---|
+| 01-22 | 20 people have said yes | Post in the first two groups on 01-25, not a week later |
+| 01-27 | 20 | Post in the next two groups; ask two clubs |
+| 01-30 | 35 | Every tester is asked again for one opponent |
+| 02-05 | 50 | No verdict. Extend one week, once |
+
+**To do before 01-22:** list the groups and read each one's posting rules; ask each moderator; make the 20-second clip, since posts with a picture of
+play do better than a bare link [guess]. Group members should land on a game they can play at once. Without guest daily play that is Fritz, not a daily.
+
+Start with ten people for two days, fix what breaks, then open it to the rest.
 
 **Website or app?** The website for everyone: no install, and it works today. Invite up to 20 iPhone owners to TestFlight as well. Outside testers
 need Apple's beta review and a public link, so the "internal only" build cannot be used for them. Start that step by 01-18.
