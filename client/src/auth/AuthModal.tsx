@@ -1,12 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type MouseEvent,
-  type PointerEvent,
-} from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, useSyncExternalStore } from 'react';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 import { LegalLink } from '../legal/LegalLinks';
 import { trackFunnel } from '../onboardingFunnel/trackFunnel';
@@ -14,6 +6,8 @@ import type { LegalMode } from '../legal/legalModes';
 import { PASSWORD_RESET_SENT_MESSAGE } from './authErrors';
 import { useKeyboardViewport } from './useKeyboardViewport';
 import './authModal.css';
+import { CaptchaSlot } from './CaptchaSlot';
+import { isCaptchaBusy, subscribeCaptcha } from './captcha';
 
 const AUTH_MODAL_SUBMIT_TIMEOUT_MS = 16000;
 
@@ -76,14 +70,17 @@ export default function AuthModal({
     if (open && isGuest) setMode('signup');
   }, [open, isGuest]);
 
+  const captchaBusy = useSyncExternalStore(subscribeCaptcha, isCaptchaBusy);
+
   useEffect(() => {
-    if (!open || !submitting) return;
+    // A challenge waiting for the player's click is not a slow request.
+    if (!open || !submitting || captchaBusy) return;
     const timeoutId = window.setTimeout(() => {
       setSubmitting(false);
       setError('Request timed out. Check your connection and try again.');
     }, AUTH_MODAL_SUBMIT_TIMEOUT_MS);
     return () => window.clearTimeout(timeoutId);
-  }, [open, submitting]);
+  }, [open, submitting, captchaBusy]);
 
   const handleClose = useCallback(() => {
     resetFormState();
@@ -222,6 +219,7 @@ export default function AuthModal({
               {notice ??
                 `Check your email — we sent a confirmation link to ${email.trim()}. Click it to activate your account.`}
             </p>
+            <CaptchaSlot />
             <button
               type="button"
               className="auth-modal-submit"
@@ -343,6 +341,8 @@ export default function AuthModal({
 
             {error && <p className="auth-inline-error">{error}</p>}
             {notice && !error && <p className="auth-inline-success">{notice}</p>}
+
+            <CaptchaSlot />
 
             <button type="submit" className="auth-modal-submit" disabled={!canSubmit}>
               {submitting ? 'Please wait...' : mode === 'signin' ? 'Sign in' : 'Create account'}

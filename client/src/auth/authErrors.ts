@@ -1,3 +1,5 @@
+import { CAPTCHA_FAILED_MESSAGE } from './captcha';
+
 type AuthLikeError = {
   message?: string;
   status?: number;
@@ -67,13 +69,16 @@ function isUnavailable(error: AuthLikeError, lower: string): boolean {
 }
 
 /** Map Supabase auth errors to clearer player-facing copy. */
-export function formatAuthErrorMessage(error: AuthLikeError | null | undefined): string {
+export function formatAuthErrorMessage(error: AuthLikeError | null | undefined, captchaUnavailable?: string): string {
   if (!error) return AUTH_GENERIC_ERROR_MESSAGE;
 
   const message = error.message?.trim() || AUTH_GENERIC_ERROR_MESSAGE;
   const lower = message.toLowerCase();
 
   if (isRateLimited(error, lower)) return AUTH_RATE_LIMITED_MESSAGE;
+
+  // Supabase refused for want of a bot-check token. Say why we had none, if we know.
+  if (error.code === 'captcha_failed' || lower.includes('captcha protection')) return captchaUnavailable ?? CAPTCHA_FAILED_MESSAGE;
 
   // Supabase reports mailer failures as a 500 with this prefix.
   if (lower.includes('error sending')) return AUTH_EMAIL_SEND_FAILED_MESSAGE;
