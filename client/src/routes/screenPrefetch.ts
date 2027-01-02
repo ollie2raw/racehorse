@@ -21,7 +21,6 @@ const SCREEN_FOR_MODE: Partial<Record<AppMode, { preload: () => Promise<unknown>
   singlePlayerHub: SinglePlayerHubScreen,
   botSetup: PlayVsFritz,
   bot: BotMatchScreen,
-  dailyFritz: DailyFritzScreen,
 };
 
 /** The not-yet-loaded chunk a navigation to `mode` has to wait for, if any. */
