@@ -294,7 +294,7 @@ export default defineConfig(({ mode }) => {
     },
     headers: {
       'Content-Security-Policy':
-        "script-src 'self' 'unsafe-eval' 'unsafe-inline'; worker-src 'self' blob:;",
+        "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://challenges.cloudflare.com; worker-src 'self' blob:;",
     },
   },
 };

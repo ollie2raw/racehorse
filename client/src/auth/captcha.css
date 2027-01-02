@@ -1,0 +1,39 @@
+/* The bot check. No motion of our own, so Reduce Motion has nothing to stop. */
+.rh-captcha {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rh-captcha__status {
+  margin: 0;
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 13px;
+}
+
+/* A layer only when there is no form, at the bottom edge, for as long as the check runs. */
+.rh-captcha--floating {
+  position: fixed;
+  left: 50%;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  z-index: 3000;
+  width: min(340px, calc(100vw - 24px));
+  transform: translateX(-50%);
+  padding: 12px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-control);
+  background: var(--bg-obsidian);
+}
+
+.rh-captcha--floating .rh-captcha__cancel {
+  min-height: 44px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 14px;
+  cursor: pointer;
+}

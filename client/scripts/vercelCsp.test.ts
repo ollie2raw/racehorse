@@ -92,6 +92,12 @@ describe('vercel.json Content-Security-Policy', () => {
     expect(allows(connect, `http://${SENTRY_INGEST_HOST}/api/1/envelope/`)).toBe(false);
   });
 
+  it('allows the bot check script and frame from exactly one origin, and frames nothing else beyond the site itself', () => {
+    expect(allows(policy.get('script-src') ?? [], 'https://challenges.cloudflare.com/turnstile/v0/api.js')).toBe(true);
+    expect(policy.get('frame-src')).toEqual(["'self'", 'https://challenges.cloudflare.com']);
+    expect(policy.get('connect-src')).not.toContain('https://challenges.cloudflare.com');
+  });
+
   it('rejects the previously shipped malformed token', () => {
     expect(HOST_SOURCE_RE.test('https://o*.ingest.sentry.io')).toBe(false);
     expect(HOST_SOURCE_RE.test('https://*.ingest.us.sentry.io')).toBe(true);

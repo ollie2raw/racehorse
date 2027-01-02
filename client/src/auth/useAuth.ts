@@ -6,6 +6,7 @@ import { Capacitor } from '@capacitor/core';
 import { getSupabaseConfigError, isSupabaseConfigured, supabase } from '../lib/supabase';
 import { formatAuthErrorMessage, passwordResetSentMessage } from './authErrors';
 import { clearCachedSession, setCachedSession } from './sessionToken';
+import { solveCaptcha } from './captcha';
 import { clearAccountBoundLocalState } from './accountBoundLocalState';
 import { getAuthEmailRedirectTo } from './authRedirect';
 import { evaluateAuthTimeoutSessionFallback, AUTH_TIMEOUT_FALLBACK_ERROR } from './authTimeoutSessionFallback';
@@ -594,8 +595,11 @@ function useAuthInternal() {
       const resolved = resolveSignUpUsername(username);
       if ('error' in resolved) return { error: resolved.error };
       const normalizedUsername = resolved.username;
-      const runSignUp = async () =>
-        withTimeout(
+      let captchaUnavailable: string | undefined;
+      const runSignUp = async () => {
+        const { token, unavailable } = await solveCaptcha();
+        captchaUnavailable = unavailable;
+        return withTimeout(
           client.auth.signUp({
             email,
             password,
@@ -605,10 +609,12 @@ function useAuthInternal() {
                 preferred_username: normalizedUsername,
                 username: normalizedUsername,
               },
+              ...(token && { captchaToken: token }),
             },
           }),
           AUTH_REQUEST_TIMEOUT_MS,
         );
+      };
       try {
         let result: Awaited<ReturnType<typeof runSignUp>>;
         try {
@@ -619,7 +625,7 @@ function useAuthInternal() {
           result = await runSignUp();
         }
         const { data, error } = result;
-        if (error) return { error: formatAuthErrorMessage(error) };
+        if (error) return { error: formatAuthErrorMessage(error, captchaUnavailable) };
 
         if (data.user) {
           void hydrateProfile(data.user);
@@ -668,8 +674,15 @@ function useAuthInternal() {
     async (email: string, password: string): Promise<AuthResult> => {
       if (!supabase) return { error: getSupabaseConfigError() };
       const client = supabase;
-      const runSignIn = async () =>
-        withTimeout(client.auth.signInWithPassword({ email, password }), AUTH_REQUEST_TIMEOUT_MS);
+      let captchaUnavailable: string | undefined;
+      const runSignIn = async () => {
+        const { token, unavailable } = await solveCaptcha();
+        captchaUnavailable = unavailable;
+        return withTimeout(
+          client.auth.signInWithPassword({ email, password, ...(token && { options: { captchaToken: token } }) }),
+          AUTH_REQUEST_TIMEOUT_MS,
+        );
+      };
       try {
         let result: Awaited<ReturnType<typeof runSignIn>>;
         try {
@@ -680,7 +693,7 @@ function useAuthInternal() {
           result = await runSignIn();
         }
         const { data, error } = result;
-        if (error) return { error: formatAuthErrorMessage(error) };
+        if (error) return { error: formatAuthErrorMessage(error, captchaUnavailable) };
 
         if (data.user) {
           void hydrateProfile(data.user);
@@ -858,8 +871,12 @@ function useAuthInternal() {
         // session back, not a second anonymous user.
         const { data: existing } = await withTimeout(client.auth.getSession(), SESSION_BOOTSTRAP_TIMEOUT_MS);
         if (existing.session?.user) return { error: null };
-        const { error } = await withTimeout(client.auth.signInAnonymously(), AUTH_REQUEST_TIMEOUT_MS);
-        if (error) return { error: formatAuthErrorMessage(error) };
+        const { token, unavailable } = await solveCaptcha();
+        const { error } = await withTimeout(
+          token ? client.auth.signInAnonymously({ options: { captchaToken: token } }) : client.auth.signInAnonymously(),
+          AUTH_REQUEST_TIMEOUT_MS,
+        );
+        if (error) return { error: formatAuthErrorMessage(error, unavailable) };
         return { error: null };
       } catch (err) {
         return { error: err instanceof Error ? formatAuthErrorMessage(err) : 'Unable to start a guest session.' };
@@ -927,13 +944,15 @@ function useAuthInternal() {
     const normalizedEmail = email.trim().toLowerCase();
     if (!normalizedEmail) return { error: 'Enter your email address.' };
     try {
+      const { token, unavailable } = await solveCaptcha();
       const { error } = await withTimeout(
         supabase.auth.resetPasswordForEmail(normalizedEmail, {
           redirectTo: getAuthEmailRedirectTo(),
+          ...(token && { captchaToken: token }),
         }),
         AUTH_REQUEST_TIMEOUT_MS,
       );
-      if (error) return { error: formatAuthErrorMessage(error) };
+      if (error) return { error: formatAuthErrorMessage(error, unavailable) };
       rememberPasswordResetRequest(normalizedEmail);
       return { error: null, message: passwordResetSentMessage(Capacitor.isNativePlatform()) };
     } catch (err) {
