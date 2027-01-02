@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { RoomEmoteEvent } from '../multiplayer/protocol';
 import { ROOM_REACTION_EMOTES, type RoomReactionEmote } from '../multiplayer/roomReactionEmotes';
 import { REPORT_CATEGORIES, type ReportCategory } from '../moderation/moderationTypes';
@@ -30,6 +31,68 @@ export function RoomReactions({ feed, onSendEmote, reportTarget, onReport }: Pro
   const popRef = useRef<HTMLDivElement>(null);
   const last = feed.slice(-10);
   const canReport = Boolean(reportTarget && onReport);
+  const popup = open ? (
+    <div className="rr-pop" ref={popRef} role="dialog" aria-label="Match reactions">
+      {reportStep === 'closed' ? (
+        <>
+          <div className="rr-feed">
+            {last.length === 0 ? (
+              <div className="rr-empty">No reactions yet.</div>
+            ) : (
+              last.map((m) => (
+                <div key={m.id} className="rr-line">
+                  <span className="rr-name">{m.from.username}</span>
+                  <span className="rr-emote">{m.emote}</span>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="rr-emotes">
+            {ROOM_REACTION_EMOTES.map((e) => (
+              <button key={e} type="button" className="rr-emo" onClick={() => onSendEmote(e)}>
+                {e}
+              </button>
+            ))}
+          </div>
+
+          {canReport && (
+            <div className="rr-report-row">
+              <button type="button" className="rr-report-link" onClick={() => setReportStep('choosing')}>
+                Report {reportTarget!.username}
+              </button>
+            </div>
+          )}
+        </>
+      ) : (
+        <div className="rr-report" aria-live="polite">
+          {reportStep === 'sent' ? (
+            <p className="rr-report-note">Report sent. Thanks for letting us know.</p>
+          ) : reportStep === 'failed' ? (
+            <p className="rr-report-note">Couldn’t send the report. Try again later.</p>
+          ) : (
+            <>
+              <p className="rr-report-note">Why are you reporting {reportTarget?.username}?</p>
+              {REPORT_CATEGORIES.map((c) => (
+                <button
+                  key={c.value}
+                  type="button"
+                  className="rr-report-choice"
+                  disabled={reportStep === 'sending'}
+                  onClick={() => void submitReport(c.value)}
+                >
+                  {c.label}
+                </button>
+              ))}
+            </>
+          )}
+          <button type="button" className="rr-report-link" onClick={() => setReportStep('closed')}>
+            {reportStep === 'sent' || reportStep === 'failed' ? 'Done' : 'Cancel'}
+          </button>
+        </div>
+      )}
+    </div>
+  ) : null;
 
   // RR_CLOSE_HANDLERS_EFFECT
   useEffect(() => {
@@ -69,7 +132,7 @@ export function RoomReactions({ feed, onSendEmote, reportTarget, onReport }: Pro
   };
 
   return (
-    <div className="rr-root" ref={rootRef}>
+    <div className={`rr-root${reportStep !== 'closed' ? ' rr-report-active' : ''}`} ref={rootRef}>
       <button
         type="button"
         className="rr-pill"
@@ -80,68 +143,7 @@ export function RoomReactions({ feed, onSendEmote, reportTarget, onReport }: Pro
         💬
       </button>
 
-      {open && (
-        <div className="rr-pop" ref={popRef} role="dialog" aria-label="Match reactions">
-          {reportStep === 'closed' ? (
-            <>
-              <div className="rr-feed">
-                {last.length === 0 ? (
-                  <div className="rr-empty">No reactions yet.</div>
-                ) : (
-                  last.map((m) => (
-                    <div key={m.id} className="rr-line">
-                      <span className="rr-name">{m.from.username}</span>
-                      <span className="rr-emote">{m.emote}</span>
-                    </div>
-                  ))
-                )}
-              </div>
-
-              <div className="rr-emotes">
-                {ROOM_REACTION_EMOTES.map((e) => (
-                  <button key={e} type="button" className="rr-emo" onClick={() => onSendEmote(e)}>
-                    {e}
-                  </button>
-                ))}
-              </div>
-
-              {canReport && (
-                <div className="rr-report-row">
-                  <button type="button" className="rr-report-link" onClick={() => setReportStep('choosing')}>
-                    Report {reportTarget!.username}
-                  </button>
-                </div>
-              )}
-            </>
-          ) : (
-            <div className="rr-report" aria-live="polite">
-              {reportStep === 'sent' ? (
-                <p className="rr-report-note">Report sent. Thanks for letting us know.</p>
-              ) : reportStep === 'failed' ? (
-                <p className="rr-report-note">Couldn’t send the report. Try again later.</p>
-              ) : (
-                <>
-                  <p className="rr-report-note">Why are you reporting {reportTarget?.username}?</p>
-                  {REPORT_CATEGORIES.map((c) => (
-                    <button
-                      key={c.value}
-                      type="button"
-                      className="rr-report-choice"
-                      disabled={reportStep === 'sending'}
-                      onClick={() => void submitReport(c.value)}
-                    >
-                      {c.label}
-                    </button>
-                  ))}
-                </>
-              )}
-              <button type="button" className="rr-report-link" onClick={() => setReportStep('closed')}>
-                {reportStep === 'sent' || reportStep === 'failed' ? 'Done' : 'Cancel'}
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+      {popup && (reportStep === 'closed' ? popup : createPortal(popup, document.body))}
     </div>
   );
 }

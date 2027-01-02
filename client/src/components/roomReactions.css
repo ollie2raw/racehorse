@@ -182,12 +182,11 @@
 }
 
 /*
- * A phone held sideways (App Review 1.2: Report has to be usable mid-match). The board is 180-240px tall there and clips this panel, so it
- * opens beside the control row instead of above it, stays inside the shortest board (two-row hand), and lays the report choices out in two
- * columns. Nothing outside the panel moves. The 44px heights are `height`, which a shell-wide `min-height: 32px` on tray buttons cannot undo.
+ * A phone held sideways (App Review 1.2: Report has to be usable mid-match). Keep report choices in a centered, viewport-sized dialog so
+ * the short board never clips the flow. The 44px heights are `height`, which a shell-wide `min-height: 32px` on tray buttons cannot undo.
  */
 @media (orientation: landscape) and (max-height: 500px) {
-  :is(.rh-native, .rh-web-phone) .screen.game-screen .rr-pop {
+  :is(.rh-native, .rh-web-phone) .rr-pop {
     right: calc(100% + 106px);
     bottom: -5px;
     display: flex;
@@ -196,22 +195,22 @@
     max-height: 170px;
   }
 
-  :is(.rh-native, .rh-web-phone) .screen.game-screen .rr-feed {
+  :is(.rh-native, .rh-web-phone) .rr-feed {
     flex: 1 1 auto;
     min-height: 0;
     padding: 8px 12px;
   }
 
-  :is(.rh-native, .rh-web-phone) .screen.game-screen .rr-emotes,
-  :is(.rh-native, .rh-web-phone) .screen.game-screen .rr-report-row {
+  :is(.rh-native, .rh-web-phone) .rr-emotes,
+  :is(.rh-native, .rh-web-phone) .rr-report-row {
     flex: none;
   }
 
-  :is(.rh-native, .rh-web-phone) .screen.game-screen .rr-report-row {
+  :is(.rh-native, .rh-web-phone) .rr-report-row {
     padding-bottom: 0;
   }
 
-  :is(.rh-native, .rh-web-phone) .screen.game-screen .rr-report {
+  :is(.rh-native, .rh-web-phone) .rr-report {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: center;
@@ -219,29 +218,41 @@
     padding: 7px 10px;
   }
 
-  :is(.rh-native, .rh-web-phone) .screen.game-screen .rr-report-note {
+  :is(.rh-native, .rh-web-phone) .rr-report-note {
     grid-area: 1 / 1;
     margin: 0;
     line-height: 1.25;
     overflow-wrap: anywhere;
   }
 
-  :is(.rh-native, .rh-web-phone) .screen.game-screen .rr-report-choice {
+  :is(.rh-native, .rh-web-phone) .rr-report-choice {
     height: 44px;
     padding: 2px 10px;
     line-height: 1.15;
   }
 
-  :is(.rh-native, .rh-web-phone) .screen.game-screen .rr-report-link {
+  :is(.rh-native, .rh-web-phone) .rr-report-link {
     min-width: 44px;
     height: 44px;
     margin: 0;
   }
 
   /* Cancel / Done shares the question's line, so two rows of choices fit under it. */
-  :is(.rh-native, .rh-web-phone) .screen.game-screen .rr-report > .rr-report-link {
+  :is(.rh-native, .rh-web-phone) .rr-report > .rr-report-link {
     grid-area: 1 / 2;
     justify-self: end;
+  }
+
+  :is(.rh-native, .rh-web-phone) .rr-pop:has(.rr-report) {
+    position: fixed;
+    top: 50dvh;
+    right: auto;
+    bottom: auto;
+    left: 50vw;
+    z-index: 1000;
+    width: min(420px, calc(100vw - 28px));
+    max-height: calc(100dvh - 24px);
+    transform: translate(-50%, -50%);
   }
 }
 
