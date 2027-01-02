@@ -196,7 +196,7 @@ export default function DailyFritzScreen({
     [user, guestPlayEnabled, onNavigate],
   );
   const hubViewModel = useMemo(
-    () => buildDailyFritzHubViewModel(today, todaySetResult, countdownTick, startActionPending, Boolean(user), guestPlayEnabled),
+    () => buildDailyFritzHubViewModel(today, todaySetResult, countdownTick, startActionPending, Boolean(user), guestPlayEnabled, isGuestUser(user)),
     [today, todaySetResult, countdownTick, startActionPending, user, guestPlayEnabled],
   );
 

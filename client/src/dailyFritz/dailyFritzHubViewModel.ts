@@ -1,6 +1,6 @@
 import {
   classifyFinishedFritzSet,
-  DAILY_FRITZ_NOT_ON_LEADERBOARD_COPY,
+  DAILY_FRITZ_GUEST_HUB_COPY, DAILY_FRITZ_NOT_ON_LEADERBOARD_COPY,
   DAILY_FRITZ_UNRANKED_COPY,
   type DailyFritzLeaderboardStanding,
   type DailyFritzStreakCredit,
@@ -140,6 +140,7 @@ export function buildDailyFritzHubViewModel(
   startActionPending: boolean,
   isAuthenticated: boolean,
   guestPlayEnabled = false,
+  isGuest = false,
 ): DailyFritzHubViewModel {
   void countdownTick;
 
@@ -189,7 +190,10 @@ export function buildDailyFritzHubViewModel(
     : null;
   const streakCredit: DailyFritzStreakCredit | null = standing ? (standing.rejected ? 'none' : today ? 'earned' : 'unknown') : null;
   const isWarmUp = today?.newcomer_ramp === true;
-  const leaderboardSupportLine = isWarmUp
+  const guestResult = isGuest || guestPlayAvailable || today?.guest_origin === true;
+  const leaderboardSupportLine = guestResult
+    ? DAILY_FRITZ_GUEST_HUB_COPY
+    : isWarmUp
     ? 'Warm-up set: counts toward your streak, not the board'
     : leaderboardRankLabel
     ? `${leaderboardRankLabel} today`

@@ -9,6 +9,8 @@ import FilterPills from '../social/hub/FilterPills';
 import { avatarHue, getInitials } from '../components/hub/playerInitialsAvatarUtils';
 import { useAsyncData } from '../hooks/useAsyncData';
 import { useAuth } from '../auth/useAuth';
+import { isGuestUser } from '../auth/guestSession';
+import { DAILY_FRITZ_GUEST_CARD_NOTE, DAILY_FRITZ_GUEST_HUB_COPY } from './dailyFritzCopy';
 import { Button } from '../components/primitives';
 import {
   fetchDailyFritzLeaderboardBoard,
@@ -398,6 +400,7 @@ export default function DailyFritzLeaderboardScreen({
       canViewLeaderboard: true,
       verificationStatus: today.verification_status,
       newcomerRamp: today.newcomer_ramp === true,
+      guestResult: today.guest_origin === true || isGuestUser(user),
       onPrimary: () => setResultOverlayOpen(false),
       onSecondary: () => {
         setResultOverlayOpen(false);
@@ -408,7 +411,7 @@ export default function DailyFritzLeaderboardScreen({
         onBack();
       },
     });
-  }, [hasCompletedSetToday, today, selfRow?.rank, runDate, glickoRating, onNavigate, onBack]);
+  }, [hasCompletedSetToday, today, selfRow?.rank, runDate, glickoRating, user, onNavigate, onBack]);
 
   const resultShareText = useMemo(
     () => (resultOverlayConfig ? buildShareText(resultOverlayConfig) : ''),
@@ -616,10 +619,14 @@ export default function DailyFritzLeaderboardScreen({
                     ) : (
                       <p className="dfl-position__empty">
                         {completedButUnranked
-                          ? today?.verification_status === 'verified'
+                          ? today?.guest_origin === true || isGuestUser(user)
+                            ? DAILY_FRITZ_GUEST_CARD_NOTE
+                            : today?.verification_status === 'verified'
                             ? 'Your result is still syncing to the board.'
                             : 'Finished today — not on the ranked board.'
-                          : "Play today's set to take your place."}
+                          : today?.guest_origin === true || isGuestUser(user)
+                            ? `${DAILY_FRITZ_GUEST_HUB_COPY}.`
+                            : "Play today's set to take your place."}
                       </p>
                     )}
                   </section>

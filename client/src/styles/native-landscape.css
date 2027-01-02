@@ -1128,6 +1128,25 @@
     font-size: 16px !important;
   }
 
+  /* Puzzle Rush for a guest: Create free account goes beside Start, and the note beside the leaderboard link. */
+  .rh-native .df-pvf-actions > .df-guest-funnel {
+    display: contents;
+  }
+
+  /* On the smallest phones the arrow would touch the label. */
+  @media (max-width: 700px) {
+    .rh-native .df-pvf-actions:has(> .df-guest-funnel .rh-btn) .df-start-match-chevron {
+      display: none;
+    }
+  }
+
+  .rh-native .df-pvf-actions > .df-guest-funnel > .df-guest-funnel__note {
+    flex: 1 1 60%;
+    font-size: 11px;
+    line-height: 1.25;
+    text-align: left;
+  }
+
   .rh-native .df-pvf-footer {
     flex: 0 0 auto;
     width: auto !important;
@@ -5601,6 +5620,28 @@
   .rh-native .rating-history-leaderboard li {
     padding: 4px 8px !important;
     font-size: 13px;
+  }
+
+  /* A guest: the message sits above the games, text on the left and its button on the right. Signed out (no games list) is unchanged. */
+  .rh-native .rating-history-body:has(> .rh-recent-reviews__guest):has(.rh-saved-games--page) {
+    flex: none;
+    grid-template-rows: none;
+  }
+
+  .rh-native .rating-history-body:has(> .rh-recent-reviews__guest):has(.rh-saved-games--page) > * {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .rh-native .rating-history-body:has(.rh-saved-games--page) > .rh-recent-reviews__guest {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px 16px;
+    max-width: none;
+  }
+
+  .rh-native .rating-history-body:has(.rh-saved-games--page) > .rh-recent-reviews__guest > .rh-btn {
+    grid-area: 1 / 2 / span 2;
   }
 
   .rh-native .rating-history-back {
