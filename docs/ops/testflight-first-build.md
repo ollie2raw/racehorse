@@ -206,7 +206,7 @@ Plan and rules: [app-store-candidate/app-review-notes.md](app-store-candidate/ap
 4. Play a few games on A first (a Fritz game, Daily Fritz game 1, one Puzzle Rush run) so Home, Social and ratings are not empty.
 5. Keep A and B **separate from the moderation test accounts** (`production-test-accounts.md`); a blocked demo account breaks review.
 6. **Where to type A's login:** App Store Connect > the app > the version page > **App Review Information** > tick Sign-in required, type
-   the user name and password there only. Paste the notes block from `app-review-notes.md` §4 into Notes. [Apple, unverified: field names]
+   the user name and password there only. Paste the notes block from `app-store-connect-final-drafts.md` section 5 into Notes. [Apple, unverified: field names]
 7. **Multiplayer needs two people** (no bot back-fill in Quick Match, `app-review-notes.md` §2). During the review window keep account
    **B signed in on a second device** (an iPhone, or the website in a private window), and the server awake. Say so in the notes.
 8. Test A's sign-in on a **fresh install** the day before submitting and on submission day. Do not change A while "In Review".
