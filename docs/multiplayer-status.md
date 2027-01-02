@@ -184,7 +184,8 @@ rejoining leaves the first game unrated.
 Returning to a seat (2027-01-02): a guest can return to their own seat after a drop and after a server restart, also after upgrading to an
 account. The server keeps the guest session's verified id only to match the seat; it is never the seat's account. The unranked mark and that
 id are stored with the live room's roster (no migration). A stored seat of a running private game with no account id is restored unranked,
-marked or not. Someone who started signed out returns after a restart once they had rejoined with the account. Kill switch
+marked or not. A player who stays signed out can still return with
+their reconnect token. Someone who started signed out and then signed in returns after a restart once they had rejoined with the account. Kill switch
 `PRIVATE_SEAT_RETURN_ENABLED=false` turns the return off (unranked mark unaffected); rollback is a revert, with guest sign-in off first.
 
 Limits: a private room still in its lobby cannot be resumed after a restart, for anyone. Follow-ups before guest play is switched on: tell
