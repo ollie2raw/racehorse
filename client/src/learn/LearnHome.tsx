@@ -86,7 +86,7 @@ const LEARN_MODE_CARDS: LearnModeCard[] = [
     containerClass: 'daily-fritz-card-container',
     sectionRounded: 'rounded-[20px] rounded-tl-[5px]',
     title: 'Guided Match',
-    titleColor: '#E4A53B',
+    titleColor: 'var(--tier-elite)',
     desc: 'One coached game, every move narrated.',
     shortDesc: 'A coached game, move by move.',
     action: 'guided',
@@ -397,6 +397,7 @@ export default function LearnHome({
                   <section
                     key={mode.id}
                     className={`sp-solo-mode-card learn-mode-card ${mode.containerClass} relative box-border flex flex-col overflow-hidden ${mode.sectionRounded}${isLocked ? ' sp-solo-mode-card--locked' : ' cursor-pointer'}`}
+                    style={{ '--pvf-dynamic-color': mode.titleColor } as CSSProperties}
                     onClick={isLocked ? undefined : () => handleLearnCardActivate(mode)}
                     aria-disabled={isLocked || undefined}
                   >

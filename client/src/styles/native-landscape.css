@@ -391,9 +391,8 @@
      and the flat dim panel (sized for desktop cards) is dropped. */
   /* Art starts further right so the characters' faces clear the text column. */
   .rh-native .sp-solo-mode-card__art-slot {
-    left: 42% !important;
-    mask-image: linear-gradient(90deg, transparent 0%, #000 38%);
-    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 38%);
+    left: 0;
+    mask-image: linear-gradient(var(--rh-card-fade));
   }
 
   .rh-native .home-main.sp-solo-main .sp-solo-mode-card__art-slot::after {
@@ -425,9 +424,9 @@
      !important is the contained way to win without mirroring that chain. */
   .rh-native .learn-hub-main .rh-mode-card__cta,
   .rh-native .learn-hub-main .learn-mode-card__soon {
-    width: 150px !important;
-    height: 40px !important;
-    min-height: 40px !important;
+    width: 100% !important;
+    height: 44px !important;
+    min-height: 44px !important;
   }
 
   .rh-native .learn-hub-main .rh-mode-card__cta {
@@ -436,7 +435,7 @@
 
   /* Keep descriptions on the text side, clear of the characters. */
   .rh-native .learn-hub-main .sp-solo-mode-card__text {
-    max-width: 60%;
+    max-width: 92%;
   }
 
   /* The short copy wraps (a few lines at most) rather than being cut to "Learn the rules an…": the text column is only 99pt wide at 667 and the
@@ -447,6 +446,121 @@
     white-space: normal;
     text-overflow: clip;
     line-height: 1.3;
+  }
+
+  /* ── Single Player and Learn cards: light, like Home's ─────────────
+     Thin neutral outline, no glow. The artwork covers the whole card and a scrim (not a shadow around each letter) keeps the words readable. */
+  .rh-native.rh-native.rh-native .sp-solo-main .sp-solo-mode-card {
+    --rh-card-shade: transparent 0%, transparent 52%, rgba(5, 8, 15, 0.9) 88%;
+    --rh-card-scrim: linear-gradient(180deg, var(--rh-card-shade));
+
+    border-color: rgba(255, 255, 255, 0.1) !important;
+    box-shadow: none;
+  }
+
+  .rh-native.rh-native.rh-native .sp-solo-main .sp-solo-mode-card :is(h2, p, .sp-solo-stat-label, .sp-solo-stat-value) {
+    text-shadow: none;
+  }
+
+  .rh-native.rh-native.rh-native.rh-native .sp-solo-main:not(.learn-hub-main) .sp-solo-mode-card__art-slot {
+    --rh-card-fade: 90deg, transparent 30%, black 58%;
+
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+  }
+
+  .rh-native .home-main.sp-solo-main:not(.learn-hub-main) .sp-solo-mode-card .sp-solo-mode-card__art {
+    position: absolute;
+    inset: auto -2% 0 auto;
+    width: auto;
+    aspect-ratio: 0.8;
+    max-width: none;
+    height: 100%;
+    object-fit: contain;
+    object-position: right bottom;
+    transform: none;
+  }
+
+  .rh-native .home-main.sp-solo-main:not(.learn-hub-main) .home-card-scrim {
+    z-index: 1;
+    background-image: var(--rh-card-scrim);
+    box-shadow: none;
+  }
+
+  .rh-native .sp-solo-main:not(.learn-hub-main) .sp-solo-stats {
+    flex-wrap: nowrap;
+    column-gap: 12px;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 900px) {
+    .rh-native .home-main.sp-solo-main:not(.learn-hub-main) .sp-solo-mode-card .sp-solo-mode-card__art {
+      right: -5%;
+      height: 92%;
+    }
+
+    .rh-native .sp-solo-main:not(.learn-hub-main) .sp-solo-mode-card__title {
+      font-size: 26px;
+    }
+  }
+
+  .rh-native.rh-native.rh-native.rh-native .learn-hub-main .learn-mode-card {
+    --rh-card-shade: rgba(5, 8, 15, 0.94) 12%, rgba(5, 8, 15, 0.62) 25%, transparent 42%, transparent 62%, rgba(5, 8, 15, 0.9) 92%;
+  }
+
+  .rh-native .learn-hub-main .learn-mode-card .learn-art-slice {
+    --rh-card-fade: 90deg, black, black;
+
+    background-size: auto 118%;
+  }
+
+  .rh-native .learn-hub-main .learn-art-slice--howToPlay {
+    background-position: 0 0;
+  }
+
+  .rh-native .learn-hub-main .learn-art-slice--guided {
+    background-position: 34% 0;
+  }
+
+  .rh-native .learn-hub-main .learn-mode-card .learn-art-slice--lab {
+    background-size: auto 118%;
+    background-position: 66% 0;
+  }
+
+  .rh-native .learn-hub-main .learn-mode-card .learn-lab-scientist {
+    right: -4%;
+    bottom: 0;
+    height: 74%;
+    max-width: none;
+    filter: none;
+  }
+
+  .rh-native .learn-hub-main .learn-mode-card :is(.learn-mode-card__art-tint, .learn-mode-card__bottom-vignette) {
+    display: none;
+  }
+
+  .rh-native .learn-hub-main .learn-mode-card .learn-mode-card__read-scrim.learn-mode-card__read-scrim {
+    z-index: 4;
+    background: var(--rh-card-scrim);
+    box-shadow: none;
+  }
+
+  .rh-native .learn-hub-main .learn-mode-card .learn-mode-card__content {
+    z-index: 5;
+  }
+
+  .rh-native .learn-hub-main .learn-mode-card .learn-mode-card__title {
+    font-size: 24px;
+  }
+
+  .rh-native .learn-hub-main .learn-mode-card .learn-mode-card__desc {
+    font-size: 13px;
+  }
+
+  .rh-native .learn-hub-main .learn-mode-card__footer {
+    width: 100%;
   }
 
   /* ── Daily Fritz / Puzzle Rush hubs (shared df-pvf layout) ─────────

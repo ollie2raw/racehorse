@@ -29,8 +29,6 @@ type CardConfig = {
   desc: string;
   /** One-line version for the native app's compact cards (desc stays for screen readers). */
   shortDesc: string;
-  variant: "tier-elite" | "tier-standard" | "tier-master";
-  chevronColor: string;
   ctaLabel: string;
   eyebrow?: string;
 };
@@ -84,11 +82,9 @@ const MODES: CardConfig[] = [
     containerClass: "daily-fritz-card-container",
     sectionRounded: "rounded-[20px] rounded-tl-[5px]",
     title: "Play vs Fritz",
-    titleColor: "#E4A53B",
+    titleColor: "var(--tier-elite)",
     desc: "Fritz doesn't go easy. Find out if you're good enough.",
     shortDesc: "Choose from four different difficulty tiers.",
-    variant: "tier-elite",
-    chevronColor: "#F3C464",
     ctaLabel: "Play",
   },
   {
@@ -99,8 +95,6 @@ const MODES: CardConfig[] = [
     titleColor: "#37C7F0",
     desc: "Race against a model of your own game. Can you beat yourself?",
     shortDesc: "Race a model of yourself or a friend.",
-    variant: "tier-standard",
-    chevronColor: "#5FE0FF",
     ctaLabel: "Play",
   },
   {
@@ -111,8 +105,6 @@ const MODES: CardConfig[] = [
     titleColor: "#9B6EF3",
     desc: "A long march through Fritz — six chapters of instinct, tempo, and score pressure. Not a daily sprint.",
     shortDesc: "Six chapters of Fritz.",
-    variant: "tier-master",
-    chevronColor: "#B994FF",
     ctaLabel: "Start",
   },
 ];
@@ -272,18 +264,18 @@ export default function SinglePlayerHubScreen({
                     </div>
                   </div>
                   <Button
-                    variant={mode.variant}
+                    variant={mode.key === "ghostSetup" ? "tier-standard" : "tier-master"}
                     onClick={(e: React.MouseEvent) => {
                       e.stopPropagation();
                       onNavigate(mode.key);
                     }}
                     className="sp-solo-mode-card__cta self-start"
-                    style={{ justifyContent: "space-between" }}
+                    style={{ justifyContent: "space-between", ...(mode.key === "ghostSetup" && { borderColor: "color-mix(in srgb, var(--accent-ghost) 60%, transparent)" }) }}
                     type="button"
                   >
                     <span>{mode.ctaLabel}</span>
                     <span
-                      style={{ fontSize: 22, lineHeight: 1, color: mode.chevronColor, opacity: 0.9 }}
+                      style={{ fontSize: 22, lineHeight: 1, color: mode.key === "ghostSetup" ? "var(--accent-ghost)" : "var(--tier-master)", opacity: 0.9 }}
                       aria-hidden="true"
                     >
                       ›

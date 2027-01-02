@@ -97,15 +97,24 @@ async function measure(page: Page, key: (typeof SCREENS)[number]['key']): Promis
     if (k === 'solo') {
       document.querySelectorAll<HTMLElement>('.sp-solo-mode-card').forEach((card) => {
         const slot = card.querySelector('.sp-solo-mode-card__art-slot');
-        if (!slot) return;
+        const scrim = card.querySelector('.home-card-scrim');
+        if (!slot || !scrim) return;
         const s = slot.getBoundingClientRect();
-        // The art fades in over the first 38% of its slot (native-landscape.css), so it is half opaque 19% in.
-        const limit = s.left + 0.19 * s.width + 1;
+        // The art covers the card: it fades in from the left (mask) and out towards the button (scrim). Both ramps are read from the page.
+        const stops = (css: string) => Array.from(css.matchAll(/([\d.]+)%/g)).map((m) => Number(m[1]) / 100).slice(-2);
+        const [fadeFrom, fadeTo] = stops(getComputedStyle(slot).maskImage);
+        const scrimCss = getComputedStyle(scrim).backgroundImage;
+        const [shadeFrom, shadeTo] = stops(scrimCss);
+        const shade = Number(scrimCss.match(/rgba\([^)]*,\s*([\d.]+)\)\s*[\d.]+%\)$/)?.[1] ?? 0);
+        const ramp = (v: number, from: number, to: number) => Math.min(1, Math.max(0, (v - from) / (to - from)));
         card.querySelectorAll('.sp-solo-mode-card__desc-short, .sp-solo-stat-label, .sp-solo-stat-value').forEach((el) => {
           if (!visible(el)) return;
           seen += 1;
           const right = textRight(el);
-          if (right > limit) over.push(`${(el.textContent || '').trim()} ends ${Math.round(right)} > ${Math.round(limit)}`);
+          const box = el.getBoundingClientRect();
+          const art = ramp((right - s.left) / s.width, fadeFrom, fadeTo) * (1 - shade * ramp((box.top + box.height / 2 - s.top) / s.height, shadeFrom, shadeTo));
+          // At most half of the art shows behind the last letter; NaN (a ramp that could not be read) fails too.
+          if (!(art <= 0.5)) over.push(`${(el.textContent || '').trim()} ends ${Math.round(right)} where the art shows at ${art.toFixed(2)}`);
         });
       });
     } else {
