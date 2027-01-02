@@ -47,7 +47,7 @@ for (const size of SIZES) {
         for (const pseudo of [undefined, '::before', '::after']) {
           expect(await page.locator(hub.bg).evaluate((el, which) => {
             const style = getComputedStyle(el, which);
-            return which && (style.display === 'none' || style.content === 'none') ? 'none' : style.backgroundImage;
+            return which && (style.display === 'none' || style.content === 'none') ? 'none' : style.backgroundImage || 'none';
           }, pseudo)).toBe('none');
         }
 
