@@ -32,7 +32,7 @@ export type SocketIdentityHelpers = {
 export async function resolveSocketIdentityFromConfig(
   config: RoomJoinConfig,
   h: SocketIdentityHelpers,
-): Promise<{ username: string; userId: string | null }> {
+): Promise<{ username: string; userId: string | null; guestSession?: boolean }> {
   const username = boundDisplayName(h.normalizeUsername(config.username), h.normalizeUsername(undefined));
   const claimedUserId = h.normalizeUserId(config.userId);
   const authToken = h.normalizeAuthToken(config.authToken);
@@ -51,6 +51,8 @@ export async function resolveSocketIdentityFromConfig(
   const resolution = await resolveAccessToken(authToken);
   switch (resolution.kind) {
     case 'authenticated':
+      // Guest sessions are unranked everywhere.
+      if (resolution.isAnonymous) return { username: fromProfile ? guestName() : username, userId: null, guestSession: true };
       return { username: fromProfile ? await profileOrNeutralName(resolution.userId, h) : username, userId: resolution.userId };
     case 'auth_unavailable':
       throw new AuthUnavailableError(resolution.retryAfterMs, resolution.reason);

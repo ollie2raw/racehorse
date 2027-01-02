@@ -6,6 +6,7 @@ import { validateBody } from '../validation';
 import type { HomeDailyCompletionMap, HomeDailySummaryPayload } from '../../homeDailySummary';
 import type { recordUserMatch as RecordUserMatchFn } from '../../stats/recordUserMatch';
 import { sendServerError } from '../errors';
+import { isGuestRequest } from '../../platform/auth/supabaseAuth';
 
 export type StatsRouteDeps = {
   io: Server;
@@ -147,6 +148,10 @@ export function registerStatsRoutes(app: Application, deps: StatsRouteDeps): voi
       const authenticatedUserId = await getAuthenticatedUserId(req);
       if (!authenticatedUserId) {
         res.status(401).json({ error: 'Unauthorized' });
+        return;
+      }
+      if (await isGuestRequest(req)) {
+        res.status(403).json({ error: 'account_required' });
         return;
       }
 
