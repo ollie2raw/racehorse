@@ -32,7 +32,7 @@ export type StatsRouteDeps = {
   listCompletedLegacyDailyPuzzleDatesForUser: (userId: string) => Promise<string[]>;
   listCompletedPuzzleRushDatesForUser: (
     userId: string,
-    opts?: { extraDays?: () => Promise<Iterable<string>>; today?: string },
+    opts?: { extraDays?: () => Promise<Iterable<string>>; today?: string; onTodayOfficialScore?: (score: number) => void },
   ) => Promise<string[]>;
   recordUserMatch: typeof RecordUserMatchFn;
 };
@@ -94,8 +94,10 @@ export function registerStatsRoutes(app: Application, deps: StatsRouteDeps): voi
       // Rush pages only as deep as the union of ALL streak sources needs, so a
       // Fritz/ladder day bridging a Rush gap is never missed. The other sources
       // load in parallel and are awaited only if Rush needs a second page.
+      let puzzleScoreToday: number | null = null;
       const rushP = listCompletedPuzzleRushDatesForUser(authenticatedUserId, {
         today,
+        onTodayOfficialScore: (score) => { puzzleScoreToday = score; },
         extraDays: async () => {
           const [f, l, g] = await Promise.all([fritzP, ladderP, legacyP]);
           return [...f.streakEligible, ...l, ...g];
@@ -126,6 +128,7 @@ export function registerStatsRoutes(app: Application, deps: StatsRouteDeps): voi
       res.json({
         ok: true,
         ...buildHomeDailySummary(today, completionMap, new Date()),
+        puzzleScoreToday,
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to load homepage daily summary.';
