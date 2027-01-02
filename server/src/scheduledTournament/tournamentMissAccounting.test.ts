@@ -136,6 +136,8 @@ const U1 = '4e000000-0000-4000-8000-0000000000a1';
 const U2 = '4e000000-0000-4000-8000-0000000000a2';
 const BOT = `bot:fritz:${T}:8`;
 const TIMEOUT = TOURNAMENT_TURN_TIMEOUT_MS_DEFAULT;
+/** At least the room's minimum hand-over pause (rooms.ts, 2.5 s), and far below TIMEOUT. */
+const HAND_OVER_PAUSE = 3_000;
 
 function makeIo() {
   return {
@@ -274,7 +276,10 @@ async function untilTurnOf(roomCode: string, seatId: string, other: string): Pro
     if (s.gameOver) throw new Error('game ended during the test');
     if (s.handOver) {
       await readyForNextHand(roomCode, seatId, io);
-      await readyForNextHand(roomCode, other, io);
+      // The last ready waits out the minimum hand-over pause, which only the fake clock can move.
+      const nextHand = readyForNextHand(roomCode, other, io);
+      await vi.advanceTimersByTimeAsync(HAND_OVER_PAUSE);
+      await nextHand;
       broadcastStateUpdate(roomCode);
       continue;
     }
@@ -428,5 +433,18 @@ describe('missed-turn accounting: one logical turn, one miss', () => {
     await timeOutSettled();
     await vi.waitFor(() => expect(db.matches.get(matchId)!.status).toBe('completed'));
     expect(db.matches.get(matchId)).toMatchObject({ winner_source: 'forfeit', status_reason: 'missed_turns', forfeit_user_id: absentUser });
+  });
+
+  it('moves past a hand that ends, without waiting on the frozen clock', { timeout: 2_000 }, async () => {
+    const { roomCode } = await seedGame();
+    const seat = currentSeat(roomCode);
+    const room = getRoom(roomCode);
+    const hand = room.state!.handNumber;
+    room.state = { ...room.state!, handOver: true };
+    room.lastHandEndedAtMs = Date.now();
+
+    await untilTurnOf(roomCode, seat, otherSeat(seat));
+    expect(state(roomCode).handNumber).toBe(hand + 1);
+    expect(currentSeat(roomCode)).toBe(seat);
   });
 });

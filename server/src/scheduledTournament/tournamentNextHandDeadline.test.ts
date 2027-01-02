@@ -271,8 +271,9 @@ async function untilTurnOf(roomCode: string, seatId: string, other: string): Pro
     const s = state(roomCode);
     if (s.gameOver) throw new Error('game ended during the test');
     if (s.handOver) {
-      await readyForNextHand(roomCode, seatId, io);
-      await readyForNextHand(roomCode, other, io);
+      const readies = [seatId, other].map((id) => readyForNextHand(roomCode, id, io));
+      await vi.advanceTimersByTimeAsync(10_000);
+      await Promise.all(readies);
       broadcastStateUpdate(roomCode);
       continue;
     }
