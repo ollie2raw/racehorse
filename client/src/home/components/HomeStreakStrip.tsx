@@ -41,7 +41,6 @@ export function HomeStreakStrip({ summary, loading = false, onRetry }: HomeStrea
         <div className="streak-days">
           {[...Array(7)].map((_, i) => (
             <div key={i} className="streak-day">
-              <div className="skeleton-line skeleton-line--day-label" />
               <div className="day-dot skeleton-pulse" />
             </div>
           ))}
