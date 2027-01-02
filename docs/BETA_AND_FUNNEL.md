@@ -30,14 +30,16 @@ when tomorrow's set opens.
 |---|---|---|
 | `game_opened`, `game_completed` with mode `guided` | mode | Do people finish the lesson? |
 | `game_opened`, `game_completed` with mode `vs_fritz` | mode | Do they finish a real game? |
+| `game_opened`, `game_completed` with mode `ghost` | mode | Do players who unlock their ghost keep playing? |
 | `sign_in_wall_seen` | which daily | How many stop at the wall? |
 | Turn on the five onboarding events already built | as documented | Lesson and sign-up steps |
 
-Rules that stay: no names, ids, emails, scores or tiles; a finished game counts once however many times the screen redraws; starting again
-after a refresh is not a second start; failures never touch the game.
+Rules that stay: no names, ids, emails, scores or tiles; a finished game counts once however many times the screen redraws; a rematch is a
+second game; failures never touch the game. A page refresh in the middle of a game against Fritz deals a new one, so it counts as a second start:
+judge by people, not by number of starts.
 
-**Privacy.** The live policy text already covers games opened and completed, learning steps, the guided match and account creation, so the first
-two rows and the last need no new wording. `sign_in_wall_seen` is **not** covered by that list: add it only with a policy edit, or leave it out.
+**Privacy.** The live policy text already covers games opened and completed, learning steps, the guided match and account creation, so the
+game rows and the last row need no new wording. `sign_in_wall_seen` is **not** covered by that list: add it only with a policy edit, or leave it out.
 Recommended: leave it out of the beta. Three documents still say the onboarding wording is missing (`analytics/onboarding-funnel.md`,
 `ops/app-privacy-crosscheck-2026-12-24.md`, `ops/submission-day-runbook.md`). They are out of date. The App Store privacy answers must still be
 re-read before the switch goes on in an app build.
