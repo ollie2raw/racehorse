@@ -13,8 +13,10 @@ begin
      or has_table_privilege('authenticated', 'public.profiles', 'delete') then
     raise exception 'clients can create or delete profiles';
   end if;
-  foreach t in array array['daily_puzzle_scores', 'gauntlet_attempts'] loop
-    if to_regclass('public.' || t) is not null and has_any_column_privilege('authenticated', 'public.' || t, 'insert, update') then
+  foreach t in array array['daily_puzzles', 'daily_puzzle_scores', 'daily_puzzle_submissions', 'gauntlet_attempts', 'gauntlet_day_solutions',
+    'gauntlet_days', 'gauntlet_ratings', 'gauntlet_replays', 'gauntlet_round_results', 'gauntlet_seasons'] loop
+    if has_any_column_privilege('authenticated', 'public.' || t, 'insert, update') or has_any_column_privilege('anon', 'public.' || t, 'insert, update')
+       or has_table_privilege('authenticated', 'public.' || t, 'delete') or has_table_privilege('anon', 'public.' || t, 'delete') then
       raise exception 'clients can write %', t;
     end if;
   end loop;

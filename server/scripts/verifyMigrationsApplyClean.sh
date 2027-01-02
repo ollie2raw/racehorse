@@ -55,11 +55,17 @@ done
 echo "avatar column: own-row writes, shape check and guest refusal hold; rollback and re-apply work"
 
 # Client write access: with broad grants the check must fail, and the migrations must put it right.
+# The retired tables predate the migrations here, so stand-ins are created. Keep this block last: other tables stay broadly granted after it.
 access="$HERE/../../supabase/tests/profiles_write_access.sql"
+for t in daily_puzzles daily_puzzle_scores daily_puzzle_submissions gauntlet_attempts gauntlet_day_solutions gauntlet_days gauntlet_ratings gauntlet_replays gauntlet_round_results gauntlet_seasons; do
+  psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -c "do \$\$ begin if to_regclass('public.$t') is null then create table public.$t (id uuid); revoke all on public.$t from anon, authenticated; end if; end \$\$" >/dev/null 2>&1 || { echo "FAILED: stand-in $t" >&2; exit 1; }
+done
 psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -f "$access" >/dev/null || { echo "FAILED: client write access" >&2; exit 1; }
 psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -c "grant all on all tables in schema public to anon, authenticated" >/dev/null || exit 1
 if psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -f "$access" >/dev/null 2>&1; then echo "FAILED: the client write access check missed broad grants" >&2; exit 1; fi
-for f in "migrations/2027-01-02_profiles_write_access.sql" "migrations/2027-01-02_retired_tables_read_only.sql" "tests/profiles_write_access.sql"; do
+psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/../../supabase/migrations/2027-01-02_profiles_write_access.sql" >/dev/null || exit 1
+if psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -f "$access" >/dev/null 2>&1; then echo "FAILED: the check missed writable retired tables" >&2; exit 1; fi
+for f in "migrations/2027-01-02_retired_tables_read_only.sql" "tests/profiles_write_access.sql"; do
   psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/../../supabase/$f" >/dev/null || { echo "FAILED: supabase/$f" >&2; exit 1; }
 done
 echo "client write access: limited to username and character; retired tables are read-only"
