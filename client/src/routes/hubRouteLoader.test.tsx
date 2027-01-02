@@ -12,13 +12,13 @@ import type {
   AppRoutesTournamentProps,
 } from '../appRouteTypes';
 
-// The hub chunks never arrive: the Suspense fallback is what the player sees.
+// The hub chunks never arrive: the Suspense fallback (under the shared app header) is what the player sees.
 vi.mock('../screens/HomeScreen', () => new Promise(() => {}));
 vi.mock('../puzzleRush/PuzzleRushScreen', () => new Promise(() => {}));
 vi.mock('../dailyFritz/DailyFritzScreen', () => new Promise(() => {}));
 
-const { HomeRoute, PuzzleRushRoute } = await import('../routes/soloPlayRoutes');
-const { DailyFritzRoute } = await import('../routes/dailyRoutes');
+const { HomeRoute, PuzzleRushRoute } = await import('./soloPlayRoutes');
+const { DailyFritzRoute } = await import('./dailyRoutes');
 
 const shell = { withAuthModals: (n: React.ReactNode) => n, appRootClassName: 'app' } as unknown as AppRoutesShellProps;
 const navigation = { setAppMode: vi.fn() } as unknown as AppRoutesNavigationProps;
@@ -26,18 +26,16 @@ const auth = {} as AppRoutesAuthProps;
 
 afterEach(cleanup);
 
-function expectSkeleton(container: HTMLElement) {
-  const root = container.querySelector('.rh-hub-skeleton');
-  expect(root).not.toBeNull();
-  expect(root?.getAttribute('aria-busy')).toBe('true');
-  expect(root?.querySelectorAll('.rh-skeleton').length).toBeGreaterThanOrEqual(4);
-  // Screen readers get a status; sighted players get no interstitial text or full-screen loader.
-  expect(screen.getByRole('status').textContent).toBe('Loading');
-  expect(container.querySelector('.rh-screen-loader')).toBeNull();
-  expect(screen.queryByText(/Loading .*…/)).toBeNull();
+function expectLoader(container: HTMLElement, label: string) {
+  const loader = container.querySelector('.rh-screen-loader');
+  expect(loader).not.toBeNull();
+  expect(loader?.getAttribute('aria-busy')).toBe('true');
+  expect(screen.getByRole('status')).toBe(loader);
+  expect(screen.getByText(label)).toBeTruthy();
+  expect(container.querySelector('[class*="skeleton"]')).toBeNull();
 }
 
-describe('hub Suspense fallbacks are layout-shaped skeletons, not interstitials', () => {
+describe('hub Suspense fallbacks are the branded loading screen, not a placeholder shell', () => {
   it('Home', () => {
     const { container } = render(
       <HomeRoute
@@ -49,12 +47,12 @@ describe('hub Suspense fallbacks are layout-shaped skeletons, not interstitials'
         botMatch={{} as AppRoutesBotMatchProps}
       />,
     );
-    expectSkeleton(container);
+    expectLoader(container, 'Loading Home…');
   });
 
   it('Puzzle Rush hub', () => {
     const { container } = render(<PuzzleRushRoute shell={shell} navigation={navigation} auth={auth} />);
-    expectSkeleton(container);
+    expectLoader(container, 'Loading Puzzle Rush…');
   });
 
   it('Daily Fritz hub', () => {
@@ -67,6 +65,6 @@ describe('hub Suspense fallbacks are layout-shaped skeletons, not interstitials'
         social={{} as AppRoutesSocialProps}
       />,
     );
-    expectSkeleton(container);
+    expectLoader(container, 'Loading Daily Fritz…');
   });
 });

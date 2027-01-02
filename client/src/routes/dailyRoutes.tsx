@@ -1,7 +1,6 @@
 import { Suspense } from 'react';
 import { DailyFritzScreen } from './screenPrefetch';
 import { ScreenLoader } from '../ui/ScreenLoader';
-import { HubSkeleton } from '../ui/HubSkeleton';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import type {
   AppRoutesShellProps,
@@ -36,7 +35,7 @@ export function DailyFritzRoute({
   const { socket } = social;
   return withAuthModals(
     <div className={appRootClassName}>
-      <Suspense fallback={<HubSkeleton />}>
+      <Suspense fallback={<ScreenLoader label="Loading Daily Fritz…" />}>
         <ErrorBoundary context="daily-fritz">
         <DailyFritzScreen
           user={authUser}
