@@ -141,7 +141,7 @@ for (const native of [true, false]) {
   }
 }
 
-test('landscape mode bar lights only the current section', async ({ page }) => {
+test('landscape mode bar lights every section and marks one as current', async ({ page }) => {
   await page.setViewportSize({ width: 852, height: 393 });
   await page.goto('/multiplayer');
   const active = page.locator('.rh-bottom-tab.is-active');
@@ -154,7 +154,7 @@ test('landscape mode bar lights only the current section', async ({ page }) => {
   for (const tab of indicators) {
     expect(tab.height).toBe('4px');
     expect(tab.glow).toBe(true);
-    expect(tab.lit).toBe(tab.current ? '1' : '0');
+    expect(tab.lit).toBe('1');
   }
 });
 

@@ -1,7 +1,7 @@
 /**
  * Owner visual rulings for Home (2026-12-26):
  *  (a) the Daily Fritz and Puzzle Rush cards are equal width (side by side and stacked);
- *  (b) every mode tab in the bottom mode bar has its own accent; none is lit at rest (2027-01-01), the focused/hovered tab is;
+ *  (b) every mode tab in the bottom mode bar has its own accent; every bar is fully lit at rest (2027-01-01); hover and focus brighten the label;
  *  (c) the top nav accent follows the current mode (Daily Fritz gold, Puzzle Rush blue).
  * Token values are read from the resolved CSS, never hard-coded here.
  */
@@ -80,8 +80,10 @@ async function assertModeRowAccents(page: Page) {
   // Preserve each accent on every bar.
   expect(new Set(idle.map((t) => t.edge)).size, 'each tab has its own edge colour at rest').toBe(count);
   for (const t of idle) expect(t.edge, 'resting edge').not.toBe('rgba(0, 0, 0, 0)');
-  // Home is not one of these modes, so no tab reads as the active one.
-  for (const t of idle) expect(t.lit, 'no underline at rest').toBe('0');
+  // Owner, 2027-01-01: every light bar is at full brightness at rest, and the label carries the full accent (Social: white).
+  for (const t of idle) expect(t.lit, 'the bar is fully lit at rest').toBe('1');
+  const full = await tabs.evaluateAll((els) => els.map((el) => getComputedStyle(el, '::after').backgroundColor === getComputedStyle(el.querySelector('span:first-of-type') as HTMLElement).color));
+  expect(full.every(Boolean), 'each icon has its full accent at rest').toBe(true);
 
   // Focus uses the accent ring. Home has no active mode.
   const rings: string[] = [];

@@ -32,7 +32,7 @@ const selfTestFail = argv.includes('--self-test-fail');
 const MODES = [
   { mode: 'Multiplayer', route: '/multiplayer', token: '--tier-standard', colour: 'blue', tab: 'Multiplayer' },
   { mode: 'Single Player', route: '/solo', token: '--tier-master', colour: 'purple', tab: 'Single Player' },
-  { mode: 'Tournament', route: '/tournament', token: '--tier-elite', colour: 'gold', tab: 'Tournament' },
+  { mode: 'Tournament', route: '/tournament', token: '--accent-orange', colour: 'orange', tab: 'Tournament' },
   { mode: 'Social', route: '/social', token: '--accent-teal', colour: 'teal', tab: 'Social' },
   { mode: 'Learn', route: '/learn', token: '--tier-rookie', colour: 'green', tab: 'Learn' },
   { mode: 'Daily Fritz', route: '/daily-fritz', token: '--tier-elite', colour: 'gold', tab: 'Single Player' },

@@ -95,11 +95,11 @@ export const MODE_NAV_ACCENT: Partial<Record<AppMode, string>> = {
   puzzleRush: 'var(--tier-standard)',
 };
 
-/** One accent per primary area, shared by the top nav, the Home mode row and the phone tab bar (tier tokens, plus the existing teal token for Social). */
+/** One accent per primary area, shared by the top nav, the Home mode row and the phone tab bar (tier tokens, plus teal for Social and orange for Tournament). */
 export const AREA_ACCENT: Record<PrimaryArea, string> = {
   multiplayer: 'var(--tier-standard)',
   solo: 'var(--tier-master)',
-  tournament: 'var(--tier-elite)',
+  tournament: 'var(--accent-orange)',
   social: 'var(--accent-teal)',
   learn: 'var(--tier-rookie)',
 };
