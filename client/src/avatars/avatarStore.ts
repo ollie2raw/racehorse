@@ -8,7 +8,7 @@ import { avatarArtUrl } from './avatarRegistry';
 import { isAvatarsEnabled } from '../config/avatarsFeature';
 import { getAvatarViewer, subscribeAvatarViewer, useAvatarViewerId } from './avatarViewer';
 
-const BATCH_LIMIT = 200;
+const BATCH_LIMIT = 100;
 const USER_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** Bumped on every viewer change, so an answer asked for by the previous account is dropped. */

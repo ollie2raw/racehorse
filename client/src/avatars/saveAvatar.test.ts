@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const db = vi.hoisted(() => ({
   writes: [] as { values: unknown; id: string }[],
   answer: null as null | (() => Promise<unknown>),
+  signals: [] as AbortSignal[],
 }));
 
 vi.mock('./avatarRegistry', () => ({
@@ -18,12 +19,19 @@ const database = {
   from: () => ({
     update: (values: unknown) => ({
       eq: (_column: string, id: string) => ({
-        select: () => ({
-          single: () => {
-            db.writes.push({ values, id });
-            return db.answer ? db.answer() : Promise.resolve({ data: values, error: null });
-          },
-        }),
+        select: () => {
+          const query = {
+            abortSignal: (signal: AbortSignal) => {
+              db.signals.push(signal);
+              return query;
+            },
+            single: () => {
+              db.writes.push({ values, id });
+              return db.answer ? db.answer() : Promise.resolve({ data: values, error: null });
+            },
+          };
+          return query;
+        },
       }),
     }),
   }),
@@ -35,6 +43,7 @@ beforeEach(() => {
   vi.stubEnv('VITE_ENABLE_AVATARS', 'true');
   db.writes = [];
   db.answer = null;
+  db.signals = [];
   setAvatarViewer(ME, database);
 });
 afterEach(() => vi.unstubAllEnvs());
@@ -59,6 +68,19 @@ describe('saveAvatar', () => {
     expect(await saveAvatar(ME, 'circle')).toEqual({
       error: "Couldn't save your character. Check your connection and try again.",
     });
+  });
+
+  it('cancels a save that times out, so it cannot land on top of a later pick', async () => {
+    vi.useFakeTimers();
+    try {
+      db.answer = () => new Promise(() => {});
+      const slow = saveAvatar(ME, 'circle');
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect((await slow).error).toBeTruthy();
+      expect(db.signals[0]?.aborted).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('shares one write between two quick taps', async () => {

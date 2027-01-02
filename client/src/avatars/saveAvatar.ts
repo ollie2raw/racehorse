@@ -17,12 +17,17 @@ const inFlight = new Map<string, Promise<SaveResult>>();
 async function write(userId: string, avatarId: string | null): Promise<SaveResult> {
   const { database } = getAvatarViewer();
   if (!database) return { error: SAVE_FAILED };
+  // A save that times out is cancelled, so it cannot land on top of a later pick.
+  const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const result = await Promise.race([
-      Promise.resolve(database.from('profiles').update({ avatar_id: avatarId }).eq('id', userId).select('avatar_id').single()),
+      Promise.resolve(database.from('profiles').update({ avatar_id: avatarId }).eq('id', userId).select('avatar_id').abortSignal(controller.signal).single()),
       new Promise<never>((_resolve, reject) => {
-        timer = setTimeout(() => reject(new Error('timeout')), SAVE_TIMEOUT_MS);
+        timer = setTimeout(() => {
+          controller.abort();
+          reject(new Error('timeout'));
+        }, SAVE_TIMEOUT_MS);
       }),
     ]);
     if (result.error) return { error: SAVE_FAILED };

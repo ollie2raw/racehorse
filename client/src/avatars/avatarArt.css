@@ -2,7 +2,9 @@
    outrank the surfaces' own circle rules without !important. */
 :has(> .rh-avatar-art.rh-avatar-art.rh-avatar-art.rh-avatar-art) {
   border-color: transparent;
-  background-clip: content-box;
+  /* No fill: a square-cornered holder would show it around the round art. Size 0 also hides the gradients that are set inline. */
+  background-color: transparent;
+  background-size: 0 0;
   box-shadow: none;
 }
 

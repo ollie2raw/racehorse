@@ -13,6 +13,7 @@ import { LegalLink } from '../legal/LegalLinks';
 import type { LegalMode } from '../legal/legalModes';
 import './settingsScreen.css';
 import { isAvatarsEnabled } from '../config/avatarsFeature';
+import { ErrorBoundary } from '../components/ErrorBoundary';
 import { retryableLazy } from '../routes/retryableLazy';
 import { useSettingsAction, type SettingsMutationResult } from './settingsAction';
 import { SettingsSection, StatusLine } from './SettingsSection';
@@ -404,9 +405,11 @@ export function SettingsScreen({
               onSaveUsername={onSaveUsername}
             />
             {isAvatarsEnabled() && (
-              <Suspense fallback={null}>
-                <CharacterSection key={authUser.id} user={authUser} username={authProfile?.username ?? ''} />
-              </Suspense>
+              <ErrorBoundary context="settings-character" fallback={null}>
+                <Suspense fallback={null}>
+                  <CharacterSection key={authUser.id} user={authUser} username={authProfile?.username ?? ''} />
+                </Suspense>
+              </ErrorBoundary>
             )}
             <EmailSection currentEmail={authUser.email ?? null} onUpdateEmail={onUpdateEmail} />
             <PasswordSection onUpdatePassword={onUpdatePassword} />
