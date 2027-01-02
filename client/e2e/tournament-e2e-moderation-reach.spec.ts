@@ -46,6 +46,7 @@ async function expectCenteredWithoutControls(page: Page, dialog: Locator, size: 
   const box = (await dialog.boundingBox())!;
   expect(Math.abs(box.x + box.width / 2 - size.width / 2), 'report dialog centred across').toBeLessThanOrEqual(1);
   expect(Math.abs(box.y + box.height / 2 - size.height / 2), 'report dialog centred down').toBeLessThanOrEqual(1);
+  expect(box.width, 'report dialog width (owner-approved size)').toBeCloseTo(Math.min(420, size.width - 28), 0);
   await expect(page.locator('.rh-board-controls')).toBeHidden();
 }
 

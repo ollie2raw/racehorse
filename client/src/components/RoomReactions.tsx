@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { RoomEmoteEvent } from '../multiplayer/protocol';
 import { ROOM_REACTION_EMOTES, type RoomReactionEmote } from '../multiplayer/roomReactionEmotes';
@@ -42,6 +42,11 @@ export function RoomReactions({ feed, onSendEmote, reportTarget, onReport }: Pro
   const reporting = open && reportStep !== 'closed';
   const modal = reporting && centered;
   const dialogFocusRef = useDialogFocus(modal);
+  // Stable, so a re-render during play never re-runs the dialog's focus move.
+  const setPop = useCallback((node: HTMLDivElement | null) => {
+    popRef.current = node;
+    dialogFocusRef(node);
+  }, [dialogFocusRef]);
 
   // RR_CLOSE_HANDLERS_REFS
   const rootRef = useRef<HTMLDivElement>(null);
@@ -61,7 +66,7 @@ export function RoomReactions({ feed, onSendEmote, reportTarget, onReport }: Pro
   const popup = open ? (
     <div
       className={`rr-pop${modal ? ' rr-pop--centered' : ''}`}
-      ref={(node) => { popRef.current = node; dialogFocusRef(node); }}
+      ref={setPop}
       role="dialog"
       aria-modal={modal || undefined}
       aria-label={modal ? `Report ${reported?.username}` : 'Match reactions'}

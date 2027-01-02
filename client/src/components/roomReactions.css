@@ -37,7 +37,7 @@
 }
 
 /* A report on a sideways phone: a modal in the middle of the screen (still centred if the phone is turned while it is open). */
-.rr-pop.rr-pop--centered {
+.rr-pop.rr-pop--centered[role='dialog'] {
   position: fixed;
   top: 50dvh;
   right: auto;
