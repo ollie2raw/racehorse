@@ -78,8 +78,8 @@ type ReconnectSeat = {
 
 const reconnectSeatsByCode = new Map<string, ReconnectSeat[]>();
 /**
- * Guest sessions are unranked everywhere: seats a guest session took, which carry no account id for the life of the game
- * (setRoomRoster enforces it). Memory is enough: the stored roster has no id for such a seat, and without a reconnect hold
+ * Guest sessions are unranked everywhere: seats a guest session took. Once a game has started they carry no account id for
+ * the life of the room, rematches included (setRoomRoster enforces it). Memory is enough: the stored roster has no id for such a seat, and without a reconnect hold
  * (a restart) no account can claim it. A change that lets a guest reclaim a seat after a restart must store this too.
  */
 const guestSeatsByCode = new Map<string, Set<string>>();
@@ -235,26 +235,13 @@ export function markGuestSeat(roomCode: string, seatId: string): void {
   guestSeatsByCode.set(roomCode, seats.add(seatId));
 }
 
-/** Only for a seat whose game has not started. */
-export function unmarkGuestSeat(roomCode: string, seatId: string): void {
-  guestSeatsByCode.get(roomCode)?.delete(seatId);
+export function isGuestSeat(roomCode: string, seatId: string): boolean {
+  return guestSeatsByCode.get(roomCode)?.has(seatId) === true;
 }
 
-/** At a new game, a guest's seat whose connection now holds a verified account counts as that account. */
-export function admitUpgradedGuestSeats(io: Server, roomCode: string): boolean {
-  const guestSeats = guestSeatsByCode.get(roomCode);
-  const roster = getRoomRoster(roomCode);
-  let admitted = false;
-  for (const player of roster) {
-    if (!guestSeats?.has(player.id)) continue;
-    const userId: unknown = io.sockets.sockets.get(player.socketId)?.data?.userId;
-    if (!isAccountUserId(userId)) continue;
-    guestSeats.delete(player.id);
-    player.userId = userId;
-    admitted = true;
-  }
-  if (admitted) setRoomRoster(roomCode, roster);
-  return admitted;
+/** For a seat that has left the room, or that an account claims before the first game. */
+export function unmarkGuestSeat(roomCode: string, seatId: string): void {
+  guestSeatsByCode.get(roomCode)?.delete(seatId);
 }
 
 export function deleteRoomRoster(roomCode: string): void {

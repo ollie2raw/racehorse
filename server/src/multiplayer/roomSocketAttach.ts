@@ -55,6 +55,7 @@ import {
   getHandCounts,
   getRoomPlayersWithFallback,
   getRoomRoster,
+  isGuestSeat,
   getSeatIdForSocket,
   identityMatchesReconnectSeat,
   maskStateForRecipient,
@@ -213,6 +214,7 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
         });
       }
       room.players = room.players.filter((pid) => pid !== playerSeatId);
+      unmarkGuestSeat(code, playerSeatId);
       const nextRoster = getRoomRoster(code).filter((player) => player.id !== playerSeatId);
       if (nextRoster.length > 0) {
         setRoomRoster(code, nextRoster);
@@ -583,6 +585,11 @@ export function createRoomSocketAttach(ctx: RoomSocketAttachContext): RoomSocket
         if (roomKind(existingRoom) === 'private' && isGuestSeatIdentity(userId) &&
             !verifyGuestReconnectCapability(guestReconnectToken, roomCode, reconnectCandidate.seatId, userId ?? '')) {
           throw new Error('guest_reconnect_denied');
+        }
+        // An account claiming a guest's seat before the first game is a new player here: same block check as a new seat.
+        if (userId && !existingRoom?.state && isGuestSeat(roomCode, reconnectCandidate.seatId) &&
+            await shouldRefuseNewPrivateSeat(existingRoom, roster.filter((p) => p.id !== reconnectCandidate.seatId), userId)) {
+          throw new Error('Room not found.');
         }
         assertRoomDurabilityOperationAllowed(existingRoom, 'reconnect_existing_player', {
           attachSource: hydrated.kind === 'hydrated' ? 'hydrated' : 'already_in_memory',

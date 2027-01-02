@@ -26,6 +26,8 @@ vi.mock('../stats/matchLog', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../stats/matchLog')>()),
   appendMatch: vi.fn().mockResolvedValue(undefined),
 }));
+const blocked = vi.hoisted(() => vi.fn());
+vi.mock('../moderation/privateRoomSeatBlocks', () => ({ shouldRefuseNewPrivateSeat: blocked }));
 const insertRanked = vi.hoisted(() => vi.fn());
 vi.mock('../ranking/insertRankedGameIdempotent', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../ranking/insertRankedGameIdempotent')>()),
@@ -154,6 +156,7 @@ const ratedPlayers = () => insertRanked.mock.calls.map(([row]) => row.playerId).
 
 describe('guest sessions are unranked everywhere (seats)', () => {
   beforeEach(() => {
+    blocked.mockReset().mockResolvedValue(false);
     insertRanked.mockReset().mockResolvedValue({ isNew: true, game: { id: 'g' } });
     resetRoomRuntimeForTests();
     resetRoomSessionStoresForTests();
@@ -210,29 +213,102 @@ describe('guest sessions are unranked everywhere (seats)', () => {
   });
 
   it.each([
-    ['after rejoining', true],
-    ['on the same connection', false],
-  ])('a rematch after upgrading %s counts as an account game', async (_label, rejoin) => {
+    ['without upgrading', null],
+    ['after upgrading and rejoining', 'rejoin'],
+    ['after upgrading on the same connection', 'same'],
+  ])('a seat a guest took stays unrated through a rematch %s', async (_label, upgrade) => {
     const { ann, bo, code, annSeat } = await startMatch('guest');
     let current = ann;
-    if (rejoin) current = await upgradeAndRejoin(ann, code);
-    else await call(ann, 'presence:identify', cfg('upgraded'));
+    if (upgrade === 'rejoin') current = await upgradeAndRejoin(ann, code);
+    if (upgrade === 'same') await call(ann, 'presence:identify', cfg('upgraded'));
     await finishGame(code, annSeat);
-    expect(insertRanked).not.toHaveBeenCalled();
-
     await call(current, 'game:rematch', code);
     expect(await call(bo, 'game:rematch', code)).toMatchObject({ ok: true, started: true });
     await finishGame(code, annSeat);
-    expect(ratedPlayers()).toEqual([U, V]);
+    expect(insertRanked).not.toHaveBeenCalled();
   });
 
-  it('a rematch without upgrading stays unrated', async () => {
+  it('a rematch never seats one account twice', async () => {
     const { ann, bo, code, annSeat } = await startMatch('guest');
+    expect((await call(ann, 'presence:identify', cfg('other'))).ok).toBe(true);
     await finishGame(code, annSeat);
     await call(ann, 'game:rematch', code);
     expect(await call(bo, 'game:rematch', code)).toMatchObject({ ok: true, started: true });
     await finishGame(code, annSeat);
     expect(insertRanked).not.toHaveBeenCalled();
+    const ids = getRoomRoster(code).map((p) => p.userId).filter(Boolean);
+    expect(ids).toEqual([V]);
+  });
+
+  it('an upgraded guest counts as an account in a new room (control)', async () => {
+    const first = await startMatch('guest');
+    await finishGame(first.code, first.annSeat);
+    const ann = makeSocket('ann-new');
+    const bo = makeSocket('bo-new');
+    const created = await call(ann, 'room:create', cfg('upgraded', { skipPregameDraw: true }));
+    expect((await call(bo, 'room:join', created.roomCode, cfg('other'))).ok).toBe(true);
+    await startGame(created.roomCode, io);
+    await finishGame(created.roomCode, created.you);
+    expect(ratedPlayers()).toEqual([U, V]);
+  });
+
+  it('a signed-out player who signs in mid-game and rejoins is unaffected', async () => {
+    const ann = makeSocket('ann-1');
+    const bo = makeSocket('bo-1');
+    const signedOut = { username: 'Ann', userId: 'guest_local_1' };
+    const created = await call(ann, 'room:create', { ...signedOut, skipPregameDraw: true });
+    const code = created.roomCode as string;
+    expect((await call(bo, 'room:join', code, cfg('other'))).ok).toBe(true);
+    await startGame(code, io);
+    await upgradeAndRejoin(ann, code);
+    await finishGame(code, created.you);
+    expect(ratedPlayers()).toEqual([U, V]);
+  });
+
+  /** Bo's lobby with a second player in it who has not started a game. */
+  async function lobby() {
+    const bo = makeSocket('bo-1');
+    const created = await call(bo, 'room:create', cfg('other', { skipPregameDraw: true }));
+    const code = created.roomCode as string;
+    const ann = makeSocket('ann-1');
+    const joined = await call(ann, 'room:join', code, cfg('guest'));
+    return { ann, code, annSeat: joined.you as string };
+  }
+
+  it.each([
+    ['rejoins', true],
+    ['leaves and comes back', false],
+  ])('an upgraded guest who %s before the first game gets the block check', async (_label, dropOnly) => {
+    const { ann, code } = await lobby();
+    // The client identifies again when its token changes, before the connection drops.
+    if (dropOnly) {
+      await call(ann, 'presence:identify', cfg('upgraded'));
+      handleRoomPlayerDisconnect(io, ann);
+    } else await call(ann, 'room:create', cfg('guest'));
+    io.sockets.sockets.delete(ann.id);
+    blocked.mockResolvedValue(true);
+    expect((await call(makeSocket('ann-2'), 'room:join', code, cfg('upgraded'))).ok).toBe(false);
+    expect(getRoomRoster(code).map((p) => p.userId)).not.toContain(U);
+  });
+
+  it('an upgrade and rejoin in the lobby with the opponent\'s account does not seat it twice', async () => {
+    const { ann, code } = await lobby();
+    await call(ann, 'presence:identify', cfg('other'));
+    handleRoomPlayerDisconnect(io, ann);
+    io.sockets.sockets.delete(ann.id);
+    await call(makeSocket('ann-2'), 'room:join', code, cfg('other'));
+    expect(getRoomRoster(code).map((p) => p.userId).filter((id) => id === V)).toHaveLength(1);
+  });
+
+  it('a guest who leaves and comes back upgraded gets a new seat, as an account', async () => {
+    const { ann, code, annSeat } = await lobby();
+    await call(ann, 'room:create', cfg('guest'));
+    const back = await call(makeSocket('ann-2'), 'room:join', code, cfg('upgraded'));
+    expect(back.ok).toBe(true);
+    expect(back.you).not.toBe(annSeat);
+    await startGame(code, io);
+    await finishGame(code, back.you);
+    expect(ratedPlayers()).toEqual([U, V]);
   });
 
   it('with no reconnect hold left (as after a restart) the upgraded account cannot take the seat', async () => {

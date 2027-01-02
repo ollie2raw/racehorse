@@ -9,9 +9,7 @@ import {
 import { assertRoomDurabilityOperationAllowed } from './roomDurabilityPolicy';
 import { withRoomGameplayLock } from './roomGameplayLock';
 import {
-  admitUpgradedGuestSeats,
   broadcastStateUpdate,
-  getRoomRoster,
   emitRematchStatus,
   resolveActorSeatId,
   waitForActiveGameOverPersist,
@@ -19,7 +17,6 @@ import {
   type RoomSessionHandlerDeps,
 } from './roomSession';
 import { comparePregameDrawTiles } from './preGameDraw';
-import { schedulePersistLiveRoomSessionForRoom } from './roomLivePersistence';
 import { emitMpAuthorityFunnel } from './mpAuthorityTelemetry';
 import { isAnyTournamentRoom } from './roomKind';
 import { staleMatchAck } from './commandMatchBinding';
@@ -146,11 +143,6 @@ export function registerRematchPregameHandlers(
         });
         // Already holding gameplay lock — unlocked start avoids deadlock (M3).
         await initiatePregameDrawOrStartUnlocked(lockedRoom.code, io, { allowRestart: true });
-        // Only once the new game exists, so the finished one can never be rated against an account.
-        if (admitUpgradedGuestSeats(io, lockedRoom.code)) {
-          schedulePersistLiveRoomSessionForRoom(lockedRoom);
-          io.to(lockedRoom.code).emit('room:update', { players: getRoomRoster(lockedRoom.code) });
-        }
       });
 
       const roomAfterRematch = getRoom(roomCode);
