@@ -1,6 +1,6 @@
 import React, { Suspense, startTransition, useState } from 'react';
+import { DailyLoadingScreen } from '../ui/DailyLoadingScreen';
 import { ScreenLoader } from '../ui/ScreenLoader';
-import { HubSkeleton } from '../ui/HubSkeleton';
 import AuthoringToolLockedScreen from '../screens/AuthoringToolLockedScreen';
 import { UnratedPracticeChip } from '../bot/UnratedPracticeChip';
 import { UnratedPracticeContext } from '../bot/unratedPracticeContext';
@@ -119,7 +119,7 @@ export function HomeRoute({
   };
   return withAuthModals(
     <ErrorBoundary context="home">
-      <Suspense fallback={<HubSkeleton />}>
+      <Suspense fallback={<ScreenLoader label="Loading Home…" />}>
         <RacehorseHomeScreen
           setAppMode={setAppMode}
           onOpenAuth={handleOpenAuthModal}
@@ -711,7 +711,7 @@ export function PuzzleRushRoute({
   return withAuthModals(
     <div className={appRootClassName}>
       <ErrorBoundary context="puzzle-rush">
-        <Suspense fallback={<HubSkeleton />}>
+        <Suspense fallback={<DailyLoadingScreen daily="rush" onBack={() => setAppMode('home')} />}>
           {/* Puzzle Rush is the daily puzzle now, so back returns Home — the ladder
               screen behind 'daily' is no longer a reachable destination. */}
           <PuzzleRushScreen
